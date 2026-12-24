@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="mb-6">
+  <h1 class="text-2xl font-semibold tracking-tight">Today on site</h1>
+  <p class="mt-1 text-sm text-muted">{{ today.strftime("%A, %d %B %Y") }}</p>
+</div>
+<div id="board" hx-get="/board" hx-trigger="every 5s">{% include "_board.html" %}</div>
+{% endblock %}

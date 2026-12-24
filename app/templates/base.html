@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" class="bg-ink">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="htmx-config" content='{"responseHandling":[{"code":"[23]..","swap":true},{"code":"...","swap":false,"error":true}]}'>
+  <title>{% block title %}Site Khabar{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23ffb400'/><path d='M7 20a9 9 0 0 1 18 0zM5 22h22v3H5z' fill='%230b0d10'/></svg>">
+  <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}">
+  <script src="{{ url_for('static', path='htmx.min.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</head>
+<body class="min-h-dvh bg-ink font-sans text-slate-100 antialiased">
+  <header class="border-b border-line">
+    <nav class="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
+      <a href="/" class="text-lg font-semibold tracking-tight">Site <span class="text-helmet">Khabar</span></a>
+      <div class="flex gap-1 text-sm">
+        {% for path, label in [("/", "Console"), ("/voice", "Worker line")] %}
+        <a href="{{ path }}" {% if request.url.path == path %}aria-current="page"{% endif %}
+           class="rounded-lg px-3 py-2 text-muted hover:text-white aria-[current=page]:bg-panel aria-[current=page]:text-white">{{ label }}</a>
+        {% endfor %}
+      </div>
+    </nav>
+  </header>
+  <main class="mx-auto max-w-5xl px-4 py-6">{% block main %}{% endblock %}</main>
+</body>
+</html>

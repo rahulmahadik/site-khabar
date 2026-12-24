@@ -1,0 +1,39 @@
+@import "tailwindcss" source("../app");
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Noto Sans Devanagari", "Noto Sans Bengali",
+    "Noto Sans Oriya", sans-serif;
+  --color-ink: #0b0d10;
+  --color-panel: #14181d;
+  --color-line: #262c34;
+  --color-muted: #9aa5b1;
+  --color-helmet: #ffb400;
+}
+
+@layer components {
+  .panel {
+    @apply rounded-2xl border border-line bg-panel;
+  }
+  .bubble {
+    @apply max-w-[85%] rounded-2xl px-4 py-3 text-[1.05rem] leading-relaxed;
+  }
+}
+
+.recording {
+  animation: pulse-ring 1.4s ease-out infinite;
+}
+
+@keyframes pulse-ring {
+  from {
+    box-shadow: 0 0 0 0 rgb(248 113 113 / 0.55);
+  }
+  to {
+    box-shadow: 0 0 0 1.6rem rgb(248 113 113 / 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recording {
+    animation: none;
+  }
+}

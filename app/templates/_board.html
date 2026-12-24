@@ -1,0 +1,53 @@
+{% macro who(id, phone="") %}
+{%- set worker = workers.get(id) -%}
+{% if worker %}{{ worker.name }}{% if not worker.verified %} <span class="ml-1 rounded bg-helmet/15 px-1.5 py-0.5 text-xs text-helmet">Unverified</span>{% endif %}{% else %}Unknown number <span class="text-muted">{{ phone | mask }}</span>{% endif %}
+{% endmacro %}
+
+{% if alerts %}
+<section class="mb-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4" aria-labelledby="alerts">
+  <h2 id="alerts" class="font-semibold text-red-300">Danger reports</h2>
+  <ul class="mt-3 divide-y divide-red-500/20">
+    {% for alert in alerts %}
+    <li class="py-3 first:pt-0 last:pb-0">
+      <p class="text-sm">{{ who(alert.worker_id, alert.phone) }}</p>
+      <p class="mt-1 text-base text-white">{{ alert.said }}</p>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<div class="grid items-start gap-6 md:grid-cols-2">
+  <section class="panel p-4" aria-labelledby="attendance">
+    <h2 id="attendance" class="font-semibold">Attendance</h2>
+    <ul class="mt-3 divide-y divide-line">
+      {% for row in attendance %}
+      <li class="flex items-center justify-between gap-3 py-3 text-sm">
+        <span>{{ who(row.worker_id) }}</span>
+        <span class="text-right text-muted">{{ "Full day" if row.half_days == 2 else "Half day" }}{% if row.overtime_minutes %}, {{ row.overtime_minutes // 60 }} h {{ row.overtime_minutes % 60 }} min overtime{% endif %}</span>
+      </li>
+      {% else %}
+      <li class="py-3 text-sm text-muted">No one has reported attendance yet today.</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="panel p-4" aria-labelledby="open">
+    <h2 id="open" class="font-semibold">Open items</h2>
+    <ul class="mt-3 divide-y divide-line">
+      {% for report in reports %}
+      <li class="py-3 text-sm">
+        <div class="flex items-center justify-between gap-3">
+          <span>{{ who(report.worker_id) }}</span>
+          <span class="text-xs {{ 'text-red-300' if report.danger else 'text-muted' }}">{{ report.topic | topic }}, for {{ report.routed_to }}</span>
+        </div>
+        {% if report.amount_paise %}<p class="mt-1 font-medium">₹{{ report.amount_paise | rupees }} requested</p>{% endif %}
+        {% if report.leave_from %}<p class="mt-1 font-medium">{{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }} requested</p>{% endif %}
+        <p class="mt-1 text-slate-300">{{ report.summary_en or report.summary }}</p>
+      </li>
+      {% else %}
+      <li class="py-3 text-sm text-muted">Nothing is open.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
