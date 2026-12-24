@@ -32,6 +32,9 @@
   .button-quiet {
     @apply rounded-xl border border-line px-6 py-3 font-medium text-slate-100 hover:bg-line disabled:opacity-50;
   }
+  .chip {
+    @apply rounded-full border border-line px-4 py-2 text-sm text-muted hover:text-white aria-[current=true]:border-helmet aria-[current=true]:text-helmet;
+  }
   .tag {
     @apply inline-block rounded-md px-2 py-0.5 text-xs font-medium;
   }

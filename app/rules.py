@@ -13,6 +13,7 @@ WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 MAX_OVERTIME_MINUTES = 16 * 60
 MAX_ADVANCE_RUPEES = 10_000_000
 MAX_LEAVE_DAYS = 366
+SOURCES = {"phone": "By phone", "browser": "By browser voice", "console": "In the console"}
 
 
 class Missing(Exception):
@@ -154,6 +155,10 @@ def money(paise: int) -> str:
     return ("-" if paise < 0 else "") + "₹" + ",".join([*groups, tail]) + dot + rest
 
 
+def day_text(half_days: int) -> str:
+    return {2: "Full day", 1: "Half day"}[half_days]
+
+
 def hours_text(minutes: int) -> str:
     hours, rest = divmod(minutes, 60)
     return " ".join([f"{hours} h"] * bool(hours) + [f"{rest} min"] * bool(rest)) or "None"
@@ -180,13 +185,14 @@ def raise_alert(session: Session, turn_id: str, phone: str, worker_id: int | Non
     session.commit()
 
 
-def save_draft(session: Session, worker: Worker, draft: dict, now: datetime) -> None:
+def save_draft(session: Session, worker: Worker, draft: dict, source: str, now: datetime) -> None:
     """Saves a confirmed draft once."""
     topic, fields = draft["topic"], draft["fields"]
     if topic == "attendance":
         values = {
             "half_days": fields["half_days"],
             "overtime_minutes": fields["overtime_minutes"],
+            "source": source,
             "updated_at": now,
         }
         session.exec(
@@ -214,7 +220,27 @@ def save_draft(session: Session, worker: Worker, draft: dict, now: datetime) -> 
             amount_paise=amount * 100 if amount else None,
             leave_from=date.fromisoformat(leave_from) if leave_from else None,
             leave_to=date.fromisoformat(leave_to) if leave_to else None,
+            source=source,
+            told_in_call="",
             created_at=now,
         )
         .on_conflict_do_nothing(index_elements=["draft_id"])
     )
+
+
+def new_decisions(session: Session, worker_id: int, call_id: str) -> list[Report]:
+    """Answers this worker has not heard yet. The same call always gets the same list."""
+    decided = session.exec(
+        select(Report)
+        .where(
+            Report.worker_id == worker_id,
+            Report.topic.in_(("advance", "leave")),
+            Report.status.in_(("approved", "refused")),
+            Report.told_in_call.in_(("", call_id)),
+        )
+        .order_by(Report.id)
+    ).all()
+    for report in decided:
+        report.told_in_call = call_id
+        session.add(report)
+    return decided

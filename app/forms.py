@@ -1,3 +1,6 @@
+from typing import Annotated
+
+from fastapi import Depends, Request
 from pydantic import BaseModel, ConfigDict, ValidationError
 from starlette.datastructures import FormData
 
@@ -10,6 +13,13 @@ WORDS = {
     "less_than_equal": "That number is too large.",
     "literal_error": "Choose one from the list.",
 }
+
+
+async def read_form(request: Request) -> FormData:
+    return await request.form()
+
+
+Given = Annotated[FormData, Depends(read_form)]
 
 
 class ConsoleForm(BaseModel):

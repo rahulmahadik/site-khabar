@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% set manager = request.state.role == "manager" %}
+{% block title %}Requests, Site Khabar{% endblock %}
+{% block main %}
+<h1 class="text-2xl font-semibold tracking-tight">Requests</h1>
+<p class="mt-1 text-sm text-muted">Advances and leave. Only the manager can say yes or no. The worker hears the answer on the next call.</p>
+<div class="mt-5 flex flex-wrap gap-2">
+  {% for key, label, count in chips %}<a href="/requests?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}
+</div>
+<ul class="mt-4 grid gap-4 md:grid-cols-2">
+  {% for report, worker in requests %}
+  <li class="panel flex flex-col gap-3 p-4">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <p class="text-lg font-semibold">{% if report.topic == "advance" %}{{ report.amount_paise | money }} advance{% else %}Leave, {{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }}{% endif %}</p>
+        <p class="text-sm text-muted"><a href="/workers/{{ worker.id }}" class="hover:text-helmet">{{ worker.name }}</a>, {{ report.created_at | when }}, {{ report.source | source | lower }}</p>
+      </div>
+      {% if show != "open" %}<span class="tag tag-{{ 'good' if show == 'approved' else 'off' }}">{{ show | capitalize }}</span>{% endif %}
+    </div>
+    <p class="text-sm text-slate-300">{{ report.summary_en or report.summary }}</p>
+    {% if manager and show == "open" %}
+    <div class="mt-auto flex gap-3">
+      {% for decision, label, style in [("approved", "Approve", "button"), ("refused", "Refuse", "button-quiet")] %}
+      <form method="post" action="/requests/{{ report.id }}" class="flex-1"><input type="hidden" name="decision" value="{{ decision }}"><button class="{{ style }} w-full">{{ label }}</button></form>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </li>
+  {% else %}
+  <li class="panel p-4 text-sm text-muted md:col-span-2">{{ {"open": "Nothing is waiting for an answer.", "approved": "Nothing has been approved yet.", "refused": "Nothing has been refused."}[show] }}</li>
+  {% endfor %}
+</ul>
+{% endblock %}

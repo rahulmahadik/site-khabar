@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app import alerting, rules
-from app.conversation import Conversation
+from app.conversation import Conversation, decisions_text
 from app.deps import Db, Now, require_secret
 from app.languages import DEFAULT, NAMES, say, supported
 from app.models import Call, EmergencyCall, Site, Turn, Worker, utc_now
@@ -95,6 +95,7 @@ def find_call(session: Session, body: CallBody) -> Call:
         phone=phone,
         worker_id=worker.id if worker else None,
         language=supported(language),
+        source="phone",
         state="listening" if worker else "identity",
     )
     session.add(call)
@@ -119,8 +120,11 @@ def caller(body: CallBody, session: Db, now: Now) -> dict:
             "language": call.language,
             "language_name": NAMES[call.language],
             "attendance_today": False,
+            "news": "",
         }
     site = session.get(Site, worker.site_id) if worker.site_id else None
+    news = decisions_text(session, call)
+    session.commit()
     return {
         "known": True,
         "verified": worker.verified,
@@ -129,6 +133,7 @@ def caller(body: CallBody, session: Db, now: Now) -> dict:
         "language": call.language,
         "language_name": NAMES[call.language],
         "attendance_today": rules.find_attendance(session, worker.id, now.date()) is not None,
+        "news": news,
     }
 
 

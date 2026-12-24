@@ -46,6 +46,7 @@ class Attendance(SQLModel, table=True):
     day: date
     half_days: int
     overtime_minutes: int = 0
+    source: str = "browser"
     updated_at: datetime = Field(default_factory=utc_now)
 
 
@@ -70,6 +71,9 @@ class Report(SQLModel, table=True):
     amount_paise: int | None = None
     leave_from: date | None = None
     leave_to: date | None = None
+    source: str = "browser"
+    decided_at: datetime | None = None
+    told_in_call: str = ""
     created_at: datetime = Field(default_factory=utc_now)
 
 
@@ -88,6 +92,7 @@ class Call(SQLModel, table=True):
     phone: str
     worker_id: int | None = Field(default=None, foreign_key="worker.id")
     language: str = "hi-IN"
+    source: str = "browser"
     state: str = "listening"
     draft: dict | None = Field(default=None, sa_column=Column(JSON))
     waiting: list = Field(default_factory=list, sa_column=Column(JSON))

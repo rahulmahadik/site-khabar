@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% set manager = request.state.role == "manager" %}
+{% block title %}Attendance, Site Khabar{% endblock %}
+{% block main %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight">Attendance</h1>
+    <p class="mt-1 text-sm text-muted">{{ day.strftime("%A, %d %B %Y") }}</p>
+  </div>
+  <div class="flex items-center gap-2">
+    <a href="/attendance?day={{ before }}&show={{ show }}" class="button-quiet px-4 py-2" aria-label="Day before">←</a>
+    <form action="/attendance"><input type="hidden" name="show" value="{{ show }}"><input type="date" name="day" value="{{ day }}" max="{{ today }}" aria-label="Day" class="field mt-0 py-2" onchange="this.form.submit()"></form>
+    {% if day < today %}<a href="/attendance?day={{ after }}&show={{ show }}" class="button-quiet px-4 py-2" aria-label="Day after">→</a>{% endif %}
+  </div>
+</div>
+
+<div class="mt-5 flex flex-wrap gap-2">
+  {% for key, label, count in chips %}
+  <a href="/attendance?day={{ day }}&show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>
+  {% endfor %}
+</div>
+
+<ul class="panel mt-4 divide-y divide-line px-4">
+  {% for person in people %}
+  {% set row = person.row %}
+  <li id="worker-{{ person.worker.id }}" class="py-3">
+    <div class="flex items-center justify-between gap-4 text-sm">
+      <a href="/workers/{{ person.worker.id }}" class="hover:text-helmet"><span class="font-medium">{{ person.worker.name }}</span><span class="block text-muted">{{ person.worker.trade }}</span></a>
+      <span class="text-right">
+        {% if row %}<span class="tag tag-good">{{ row.half_days | day_text }}</span>{% if row.overtime_minutes %}<span class="tag tag-wait ml-1">{{ row.overtime_minutes | hours }} overtime</span>{% endif %}<span class="mt-1 block text-xs text-muted">{{ row.source | source }}</span>
+        {% elif person.on_leave %}<span class="tag tag-off">On leave</span>
+        {% else %}<span class="tag tag-off">Not marked</span>{% endif %}
+      </span>
+    </div>
+    {% if manager %}
+    <details class="mt-2 text-sm">
+      <summary class="cursor-pointer text-muted hover:text-white">Change</summary>
+      <form method="post" action="/attendance/{{ person.worker.id }}?day={{ day }}&show={{ show }}" class="mt-3 flex flex-wrap items-end gap-3" data-busy="Saving">
+        <label class="flex-1 text-muted">Worked
+          <select name="half_days" class="field min-w-32">{% for value, label in [(2, "Full day"), (1, "Half day"), (0, "Not marked")] %}<option value="{{ value }}" {% if row and row.half_days == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        </label>
+        <label class="flex-1 text-muted">Overtime in minutes
+          <input type="number" name="overtime_minutes" min="0" max="960" step="1" required value="{{ row.overtime_minutes if row else 0 }}" class="field min-w-32">
+        </label>
+        <button class="button">Save</button>
+      </form>
+    </details>
+    {% endif %}
+  </li>
+  {% else %}
+  <li class="py-3 text-sm text-muted">{{ {"all": "There are no workers yet.", "present": "No one is marked present on this day.", "not_marked": "Everyone is marked."}[show] }}</li>
+  {% endfor %}
+</ul>
+
+<form action="/attendance/export.csv" class="panel mt-6 flex flex-wrap items-end gap-3 p-4">
+  <label class="flex-1 text-sm text-muted">From <input type="date" name="start" required value="{{ month_start }}" max="{{ today }}" class="field min-w-36"></label>
+  <label class="flex-1 text-sm text-muted">To <input type="date" name="end" required value="{{ day }}" max="{{ today }}" class="field min-w-36"></label>
+  <button class="button-quiet">Download CSV</button>
+</form>
+{% endblock %}

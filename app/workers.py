@@ -11,7 +11,7 @@ from app import rules
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
-from app.forms import ConsoleForm, check
+from app.forms import ConsoleForm, Given, check
 from app.languages import NAMES
 from app.models import Payment, Site, Worker
 from app.templating import templates
@@ -50,13 +50,6 @@ class WorkerForm(ConsoleForm):
 
 class PaymentForm(ConsoleForm):
     amount: int = Field(gt=0, le=MAX_RUPEES)
-
-
-async def read_form(request: Request):
-    return await request.form()
-
-
-Given = Annotated[dict, Depends(read_form)]
 
 
 def find(session: Db, worker_id: int) -> Worker:

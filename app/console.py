@@ -1,8 +1,9 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session, select
 
+from app.attendance import on_leave
 from app.auth import signed_in
 from app.deps import Db, Now
 from app.models import Alert, Attendance, Call, CallEnd, Emergency, Report, Worker
@@ -18,7 +19,7 @@ def board(session: Session, now: datetime) -> dict:
     ).all()
     alerts = session.exec(select(Alert).order_by(Alert.id.desc()).limit(20)).all()
     reports = session.exec(
-        select(Report).where(Report.status == "open").order_by(Report.id.desc()).limit(50)
+        select(Report).where(Report.status == "open").order_by(Report.id.desc())
     ).all()
     calls = session.exec(
         select(Call, CallEnd)
@@ -27,7 +28,14 @@ def board(session: Session, now: datetime) -> dict:
         .limit(10)
     ).all()
     emergency = session.exec(select(Emergency).where(Emergency.state == "calling")).first()
+    away = on_leave(session, now.date() + timedelta(days=1))
+    waiting = [report for report in reports if report.topic in ("advance", "leave")]
     return {
+        "tiles": [
+            ("Present today", f"{len(attendance)} of {len(workers)}", "/attendance"),
+            ("On leave tomorrow", len(away), "/requests?show=approved"),
+            ("Waiting for an answer", len(waiting), "/requests"),
+        ],
         "emergency": emergency,
         "calls": calls,
         "workers": workers,

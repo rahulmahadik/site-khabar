@@ -33,11 +33,12 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Speak** | Attendance, wages, advance requests, leave, safety, tools and work updates |
 | **Confirm** | Each one is read back, and becomes a record only after a clear yes |
 | **Danger** | Goes on the site console at once. The worker is told to move away and inform the supervisor in person |
-| **Money and leave** | Recorded as requests, never approved |
+| **Money and leave** | Recorded as requests. The manager approves or refuses, and the worker hears the answer on the next call |
 | **Unknown number** | Asked for a name and site, and marked unverified |
 | **Languages** | Replies in Hindi, Bengali, Odia and Marathi. A new caller speaking any other language gets Hindi |
-| **Console** | One page with danger reports, today's attendance and open requests |
+| **Today** | One page with danger reports, attendance, open items and recent phone calls |
 | **Emergency alert** | The manager writes it once, checks it in every worker's language, then confirms. The console shows who is safe, who needs help and who did not answer, and can call the rest again. Tested with faked calls only |
+| **Attendance register** | Any day, who is present or not marked, manual changes, and a CSV download |
 | **Workers** | Add and edit workers, see the days, overtime and balance for the month, and record money paid |
 | **Changes** | A list of who changed what, which cannot be edited |
 | **Login** | A manager password or a guest PIN. Ten wrong tries lock it for ten minutes |

@@ -7,6 +7,12 @@
 <a href="/emergency/{{ emergency.id }}" class="notice-bad mb-6 block font-medium">Emergency alert is on. See who is safe</a>
 {% endif %}
 
+<ul class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3">
+  {% for label, value, path in tiles %}
+  <li><a href="{{ path }}" class="panel block h-full p-4 hover:border-helmet/60"><span class="block text-sm text-muted">{{ label }}</span><span class="mt-1 block text-2xl font-semibold">{{ value }}</span></a></li>
+  {% endfor %}
+</ul>
+
 {% if alerts %}
 <section class="mb-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4" aria-labelledby="alerts">
   <h2 id="alerts" class="font-semibold text-red-300">Danger reports</h2>
@@ -28,7 +34,7 @@
       {% for row in attendance %}
       <li class="flex items-center justify-between gap-3 py-3 text-sm">
         <span>{{ who(row.worker_id) }}</span>
-        <span class="text-right text-muted">{{ "Full day" if row.half_days == 2 else "Half day" }}{% if row.overtime_minutes %}, {{ row.overtime_minutes | hours }} overtime{% endif %}</span>
+        <span class="text-right text-muted">{{ row.half_days | day_text }}{% if row.overtime_minutes %}, {{ row.overtime_minutes | hours }} overtime{% endif %}</span>
       </li>
       {% else %}
       <li class="py-3 text-sm text-muted">No one has reported attendance yet today. Try it on the <a href="/voice" class="text-helmet underline underline-offset-4">worker line</a>.</li>

@@ -15,6 +15,8 @@ def when(stored: datetime) -> str:
 templates = Jinja2Templates(Path(__file__).resolve().parent / "templates")
 templates.env.filters.update(
     when=when,
+    day_text=rules.day_text,
+    source=rules.SOURCES.get,
     days=rules.days_text,
     mask=rules.mask_phone,
     money=rules.money,

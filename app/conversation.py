@@ -49,11 +49,25 @@ class CallEnded(Exception):
     pass
 
 
+def decisions_text(session: Session, call: Call) -> str:
+    """The manager's answers, spoken the next time the worker calls."""
+    language, spoken = call.language, []
+    for report in rules.new_decisions(session, call.worker_id, call.id):
+        if report.topic == "advance":
+            values = {"amount": rules.rupees(report.amount_paise)}
+        else:
+            days = report.leave_from, report.leave_to
+            values = dict(zip(("start", "end"), (say_date(language, day) for day in days), strict=True))
+        spoken.append(say(language, f"{report.topic}_{report.status}", **values) + " ")
+    return "".join(spoken)
+
+
 def start_call(session: Session, phone: str) -> tuple[Call, str]:
     worker = session.exec(select(Worker).where(Worker.phone == phone)).first()
     if worker:
         call = Call(phone=phone, worker_id=worker.id, language=supported(worker.language))
-        greeting = say(call.language, "greeting", name=worker.name)
+        news = decisions_text(session, call)
+        greeting = say(call.language, "greeting", name=worker.name, news=news)
     else:
         call = Call(phone=phone, language=DEFAULT, state="identity")
         greeting = say(call.language, "ask_identity")
@@ -278,7 +292,7 @@ class Conversation:
             {"day": self.today.isoformat(), "half_days": half_days, "overtime_minutes": minutes},
             {
                 "Day": f"{self.today:%d %b %Y}",
-                "Worked": "Full day" if half_days == 2 else "Half day",
+                "Worked": rules.day_text(half_days),
                 "Overtime": rules.hours_text(minutes),
             },
         )
@@ -380,7 +394,7 @@ class Conversation:
     def save(self) -> str:
         if self.call.draft["topic"] == "identity":
             return self.save_identity()
-        rules.save_draft(self.session, self.worker, self.call.draft, self.now)
+        rules.save_draft(self.session, self.worker, self.call.draft, self.call.source, self.now)
         return f"{self.say('saved')} {self.next_topic()}"
 
     def drop(self) -> str:
