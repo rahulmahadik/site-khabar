@@ -1,0 +1,104 @@
+from datetime import UTC, date, datetime
+from uuid import uuid4
+
+from sqlalchemy import JSON, CheckConstraint, Column, UniqueConstraint
+from sqlmodel import Field, SQLModel
+
+
+def utc_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def new_id() -> str:
+    return str(uuid4())
+
+
+class Site(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    name: str = Field(unique=True)
+
+
+class Worker(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    name: str
+    phone: str = Field(unique=True, index=True)
+    language: str = "hi-IN"
+    trade: str = ""
+    site_id: int | None = Field(default=None, foreign_key="site.id")
+    stated_site: str = ""
+    verified: bool = False
+    daily_wage_paise: int = 0
+    overtime_hour_paise: int = 0
+    current_work: str = ""
+
+
+class Attendance(SQLModel, table=True):
+    __table_args__ = (
+        UniqueConstraint("worker_id", "day"),
+        CheckConstraint("half_days IN (1, 2)"),
+        CheckConstraint("overtime_minutes >= 0"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    worker_id: int = Field(foreign_key="worker.id")
+    day: date
+    half_days: int
+    overtime_minutes: int = 0
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class Payment(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    worker_id: int = Field(foreign_key="worker.id", index=True)
+    day: date
+    amount_paise: int
+
+
+class Report(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    draft_id: str = Field(unique=True)
+    worker_id: int = Field(foreign_key="worker.id", index=True)
+    topic: str
+    routed_to: str
+    status: str = "open"
+    danger: bool = False
+    said: str
+    summary: str = ""
+    summary_en: str = ""
+    amount_paise: int | None = None
+    leave_from: date | None = None
+    leave_to: date | None = None
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class Alert(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    turn_id: str = Field(unique=True)
+    worker_id: int | None = Field(default=None, foreign_key="worker.id")
+    phone: str
+    said: str
+    routed_to: str = "manager"
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class Call(SQLModel, table=True):
+    id: str = Field(default_factory=new_id, primary_key=True)
+    phone: str
+    worker_id: int | None = Field(default=None, foreign_key="worker.id")
+    language: str = "hi-IN"
+    state: str = "listening"
+    draft: dict | None = Field(default=None, sa_column=Column(JSON))
+    waiting: list = Field(default_factory=list, sa_column=Column(JSON))
+    misses: int = 0
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class Turn(SQLModel, table=True):
+    id: str = Field(primary_key=True)
+    call_id: str = Field(foreign_key="call.id", index=True)
+    said: str = ""
+    reply: str = ""
+    record: dict | None = Field(default=None, sa_column=Column(JSON))
+    alerted: bool = False
+    done: bool = False
+    started_at: datetime = Field(default_factory=utc_now)

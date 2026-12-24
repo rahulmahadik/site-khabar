@@ -1,0 +1,193 @@
+"""The rules every way in shares. All arithmetic happens here."""
+
+from calendar import monthrange
+from datetime import date, datetime, timedelta
+
+from sqlalchemy.dialects.sqlite import insert
+from sqlmodel import Session, func, select
+
+from app.models import Alert, Attendance, Payment, Report, Worker, utc_now
+from app.topics import ROUTES, AttendanceShape, LeaveShape
+
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+MAX_OVERTIME_MINUTES = 16 * 60
+MAX_ADVANCE_RUPEES = 10_000_000
+MAX_LEAVE_DAYS = 366
+
+
+class Missing(Exception):
+    """Carries the message key of the question to ask next."""
+
+    def __init__(self, question: str):
+        self.question = question
+
+
+class NotAllowed(Exception):
+    def __init__(self, reason: str):
+        self.reason = reason
+
+
+def mask_phone(phone: str) -> str:
+    return "•••••• " + phone[-4:]
+
+
+def resolve_day(word: str, day: int, month: int, today: date, after: date) -> date | None:
+    """Turns a spoken day into the first matching date on or after `after`."""
+    offsets = {"today": 0, "tomorrow": 1, "day_after_tomorrow": 2}
+    if word in offsets:
+        return today + timedelta(days=offsets[word])
+    if word in WEEKDAYS:
+        return after + timedelta(days=(WEEKDAYS.index(word) - after.weekday()) % 7)
+    if word != "date" or not 1 <= day <= 31 or not 0 <= month <= 12:
+        return None
+    for step in range(13):
+        index = after.month - 1 + step
+        year, candidate_month = after.year + index // 12, index % 12 + 1
+        if month not in (0, candidate_month) or day > monthrange(year, candidate_month)[1]:
+            continue
+        found = date(year, candidate_month, day)
+        if found >= after:
+            return found
+    return None
+
+
+def work_out_leave(shape: LeaveShape, today: date) -> tuple[date, date, int]:
+    after = today + timedelta(days=1) if shape.first_day in WEEKDAYS else today
+    start = resolve_day(shape.first_day, shape.first_date, shape.first_month, today, after)
+    if start is None:
+        raise Missing("ask_leave_start")
+    if shape.number_of_days:
+        length = shape.number_of_days
+        if not 1 <= length <= MAX_LEAVE_DAYS:
+            raise Missing("ask_leave_length")
+        end = start + timedelta(days=length - 1)
+    else:
+        end = resolve_day(shape.last_day, shape.last_date, shape.last_month, today, start)
+        if end is None or end < start:
+            raise Missing("ask_leave_length")
+        length = (end - start).days + 1
+    return start, end, length
+
+
+def find_attendance(session: Session, worker_id: int, day: date) -> Attendance | None:
+    return session.exec(
+        select(Attendance).where(Attendance.worker_id == worker_id, Attendance.day == day)
+    ).first()
+
+
+def work_out_attendance(shape: AttendanceShape, existing: Attendance | None) -> tuple[int, int]:
+    if shape.day != "today":
+        raise NotAllowed("only_today")
+    if shape.part != "not_said":
+        half_days = 2 if shape.part == "full" else 1
+    elif existing:
+        half_days = existing.half_days
+    else:
+        raise Missing("ask_part")
+    minutes = existing.overtime_minutes if existing else 0
+    if shape.overtime_said:
+        minutes = shape.overtime_hours * 60 + shape.overtime_minutes
+        if min(shape.overtime_hours, shape.overtime_minutes) < 0 or minutes > MAX_OVERTIME_MINUTES:
+            raise Missing("bad_overtime")
+    return half_days, minutes
+
+
+def check_advance(rupees: int) -> int:
+    if not 0 < rupees <= MAX_ADVANCE_RUPEES:
+        raise Missing("ask_amount")
+    return rupees
+
+
+def work_out_wages(session: Session, worker: Worker, today: date) -> dict:
+    month = today.replace(day=1)
+    half_days, minutes = session.exec(
+        select(
+            func.coalesce(func.sum(Attendance.half_days), 0),
+            func.coalesce(func.sum(Attendance.overtime_minutes), 0),
+        ).where(
+            Attendance.worker_id == worker.id, Attendance.day >= month, Attendance.day <= today
+        )
+    ).one()
+    paid = session.exec(
+        select(func.coalesce(func.sum(Payment.amount_paise), 0)).where(
+            Payment.worker_id == worker.id, Payment.day >= month, Payment.day <= today
+        )
+    ).one()
+    # Round half up to a whole paisa.
+    earned = (
+        half_days * worker.daily_wage_paise * 30 + minutes * worker.overtime_hour_paise + 30
+    ) // 60
+    return {
+        "half_days": half_days,
+        "overtime_minutes": minutes,
+        "earned_paise": earned,
+        "paid_paise": paid,
+        "balance_paise": earned - paid,
+    }
+
+
+def rupees(paise: int) -> str:
+    sign = "-" if paise < 0 else ""
+    whole, rest = divmod(abs(paise), 100)
+    return f"{sign}{whole}.{rest:02d}" if rest else f"{sign}{whole}"
+
+
+def days_text(half_days: int) -> str:
+    return f"{half_days // 2}.5" if half_days % 2 else str(half_days // 2)
+
+
+def raise_alert(session: Session, turn_id: str, phone: str, worker_id: int | None, said: str):
+    """Goes on the console before the worker confirms anything."""
+    session.exec(
+        insert(Alert)
+        .values(
+            turn_id=turn_id,
+            phone=phone,
+            worker_id=worker_id,
+            said=said,
+            routed_to="manager",
+            created_at=utc_now(),
+        )
+        .on_conflict_do_nothing(index_elements=["turn_id"])
+    )
+    session.commit()
+
+
+def save_draft(session: Session, worker: Worker, draft: dict, now: datetime) -> None:
+    """Saves a confirmed draft once."""
+    topic, fields = draft["topic"], draft["fields"]
+    if topic == "attendance":
+        values = {
+            "half_days": fields["half_days"],
+            "overtime_minutes": fields["overtime_minutes"],
+            "updated_at": now,
+        }
+        session.exec(
+            insert(Attendance)
+            .values(worker_id=worker.id, day=date.fromisoformat(fields["day"]), **values)
+            .on_conflict_do_update(index_elements=["worker_id", "day"], set_=values)
+        )
+        return
+
+    routed_to = "manager" if draft["danger"] else ROUTES[topic]
+    amount = fields.get("amount_rupees")
+    leave_from, leave_to = fields.get("leave_from"), fields.get("leave_to")
+    session.exec(
+        insert(Report)
+        .values(
+            draft_id=draft["id"],
+            worker_id=worker.id,
+            topic=topic,
+            routed_to=routed_to,
+            status="open",
+            danger=draft["danger"],
+            said=" / ".join(draft["said"]),
+            summary=fields.get("summary", ""),
+            summary_en=fields.get("summary_en", ""),
+            amount_paise=amount * 100 if amount else None,
+            leave_from=date.fromisoformat(leave_from) if leave_from else None,
+            leave_to=date.fromisoformat(leave_to) if leave_to else None,
+            created_at=now,
+        )
+        .on_conflict_do_nothing(index_elements=["draft_id"])
+    )
