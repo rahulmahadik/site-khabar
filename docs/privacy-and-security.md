@@ -1,0 +1,59 @@
+# Privacy and security
+
+Workers trust the line with their pay, their leave and what goes wrong on site. This page says what is kept, who sees it and what leaves the machine.
+
+## What is kept
+
+- The words of each call as text, including things the worker did not confirm. **The audio is not kept.**
+- Names, phone numbers, employee IDs, wages, attendance, payments, requests and reports.
+- It all sits in one SQLite file on the machine that runs the app. The file is not encrypted, so protect the machine and its backups.
+- Nothing is deleted by itself, and there is no button yet to erase one worker.
+
+## What is sent to Sarvam
+
+- Recordings of the worker line and the daily report, to turn them into text.
+- That text, to sort it, fill in records and join repeat reports.
+- Replies to be spoken. A reply can hold the worker's name, and their wages if they asked.
+- Plans, announcements, alerts and summaries, to be translated or spoken.
+- Photos of delivery challans.
+- For emergency calls, when they are switched on: phone numbers and the message.
+
+## Who can do what
+
+| | Guest | Supervisor | Manager |
+| --- | --- | --- | --- |
+| Look at every page, wages included | Yes | Yes | Yes |
+| Use the worker line | No | Yes | Yes |
+| Attendance, plan, issues, stock, gear, announcements, daily report | No | Yes | Yes |
+| Approve reports under To check | No | Yes | Yes |
+| Send an emergency alert | No | Yes | Yes |
+| Approve money, leave and material | No | No | Yes |
+| Workers, wages, payments, settings and sites | No | No | Yes |
+
+A guest sees everything, so give the PIN only to people who may see wages.
+
+## Who is calling
+
+- Only a registered phone is proof. A name or an ID is a claim.
+- What someone says from another phone waits for a check and does not count until it is approved.
+- Wages, plans and answers are told only on the worker's own phone. If several workers share a phone, any of them can say another's ID and hear it.
+
+## How the app protects itself
+
+- Passwords need 12 characters and the guest PIN 6. Ten wrong tries lock sign in for ten minutes.
+- A sign in lasts 12 hours. Only a hash of it is stored. The cookie cannot be read by scripts.
+- Every page needs a sign in. The agent endpoints need a bearer secret and stay closed without one. Webhooks also need a fresh signature.
+- Pages run only the app's own scripts, and cannot be shown inside another site.
+- Phone numbers are masked on every page. Logs hold no speech, names or numbers.
+- Secrets are read from `.env`, which is not in the repository. The Settings page shows only whether each is set.
+- Every change made in the console is listed under Changes, with the role that made it.
+
+## Before using it on a real site
+
+- Tell workers what is recorded and why, and get their agreement.
+- Serve it over HTTPS.
+- Decide how long to keep records, and who holds the backups.
+
+## Found a problem?
+
+Please report it privately through [GitHub security advisories](https://github.com/rahulmahadik/site-khabar/security/advisories/new), not in a public issue.

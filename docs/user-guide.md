@@ -1,0 +1,147 @@
+# User guide
+
+For the site manager, the supervisor and the worker. Every name, number and record in the pictures is made up.
+
+- [Site manager](#site-manager)
+- [Supervisor](#supervisor)
+- [Worker](#worker)
+- [मज़दूर के लिए](#मज़दूर-के-लिए)
+
+The whole console can be read in English or Hindi. Use the language button in the side menu, or under **More** on a phone.
+
+![The Today page in Hindi](images/hindi.webp)
+
+## Site manager
+
+### Start with Today
+
+![The Today page with a danger report, four counts and a chart](images/today.webp)
+
+From top to bottom: danger reports, reports that need checking, today's counts, and what is waiting for someone. The page renews itself every few seconds. When you have dealt with a danger, choose **Mark as handled**.
+
+### Answer requests
+
+![A request for an advance with buttons to approve or refuse](images/requests.webp)
+
+Advances, leave and material wait here. Only the manager can approve or refuse. The worker hears the answer at the start of their next call. After you hand over an advance, choose **Mark as paid**, and it is taken off what the site owes them.
+
+### Check wages
+
+![The wage sheet for one month](images/wages.webp)
+
+Wages come from the attendance register, at the wage each day was worked at. **Payslip** opens one worker's month, ready to print. **Download CSV** gives the whole sheet.
+
+![A payslip](images/payslip.webp)
+
+To record money you paid, open the worker under **Workers** and use **Record a payment**.
+
+### Add people and sites
+
+Add workers under **Workers**, or let them register by calling. A worker who registered by voice is marked as unverified until you check the name and number and tick the box.
+
+Each worker gets an employee ID that is unique on the site. It is printed on the payslip. Tell them the number, because the line asks for it when they call from another phone.
+
+Under **Settings** you can change the site name and the pay day, and add another site. Each site has its own workers and records.
+
+### Read the morning summary
+
+![The morning summary with the facts behind it](images/summary.webp)
+
+It is written after six each morning from yesterday's records. Read it, or hear it in English or any of the workers' languages. The facts below it are counted by code.
+
+### Print
+
+**Weekly report** puts the week on one page. Every safety issue also has an **Incident report**, with space to fill in the cause and the action by hand.
+
+![The weekly report](images/weekly.webp)
+
+## Supervisor
+
+### Check who sent it
+
+![Reports from phones that do not belong to the worker](images/review.webp)
+
+A report lands under **To check** when it came from a phone that is not the worker's own, when one worker reported for another, or when the caller is new. The labels say what to look at, such as "The register says full day". Nothing here counts until you approve it. Safety reports never wait here.
+
+### Attendance
+
+![The week, one row for each worker](images/attendance.webp)
+
+Workers fill this in by speaking. Choose a day to correct it. Past days can only be changed here, not on the line.
+
+### Plan the work
+
+![One line of work for each worker](images/plan.webp)
+
+Write the task and the place in English. It is translated when you save. A worker who asks "what is my work today" hears it in their own language, and can say when it is finished.
+
+### Speak the daily report
+
+![Saved daily reports](images/reports.webp)
+
+Choose **Speak a report** and talk for up to 28 seconds: what was done, where, how many people came, and what is stuck. Check what was written, then save. To correct something, speak again before saving.
+
+### Issues, stock, gear and announcements
+
+![Two issues, one reported by two workers](images/issues.webp)
+
+![Materials with what is left and what is low](images/stock.webp)
+
+- **Issues** stay listed until someone closes them. Several workers reporting one problem make one issue.
+- **Stock** can be filled in by hand or from a photo of the delivery challan. You check every line before it is added.
+- **Safety gear** shows who has what, and who is still without.
+- **Announcements** are written once in English. Each worker hears a new one at the start of their next call.
+
+### Emergency alert
+
+Write the message once and check it in every language before anyone is called. The page then shows who is safe, who needs help and who did not answer. Calls go out only when calling is set up. See [known limits](limits.md).
+
+## Worker
+
+You need no app and no reading. For now the line runs in the browser on the site's phone or computer. A phone number is not connected yet.
+
+1. Say what you want in your own language. For example: "I worked a full day today and two hours overtime".
+2. Listen. The line repeats what it understood.
+3. Say **yes** if it is right. Say what is wrong if it is not. Nothing is saved without your yes.
+
+| You can say | What happens |
+| --- | --- |
+| I came to work today, full day or half day | Your attendance is saved |
+| How much money is due to me? | You hear your days, what you earned and what is left |
+| I need an advance of 2,000 rupees | The manager gets the request |
+| I need leave from tomorrow for three days | The manager gets the request |
+| The railing on the third floor is broken | The site sees it at once |
+| I need a helmet, or we are out of cement | It is noted for the site |
+| What is my work today? | You hear your task and place |
+| My work is finished | Your task is marked as done after your yes |
+
+If you call from someone else's phone, the line asks for your employee ID. What you say is saved, but the supervisor checks it first. Money is never told on another person's phone.
+
+**If someone is in danger, move away and tell the people near you first. For an emergency, call 112.**
+
+![A worker's words, read back before saving](images/call-read-back.webp)
+
+![After a yes, the attendance is saved](images/call-saved.webp)
+
+## मज़दूर के लिए
+
+कोई ऐप नहीं चाहिए और पढ़ना ज़रूरी नहीं है। अभी यह लाइन साइट के फ़ोन या कंप्यूटर के ब्राउज़र में चलती है। फ़ोन नंबर अभी जुड़ा नहीं है।
+
+1. अपनी भाषा में अपनी बात बोलिए। जैसे: "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"।
+2. सुनिए। लाइन वही बात दोहराएगी जो उसने समझी।
+3. सही है तो **हाँ** बोलिए। ग़लत है तो बताइए क्या ग़लत है। आपके हाँ के बिना कुछ सेव नहीं होता।
+
+| आप बोल सकते हैं | क्या होगा |
+| --- | --- |
+| आज काम पर आया, पूरा दिन या आधा दिन | आपकी हाज़िरी दर्ज होगी |
+| मेरे कितने पैसे बाक़ी हैं? | आप अपने दिन, कमाई और बाक़ी पैसे सुनेंगे |
+| मुझे दो हज़ार रुपये एडवांस चाहिए | अर्ज़ी मैनेजर के पास जाएगी |
+| कल से तीन दिन की छुट्टी चाहिए | अर्ज़ी मैनेजर के पास जाएगी |
+| तीसरी मंज़िल की रेलिंग टूटी है | साइट को तुरंत दिखेगा |
+| हेलमेट चाहिए, या सीमेंट ख़त्म है | साइट के लिए दर्ज होगा |
+| आज मेरा काम क्या है? | आप अपना काम और जगह सुनेंगे |
+| मेरा काम पूरा हो गया | आपके हाँ के बाद काम पूरा लिखा जाएगा |
+
+किसी और के फ़ोन से बोल रहे हैं तो लाइन आपकी कर्मचारी आईडी पूछेगी। आपकी बात दर्ज होगी, पर पहले सुपरवाइज़र जाँच करेगा। पैसे की बात दूसरे के फ़ोन पर कभी नहीं बताई जाती।
+
+**कोई ख़तरे में है तो पहले दूर हटिए और पास के लोगों को बताइए। आपात स्थिति में 112 पर कॉल कीजिए।**

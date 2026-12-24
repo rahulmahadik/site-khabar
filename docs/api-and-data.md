@@ -1,0 +1,53 @@
+# API and data
+
+## Endpoints for a phone agent
+
+All are `POST` with JSON and need `Authorization: Bearer <AGENT_SECRET>`. Without a secret in `.env` they answer 503. Every body carries the call's `interaction_id`, and most carry `phone` and `language_name`.
+
+| Path | What it does |
+| --- | --- |
+| `/tools/caller` | Starts the call. Says who is calling and what to greet them with |
+| `/tools/identity` | Takes a name and site, or an employee ID, and reads the name back |
+| `/tools/message` | Keeps the caller's words when it cannot tell who they are |
+| `/tools/attendance` | Today's attendance and overtime |
+| `/tools/wages` | What is earned and still to pay, only for the worker's own phone |
+| `/tools/advance`, `/tools/leave`, `/tools/material` | Requests for the manager |
+| `/tools/safety` | A safety report. A danger is recorded before the yes |
+| `/tools/equipment`, `/tools/work-update` | Tools and gear, and how the work is going |
+| `/tools/todays-work` | The worker's task for today |
+| `/tools/confirm` | The yes or no for the record that was read back |
+| `/tools/alert-answer` | Safe, or needs help, on an emergency call |
+
+Each topic answers with a `status` and a `say` text in the caller's language. The agent speaks `say` as it is.
+
+Two webhooks also need the bearer secret, and a signature no older than five minutes in `Sarvam-Timestamp` and `Sarvam-Signature`:
+
+| Path | What it does |
+| --- | --- |
+| `/hooks/call-end` | The transcript and length of a finished call |
+| `/hooks/emergency-call` | Whether an emergency call was answered |
+
+## What is stored
+
+Everything is in one SQLite file.
+
+| Table | What it holds |
+| --- | --- |
+| `site`, `worker` | Sites, and workers with their ID, phone, language, trade and wage |
+| `attendance`, `payment` | One row for each worker and day with what it earned, and money paid |
+| `report` | Everything reported or asked for, with its status and the worker's words |
+| `review` | Reports waiting for someone to check who sent them |
+| `alert` | Danger reports |
+| `call`, `turn`, `callend` | Each call, what was said and answered, and how it ended |
+| `planline`, `dailyreport`, `morningsummary` | Plans, daily reports and summaries |
+| `stockitem`, `stockupdate`, `challan` | Materials, every change, and deliveries read from photos |
+| `gearissue`, `notice`, `noticeheard` | Gear given out, announcements and who heard them |
+| `emergency`, `emergencycall`, `emergencyattempt` | Alerts and the result of each call |
+| `change` | Who changed what |
+| `loginsession`, `loginfailure` | Sign ins, as a hash, and wrong tries |
+
+Money is kept in whole paise and stock in whole thousandths, so nothing is lost to rounding. Times are kept in UTC and shown in Indian time.
+
+## Downloads
+
+Attendance, wages, issues, gear and daily reports can be downloaded as CSV from their pages. A cell that begins like a formula is made safe before it is written.

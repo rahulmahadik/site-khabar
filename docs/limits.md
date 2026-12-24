@@ -1,0 +1,26 @@
+# Known limits
+
+## Not tried yet
+
+- **Real workers and a real site.** Everything so far is my own testing.
+- **A phone number.** The endpoints are built and tested with faked requests. No real phone call has reached them.
+- **Calling out.** Emergency calls and ringing the manager are tested with faked calls only.
+- **Real speech in Kannada, Tamil, Telugu and Gujarati.** I tried these with computer-made speech only, and only as far as turning it into text. Hindi, Bengali, Odia and Marathi went through the whole flow, also with computer-made speech.
+- **A native reader.** The spoken lines and the Hindi console have not been checked by native speakers of each language.
+- **Safari.** I test in Chrome.
+
+## How it works today
+
+- The browser line needs internet and a microphone. There is no offline mode.
+- One recording is up to 28 seconds.
+- The line records attendance for today only. Earlier days are corrected in the console.
+- A worker belongs to one site. Moving a worker between sites is not possible yet.
+- There is one password for each role, so Changes shows the role and not the person.
+- In the Hindi console, what people said or wrote stays in the language it was saved in. The morning summary is written in English and can be heard in Hindi.
+- Wages are days and overtime at a fixed rate. There is no tax, provident fund or other deduction, so a payslip here is a record and not a legal document.
+- Records stay until someone removes the database file. There is no way yet to erase one worker.
+- It is one app with one SQLite file. That suits a few sites, not a large company.
+
+## Safety
+
+This is a record, not an emergency service. A danger report shows on the console, and someone has to be looking. In an emergency call 112.

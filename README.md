@@ -22,43 +22,46 @@ Solo entry · Stop Procrastinating track
 When a worker only tells someone about a day's work, a leave or a danger, it can be forgotten.<br>
 I want speaking to be enough to leave a record, with no form, no app and no menu.
 
+![The Today page of a made-up site](docs/images/today.webp)
+
+| A worker speaks and hears it back | It is saved only after a yes |
+| --- | --- |
+| ![Attendance read back in Hindi](docs/images/call-read-back.webp) | ![Attendance saved](docs/images/call-saved.webp) |
+
+## Try the demo
+
+You need [uv](https://docs.astral.sh/uv/). This starts a made-up site with a week of records, in its own database that is thrown away when you stop it. It has no password and never calls anyone.
+
+```sh
+uv run python -m app.demo
+```
+
+Open http://localhost:8010, choose **Open the demo** and follow the ten steps. To speak on the worker line as well, put a Sarvam API key in `.env` first. Everything else works without one.
+
 ## What works today
 
 This runs in the browser. The phone line is not connected yet, and calling workers is switched off until it is set up.
 
-> **Not tried with real workers yet.** My tests use faked Sarvam calls. I also ran a small check against the real Sarvam service in all four languages, using computer-made speech.
+> **Not tried with real workers yet.** My tests use faked Sarvam calls. I also ran a small check against the real Sarvam service in Hindi, Bengali, Odia and Marathi, using computer-made speech. See [known limits](docs/limits.md).
 
-| Part | What it does |
-| --- | --- |
-| **Speak** | Attendance, wages, advance requests, leave, material, safety, tools and work updates |
-| **Confirm** | Each one is read back, and becomes a record only after a clear yes |
-| **Danger** | Goes on the site console at once, and rings the manager when calling is set up. The worker is told to move away and inform the supervisor in person |
-| **Money, leave and material** | Recorded as requests. The manager approves or refuses, and the worker hears the answer on the next call |
-| **Who is calling** | A registered phone names the caller. If it is unknown or shared, the line asks for the employee ID and reads back the name. It never guesses. If it still cannot tell, it keeps a message for the supervisor to assign |
-| **Speaking as someone else** | A name or an ID is not proof. Anything reported from another phone, or for a coworker, waits under To check and counts only after the supervisor approves. Money and plans are told only to the worker's own phone. Safety reports never wait |
-| **Languages** | Hindi, Bengali, Odia and Marathi. Kannada, Tamil, Telugu and Gujarati are switched on but I have not tried them with real speech. Any other language gets Hindi |
-| **Today** | One page with danger reports, attendance, open items and recent phone calls |
-| **Emergency alert** | The manager writes it once, checks it in every worker's language, then confirms. The console shows who is safe, who needs help and who did not answer, and can call the rest again. Tested with faked calls only |
-| **Plan** | The task and place for each worker today and tomorrow, written once in English. Workers hear it in their own language and can say when it is done |
-| **Issues** | Safety, tools and wage reports, and work that is blocked, stay listed until someone closes them. Several workers reporting the same problem make one issue. With filters and a CSV download |
-| **Morning summary** | Written after six each morning from yesterday's records: who came, what moved, what is stuck, low stock and open issues. It can be heard in English and every worker language. Code counts every number, and a text with any other number is thrown away |
-| **Daily report** | The supervisor speaks for under half a minute. It becomes work done, people and blockers, is read back, and is saved after a check. The page points out when the head count differs from attendance |
-| **Stock** | What is left of each material and what is running low. A photo of a delivery challan is read into a list, and goes into stock only after the manager checks it |
-| **Safety gear** | Who has which helmet, shoes or tool, who is still without, and what came back or got lost. A request from the line is closed when the gear is given |
-| **Announcements** | Written once, translated, and heard by each worker at the start of their next call. It shows how many have heard it |
-| **Search** | One box for workers, employee IDs, reports, calls, stock and gear |
-| **Help** | Short answers inside the console, in English and Hindi |
-| **Print** | A weekly report and an incident report, ready to print or save as PDF |
-| **Settings** | Site name and pay day, and a list of what is switched on |
-| **Hindi or English** | The whole console, payslips included. What people said or wrote stays in the language it was saved in |
-| **Several sites** | Each site has its own workers, records and employee IDs. Every sign in picks which site to look at |
-| **Attendance register** | Any day, who is present or not marked, manual changes, and a CSV download |
-| **Wages** | A wage sheet for any month, with what was owed before, earned, paid and still to pay. CSV download, and a payslip to print for each worker |
-| **Calls** | What was said in each call, and which records came out of it. Every record links back to its call |
-| **Workers** | Add and edit workers. Each one has a profile with pay, the last four weeks and a full history of days, money, requests and reports |
-| **Changes** | A list of who changed what, which cannot be edited |
-| **Login** | The manager decides on money and leave. The supervisor runs the site. A guest can only look. Ten wrong tries lock it for ten minutes |
-| **Phone agent server** | Endpoints for a Sarvam Voice Agent to look up a caller, record each topic and close the call. Built to the docs and tested on my machine, not connected to an agent yet |
+**For the worker**
+
+- **Speak** about attendance, wages, an advance, leave, material, safety, tools or how the work is going, in eight Indian languages.
+- **Hear it back.** Nothing becomes a record without a clear yes.
+- **Danger goes first.** It is on the console before the yes. The worker is told to move away and tell the supervisor in person.
+- **Answers come back.** The next call begins with the manager's decision and any new announcement.
+- **Today's task** in their own language, and a way to say it is finished.
+
+**For the site**
+
+- **Today** puts danger, reports to check, counts and open work on one page.
+- **To check** holds what came from another phone or a new caller. A name is not proof, so it counts only after a person approves it.
+- **Attendance, wages and payslips**, worked out by code from what was confirmed, with CSV downloads.
+- **Requests, issues, stock, safety gear, plans and announcements.** Repeat reports of one problem become one issue. A photo of a delivery challan fills the stock list.
+- **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.
+- **Weekly and incident reports** to print.
+- **Emergency alert**, written once, checked in every language, then called out. Tested with faked calls only.
+- **Several sites**, three roles, search, a list of every change, and the whole console in Hindi or English.
 
 ## How it flows
 
@@ -77,59 +80,30 @@ The models listen, sort and speak. Plain code does the arithmetic, keeps one att
 
 ## Sarvam products used
 
-| Product | Model | What it does here |
-| --- | --- | --- |
-| Saaras | `saaras:v4` | Turns speech into text |
-| Decisions API | `sarvam-prism` | Picks topics, spots danger, judges a yes or no, joins repeat reports |
-| Sarvam 105B | `sarvam-105b` | Pulls out the details and writes a short summary |
-| Dictate | Default model | Turns the supervisor's spoken report into finished text |
-| Bulbul | `bulbul:v4-flash` | Speaks the reply |
-| Document AI | Extract | Reads the materials from a photo of a delivery challan |
-| Mayura | `mayura:v1` | Puts an emergency alert into each worker's language |
+Saaras hears, the Decisions API judges, Sarvam 105B fills in the record, Bulbul speaks, Mayura translates, Dictate writes the daily report, and Document AI reads challans. [Which model does what, and why](docs/sarvam.md).
 
-## Try the demo
-
-You need [uv](https://docs.astral.sh/uv/). This starts a made-up site with a week of records, in its own database that is thrown away when you stop it. It has no password and never calls anyone.
+## Run your own site
 
 ```sh
-uv run python -m app.demo
-```
-
-Open http://localhost:8010, choose **Open the demo** and follow the ten steps. To speak on the worker line as well, put a Sarvam API key in `.env` first. Everything else works without one.
-
-## How to run
-
-You need [uv](https://docs.astral.sh/uv/) and a Sarvam API key.
-
-```sh
-cp .env.example .env   # then add your key and a console password
+cp .env.example .env   # then add your Sarvam key and a console password
 uv sync
 uv run uvicorn app.main:app
 ```
 
-Open http://localhost:8000/voice and allow the microphone.
+Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backups and tests.
 
-To look around with a made-up week of records, run this once on an empty database:
+## Guides
 
-```sh
-uv run python -m app.sample_week
-```
-
-Run the tests, which use faked Sarvam calls:
-
-```sh
-uv run pytest
-```
-
-`CONSOLE_PASSWORD` is for the manager and needs at least 12 characters. `SUPERVISOR_PASSWORD` is the same length and optional. `GUEST_PIN` is optional and needs at least 6.
-
-For the phone agent endpoints, also set `AGENT_SECRET` to a long random value of your own, and `WEBHOOK_SIGNING_SECRET` to the one Sarvam shows when you save the webhook. Both `/tools` and `/hooks` stay closed until their secrets are set.
-
-Emergency calls go through a Sarvam Voice Agents campaign. They stay off until `OUTBOUND_CALLS=on` and the Voice Agents key, organisation, workspace and campaign ids are all set. Set `MANAGER_PHONE` too, and danger reports ring the manager. Sample numbers and workers who have not agreed to calls are never dialled.
-
-After changing templates or styles, rebuild the CSS with `npm install` and `npm run css`. `npm run assets` packs the fonts and icons again.
-
-The type is [Anek](https://github.com/EkType/Anek), which covers every script the app speaks. The icons are [Lucide](https://lucide.dev). Both licences are in `app/static`.
+| Guide | For |
+| --- | --- |
+| [User guide](docs/user-guide.md) | The manager, the supervisor and the worker. The worker's part is also in Hindi |
+| [Setup](docs/setup.md) | Running it yourself |
+| [Architecture](docs/architecture.md) | How a spoken sentence becomes a record |
+| [Sarvam products](docs/sarvam.md) | Which model is used where |
+| [API and data](docs/api-and-data.md) | The phone agent endpoints and the tables |
+| [Privacy and security](docs/privacy-and-security.md) | What is kept, who sees it and what is sent out |
+| [Known limits](docs/limits.md) | What is not tried or not possible yet |
+| [Troubleshooting](docs/troubleshooting.md) | When something does not work |
 
 ## Change the words
 
@@ -147,3 +121,7 @@ The type is [Anek](https://github.com/EkType/Anek), which covers every script th
 - The eight workers, their wages and work, and the site are made up. Two of them share a name and a phone on purpose, so only the employee ID tells them apart. Their phone numbers are not valid Indian numbers.
 - Each day keeps the wage it was worked at, so a new wage never changes old days.
 - What a caller says is kept in a local SQLite file, including anything they did not confirm. The audio is not kept.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The type is [Anek](https://github.com/EkType/Anek) and the icons are [Lucide](https://lucide.dev). Their licences are in `app/static`.

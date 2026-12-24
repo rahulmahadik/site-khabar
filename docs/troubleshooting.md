@@ -1,0 +1,20 @@
+# Troubleshooting
+
+| What you see | What to do |
+| --- | --- |
+| "Set CONSOLE_PASSWORD in .env" when signing in | The password is missing or shorter than 12 characters. Change it in `.env` and restart |
+| "Too many wrong tries" | Wait ten minutes |
+| "Set SARVAM_API_KEY in .env" on the worker line | Add your key to `.env` and restart |
+| "Allow the microphone to speak" | Allow it in the browser. It works only on `localhost` or over HTTPS |
+| "That did not go through. Send it again" | Choose **Send again**. The same recording is never saved twice |
+| No sound, but the reply is on the screen | Speech could not be made just then. The record is still saved after a yes |
+| The line keeps asking for yes or no | Say a clear yes, or say what is wrong. A hum does not count |
+| The line asks for an employee ID | The phone is not registered, or several workers share it. The ID is on the worker's profile |
+| A report does not show in attendance or requests | Look under **To check**. It came from another phone or a new worker |
+| A plan says "Not translated yet" | Save the plan again |
+| A challan could not be read | Take a sharper photo in good light, or add the material by hand |
+| "Not connected" on Today | The app stopped or the network dropped. It tries again by itself |
+| `/tools` answers 503 | `AGENT_SECRET` is not set in `.env` |
+| `/hooks` answers 401 | Check the bearer secret and the signing secret, and that the machine's clock is right |
+| Another program uses the port | Add `--port 8001`, or for the demo `uv run python -m app.demo 8011` |
+| Styles look broken after a change | Run `npm run css` |

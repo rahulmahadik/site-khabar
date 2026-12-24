@@ -1,0 +1,28 @@
+# Sarvam products used
+
+Every call to Sarvam is in [`app/sarvam.py`](../app/sarvam.py).
+
+| Product | Model | Where it is used | Why |
+| --- | --- | --- | --- |
+| Saaras, speech to text | `saaras:v4` | Every turn on the worker line | Workers mix languages in one sentence. A list of site words, such as shuttering and TMT, helps it hear them |
+| Decisions API | `sarvam-prism` | Topics, danger, yes or no, joining repeat reports | It returns a score, so the app can ask again when it is not sure |
+| Chat | `sarvam-105b` | Filling in each record, the daily report, wording the morning summary | It follows a strict JSON form |
+| Dictate | Default model | The supervisor's daily report | It gives finished text, with numbers as digits |
+| Bulbul, text to speech | `bulbul:v4-flash` | Every reply, and the spoken morning summary | One voice for each language |
+| Mayura, translate | `mayura:v1` | Plans, announcements, emergency alerts, the summary in other languages | Staff write once in English |
+| Document AI | Extract | Delivery challans | It gives a confidence for each field, so unsure ones are marked |
+
+## Built, not connected yet
+
+- **Voice Agents, inbound.** The endpoints under `/tools` and `/hooks` are written to the public docs and tested with faked requests.
+- **Voice Agents campaign, outbound.** Used for emergency calls and for ringing the manager. No real call has been made.
+
+## When Sarvam cannot be reached
+
+| If this fails | What happens |
+| --- | --- |
+| Speech to text | The page says it did not go through and offers to send the same recording again |
+| Speech | The reply is shown as text |
+| Translation | The English text is kept, and the page says which languages are missing |
+| Summary wording | A plain summary made by code is used |
+| Joining repeats | Each report stays its own issue |
