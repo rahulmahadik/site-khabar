@@ -1,0 +1,106 @@
+import json
+import logging
+from dataclasses import dataclass
+
+import httpx
+from pydantic import BaseModel, ValidationError
+from sarvamai import SarvamAI
+from sarvamai.core.api_error import ApiError
+
+from app.languages import VOICES
+
+log = logging.getLogger(__name__)
+
+
+class SarvamUnavailable(Exception):
+    pass
+
+
+@dataclass
+class Heard:
+    text: str
+    language: str | None
+
+
+class Sarvam:
+    def __init__(self, api_key: str, httpx_client: httpx.Client | None = None):
+        self.ready = bool(api_key)
+        self._client = SarvamAI(
+            api_subscription_key=api_key or "not-set", timeout=30, httpx_client=httpx_client
+        )
+
+    def _call(self, name, method, **arguments):
+        if not self.ready:
+            raise SarvamUnavailable("SARVAM_API_KEY is empty")
+        try:
+            return method(**arguments)
+        except ApiError as error:
+            log.warning("Sarvam %s failed with status %s", name, error.status_code)
+        except (httpx.HTTPError, ValidationError) as error:
+            log.warning("Sarvam %s failed: %s", name, type(error).__name__)
+        raise SarvamUnavailable(name)
+
+    def transcribe(self, audio: bytes, mime: str, language: str) -> Heard:
+        response = self._call(
+            "speech to text",
+            self._client.speech_to_text.transcribe,
+            file=("speech", audio, mime),
+            model="saaras:v4",
+            mode="transcribe",
+            language_code=language,
+        )
+        return Heard(response.transcript.strip(), response.language_code)
+
+    def decide(self, state, questions: dict) -> dict:
+        """Returns a yes probability, or a map of option probabilities, per question."""
+        response = self._call(
+            "decisions",
+            self._client.decisions.create,
+            model="sarvam-prism",
+            state=state,
+            questions=questions,
+        )
+        return {
+            key: answer.noul if answer.type == "noul" else answer.probabilities
+            for key, answer in response.answers.items()
+        }
+
+    def extract[T: BaseModel](self, instructions: str, said: str, shape: type[T]) -> T:
+        response = self._call(
+            "chat",
+            self._client.chat.completions_v2,
+            model="sarvam-105b",
+            messages=[
+                {"role": "system", "content": instructions},
+                {"role": "user", "content": said},
+            ],
+            temperature=0,
+            max_tokens=1000,
+            reasoning_effort=None,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": shape.__name__,
+                    "strict": True,
+                    "schema": shape.model_json_schema(),
+                },
+            },
+        )
+        try:
+            return shape.model_validate(json.loads(response.choices[0].message.content))
+        except (ValueError, TypeError, IndexError):
+            log.warning("Sarvam chat returned an unusable record")
+            raise SarvamUnavailable("chat") from None
+
+    def speak(self, text: str, language: str) -> list[str]:
+        """Returns base64 WAV clips."""
+        response = self._call(
+            "text to speech",
+            self._client.text_to_speech.convert,
+            text=text,
+            language_code=language,
+            model="bulbul:v4-flash",
+            speaker=VOICES[language],
+            enable_preprocessing=True,
+        )
+        return response.audios
