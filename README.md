@@ -45,7 +45,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Stock** | What is left of each material and what is running low. A photo of a delivery challan is read into a list, and goes into stock only after the manager checks it |
 | **Attendance register** | Any day, who is present or not marked, manual changes, and a CSV download |
 | **Calls** | What was said in each call, and which records came out of it. Every record links back to its call |
-| **Workers** | Add and edit workers, see the days, overtime and balance for the month, and record money paid |
+| **Workers** | Add and edit workers. Each one has a profile with pay, the last four weeks and a full history of days, money, requests and reports |
 | **Changes** | A list of who changed what, which cannot be edited |
 | **Login** | The manager decides on money and leave. The supervisor runs the site. A guest can only look. Ten wrong tries lock it for ten minutes |
 | **Phone agent server** | Endpoints for a Sarvam Voice Agent to look up a caller, record each topic and close the call. Built to the docs and tested on my machine, not connected to an agent yet |

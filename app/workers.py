@@ -1,13 +1,13 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from pydantic import Field, field_validator
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import rules
+from app import history, rules
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
@@ -76,16 +76,25 @@ def show_all(request: Request, session: Session, now: datetime, problems=None):
     return templates.TemplateResponse(request, "workers.html", page, status_code=422 if problems else 200)
 
 
-def show_one(request: Request, session: Session, now: datetime, worker: Worker, problems=None):
-    page = {
+def show_one(
+    request: Request, session: Session, now: datetime, worker: Worker, problems=None, kind="all", page=1
+):
+    items = history.history(session, worker, kind)
+    start = (page - 1) * history.PAGE_SIZE
+    details = {
         "worker": worker,
         "wages": rules.work_out_wages(session, worker, now.date()),
-        "payments": session.exec(
-            select(Payment).where(Payment.worker_id == worker.id).order_by(Payment.id.desc()).limit(5)
-        ).all(),
+        "days": history.recent_days(session, worker, now.date()),
+        "items": items[start : start + history.PAGE_SIZE],
+        "kinds": history.KINDS,
+        "kind": kind,
+        "page": page,
+        "more": len(items) > start + history.PAGE_SIZE,
         "problems": problems,
     }
-    return templates.TemplateResponse(request, "worker.html", page, status_code=422 if problems else 200)
+    return templates.TemplateResponse(
+        request, "worker.html", details, status_code=422 if problems else 200
+    )
 
 
 def show_form(request: Request, given: dict, worker: Worker | None = None, problems=None):
@@ -153,8 +162,15 @@ def set_pay_day(request: Request, session: Db, now: Now, who: Who, given: Given)
 
 
 @router.get("/{worker_id}")
-def one_worker(request: Request, session: Db, now: Now, worker: Found):
-    return show_one(request, session, now, worker)
+def one_worker(
+    request: Request,
+    session: Db,
+    now: Now,
+    worker: Found,
+    kind: Literal["all", "attendance", "money", "requests", "reports"] = "all",
+    page: Annotated[int, Query(ge=1, le=10_000)] = 1,
+):
+    return show_one(request, session, now, worker, kind=kind, page=page)
 
 
 @router.get("/{worker_id}/edit", dependencies=[Depends(manager_only)])

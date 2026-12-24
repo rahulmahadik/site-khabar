@@ -16,27 +16,45 @@
   <div class="panel p-4 sm:p-5"><dt class="text-sm font-medium text-muted">{{ label }}</dt><dd class="mt-2 text-2xl font-semibold tracking-tight">{{ value }}</dd><dd class="text-xs text-muted">{{ about }}</dd></div>
   {% endfor %}
 </dl>
-<div class="mt-5 grid items-start gap-5 lg:grid-cols-2">
-  <section class="panel p-5" aria-labelledby="payments">
-    <h2 id="payments" class="font-semibold">Payments</h2>
-    <ul class="mt-3 divide-y divide-line text-sm">
-      {% for payment in payments %}<li class="flex justify-between py-2.5"><span class="font-semibold">{{ payment.amount_paise | money }}</span><span class="text-muted">{{ payment.day.strftime("%d %b %Y") }}</span></li>
-      {% else %}<li class="py-2.5 text-muted">No payments recorded.</li>{% endfor %}
-    </ul>
+<div class="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
+  <section class="panel min-w-0 overflow-hidden" aria-labelledby="history">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <h2 id="history" class="font-semibold">History</h2>
+      <div class="flex flex-wrap gap-1.5">{% for key, label in kinds.items() %}<a href="/workers/{{ worker.id }}?kind={{ key }}" {% if kind == key %}aria-current="true"{% endif %} class="chip px-3 py-1 text-xs">{{ label }}</a>{% endfor %}</div>
+    </div>
+    <ol class="divide-y divide-line">
+      {% for item in items %}
+      <li class="flex items-start gap-3 px-5 py-3.5">
+        <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-fill text-sm text-soft">{{ icon(item.icon) }}</span>
+        <div class="min-w-0 flex-1 text-sm"><p class="font-semibold">{{ item.title }}</p>{% if item.text %}<p class="break-words text-soft">{{ item.text }}</p>{% endif %}<p class="mt-0.5 text-xs text-muted">{{ (item.at | site_day).strftime("%d %b %Y") }}{% if item.call_id %}, <a href="/calls/{{ item.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}</p></div>
+        {% if item.status %}<span class="tag {{ tone[item.status[1]] }}">{{ item.status[0] }}</span>{% elif item.side %}<span class="text-sm font-semibold">{{ item.side }}</span>{% endif %}
+      </li>
+      {% else %}<li>{{ ui.empty("history", "Nothing on record yet.") }}</li>{% endfor %}
+    </ol>
+    {% if page > 1 or more %}<div class="flex gap-3 border-t border-line p-4">{% if page > 1 %}<a href="/workers/{{ worker.id }}?kind={{ kind }}&page={{ page - 1 }}" class="button-quiet">Newer</a>{% endif %}{% if more %}<a href="/workers/{{ worker.id }}?kind={{ kind }}&page={{ page + 1 }}" class="button-quiet">Older</a>{% endif %}</div>{% endif %}
+  </section>
+  <div class="flex flex-col gap-5 max-lg:order-first">
+    <section class="panel p-5" aria-labelledby="days">
+      <h2 id="days" class="font-semibold">Last 4 weeks</h2>
+      <ol class="mt-3 grid max-w-sm grid-cols-7 gap-1.5">
+        {% for cell in days %}{% set kind_text = cell.row.half_days | day_text if cell.row else "Not marked" %}<li class="grid aspect-square place-items-center rounded-md text-xs font-semibold {{ 'bg-good-soft text-good' if cell.row and cell.row.half_days == 2 else 'bg-accent-soft text-accent' if cell.row else 'bg-fill text-muted' }}" title="{{ cell.day.strftime('%d %b') }}: {{ kind_text }}"><span aria-hidden="true">{{ cell.day.day }}</span><span class="sr-only">{{ cell.day.strftime("%d %B") }}: {{ kind_text }}</span></li>{% endfor %}
+      </ol>
+    </section>
     {% if manager %}
-    <form method="post" action="/workers/{{ worker.id }}/payments" class="mt-4 flex items-start gap-3 border-t border-line pt-4" data-busy="Saving">
-      <div class="flex-1">{{ form.text("amount", "Money paid in ₹", {}, problems or {}, type="number", required=true) }}</div>
-      <button class="button mt-7 py-3">Record</button>
+    <form method="post" action="/workers/{{ worker.id }}/payments" class="panel p-5" data-busy="Saving">
+      <h2 class="mb-3 font-semibold">Record a payment</h2>
+      {{ form.text("amount", "Money paid in ₹", {}, problems or {}, type="number", required=true) }}
+      <button class="button mt-3 w-full">Record</button>
     </form>
     {% endif %}
-  </section>
-  <section class="panel p-5" aria-labelledby="details">
-    <h2 id="details" class="font-semibold">Details</h2>
-    <dl class="mt-3 divide-y divide-line text-sm">
-      {% for label, value in [("Phone", worker.phone | mask), ("Home state", worker.home_state), ("Daily wage", worker.daily_wage_paise | money), ("Overtime", (worker.overtime_hour_paise | money) ~ " an hour"), ("Site they named", worker.stated_site if not worker.verified else ""), ("Safety calls", "Agreed" if worker.agreed_to_calls else "Not agreed")] if value or label != "Site they named" %}
-      <div class="flex justify-between gap-4 py-2.5"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value or "Not set" }}</dd></div>
-      {% endfor %}
-    </dl>
-  </section>
+    <section class="panel p-5" aria-labelledby="details">
+      <h2 id="details" class="font-semibold">Details</h2>
+      <dl class="mt-2 divide-y divide-line text-sm">
+        {% for label, value in [("Phone", worker.phone | mask), ("Home state", worker.home_state), ("Daily wage", worker.daily_wage_paise | money), ("Overtime", (worker.overtime_hour_paise | money) ~ " an hour"), ("Site they named", worker.stated_site if not worker.verified else ""), ("Safety calls", "Agreed" if worker.agreed_to_calls else "Not agreed")] if value or label != "Site they named" %}
+        <div class="flex justify-between gap-4 py-2.5"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value or "Not set" }}</dd></div>
+        {% endfor %}
+      </dl>
+    </section>
+  </div>
 </div>
 {% endblock %}
