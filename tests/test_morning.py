@@ -40,8 +40,8 @@ def test_facts_are_counted_from_the_records(db, busy_day):
     facts = morning.gather(db, FRIDAY.date())
     assert (facts["workers_who_came"], facts["workers_on_the_list"], facts["half_days"]) == (2, 8, 1)
     assert facts["overtime"] == "1 h 30 min"
-    assert facts["work_done"] == ["200 bricks were laid on the third floor"]
-    assert facts["low_stock"] == ["Cement, 5 bags left"]
+    assert facts["work_done"] == ["Brick laying, Third floor, 200 bricks"]
+    assert (facts["stuck"], facts["low_stock"]) == (["No cement, 5 bags left"], [])
     assert facts["open_issues"] == 2
     assert facts["oldest_and_dangerous_issues"][0] == {"issue": "Issue 1", "danger": True, "days_open": 3}
 
@@ -49,7 +49,7 @@ def test_facts_are_counted_from_the_records(db, busy_day):
 def test_summary_is_shown_with_its_facts(client, busy_day, sarvam):
     sarvam.records = [{"summary": "2 of 8 workers came."}]
     page = client.post("/summary").text
-    assert "2 of 8 workers came." in page and "Cement, 5 bags left" in page
+    assert "2 of 8 workers came." in page and "No cement, 5 bags left" in page
     assert "2 of 8 workers came." in client.get("/").text
 
 
@@ -62,7 +62,7 @@ def test_text_that_does_not_match_the_facts_is_not_used(client, busy_day, sarvam
 
 def test_summary_works_without_the_model(client, busy_day, sarvam):
     sarvam.fail_on = {"extract"}
-    assert "Low on stock: Cement, 5 bags left" in client.post("/summary").text
+    assert "Stuck: No cement, 5 bags left" in client.post("/summary").text
 
 
 def test_it_is_written_once_and_not_before_six(engine, db, sarvam):
@@ -95,3 +95,52 @@ def test_empty_days_and_guests(client):
     client.post("/logout")
     client.post("/login", data={"password": PIN})
     assert client.post("/summary").status_code == 403
+
+
+def low(name, left, unit="bags"):
+    return {"item": StockItem(name=name, unit=unit), "left": left}
+
+
+@pytest.mark.parametrize(
+    ("urgent", "stuck", "stock", "expected"),
+    [
+        ([], ["Cement is running low"], [low("Cement", 15_000)], ([], ["Cement is running low, 15 bags left"], [])),
+        (
+            ["Send cement today, work will stop"],
+            ["Cement has run out", "Crane is broken"],
+            [low("Cement", 5_000)],
+            (["Send cement today, work will stop, 5 bags left"], ["Crane is broken"], []),
+        ),
+        ([], ["No cement.", "no cement"], [], ([], ["No cement"], [])),
+        (
+            ["Send cement"],
+            ["Rain and no cement"],
+            [low("Cement", 5_000)],
+            (["Send cement, 5 bags left"], ["Rain and no cement"], []),
+        ),
+        ([], ["Rain"], [low("Bricks", 400_000, "pieces")], ([], ["Rain"], ["400 pieces of Bricks left"])),
+        (
+            [],
+            ["Sand and brick are low"],
+            [low("Bricks", 9_000, "pieces"), low("River sand", 500, "tonnes")],
+            ([], ["Sand and brick are low, 9 pieces of Bricks left, 0.5 tonnes of River sand left"], []),
+        ),
+    ],
+)
+def test_each_material_is_named_in_one_line(urgent, stuck, stock, expected):
+    assert morning.say_once(urgent, stuck, stock) == expected
+
+
+def test_plain_summary_does_not_repeat_itself(db, busy_day):
+    db.add(
+        DailyReport(id="3", day=THURSDAY, record=RECORD | {"summary_en": "No cement."}, saved_at=FRIDAY)
+    )
+    db.commit()
+    text = morning.plain_text(morning.gather(db, FRIDAY.date()))
+    assert text.lower().count("cement") == 1
+    assert text.count("Brick laying") == 1
+
+
+def test_an_amount_already_in_the_work_is_not_added():
+    line = {"work_en": "Laid 200 bricks", "place_en": "Third floor", "quantity": 200.0, "unit_en": "bricks"}
+    assert morning.work_lines({"work": [line]}) == ["Laid 200 bricks, Third floor"]

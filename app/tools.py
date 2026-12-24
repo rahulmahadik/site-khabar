@@ -63,6 +63,11 @@ class EquipmentBody(NoteBody):
     count: int = 0
 
 
+class WorkUpdateBody(NoteBody):
+    # Kept as an open issue unless the agent clearly says the work is going on.
+    blocked: bool = True
+
+
 class AdvanceBody(NoteBody):
     amount_rupees: int = 0
 
@@ -245,7 +250,7 @@ def equipment(body: EquipmentBody, session: Db, now: Now) -> dict:
 
 
 @router.post("/work-update")
-def work_update(body: NoteBody, session: Db, now: Now) -> dict:
+def work_update(body: WorkUpdateBody, session: Db, now: Now) -> dict:
     return prepare(session, now, "work_update", body)
 
 

@@ -34,12 +34,56 @@ INSTRUCTIONS = (
     "in at most 110 words, as plain sentences that will be read aloud. Start with anything urgent or "
     "dangerous. Then who came yesterday, what work was done, what is stuck, low stock, and issues "
     "still open with their age. Use only the facts given. Write every number as digits exactly as "
-    "given and never add, count or work out a number yourself. Leave out anything that is empty."
+    "given and never add, count or work out a number yourself. Say each thing only once, even if two "
+    "facts are about the same thing. Leave out anything that is empty."
 )
 
 
 class SummaryShape(Shape):
     summary: str
+
+
+def work_lines(record: dict) -> list[str]:
+    lines = []
+    for line in record["work"]:
+        amount = f"{line['quantity']:.10g}"
+        parts = [line["work_en"], line["place_en"]]
+        if line["quantity"] and amount not in line["work_en"]:
+            parts.append(f"{amount} {line['unit_en']}")
+        lines.append(", ".join(part.strip(" .") for part in parts if part))
+    return lines
+
+
+def without_repeats(lines: list[str]) -> list[str]:
+    found = {}
+    for line in lines:
+        found.setdefault(line.strip(" .").lower(), line.strip(" ."))
+    return list(found.values())
+
+
+def mentions(line: str, material: str) -> bool:
+    said = {word.rstrip("s") for word in re.findall(r"\w+", line.lower())}
+    return any(word.rstrip("s") in said for word in re.findall(r"\w{4,}", material.lower()))
+
+
+def say_once(urgent: list[str], stuck: list[str], low: list[dict]) -> tuple[list, list, list]:
+    """Names each low material in one line only, and adds how much is left to that line."""
+    urgent = without_repeats(urgent)
+    stuck = [line for line in without_repeats(stuck) if line.lower() not in map(str.lower, urgent)]
+    low_stock = []
+    for level in low:
+        item = level["item"]
+        left = f"{level['left'] / 1000:.10g} {item.unit} of {item.name} left"
+        about = [line for line in urgent + stuck if mentions(line, item.name)]
+        if not about:
+            low_stock.append(left)
+            continue
+        only_this = sum(mentions(about[0], other["item"].name) for other in low) == 1
+        longer = f"{about[0]}, {left.replace(f' of {item.name}', '') if only_this else left}"
+        urgent = [longer if line == about[0] else line for line in urgent]
+        repeated = [line for line in about[1:] if not re.search(r",| and ", line)]
+        stuck = [longer if line == about[0] else line for line in stuck if line not in repeated]
+    return urgent, stuck, low_stock
 
 
 def gather(session: Session, today: date) -> dict:
@@ -57,11 +101,20 @@ def gather(session: Session, today: date) -> dict:
     issues = session.exec(
         select(Report)
         .where(Report.topic.not_in(("advance", "leave")),
-            Report.status != "closed",
+            Report.status.in_(("open", "in_progress")),
             Report.same_as.is_(None),
         )
         .order_by(Report.danger.desc(), Report.created_at)
     ).all()
+    progress = [
+        report.summary_en or report.summary
+        for report in session.exec(select(Report).where(Report.status == "noted").order_by(Report.id))
+        if rules.site_day(report.created_at) == yesterday
+    ]
+    urgent = [record["urgent_en"] for record in records if record["urgent_en"]]
+    stuck = [reason for record in records for reason in record["blocked_by_en"]]
+    low = [level for level in levels(session) if level["low"]]
+    urgent, stuck, low_stock = say_once(urgent, stuck, low)
     waiting = session.exec(
         select(func.count())
         .select_from(Report)
@@ -73,14 +126,10 @@ def gather(session: Session, today: date) -> dict:
         "workers_on_the_list": session.exec(select(func.count()).select_from(Worker)).one(),
         "half_days": sum(row.half_days == 1 for row in came),
         "overtime": rules.hours_text(sum(row.overtime_minutes for row in came)),
-        "work_done": [record["summary_en"] for record in records],
-        "urgent": [record["urgent_en"] for record in records if record["urgent_en"]],
-        "stuck": [reason for record in records for reason in record["blocked_by_en"]],
-        "low_stock": [
-            f"{level['item'].name}, {level['left'] / 1000:.10g} {level['item'].unit} left"
-            for level in levels(session)
-            if level["low"]
-        ],
+        "work_done": without_repeats([line for record in records for line in work_lines(record)] + progress),
+        "urgent": urgent,
+        "stuck": stuck,
+        "low_stock": low_stock,
         "open_issues": len(issues),
         "oldest_and_dangerous_issues": [
             {

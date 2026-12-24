@@ -32,7 +32,7 @@ MARKS = {"f": (2, 0), "h": (1, 0), "o": (2, 120)}
 
 STOCK = [("Cement", "bags", 20, 60, 45), ("Bricks", "pieces", 500, 4000, 1200), ("River sand", "tonnes", 1, 4, 1.5)]
 
-# worker, days ago, topic, danger, item, count, English, what was said
+# worker, days ago, topic, danger, item, count, English, what was said. A work update here is progress.
 ISSUES = [
     (1, 3, "safety", True, "", 0, "The railing on the third floor is broken", "तीसरी मंज़िल की रेलिंग टूटी है"),
     (3, 2, "safety", True, "", 0, "Third floor railing has come off", "तीसरी मंज़िल की रेलिंग निकल गई है"),
@@ -90,6 +90,7 @@ def fill(session: Session, now: datetime) -> None:
             topic=topic,
             routed_to="manager" if danger else "supervisor",
             danger=danger,
+            status="noted" if topic == "work_update" else "open",
             said=said,
             summary=said,
             summary_en=english,

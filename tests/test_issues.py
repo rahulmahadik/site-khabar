@@ -6,6 +6,7 @@ from sqlmodel import select
 from app.config import SITE_TIMEZONE
 from app.deps import site_now
 from app.models import Alert, Report
+from app.rules import site_day
 from tests.conftest import PASSWORD, PIN, SECRET
 
 BEARER = {"Authorization": f"Bearer {SECRET}"}
@@ -36,9 +37,9 @@ def test_an_issue_moves_from_open_to_closed_and_back(client, report, db):
 
 def test_topic_filter_and_danger_first(client, report):
     report("safety", summary_en="Broken railing")
-    report("work-update", summary_en="Second floor wall is done")
+    report("work-update", summary_en="Second floor wall is stuck")
     page = client.get("/issues").text
-    assert page.index("Broken railing") < page.index("Second floor wall is done")
+    assert page.index("Broken railing") < page.index("Second floor wall is stuck")
     safety = client.get("/issues?topic=safety").text
     assert "Broken railing" in safety and "Second floor wall" not in safety
 
@@ -82,3 +83,21 @@ def test_age_is_counted_in_site_days(client, report, db):
     client.app.dependency_overrides[site_now] = lambda: next_day
     client.post("/login", data={"password": PASSWORD})
     assert "1 day old" in client.get("/issues").text
+
+
+def test_progress_is_information_not_an_issue(client, report, db):
+    update = report("work-update", summary_en="Second floor water line is finished", blocked="false")
+    assert update.status == "noted"
+    for page in ("/issues", "/issues?show=closed", "/issues/export.csv", "/"):
+        assert "water line" not in client.get(page).text, page
+    assert "water line" in client.get("/reports").text
+    assert "water line" in client.get("/reports?day=" + str(site_day(update.created_at))).text
+    assert "water line" not in client.get("/reports?day=2026-01-01").text
+    assert client.post(f"/issues/{update.id}", data={"status": "open"}).status_code == 404
+
+
+@pytest.mark.parametrize("fields", [{"blocked": True}, {}])
+def test_blocked_work_is_an_open_issue(client, report, fields):
+    report("work-update", summary_en="Wall is stuck, no bricks", **fields)
+    assert "Wall is stuck" in client.get("/issues").text
+    assert "Wall is stuck" not in client.get("/reports").text

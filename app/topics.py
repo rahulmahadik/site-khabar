@@ -60,6 +60,10 @@ class ToolsShape(NoteShape):
     count: int
 
 
+class WorkUpdateShape(NoteShape):
+    blocked: bool
+
+
 class WorkLine(Shape):
     work_en: str
     place_en: str
@@ -85,7 +89,7 @@ SHAPES = {
     "leave": LeaveShape,
     "safety": NoteShape,
     "tools": ToolsShape,
-    "work_update": NoteShape,
+    "work_update": WorkUpdateShape,
 }
 
 SUMMARY = (
@@ -107,7 +111,8 @@ HINTS = {
     "safety": SUMMARY,
     "tools": "item is the tool or gear in English, such as Helmet. count is how many they need, "
     "or 0 if not said. " + SUMMARY,
-    "work_update": SUMMARY,
+    "work_update": "blocked is true only if something is stopping or slowing the work, or something is "
+    "missing that the work needs. Work that is finished or going well is not blocked. " + SUMMARY,
     "daily_report": "Every field ending in _en is in simple English, translated if needed. "
     "work has one line for each activity, with the place, the quantity and its unit. Use 0 and an "
     "empty string if not said. people has one line for each trade with how many came, never a total. "

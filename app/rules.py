@@ -239,6 +239,7 @@ def save_draft(session: Session, worker: Worker, call: Call, now: datetime) -> N
         return
 
     routed_to = "manager" if draft["danger"] else ROUTES[topic]
+    only_progress = topic == "work_update" and not fields["blocked"]
     amount = fields.get("amount_rupees")
     leave_from, leave_to = fields.get("leave_from"), fields.get("leave_to")
     session.exec(
@@ -248,7 +249,7 @@ def save_draft(session: Session, worker: Worker, call: Call, now: datetime) -> N
             worker_id=worker.id,
             topic=topic,
             routed_to=routed_to,
-            status="open",
+            status="noted" if only_progress else "open",
             danger=draft["danger"],
             said=" / ".join(draft["said"]),
             summary=fields.get("summary", ""),

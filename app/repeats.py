@@ -20,7 +20,7 @@ def text_of(report: Report) -> str:
 def join_repeats(engine, sarvam: Sarvam, now: datetime) -> None:
     """Looks once at every new report. If the model cannot be reached it stays a separate issue."""
     with Session(engine) as session:
-        new = session.exec(select(Report).where(Report.compared.is_(False)).order_by(Report.id)).all()
+        new = session.exec(select(Report).where(Report.compared.is_(False), Report.status == "open").order_by(Report.id)).all()
         for report in new:
             report.compared = True
             session.add(report)
@@ -39,7 +39,7 @@ def first_report(session: Session, sarvam: Sarvam, report: Report, now: datetime
         .where(
             Report.id < report.id,
             Report.topic == report.topic,
-            Report.status != "closed",
+            Report.status.in_(("open", "in_progress")),
             Report.same_as.is_(None),
             Report.created_at > now - LOOK_BACK,
         )

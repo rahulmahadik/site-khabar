@@ -7,7 +7,7 @@ def test_sample_week_fills_every_page(client, db):
     expected = {
         "/": "2 of 8",
         "/summary": "On 24 December, 8 of 8 workers came",
-        "/reports": "200 bricks were laid",
+        "/reports": "The second floor water line is finished",
         "/attendance?day=2026-12-24": "Present 8",
         "/requests": "₹2,000 advance",
         "/issues": "Also reported by Imran Ali",
@@ -17,3 +17,11 @@ def test_sample_week_fills_every_page(client, db):
     }
     for path, text in expected.items():
         assert text in client.get(path).text, path
+
+
+def test_sample_summary_names_cement_once(client, db):
+    fill(db, FRIDAY)
+    page = client.get("/").text
+    summary = page.split("Morning summary</span>")[1].split("Listen or see")[0]
+    assert summary.lower().count("cement") == 1
+    assert "Cement is running low, 15 bags left" in summary

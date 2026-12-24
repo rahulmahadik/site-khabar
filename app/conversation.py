@@ -378,6 +378,15 @@ class Conversation:
         self.turn.record = {"topic": "tools", "shown": self.call.draft["shown"]}
         return reply
 
+    def fill_work_update(self, shape) -> str:
+        reply = self.fill_note(shape)
+        self.set_fields(
+            self.call.draft["fields"] | {"blocked": shape.blocked},
+            self.call.draft["shown"] | {"Work": "Blocked" if shape.blocked else "Going on"},
+        )
+        self.turn.record = {"topic": "work_update", "shown": self.call.draft["shown"]}
+        return reply
+
     def fill_note(self, shape) -> str:
         summary = shape.summary.strip(" .।") or self.call.draft["said"][-1]
         self.set_fields(

@@ -29,7 +29,7 @@ def find_issues(session: Session, topic: Topic):
     query = (
         select(Report, Worker)
         .join(Worker, Worker.id == Report.worker_id)
-        .where(Report.topic.in_(topics))
+        .where(Report.topic.in_(topics), Report.status != "noted")
         .order_by(Report.danger.desc(), Report.id.desc())
     )
     return session.exec(query).all()
@@ -91,7 +91,7 @@ def handle_alert(session: Db, now: Now, who: Who, alert_id: int):
 @router.post("/{report_id}", dependencies=[Depends(staff_only)])
 def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Status, Form()]):
     report = session.get(Report, report_id)
-    if report is None or report.topic not in TOPICS:
+    if report is None or report.topic not in TOPICS or report.status not in STATUSES:
         raise HTTPException(404, "No such issue")
     if report.status != status:
         worker = session.get(Worker, report.worker_id)
