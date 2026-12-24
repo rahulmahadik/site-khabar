@@ -21,7 +21,9 @@ class Shape(BaseModel):
 
 class IdentityShape(Shape):
     name: str
+    name_en: str
     site: str
+    employee_id: str
 
 
 class AttendanceShape(Shape):
@@ -98,8 +100,12 @@ SUMMARY = (
 )
 
 HINTS = {
-    "identity": "name is the caller's own name and site is the construction site they name, "
-    "both in {language} script. Use an empty string for anything not said.",
+    "identity": "name is the caller's own name and site is the construction site they name, both in "
+    "{language} script. name_en is the same name in English letters. employee_id is the employee ID "
+    "they say, as digits only, such as 101. Use an empty string for anything not said.",
+    "coworker": "The caller is speaking for another worker. name, name_en and employee_id are that other "
+    "worker's, never the caller's. employee_id is digits only, such as 101. Use an empty string for "
+    "anything not said, and always for site.",
     "attendance": "part is full if they say they came, are present or worked without saying half. "
     "part is not_said if they only mention overtime. overtime_said is true if they mention overtime, "
     "including saying there was none. Half an hour is 30 overtime_minutes. Use 0 for numbers not said.",

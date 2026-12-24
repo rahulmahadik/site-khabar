@@ -40,6 +40,7 @@ MENU = [
         "People",
         [
             ("/attendance", "Attendance", "calendar-check"),
+            ("/review", "To check", "shield-check"),
             ("/plan", "Plan", "clipboard-list"),
             ("/requests", "Requests", "inbox"),
             ("/workers", "Workers", "users"),

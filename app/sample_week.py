@@ -19,6 +19,7 @@ from app.models import (
     MorningSummary,
     Payment,
     Report,
+    Review,
     StockItem,
     StockUpdate,
     Turn,
@@ -124,6 +125,29 @@ def fill(session: Session, now: datetime) -> None:
             compared=True,
         )
     )
+    # Three things waiting for someone to check who sent them.
+    yesterday = (today - timedelta(days=1)).isoformat()
+    half_day = {"day": yesterday, "half_days": 1, "overtime_minutes": 0}
+    for number, (topic, worker_id, reporter_id, phone, fields) in enumerate(
+        [
+            ("attendance", 7, 1, workers[1].phone, half_day),
+            ("advance", 4, None, "+910000100042", {"amount_rupees": 1500, "summary_en": "For medicine"}),
+            ("message", None, None, "+910000100077", {"summary_en": "Has not been paid for last week"}),
+        ]
+    ):
+        draft = {"id": f"check-{number}", "topic": topic, "said": [""], "danger": False, "fields": fields}
+        session.add(
+            Review(
+                draft_id=draft["id"],
+                topic=topic,
+                draft=draft,
+                worker_id=worker_id,
+                reporter_id=reporter_id,
+                phone=phone,
+                source="browser",
+                created_at=at(1, 19),
+            )
+        )
     session.add(Payment(worker_id=1, day=today - timedelta(days=2), amount_paise=150_000))
     session.add(
         DailyReport(

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% set can_edit = request.state.can_edit %}
+{% block title %}To check, Site Khabar{% endblock %}
+{% block main %}
+{{ ui.header("To check", "Reports from a phone that is not the worker's own, or from someone new. They do not count until you approve them. Safety reports never wait here.") }}
+<div class="mb-4 flex flex-wrap gap-2">{% for key, label, count in chips %}<a href="/review?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}</div>
+<div class="panel overflow-hidden">
+  {% if rows %}
+  <table class="data">
+    <thead><tr><th scope="col">For</th><th scope="col">Report</th><th scope="col">Who called</th><th scope="col">{{ "Look at" if show == "waiting" else "Decided" }}</th>{% if show == "waiting" and can_edit %}<th scope="col">Decide</th>{% endif %}</tr></thead>
+    <tbody>
+      {% for row in rows %}
+      {% set review = row.review %}
+      <tr>
+        <td>{% if row.worker %}{{ ui.person(row.worker, row.worker.trade) }}{% else %}<span class="font-semibold">Not known</span>{% endif %}</td>
+        <td class="max-w-sm"><p class="font-semibold">{{ row.what }}</p><p class="text-xs text-muted">{{ review.topic | topic }}{% if review.call_id %}, <a href="/calls/{{ review.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}</p></td>
+        <td data-label="Who called"><span class="max-md:text-right">{{ review.phone | mask }}<span class="block text-xs text-muted">{% if row.reporter %}{{ row.reporter.label }}, {% endif %}{{ review.created_at | when }}</span></span></td>
+        <td>{% if show == "waiting" %}<ul class="flex flex-wrap gap-1.5">{% for flag in row.flags %}<li class="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">{{ flag }}</li>{% endfor %}</ul>{% else %}<span class="text-muted">{{ review.decided_at | when }}</span>{% endif %}</td>
+        {% if show == "waiting" and can_edit %}
+        <td class="max-md:pt-3">
+          <form method="post" action="/review/{{ review.id }}" class="flex flex-col gap-2">
+            {% if not row.worker %}
+            <select name="worker_id" aria-label="Whose report is this?" class="field mt-0 py-2 text-sm"><option value="">Whose is it?</option>{% for person in workers %}<option value="{{ person.id }}">{{ person.label }}</option>{% endfor %}</select>
+            <select name="topic" aria-label="What is it about?" class="field mt-0 py-2 text-sm"><option value="">About what?</option>{% for key, label in topics %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+            {% endif %}
+            <span class="flex gap-2"><button name="decision" value="approved" class="button flex-1 py-2">Approve</button><button name="decision" value="refused" class="button-quiet flex-1 py-2">Refuse</button></span>
+          </form>
+        </td>
+        {% endif %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}{{ ui.empty("shield-check", {"waiting": "Nothing to check.", "approved": "Nothing has been approved yet.", "refused": "Nothing has been refused."}[show]) }}{% endif %}
+</div>
+{% endblock %}

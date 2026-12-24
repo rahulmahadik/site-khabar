@@ -10,6 +10,7 @@ WORDS = {
     "string_too_long": "This is too long.",
     "greater_than": "Enter a number above zero.",
     "greater_than_equal": "Enter zero or more.",
+    "int_parsing": "Enter a whole number.",
     "less_than_equal": "That number is too large.",
     "literal_error": "Choose one from the list.",
 }

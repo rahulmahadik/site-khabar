@@ -4,7 +4,7 @@
 {% block title %}Attendance, Site Khabar{% endblock %}
 {% macro cell_text(cell) %}{{ {"full": "Full", "half": "Half", "leave": "Leave", "none": "Not marked", "future": ""}[cell.kind] }}{% endmacro %}
 {% macro opener(person, cell, classes) %}
-{% if can_edit and cell.kind != "future" %}<button type="button" data-open="edit" hx-get="/attendance/{{ person.worker.id }}/edit?day={{ cell.day }}&show={{ show }}" hx-target="#edit-body" aria-label="{{ person.worker.name }}, {{ cell.day.strftime('%A %d') }}: {{ cell_text(cell) }}{% if cell.row and cell.row.overtime_minutes %}, {{ cell.row.overtime_minutes | hours }} overtime{% endif %}. Change" class="cursor-pointer {{ classes }}">{{ caller() }}</button>
+{% if can_edit and cell.kind != "future" %}<button type="button" data-open="edit" hx-get="/attendance/{{ person.worker.id }}/edit?day={{ cell.day }}&show={{ show }}" hx-target="#edit-body" aria-label="{{ person.worker.label }}, {{ cell.day.strftime('%A %d') }}: {{ cell_text(cell) }}{% if cell.row and cell.row.overtime_minutes %}, {{ cell.row.overtime_minutes | hours }} overtime{% endif %}. Change" class="cursor-pointer {{ classes }}">{{ caller() }}</button>
 {% else %}<div class="{{ classes }}">{{ caller() }}</div>{% endif %}
 {% endmacro %}
 {% block main %}

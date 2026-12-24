@@ -1,7 +1,7 @@
 from datetime import UTC, date, datetime
 from uuid import uuid4
 
-from sqlalchemy import JSON, CheckConstraint, Column, UniqueConstraint
+from sqlalchemy import JSON, CheckConstraint, Column, Index, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -20,9 +20,14 @@ class Site(SQLModel, table=True):
 
 
 class Worker(SQLModel, table=True):
+    """The employee ID is unique on a site. A phone can belong to several workers."""
+
+    __table_args__ = (Index("ix_worker_site_number", "site_id", "number", unique=True),)
+
     id: int | None = Field(default=None, primary_key=True)
+    number: int | None = None
     name: str
-    phone: str = Field(unique=True, index=True)
+    phone: str = Field(index=True)
     language: str = "hi-IN"
     trade: str = ""
     home_state: str = ""
@@ -32,6 +37,10 @@ class Worker(SQLModel, table=True):
     agreed_to_calls: bool = False
     daily_wage_paise: int = 0
     overtime_hour_paise: int = 0
+
+    @property
+    def label(self) -> str:
+        return f"{self.name}, ID {self.number}" if self.number else f"{self.name}, no ID yet"
 
 
 class Attendance(SQLModel, table=True):
@@ -49,6 +58,7 @@ class Attendance(SQLModel, table=True):
     earned_paise: int = 0
     source: str = "browser"
     call_id: str | None = Field(default=None, index=True)
+    reported_by: int | None = Field(default=None, foreign_key="worker.id")
     updated_at: datetime = Field(default_factory=utc_now)
 
 
@@ -77,12 +87,31 @@ class Report(SQLModel, table=True):
     leave_to: date | None = None
     source: str = "browser"
     call_id: str | None = Field(default=None, index=True)
+    reported_by: int | None = Field(default=None, foreign_key="worker.id")
+    unproven_phone: str = ""
     decided_at: datetime | None = None
     told_in_call: str = ""
     paid_at: datetime | None = None
     compared: bool = False
     same_as: int | None = Field(default=None, foreign_key="report.id", index=True)
     created_at: datetime = Field(default_factory=utc_now)
+
+
+class Review(SQLModel, table=True):
+    """Something said by a caller who could not be proven to be the worker it is about."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    draft_id: str = Field(unique=True)
+    topic: str
+    draft: dict = Field(sa_column=Column(JSON, nullable=False))
+    worker_id: int | None = Field(default=None, foreign_key="worker.id", index=True)
+    reporter_id: int | None = Field(default=None, foreign_key="worker.id")
+    phone: str = Field(index=True)
+    source: str
+    call_id: str | None = Field(default=None, index=True)
+    status: str = "waiting"
+    created_at: datetime = Field(default_factory=utc_now)
+    decided_at: datetime | None = None
 
 
 class Alert(SQLModel, table=True):

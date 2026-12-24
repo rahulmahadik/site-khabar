@@ -44,7 +44,7 @@ def test_wage_sheet_and_csv_agree(client, money):
     assert "December 2026" in page and "₹1,380" in page and "-₹200" in page
     text = client.get("/wages/export.csv?month=2026-12").text.removeprefix("\ufeff")
     rows = {row[0]: row for row in csv.reader(io.StringIO(text))}
-    assert rows["Ramesh Yadav"][2:] == ["1", "1", "1.5", "500.0", "1380.0", "500.0", "1380.0"]
+    assert rows["Ramesh Yadav"][1] == "101" and rows["Ramesh Yadav"][3:] == ["1", "1", "1.5", "500.0", "1380.0", "500.0", "1380.0"]
 
 
 def test_payslip_lists_the_days_and_payments_of_the_month(client, money):

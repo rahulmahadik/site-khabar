@@ -1,7 +1,7 @@
 <header class="flex flex-col items-center px-6 pt-7 pb-4 text-center">
   <span class="grid size-18 place-items-center rounded-full bg-amber text-2xl font-semibold text-slate-900" aria-hidden="true">{{ (worker.name if worker else "Unknown number") | initials }}</span>
   <p class="mt-3 text-xl font-semibold">{{ worker.name if worker else "Unknown number" }}</p>
-  <p class="text-sm text-slate-400">{{ call.phone | mask }}, <span data-timer role="timer">0:00</span></p>
+  <p class="text-sm text-slate-400">{% if worker and worker.number %}ID {{ worker.number }}, {% endif %}{{ call.phone | mask }}, <span data-timer role="timer">0:00</span></p>
 </header>
 <div id="log" class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-4" aria-live="polite" tabindex="0" aria-label="What was said">
   <p class="bubble self-start bg-white/10" lang="{{ call.language | html_lang }}" data-clips='{{ clips | tojson }}'>{{ greeting }}</p>

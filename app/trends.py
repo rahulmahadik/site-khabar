@@ -85,37 +85,37 @@ def feed(session: Session) -> list[dict]:
     """The newest things that happened, from calls and from the console."""
     items = []
     reported = session.exec(
-        select(Report, Worker.name)
+        select(Report, Worker)
         .join(Worker, Worker.id == Report.worker_id)
         .order_by(Report.created_at.desc())
         .limit(FEED_LENGTH)
     )
-    for report, name in reported:
+    for report, worker in reported:
         items.append(
             {
                 "at": report.created_at,
                 "icon": "triangle-alert" if report.danger else "phone",
                 "tone": "bad" if report.danger else "wait" if report.topic in ASKED else "off",
-                "title": f"{name}, {LABELS[report.topic].lower()}",
+                "title": f"{worker.label}: {LABELS[report.topic].lower()}",
                 "text": report.summary_en or report.summary,
                 "path": f"/calls/{report.call_id}" if report.call_id else None,
             }
         )
     marked = session.exec(
-        select(Attendance, Worker.name)
+        select(Attendance, Worker)
         .join(Worker, Worker.id == Attendance.worker_id)
         .where(Attendance.source != "console")
         .order_by(Attendance.updated_at.desc())
         .limit(FEED_LENGTH)
     )
-    for row, name in marked:
+    for row, worker in marked:
         overtime = f" and {rules.hours_text(row.overtime_minutes)} overtime" if row.overtime_minutes else ""
         items.append(
             {
                 "at": row.updated_at,
                 "icon": "check",
                 "tone": "good",
-                "title": f"{name}, attendance",
+                "title": f"{worker.label}: attendance",
                 "text": f"{rules.day_text(row.half_days)}{overtime}",
                 "path": f"/calls/{row.call_id}" if row.call_id else None,
             }

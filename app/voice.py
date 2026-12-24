@@ -1,6 +1,7 @@
 """The worker line in the browser."""
 
 import secrets
+from collections import Counter
 from typing import Annotated
 from uuid import UUID
 
@@ -46,8 +47,10 @@ def read_recording(audio: UploadFile) -> tuple[bytes, str]:
 @router.get("")
 def voice_page(request: Request, session: Db, sarvam: Voice):
     workers = session.exec(select(Worker).order_by(Worker.id)).all()
+    phones = Counter(worker.phone for worker in workers)
+    shared = {phone for phone, owners in phones.items() if owners > 1}
     return templates.TemplateResponse(
-        request, "voice.html", {"workers": workers, "ready": sarvam.ready}
+        request, "voice.html", {"workers": workers, "shared": shared, "ready": sarvam.ready}
     )
 
 

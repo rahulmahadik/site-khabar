@@ -1,25 +1,33 @@
 """What the phone agent calls during a call. It shares its rules with the browser."""
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import NAMESPACE_URL, uuid5
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, Field, model_validator
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
+from sqlmodel import Session
 
-from app import alerting, rules
-from app.conversation import Conversation, greet
+from app import alerting, identity, rules
+from app.conversation import Conversation, greet, open_call
 from app.deps import Db, Now, follow_up, require_secret
-from app.languages import DEFAULT, NAMES, say, supported
+from app.languages import DEFAULT, NAMES, say
 from app.models import Call, EmergencyCall, Site, Turn, Worker, utc_now
-from app.topics import SHAPES, DayWord
+from app.topics import SHAPES, DayWord, IdentityShape
 
 router = APIRouter(prefix="/tools", dependencies=[Depends(require_secret)])
 
 CODES = {name.lower(): code for code, name in NAMES.items()}
+
+
+def id_as_text(given: Any) -> str:
+    """An agent may send 101, 101.0 or "101"."""
+    return str(int(given)) if isinstance(given, float) else str(given)
+
+
+SpokenId = Annotated[str, BeforeValidator(id_as_text)]
 
 
 class CallBody(BaseModel):
@@ -37,10 +45,18 @@ class CallBody(BaseModel):
 
 class IdentityBody(CallBody):
     name: str = ""
+    name_en: str = ""
     site: str = ""
+    employee_id: SpokenId = ""
 
 
-class NoteBody(CallBody):
+class TopicBody(CallBody):
+    # Filled only when the caller is speaking for another worker.
+    for_employee_id: SpokenId = ""
+    for_another_worker: bool = False
+
+
+class NoteBody(TopicBody):
     summary: str = Field(default="", max_length=600)
     summary_en: str = Field(default="", max_length=600)
 
@@ -50,7 +66,7 @@ class SafetyBody(NoteBody):
     danger: bool = True
 
 
-class AttendanceBody(CallBody):
+class AttendanceBody(TopicBody):
     day: Literal["today", "earlier_day"] = "today"
     part: Literal["full", "half", "not_said"] = "not_said"
     overtime_said: bool = False
@@ -98,16 +114,8 @@ def find_call(session: Session, body: CallBody) -> Call:
     if call:
         return call
     phone = rules.normal_phone(body.phone) or f"hidden:{body.interaction_id}"
-    worker = session.exec(select(Worker).where(Worker.phone == phone)).first()
-    language = worker.language if worker else CODES.get(body.language_name.lower(), DEFAULT)
-    call = Call(
-        id=body.interaction_id,
-        phone=phone,
-        worker_id=worker.id if worker else None,
-        language=supported(language),
-        source="phone",
-        state="listening" if worker else "identity",
-    )
+    language = CODES.get(body.language_name.lower(), DEFAULT)
+    call = open_call(session, phone, language, id=body.interaction_id, source="phone")
     session.add(call)
     try:
         session.commit()
@@ -125,6 +133,7 @@ def caller(body: CallBody, session: Db, now: Now) -> dict:
         return {
             "known": False,
             "verified": False,
+            "employee_id": "",
             "name": "",
             "site": "",
             "language": call.language,
@@ -138,6 +147,7 @@ def caller(body: CallBody, session: Db, now: Now) -> dict:
     return {
         "known": True,
         "verified": worker.verified,
+        "employee_id": str(worker.number or ""),
         "name": worker.name,
         "site": site.name if site else worker.stated_site,
         "language": call.language,
@@ -160,15 +170,28 @@ def talk(session: Session, call: Call, now: datetime) -> Conversation:
     return Conversation(session, None, call, Turn(id="", call_id=call.id), now)
 
 
+def who_is_it(session: Session, call: Call, conversation: Conversation) -> dict:
+    """Asks an unknown caller who they are, or for a message once that has failed."""
+    if call.state == "message":
+        return answer("message", conversation.say("ask_message"))
+    return answer("ask", greet(session, call, None))
+
+
 def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger: bool = False) -> dict:
     """Reads a request back. Nothing is saved until /tools/confirm."""
     call = find_call(session, body)
     conversation = talk(session, call, now)
     if call.worker_id is None:
-        return answer("ask", conversation.say("ask_identity"))
+        return who_is_it(session, call, conversation)
+    about = None
+    if body.for_another_worker or body.for_employee_id:
+        other = identity.coworker(session, conversation.worker, body.for_employee_id)
+        if other is None:
+            return answer("ask", conversation.say("ask_other_id"))
+        about = other.id if other.id != call.worker_id else None
 
-    details = body.model_dump(exclude=set(CallBody.model_fields))
-    if topic == "attendance":
+    details = body.model_dump(exclude=set(TopicBody.model_fields)) | {"about": about}
+    if topic == "attendance" and about is None:
         existing = rules.find_attendance(session, call.worker_id, now.date())
         details["replaces"] = str(existing.updated_at) if existing else ""
     draft_id = draft_id_for(call, topic, details)
@@ -184,7 +207,7 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
         shape = SHAPES[topic](**{key: details[key] for key in SHAPES[topic].model_fields})
     if call.draft and call.draft["topic"] != topic:
         call.misses = 0
-    say = conversation.fill_shape(topic, shape, [said], draft_id, danger)
+    say = conversation.fill_shape(topic, shape, [said], draft_id, danger, about)
     session.add(call)
     session.commit()
     if call.state == "confirming":
@@ -193,20 +216,45 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
 
 
 @router.post("/identity")
-def identity(body: IdentityBody, session: Db, now: Now) -> dict:
+def settle_identity(body: IdentityBody, session: Db, now: Now) -> dict:
+    """Reads back a name and employee ID, or asks for what would settle who is calling."""
     call = find_call(session, body)
     conversation = talk(session, call, now)
     if call.worker_id:
         return answer("saved", conversation.say("anything_else"))
     if call.state == "ended":
         return answer("not_saved", conversation.say("dropped"))
-    name, site = body.name.strip()[:80], body.site.strip()[:80]
-    if not name or not site:
-        return answer("ask", conversation.say("ask_identity"))
-    say = conversation.read_identity_back([name, site], name, site)
+    if call.state == "message":
+        return who_is_it(session, call, conversation)
+    shape = IdentityShape(
+        name=body.name, name_en=body.name_en, site=body.site, employee_id=body.employee_id
+    )
+    say = conversation.identify(shape, [body.name or body.employee_id])
     session.add(call)
     session.commit()
-    return answer("confirm", say, call.draft["id"])
+    if call.state == "confirming":
+        return answer("confirm", say, call.draft["id"])
+    return answer("message" if call.state == "message" else "ask", say)
+
+
+@router.post("/message")
+def message(body: NoteBody, session: Db, now: Now) -> dict:
+    """Keeps the words of a caller nobody could place, for a supervisor to assign."""
+    call = find_call(session, body)
+    conversation = talk(session, call, now)
+    draft_id = draft_id_for(call, "message", {"summary": body.summary or body.summary_en})
+    saved = session.get(Turn, draft_id)
+    if saved:
+        return answer("saved", saved.reply, draft_id)
+    if call.worker_id or call.state not in ("message", "confirming"):
+        return answer("not_saved", conversation.say("dropped"))
+    if not (body.summary or body.summary_en):
+        return answer("message", conversation.say("ask_message"))
+    note = SHAPES["safety"](summary=body.summary or body.summary_en, summary_en=body.summary_en)
+    say = conversation.fill_shape("message", note, [body.summary or body.summary_en], draft_id, False)
+    session.add(call)
+    session.commit()
+    return answer("confirm", say, draft_id)
 
 
 @router.post("/attendance")
@@ -234,12 +282,15 @@ def leave(body: LeaveBody, session: Db, now: Now) -> dict:
 @router.post("/safety", dependencies=[Depends(follow_up)])
 def safety(body: SafetyBody, session: Db, now: Now) -> dict:
     call = find_call(session, body)
-    if body.danger:
+    unknown = call.worker_id is None
+    if body.danger or unknown:
         said = body.summary or body.summary_en or "Danger, no details given"
         alert_id = draft_id_for(call, "danger", {"said": said})
-        rules.raise_alert(session, alert_id, call.phone, call.worker_id, said)
+        worker = talk(session, call, now).worker
+        proven_id = worker.id if worker and worker.phone == call.phone else None
+        rules.raise_alert(session, alert_id, call.phone, proven_id, said)
     result = prepare(session, now, "safety", body, body.danger)
-    if body.danger:
+    if body.danger or unknown:
         result["say"] = f"{talk(session, call, now).say('danger')} {result['say']}"
     return result
 
@@ -259,7 +310,7 @@ def todays_work(body: CallBody, session: Db, now: Now) -> dict:
     call = find_call(session, body)
     conversation = talk(session, call, now)
     if conversation.worker is None:
-        return answer("ask", conversation.say("ask_identity"))
+        return who_is_it(session, call, conversation)
     return answer("done", conversation.todays_work())
 
 

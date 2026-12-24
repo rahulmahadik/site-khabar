@@ -46,6 +46,7 @@ def attendance_items(session: Session, worker: Worker) -> list[dict]:
             "text": f"{rules.hours_text(row.overtime_minutes)} overtime" if row.overtime_minutes else "",
             "side": rules.money(row.earned_paise),
             "call_id": row.call_id,
+            "told_by": row.reported_by,
         }
         for row in rows
     ]
@@ -79,6 +80,8 @@ def report_items(session: Session, worker: Worker, asked: bool) -> list[dict]:
                 "text": report.summary_en or report.summary,
                 "status": request_status(report) if asked else report_status(report),
                 "call_id": report.call_id,
+                "told_by": report.reported_by,
+                "unproven": bool(report.unproven_phone),
             }
         )
     return items
@@ -93,6 +96,9 @@ def history(session: Session, worker: Worker, kind: str) -> list[dict]:
     }
     wanted = groups if kind == "all" else {kind: groups[kind]}
     items = [item for make in wanted.values() for item in make()]
+    labels = {other.id: other.label for other in session.exec(select(Worker))}
+    for item in items:
+        item["told_by"] = labels.get(item.get("told_by"))
     return sorted(items, key=lambda item: item["at"], reverse=True)
 
 

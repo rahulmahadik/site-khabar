@@ -2,6 +2,7 @@
 {% if emergency %}
 <a href="/emergency/{{ emergency.id }}" class="mb-5 flex items-center gap-3 rounded-xl bg-alarm px-4 py-3.5 font-semibold text-white shadow-card">{{ icon("siren") }}<span class="flex-1">Emergency alert is on. See who is safe</span>{{ icon("chevron-right") }}</a>
 {% endif %}
+{% if to_check %}<a href="/review" class="notice-warn mb-5 flex items-center gap-3 font-medium">{{ icon("shield-check") }}<span class="flex-1">{{ to_check }} {{ "report needs" if to_check == 1 else "reports need" }} someone to check who sent {{ "it" if to_check == 1 else "them" }}</span>{{ icon("chevron-right") }}</a>{% endif %}
 {% for news in urgent %}<a href="/reports" class="notice-bad mb-5 block"><strong>Urgent today:</strong> {{ news }}</a>{% endfor %}
 
 {% if alerts %}
@@ -13,7 +14,7 @@
     <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div class="min-w-0 flex-1 basis-64">
         <p class="font-semibold">{{ alert.said }}</p>
-        <p class="mt-0.5 text-sm text-muted">{{ worker.name if worker else "Unknown number " ~ (alert.phone | mask) }}. {% if alert.called_at %}Call to the manager placed {{ alert.called_at | when }}{% else %}Nobody has been called{% endif %}</p>
+        <p class="mt-0.5 text-sm text-muted">{{ worker.label if worker else "Unknown number " ~ (alert.phone | mask) }}. {% if alert.called_at %}Call to the manager placed {{ alert.called_at | when }}{% else %}Nobody has been called{% endif %}</p>
       </div>
       {% if request.state.can_edit %}<form method="post" action="/issues/alerts/{{ alert.id }}"><button class="button-quiet">Mark as handled</button></form>{% endif %}
     </li>
@@ -78,7 +79,7 @@
         {% set worker = workers[report.worker_id] %}
         <li><a href="{{ '/requests' if report.topic in ('advance', 'leave') else '/issues' }}" class="flex items-center gap-3 px-5 py-3.5 transition hover:bg-fill/50">
           {{ ui.avatar(worker.name) }}
-          <span class="min-w-0 flex-1"><span class="block truncate font-medium">{% if report.amount_paise %}{{ report.amount_paise | money }} advance{% elif report.leave_from %}Leave, {{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }}{% else %}{{ report.summary_en or report.summary }}{% endif %}</span><span class="block text-xs text-muted">{{ worker.name }}, {{ report.created_at | when }}</span></span>
+          <span class="min-w-0 flex-1"><span class="block truncate font-medium">{% if report.amount_paise %}{{ report.amount_paise | money }} advance{% elif report.leave_from %}Leave, {{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }}{% else %}{{ report.summary_en or report.summary }}{% endif %}</span><span class="block text-xs text-muted">{{ worker.label }}, {{ report.created_at | when }}</span></span>
           <span class="tag {{ tone['bad' if report.danger else 'wait'] }}">{{ "Danger" if report.danger else report.topic | topic }}</span>
         </a></li>
         {% else %}

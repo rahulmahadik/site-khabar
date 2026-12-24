@@ -13,6 +13,7 @@ def make_engine(url: str, **options):
 
     SQLModel.metadata.create_all(engine)
     match_columns(engine)
+    match_indexes(engine)
     return engine
 
 
@@ -30,6 +31,19 @@ def match_columns(engine) -> None:
                 default = "" if column.nullable else f" NOT NULL DEFAULT {plain_default(column)}"
                 added = f"ADD COLUMN {column.name} {kind}{default}"
                 connection.execute(text(f"ALTER TABLE {table.name} {added}"))
+
+
+def match_indexes(engine) -> None:
+    """Replaces indexes whose rule has changed, such as a phone that may now be shared."""
+    with engine.begin() as connection:
+        for table in SQLModel.metadata.sorted_tables:
+            present = {index["name"]: bool(index["unique"]) for index in inspect(connection).get_indexes(table.name)}
+            for index in table.indexes:
+                if present.get(index.name) == bool(index.unique):
+                    continue
+                if index.name in present:
+                    index.drop(connection)
+                index.create(connection)
 
 
 def plain_default(column) -> str:

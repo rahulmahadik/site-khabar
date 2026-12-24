@@ -121,7 +121,8 @@ def edit_day(request: Request, session: Db, day: Day, worker_id: int, show: Show
     if worker is None:
         raise HTTPException(404, "No such worker")
     row = rules.find_attendance(session, worker_id, day)
-    page = {"worker": worker, "row": row, "day": day, "show": show}
+    told_by = session.get(Worker, row.reported_by) if row and row.reported_by else None
+    page = {"worker": worker, "row": row, "told_by": told_by, "day": day, "show": show}
     return templates.TemplateResponse(request, "_attendance_day.html", page)
 
 
@@ -153,7 +154,7 @@ def mark(
         if row:
             session.delete(row)
         what = "not marked"
-    note(session, who, f"Set {worker.name} on {day:%d %b} to {what}")
+    note(session, who, f"Set {worker.label} on {day:%d %b} to {what}")
     session.commit()
     return RedirectResponse(f"/attendance?day={day}&show={show}", 303)
 
@@ -168,15 +169,18 @@ def export(session: Db, start: date, end: date):
         .where(Attendance.day >= start, Attendance.day <= end)
         .order_by(Attendance.day, Worker.name)
     )
-    titles = ["Date", "Worker", "Trade", "Days", "Overtime hours", "Reported by"]
+    labels = {worker.id: worker.label for worker in session.exec(select(Worker))}
+    titles = ["Date", "Worker", "Employee ID", "Trade", "Days", "Overtime hours", "Came in", "Told by"]
     lines = (
         [
             row.day.isoformat(),
             worker.name,
+            worker.number or "",
             worker.trade,
             row.half_days / 2,
             round(row.overtime_minutes / 60, 2),
             rules.SOURCES[row.source],
+            labels[row.reported_by] if row.reported_by else "",
         ]
         for row, worker in rows
     )

@@ -7,7 +7,7 @@ from pydantic import Field, field_validator
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import history, rules
+from app import history, identity, rules
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
@@ -23,6 +23,7 @@ MAX_RUPEES = 1_000_000
 
 class WorkerForm(ConsoleForm):
     name: str = Field(min_length=1, max_length=80)
+    number: int | None = Field(default=None, ge=1, le=999_999)
     phone: str = ""
     language: str
     trade: str = Field(default="", max_length=40)
@@ -31,6 +32,11 @@ class WorkerForm(ConsoleForm):
     overtime_hour: int = Field(ge=0, le=MAX_RUPEES)
     verified: bool = False
     agreed_to_calls: bool = False
+
+    @field_validator("number", mode="before")
+    @classmethod
+    def empty_means_next(cls, given: str) -> str | None:
+        return given or None
 
     @field_validator("language")
     @classmethod
@@ -83,6 +89,7 @@ def show_one(
     start = (page - 1) * history.PAGE_SIZE
     details = {
         "worker": worker,
+        "sharing": [other for other in identity.with_phone(session, worker.phone) if other.id != worker.id],
         "wages": rules.work_out_wages(session, worker, now.date()),
         "days": history.recent_days(session, worker, now.date()),
         "items": items[start : start + history.PAGE_SIZE],
@@ -118,18 +125,24 @@ def save(request: Request, session: Session, who: str, given, worker: Worker | N
     if problems:
         return show_form(request, given, worker, problems)
     adding = worker is None
-    worker = worker or Worker(name="", phone="", site_id=session.exec(select(Site.id)).first())
+    worker = worker or Worker(name="", phone="")
     fill(worker, form)
+    # A caller who registered by voice joins the site once someone has checked them.
+    if worker.site_id is None and (adding or form.verified):
+        worker.site_id = session.exec(select(Site.id)).first()
+    if worker.site_id:
+        worker.number = form.number or worker.number or identity.next_number(session, worker.site_id)
     session.add(worker)
-    if not adding:
-        rules.price_unpriced_days(session, worker)
-    note(session, who, f"{'Added' if adding else 'Edited'} worker {form.name}")
     try:
-        session.commit()
+        session.flush()
     except IntegrityError:
         session.rollback()
-        problems = {"phone": "Another worker already has this number."}
+        problems = {"number": "Another worker on this site has this ID."}
         return show_form(request, given, None if adding else worker, problems)
+    if not adding:
+        rules.price_unpriced_days(session, worker)
+    note(session, who, f"{'Added' if adding else 'Edited'} worker {worker.label}")
+    session.commit()
     return RedirectResponse(f"/workers/{worker.id}", 303)
 
 
@@ -195,6 +208,6 @@ def add_payment(
     if problems:
         return show_one(request, session, now, worker, problems)
     session.add(Payment(worker_id=worker.id, day=now.date(), amount_paise=form.amount * 100))
-    note(session, who, f"Recorded {rules.money(form.amount * 100)} paid to {worker.name}")
+    note(session, who, f"Recorded {rules.money(form.amount * 100)} paid to {worker.label}")
     session.commit()
     return RedirectResponse(f"/workers/{worker.id}", 303)

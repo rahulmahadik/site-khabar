@@ -1,9 +1,13 @@
-"""Eight made-up workers. The phone numbers are not valid Indian numbers."""
+"""Eight made-up workers. The phone numbers are not valid Indian numbers.
+
+Two of them have the same name and share one phone, so only the employee ID tells them apart.
+"""
 
 from datetime import date
 
 from sqlmodel import Session, select
 
+from app.identity import FIRST_NUMBER
 from app.models import PlanLine, Site, Worker
 
 SITE = "Neem Tower"
@@ -17,10 +21,13 @@ WORKERS = [
     ("Bikash Mondal", "bn-IN", "West Bengal", "Bar bender", 850, 130, "Tie steel bars for the roof slab, fourth floor", "চতুর্থ তলার ছাদের রড বাঁধা"),
     ("Kamla Sahu", "hi-IN", "Chhattisgarh", "Painter", 700, 110, "Putty on the walls, first floor", "पहली मंज़िल की दीवार पर पुट्टी लगाना"),
     ("Prakash Behera", "od-IN", "Odisha", "Carpenter", 850, 130, "Centering work, fourth floor", "ଚତୁର୍ଥ ମହଲାରେ ସେଣ୍ଟରିଂ କାମ"),
-    ("Mohan Ahirwar", "hi-IN", "Madhya Pradesh", "Helper", 500, 80, "Carry bricks, second floor", "दूसरी मंज़िल पर ईंट पहुँचाना"),
+    ("Kamla Sahu", "hi-IN", "Madhya Pradesh", "Helper", 500, 80, "Carry bricks, second floor", "दूसरी मंज़िल पर ईंट पहुँचाना"),
     ("Ganesh Pawar", "mr-IN", "Maharashtra", "Plumber", 900, 140, "Lay the water pipeline, second floor", "दुसऱ्या मजल्यावर पाण्याची पाइपलाइन बसवणे"),
     # fmt: on
 ]
+
+# Worker 7 uses the phone of worker 5.
+SHARED_PHONES = {7: 5}
 
 
 def seed(session: Session, today: date) -> None:
@@ -32,7 +39,8 @@ def seed(session: Session, today: date) -> None:
     for number, (name, language, home, trade, wage, overtime, work, spoken) in enumerate(WORKERS, 1):
         worker = Worker(
             name=name,
-            phone=f"+91{number:010d}",
+            number=FIRST_NUMBER + number - 1,
+            phone=f"+91{SHARED_PHONES.get(number, number):010d}",
             language=language,
             home_state=home,
             trade=trade,

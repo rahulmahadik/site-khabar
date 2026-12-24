@@ -7,7 +7,7 @@
 
 {% macro avatar(name, size="size-9 text-sm") %}<span aria-hidden="true" class="grid {{ size }} shrink-0 place-items-center rounded-full bg-info-soft font-semibold text-info">{{ name | initials }}</span>{% endmacro %}
 
-{% macro person(worker, more="") %}<a href="/workers/{{ worker.id }}" class="flex min-w-0 items-center gap-3 text-ink">{{ avatar(worker.name) }}<span class="min-w-0"><span class="block font-semibold hover:underline">{{ worker.name }}</span>{% if more %}<span class="block text-xs text-muted">{{ more }}</span>{% endif %}</span></a>{% endmacro %}
+{% macro person(worker, more="") %}<a href="/workers/{{ worker.id }}" class="flex min-w-0 items-center gap-3 text-ink">{{ avatar(worker.name) }}<span class="min-w-0"><span class="block font-semibold hover:underline">{{ worker.name }}</span><span class="block text-xs text-muted">{{ "ID " ~ worker.number if worker.number else "No ID yet" }}{% if more %}, {{ more }}{% endif %}</span></span></a>{% endmacro %}
 
 {% macro empty(icon_name, title, about="") %}
 <div class="flex flex-col items-center px-6 py-12 text-center">

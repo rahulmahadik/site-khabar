@@ -16,11 +16,13 @@ from app import (
     console,
     emergency,
     hooks,
+    identity,
     issues,
     morning,
     plan,
     reports,
     requests,
+    review,
     stock,
     tools,
     voice,
@@ -62,6 +64,7 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
         app.state.outbound = outbound or Outbound(settings)
         with Session(app.state.engine) as session:
             seed(session, site_now().date())
+            identity.give_numbers(session)
         if settings.morning_summary != "on":
             yield
             return
@@ -75,7 +78,7 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
     app.middleware("http")(add_safety_headers)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     pages = (
-        auth, console, morning, plan, attendance, requests, issues, reports, stock, workers, wages, calls, emergency, audit, voice,
+        auth, console, morning, plan, attendance, review, requests, issues, reports, stock, workers, wages, calls, emergency, audit, voice,
     )  # fmt: skip
     for module in (*pages, tools, hooks):
         app.include_router(module.router)

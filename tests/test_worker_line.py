@@ -5,6 +5,7 @@ import pytest
 from sqlmodel import select
 
 from app.models import Alert, Attendance, Payment, Report, Turn, Worker
+from tests.conftest import person
 
 FULL = {"day": "today", "part": "full", "overtime_said": True, "overtime_hours": 2, "overtime_minutes": 30}
 HALF = {"day": "today", "part": "half", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
@@ -235,8 +236,8 @@ def test_two_topics_in_one_breath_are_confirmed_one_by_one(call, db):
 def test_unknown_number_is_asked_then_saved_as_unverified(call, db, sarvam):
     phone = call("unknown")
     assert "नाम और साइट" in phone.greeting
-    phone.speak("मैं", {"name": "", "site": ""})
-    reply = phone.speak("আমি রতন, নিম টাওয়ার", {"name": "রতন", "site": "নিম টাওয়ার"}, language="bn-IN")
+    phone.speak("मैं", person())
+    reply = phone.speak("আমি রতন, নিম টাওয়ার", person("রতন", "নিম টাওয়ার"), language="bn-IN")
     assert sarvam.language_sent == "unknown"
     assert "আপনার নাম রতন" in reply
     assert len(rows(db, Worker)) == 8
@@ -247,7 +248,7 @@ def test_unknown_number_is_asked_then_saved_as_unverified(call, db, sarvam):
 
 def test_unsupported_language_falls_back_to_hindi(call, sarvam):
     phone = call("unknown")
-    phone.speak("میں", {"name": "", "site": ""}, language="ur-IN")
+    phone.speak("میں", person(), language="ur-IN")
     assert sarvam.spoken[1] == "hi-IN"
 
 
@@ -295,9 +296,9 @@ def test_bad_requests(client, call):
 
 def test_danger_from_an_unknown_number_is_not_held_up(call, db):
     phone = call("unknown")
-    phone.speak("यहाँ आग लगी है", {"name": "", "site": ""}, danger=0.99)
+    phone.speak("यहाँ आग लगी है", person(), danger=0.99)
     assert len(rows(db, Alert)) == 1
-    phone.speak("रतन, नीम टावर", {"name": "रतन", "site": "नीम टावर"})
+    phone.speak("रतन, नीम टावर", person("रतन", "नीम टावर"))
     reply = phone.speak("हाँ", NOTE, answer={"yes": 0.97})
     assert "आपने बताया" in reply
     phone.yes()
@@ -316,7 +317,7 @@ def test_a_turn_still_being_handled_is_refused(call, db):
     ("language", "word"), [("kn-IN", "ಹೆಸರು"), ("ta-IN", "பெயர்"), ("te-IN", "పేరు"), ("gu-IN", "નામ")]
 )
 def test_new_callers_are_answered_in_four_more_languages(call, sarvam, language, word):
-    reply = call("unknown").speak("...", {"name": "A", "site": "B"}, language=language)
+    reply = call("unknown").speak("...", person("A", "B"), language=language)
     assert word in reply and sarvam.spoken[1] == language
 
 

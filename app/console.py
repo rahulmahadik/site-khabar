@@ -7,6 +7,7 @@ from app import trends
 from app.auth import signed_in
 from app.deps import Db, Now
 from app.models import Alert, DailyReport, Emergency, MorningSummary, Report, Worker
+from app.review import waiting_count
 from app.templating import templates
 
 router = APIRouter(dependencies=[Depends(signed_in)])
@@ -28,6 +29,7 @@ def board(session: Session, now: datetime) -> dict:
         "ago": trends.how_long_ago,
         "summary": session.get(MorningSummary, today),
         "urgent": [report.record["urgent_en"] for report in saved_today if report.record["urgent_en"]],
+        "to_check": waiting_count(session),
         "emergency": session.exec(select(Emergency).where(Emergency.state == "calling")).first(),
         "alerts": session.exec(
             select(Alert).where(Alert.handled_at.is_(None)).order_by(Alert.id.desc())

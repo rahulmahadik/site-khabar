@@ -51,7 +51,7 @@ def pay(session: Db, now: Now, who: Who, report_id: int):
         report = session.get(Report, report_id)
         worker = session.get(Worker, report.worker_id)
         session.add(Payment(worker_id=worker.id, day=now.date(), amount_paise=report.amount_paise))
-        note(session, who, f"Paid {worker.name}'s {describe(report)}")
+        note(session, who, f"Paid {worker.label}'s {describe(report)}")
     session.commit()
     return RedirectResponse("/requests?show=approved", 303)
 
@@ -80,6 +80,6 @@ def decide(
     )
     if decided.rowcount:
         worker = session.get(Worker, report.worker_id)
-        note(session, who, f"{decision.capitalize()} {worker.name}'s {describe(report)}")
+        note(session, who, f"{decision.capitalize()} {worker.label}'s {describe(report)}")
     session.commit()
     return RedirectResponse("/requests", 303)

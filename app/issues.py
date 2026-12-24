@@ -41,7 +41,7 @@ def issues_page(request: Request, session: Db, now: Now, topic: Topic = "all", s
     found = [pair for pair in everything if pair[0].same_as is None]
     others = {}
     for report, worker in everything:
-        others.setdefault(report.same_as, []).append(worker.name)
+        others.setdefault(report.same_as, []).append(worker.label)
     page = {
         "issues": [pair for pair in found if pair[0].status == show],
         "count": {status: sum(report.status == status for report, _ in found) for status in STATUSES},
@@ -57,11 +57,12 @@ def issues_page(request: Request, session: Db, now: Now, topic: Topic = "all", s
 
 @router.get("/export.csv")
 def export(session: Db, topic: Topic = "all"):
-    titles = ["Reported", "Worker", "Topic", "Danger", "Item", "Count", "What was said", "Status", "Closed"]
+    titles = ["Reported", "Worker", "Employee ID", "Topic", "Danger", "Item", "Count", "What was said", "Status", "Closed"]
     rows = (
         [
             site_day(report.created_at).isoformat(),
             worker.name,
+            worker.number or "",
             TOPICS[report.topic],
             "Yes" if report.danger else "No",
             report.item,
@@ -95,7 +96,7 @@ def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Stat
         raise HTTPException(404, "No such issue")
     if report.status != status:
         worker = session.get(Worker, report.worker_id)
-        label = f"{TOPICS[report.topic].lower()} issue from {worker.name}"
+        label = f"{TOPICS[report.topic].lower()} issue from {worker.label}"
         note(session, who, f"Moved {label} to {STATUSES[status].lower()}")
         report.status, report.decided_at = status, now
         session.add(report)

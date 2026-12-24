@@ -177,12 +177,20 @@ class Phone:
         return self.speak("नहीं", answer={"no": 0.97})
 
 
+def person(name="", site="", employee_id="", name_en=""):
+    """What the model hears when a caller says who they are."""
+    return {"name": name, "name_en": name_en, "site": site, "employee_id": employee_id}
+
+
 @pytest.fixture
 def call(client, sarvam, db):
-    def begin(name="Ramesh Yadav"):
-        if name == "unknown":
-            return Phone(client, sarvam, "unknown")
-        worker = db.exec(select(Worker).where(Worker.name == name)).one()
-        return Phone(client, sarvam, str(worker.id))
+    class Callers:
+        def __call__(self, name="Ramesh Yadav"):
+            if name == "unknown":
+                return Phone(client, sarvam, "unknown")
+            return self.by_id(db.exec(select(Worker).where(Worker.name == name)).one().id)
 
-    return begin
+        def by_id(self, worker_id):
+            return Phone(client, sarvam, str(worker_id))
+
+    return Callers()

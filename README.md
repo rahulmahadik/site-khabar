@@ -34,7 +34,8 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Confirm** | Each one is read back, and becomes a record only after a clear yes |
 | **Danger** | Goes on the site console at once, and rings the manager when calling is set up. The worker is told to move away and inform the supervisor in person |
 | **Money and leave** | Recorded as requests. The manager approves or refuses, and the worker hears the answer on the next call |
-| **Unknown number** | Asked for a name and site, and marked unverified |
+| **Who is calling** | A registered phone names the caller. If it is unknown or shared, the line asks for the employee ID and reads back the name. It never guesses. If it still cannot tell, it keeps a message for the supervisor to assign |
+| **Speaking as someone else** | A name or an ID is not proof. Anything reported from another phone, or for a coworker, waits under To check and counts only after the supervisor approves. Money and plans are told only to the worker's own phone. Safety reports never wait |
 | **Languages** | Hindi, Bengali, Odia and Marathi. Kannada, Tamil, Telugu and Gujarati are switched on but I have not tried them with real speech. Any other language gets Hindi |
 | **Today** | One page with danger reports, attendance, open items and recent phone calls |
 | **Emergency alert** | The manager writes it once, checks it in every worker's language, then confirms. The console shows who is safe, who needs help and who did not answer, and can call the rest again. Tested with faked calls only |
@@ -125,6 +126,6 @@ The type is [Anek](https://github.com/EkType/Anek), which covers every script th
 
 ## Good to know
 
-- The eight workers, their wages and work, and the site are made up. Their phone numbers are not valid Indian numbers.
+- The eight workers, their wages and work, and the site are made up. Two of them share a name and a phone on purpose, so only the employee ID tells them apart. Their phone numbers are not valid Indian numbers.
 - Each day keeps the wage it was worked at, so a new wage never changes old days.
 - What a caller says is kept in a local SQLite file, including anything they did not confirm. The audio is not kept.

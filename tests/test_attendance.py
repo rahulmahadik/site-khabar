@@ -27,7 +27,7 @@ def test_manager_marks_changes_and_clears_a_day(client, db):
     client.post("/attendance/1?day=2026-12-24", data=FULL | {"half_days": "0"})
     assert rows(db) == []
     changes = client.get("/changes").text
-    assert "Set Ramesh Yadav on 24 Dec to full day, overtime 1 h 30 min" in changes
+    assert "Set Ramesh Yadav, ID 101 on 24 Dec to full day, overtime 1 h 30 min" in changes
     assert "to not marked" in changes
 
 
@@ -58,8 +58,10 @@ def test_export_has_only_the_chosen_days(client, db):
         client.post(f"/attendance/1?day={day}", data=FULL)
     response = client.get("/attendance/export.csv?start=2026-12-24&end=2026-12-25")
     lines = list(csv.reader(io.StringIO(response.text.removeprefix("\ufeff"))))
-    assert lines[0] == ["Date", "Worker", "Trade", "Days", "Overtime hours", "Reported by"]
-    assert lines[1] == ["2026-12-24", "'=HYPERLINK(1)", "Mason", "1.0", "1.5", "In the console"]
+    assert lines[0] == [
+        "Date", "Worker", "Employee ID", "Trade", "Days", "Overtime hours", "Came in", "Told by",
+    ]  # fmt: skip
+    assert lines[1] == ["2026-12-24", "'=HYPERLINK(1)", "101", "Mason", "1.0", "1.5", "In the console", ""]
     assert len(lines) == 3
     assert client.get("/attendance/export.csv?start=2026-12-25&end=2026-12-24").status_code == 422
 

@@ -112,12 +112,13 @@ def wages_page(request: Request, session: Db, now: Now, month: Month):
 @router.get("/export.csv")
 def export(session: Db, month: Month):
     titles = [
-        "Worker", "Trade", "Full days", "Half days", "Overtime hours",
+        "Worker", "Employee ID", "Trade", "Full days", "Half days", "Overtime hours",
         "Owed before", "Earned", "Paid", "Still to pay",
     ]  # fmt: skip
     rows = (
         [
             line["worker"].name,
+            line["worker"].number or "",
             line["worker"].trade,
             line["full"],
             line["half"],
