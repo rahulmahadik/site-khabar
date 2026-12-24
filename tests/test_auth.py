@@ -91,6 +91,20 @@ def test_missing_page_is_explained(client):
     assert client.get("/nothing").json() == {"detail": "Not Found"}
 
 
+@pytest.mark.parametrize(
+    "path, advice",
+    [
+        ("/workers?show=gone", "Something in the link or the form is not right."),
+        ("/workers/abc", "Something in the link or the form is not right."),
+        ("/wages?month=x", "Write the month as year and month"),
+    ],
+)
+def test_a_wrong_link_is_explained_in_words(client, path, advice):
+    page = client.get(path, headers={"Accept": "text/html"})
+    assert page.status_code == 422 and "That did not work" in page.text and advice in page.text
+    assert "detail" in client.get(path).json()
+
+
 def test_supervisor_runs_the_site_but_not_the_money(visitor):
     login(visitor, SUPERVISOR)
     marked = visitor.post("/attendance/1", data={"half_days": "2", "overtime_minutes": "0"})

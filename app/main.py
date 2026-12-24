@@ -2,7 +2,8 @@ import asyncio
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
-from fastapi.exception_handlers import http_exception_handler
+from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
@@ -101,13 +102,24 @@ def create_app(
 
     @app.exception_handler(403)
     @app.exception_handler(404)
+    @app.exception_handler(409)
+    @app.exception_handler(422)
     async def refused(request: Request, error: HTTPException):
         if "text/html" not in request.headers.get("accept", ""):
             return await http_exception_handler(request, error)
-        page = {"title": "Page not found", "advice": "The link may be old or mistyped."}
+        page = {"title": "That did not work", "advice": f"{error.detail}."}
+        if error.status_code == 404:
+            page = {"title": "Page not found", "advice": "The link may be old or mistyped."}
         if error.status_code == 403:
             page = {"title": "Not allowed", "advice": f"{error.detail}. Sign in with the right password."}
         return templates.TemplateResponse(request, "error.html", page, error.status_code)
+
+    @app.exception_handler(RequestValidationError)
+    async def misread(request: Request, error: RequestValidationError):
+        if "text/html" not in request.headers.get("accept", ""):
+            return await request_validation_exception_handler(request, error)
+        page = {"title": "That did not work", "advice": "Something in the link or the form is not right."}
+        return templates.TemplateResponse(request, "error.html", page, 422)
 
     @app.exception_handler(500)
     def broken(request: Request, _error: Exception):
