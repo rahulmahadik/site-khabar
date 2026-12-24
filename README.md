@@ -89,6 +89,12 @@ uv run uvicorn app.main:app
 
 Open http://localhost:8000/voice and allow the microphone.
 
+To look around with a made-up week of records, run this once on an empty database:
+
+```sh
+uv run python -m app.sample_week
+```
+
 Run the tests, which use faked Sarvam calls:
 
 ```sh

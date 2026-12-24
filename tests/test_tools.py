@@ -51,6 +51,7 @@ def test_known_caller_is_found_by_number(tool, phone):
     assert (found["known"], found["verified"], found["name"]) == (True, True, "Ramesh Yadav")
     assert (found["site"], found["language_name"]) == ("Neem Tower", "Hindi")
     assert found["attendance_today"] is False
+    assert found["greeting"].startswith("नमस्ते Ramesh Yadav")
     assert not any("0000000001" in str(value) for value in found.values())
 
 
@@ -58,6 +59,7 @@ def test_unknown_caller_keeps_the_agents_language(tool):
     assert tool("caller", phone="+910000099999", language_name="Odia")["language"] == "od-IN"
     other = tool("caller", phone="+910000099999", language_name="Punjabi", interaction="2")
     assert (other["known"], other["language"]) == (False, "hi-IN")
+    assert "नाम और साइट" in other["greeting"]
 
 
 def test_repeated_lookup_makes_one_call(tool, db):

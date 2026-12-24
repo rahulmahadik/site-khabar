@@ -53,11 +53,11 @@ def test_a_decision_is_final(client, ask, db):
 def test_worker_hears_the_answer_once_on_the_next_call(client, ask, tool):
     decide(client, ask("advance", amount_rupees=2000), "approved")
     decide(client, ask("leave", first_day="tomorrow", number_of_days=2), "refused")
-    first = tool("caller", interaction="2")["news"]
+    first = tool("caller", interaction="2")["greeting"]
     assert "2000 रुपये का एडवांस मंज़ूर हो गया" in first
     assert "26 दिसंबर से 27 दिसंबर तक आपकी छुट्टी मंज़ूर नहीं हुई" in first
-    assert tool("caller", interaction="2")["news"] == first
-    assert tool("caller", interaction="3")["news"] == ""
+    assert tool("caller", interaction="2")["greeting"] == first
+    assert "एडवांस" not in tool("caller", interaction="3")["greeting"]
 
 
 def test_browser_greeting_carries_the_answer(client, ask, call):

@@ -1,0 +1,161 @@
+"""Fills an empty database with a made-up week, to look around the console with.
+
+Run it with: uv run python -m app.sample_week
+"""
+
+import sys
+from datetime import datetime, time, timedelta
+
+from sqlmodel import Session, select
+
+from app import morning, rules
+from app.config import SITE_TIMEZONE, Settings
+from app.db import make_engine
+from app.deps import site_now
+from app.models import (
+    Attendance,
+    Call,
+    DailyReport,
+    MorningSummary,
+    Payment,
+    Report,
+    StockItem,
+    StockUpdate,
+    Turn,
+    Worker,
+)
+from app.seed import seed
+
+# One character for each worker and day: full, half, with two hours of overtime, or absent.
+DAYS = ["ffoff-ff", "fofffhff", "ff-offff", "foffff-f", "ofhfffff", "ff"]
+MARKS = {"f": (2, 0), "h": (1, 0), "o": (2, 120)}
+
+STOCK = [("Cement", "bags", 20, 60, 45), ("Bricks", "pieces", 500, 4000, 1200), ("River sand", "tonnes", 1, 4, 1.5)]
+
+# worker, days ago, topic, danger, item, count, English, what was said
+ISSUES = [
+    (1, 3, "safety", True, "", 0, "The railing on the third floor is broken", "तीसरी मंज़िल की रेलिंग टूटी है"),
+    (3, 2, "safety", True, "", 0, "Third floor railing has come off", "तीसरी मंज़िल की रेलिंग निकल गई है"),
+    (6, 1, "tools", False, "Helmet", 2, "Needs two helmets", "ଦୁଇଟି ହେଲମେଟ୍ ଦରକାର"),
+    (8, 1, "work_update", False, "", 0, "The second floor water line is finished", "दुसऱ्या मजल्याची पाण्याची लाइन पूर्ण झाली"),
+]
+
+
+def fill(session: Session, now: datetime) -> None:
+    today = now.date()
+    workers = {worker.id: worker for worker in session.exec(select(Worker))}
+
+    def at(days_ago: int, hour: int) -> datetime:
+        return datetime.combine(today - timedelta(days=days_ago), time(hour), SITE_TIMEZONE)
+
+    for days_ago, marks in zip(range(len(DAYS) - 1, -1, -1), DAYS, strict=True):
+        for worker_id, mark in enumerate(marks, 1):
+            if mark == "-":
+                continue
+            half_days, overtime = MARKS[mark]
+            session.add(
+                Attendance(
+                    worker_id=worker_id,
+                    day=today - timedelta(days=days_ago),
+                    half_days=half_days,
+                    overtime_minutes=overtime,
+                    earned_paise=rules.day_pay(workers[worker_id], half_days, overtime),
+                    updated_at=at(days_ago, 9),
+                )
+            )
+
+    for name, unit, low_at, received, used in STOCK:
+        item = StockItem(name=name, unit=unit, low_at=int(low_at * 1000))
+        session.add(item)
+        session.flush()
+        for change, days_ago in [(received, 5), (-used, 1)]:
+            moved = int(change * 1000)
+            session.add(StockUpdate(item_id=item.id, change=moved, source="console", at=at(days_ago, 11)))
+
+    first = None
+    for worker_id, days_ago, topic, danger, item, count, english, said in ISSUES:
+        call = Call(
+            phone=workers[worker_id].phone,
+            worker_id=worker_id,
+            language=workers[worker_id].language,
+            state="ended",
+            created_at=at(days_ago, 10),
+        )
+        session.add(call)
+        session.flush()
+        session.add(Turn(id=call.id, call_id=call.id, said=said, done=True, started_at=at(days_ago, 10)))
+        report = Report(
+            draft_id=call.id,
+            worker_id=worker_id,
+            topic=topic,
+            routed_to="manager" if danger else "supervisor",
+            danger=danger,
+            said=said,
+            summary=said,
+            summary_en=english,
+            item=item,
+            item_count=count,
+            call_id=call.id,
+            compared=True,
+            same_as=first if topic == "safety" else None,
+            created_at=at(days_ago, 10),
+        )
+        session.add(report)
+        session.flush()
+        first = first or report.id
+
+    advance = {"topic": "advance", "routed_to": "manager", "said": "घर भेजना है", "compared": True}
+    session.add(Report(**advance, draft_id="week-1", worker_id=2, amount_paise=200_000, summary_en="To send home"))
+    session.add(
+        Report(
+            draft_id="week-2",
+            worker_id=7,
+            topic="leave",
+            routed_to="manager",
+            status="approved",
+            said="गाँव जाना है",
+            summary_en="Going to the village",
+            leave_from=today + timedelta(days=1),
+            leave_to=today + timedelta(days=3),
+            decided_at=at(1, 17),
+            compared=True,
+        )
+    )
+    session.add(Payment(worker_id=1, day=today - timedelta(days=2), amount_paise=150_000))
+    session.add(
+        DailyReport(
+            id="week",
+            day=today - timedelta(days=1),
+            said=["तीसरी मंज़िल पर 200 ईंटें लगीं। 7 लोग आए। सीमेंट कम है।"],
+            record={
+                "summary": "तीसरी मंज़िल पर 200 ईंटें लगीं। सीमेंट कम है।",
+                "summary_en": "200 bricks were laid on the third floor. Cement is running low.",
+                "work": [
+                    {"work_en": "Brick work", "place_en": "Third floor", "quantity": 200, "unit_en": "bricks"},
+                    {"work_en": "Water line finished", "place_en": "Second floor", "quantity": 0, "unit_en": ""},
+                ],
+                "people": [{"trade_en": "Skilled", "count": 6}, {"trade_en": "Helper", "count": 2}],
+                "blocked_by_en": ["Cement is running low"],
+                "urgent_en": "",
+            },
+            saved_at=at(1, 18),
+        )
+    )
+    session.flush()
+    facts = morning.gather(session, today)
+    session.add(MorningSummary(day=today, facts=facts, text=morning.plain_text(facts)))
+    session.commit()
+
+
+def main() -> None:
+    now = site_now()
+    with Session(make_engine(Settings().database_url)) as session:
+        seed(session, now.date())
+        if session.exec(select(Attendance.id)).first():
+            sys.exit("There are records already, so nothing was added.")
+        fill(session, now)
+    print("Added a made-up week.")
+
+
+if __name__ == "__main__":
+    main()

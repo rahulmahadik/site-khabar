@@ -62,15 +62,21 @@ def decisions_text(session: Session, call: Call) -> str:
     return "".join(spoken)
 
 
+def greet(session: Session, call: Call, worker: Worker | None) -> str:
+    if worker is None:
+        return say(call.language, "ask_identity")
+    news = decisions_text(session, call)
+    return say(call.language, "greeting", name=worker.name, news=news)
+
+
 def start_call(session: Session, phone: str) -> tuple[Call, str]:
     worker = session.exec(select(Worker).where(Worker.phone == phone)).first()
     if worker:
         call = Call(phone=phone, worker_id=worker.id, language=supported(worker.language))
-        news = decisions_text(session, call)
-        greeting = say(call.language, "greeting", name=worker.name, news=news)
+        greeting = greet(session, call, worker)
     else:
         call = Call(phone=phone, language=DEFAULT, state="identity")
-        greeting = say(call.language, "ask_identity")
+        greeting = greet(session, call, None)
     session.add(call)
     session.commit()
     return call, greeting

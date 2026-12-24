@@ -1,3 +1,4 @@
+import re
 from datetime import timedelta
 
 import pytest
@@ -101,3 +102,34 @@ def test_supervisor_runs_the_site_but_not_the_money(visitor):
         assert response.status_code == 403, path
     assert "Approve</button>" not in visitor.get("/requests").text
     assert "Edit</a>" not in visitor.get("/workers/1").text
+
+
+def test_pages_cannot_be_framed_or_cached(client):
+    headers = client.get("/").headers
+    assert headers["X-Frame-Options"] == "DENY" and headers["Cache-Control"] == "no-store"
+    assert "Cache-Control" not in client.get("/static/app.css").headers
+
+
+def every_route(routes):
+    for route in routes:
+        if hasattr(route, "methods") and hasattr(route, "path"):
+            yield from ((method, route.path) for method in route.methods)
+        else:
+            inner = getattr(route, "original_router", None) or getattr(route, "app", None)
+            yield from every_route(getattr(inner, "routes", []))
+
+
+def test_every_route_is_closed_to_strangers(visitor):
+    checked = 0
+    for method, path in every_route(visitor.app.routes):
+        if path in ("/login", "/logout"):
+            continue
+        url = re.sub(r"{[^}]+}", "1", path)
+        response = visitor.request(method, url, follow_redirects=False)
+        checked += 1
+        if path.startswith(("/tools", "/hooks")):
+            assert response.status_code == 401, (method, path)
+        else:
+            assert response.headers.get("location") == "/login", (method, path)
+    assert checked > 50
+    assert visitor.get("/openapi.json").status_code == 404

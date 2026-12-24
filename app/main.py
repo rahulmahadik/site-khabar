@@ -38,6 +38,22 @@ from app.templating import templates
 STATIC = Path(__file__).resolve().parent / "static"
 
 
+HEADERS = {
+    "X-Frame-Options": "DENY",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
+}
+
+
+async def add_safety_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.update(HEADERS)
+    if "static" not in request.url.path:
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
 def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbound=None) -> FastAPI:
     settings = settings or Settings()
 
@@ -58,7 +74,8 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
         with suppress(asyncio.CancelledError):
             await mornings
 
-    app = FastAPI(title="Site Khabar", lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None)
+    app.middleware("http")(add_safety_headers)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     pages = (
         auth, console, morning, plan, attendance, requests, issues, reports, stock, workers, calls, emergency, audit, voice,
