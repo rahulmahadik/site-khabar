@@ -162,7 +162,8 @@ def numbers(text: str) -> set[str]:
 
 
 def word(sarvam: Sarvam, facts: dict) -> str:
-    given = json.dumps(facts, ensure_ascii=False)
+    worth_saying = {key: value for key, value in facts.items() if value or key == "workers_who_came"}
+    given = json.dumps(worth_saying, ensure_ascii=False)
     try:
         text = sarvam.extract(INSTRUCTIONS, given, SummaryShape).summary.strip()
     except SarvamUnavailable:

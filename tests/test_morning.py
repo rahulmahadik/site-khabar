@@ -144,3 +144,10 @@ def test_plain_summary_does_not_repeat_itself(db, busy_day):
 def test_an_amount_already_in_the_work_is_not_added():
     line = {"work_en": "Laid 200 bricks", "place_en": "Third floor", "quantity": 200.0, "unit_en": "bricks"}
     assert morning.work_lines({"work": [line]}) == ["Laid 200 bricks, Third floor"]
+
+
+def test_empty_facts_are_not_given_to_the_model(client, sarvam):
+    sarvam.records = [{"summary": "0 of 8 workers came."}]
+    client.post("/summary")
+    assert '"workers_who_came": 0' in sarvam.said_to_extract
+    assert "low_stock" not in sarvam.said_to_extract and "half_days" not in sarvam.said_to_extract
