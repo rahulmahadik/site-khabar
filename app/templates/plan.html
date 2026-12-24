@@ -14,7 +14,7 @@
       <span><span class="font-medium">{{ worker.name }}</span>{% if worker.id in away %} <span class="tag tag-off">On leave</span>{% endif %}<span class="block text-sm text-muted">{{ worker.trade }}, {{ worker.language | language }}</span></span>
       <span>
         {% if can_edit %}<input name="work-{{ worker.id }}" value="{{ line.text if line else '' }}" maxlength="200" aria-label="Work for {{ worker.name }}" placeholder="{{ 'Yesterday: ' ~ before.text if before else 'Brick work, third floor' }}" class="field mt-0">{% else %}{{ line.text if line else "Nothing planned" }}{% endif %}
-        {% if line and line.spoken %}<span class="mt-1 block text-sm text-muted" lang="{{ worker.language | html_lang }}">{{ line.spoken }}</span>{% elif line %}<span class="mt-1 block text-sm text-helmet">Not translated yet. Save again to retry.</span>{% endif %}
+        {% if line and line.spoken %}<span class="mt-1 block text-sm text-muted" lang="{{ worker.language | html_lang }}">{{ line.spoken }}</span>{% elif line %}<span class="mt-1 block text-sm text-accent">Not translated yet. Save again to retry.</span>{% endif %}
       </span>
     </li>
     {% else %}

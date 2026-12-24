@@ -5,7 +5,7 @@
 <div class="flex flex-wrap items-end justify-between gap-4">
   <div>
     <h1 class="text-2xl font-semibold tracking-tight">Issues</h1>
-    <p class="mt-1 text-sm text-muted">What needs someone to act. An issue stays here until it is closed. Work that is going well is under <a href="/reports" class="text-helmet underline underline-offset-4">Daily reports</a>.</p>
+    <p class="mt-1 text-sm text-muted">What needs someone to act. An issue stays here until it is closed. Work that is going well is under <a href="/reports" class="link">Daily reports</a>.</p>
   </div>
   <a href="/issues/export.csv?topic={{ topic }}" class="button-quiet px-4 py-2 text-sm">Download CSV</a>
 </div>
@@ -18,7 +18,7 @@
 <ul class="mt-4 grid gap-4 md:grid-cols-2">
   {% for report, worker in issues %}
   {% set days = (today - (report.created_at | site_day)).days %}
-  <li class="panel flex flex-col gap-3 p-4 {{ 'border-red-500/40' if report.danger and show != 'closed' }}">
+  <li class="panel flex flex-col gap-3 p-4 {{ 'border-danger/50' if report.danger and show != 'closed' }}">
     <div class="flex flex-wrap items-center gap-2">
       <span class="tag tag-off">{{ topics[report.topic] }}</span>
       {% if report.danger %}<span class="tag tag-bad">Danger</span>{% endif %}
@@ -26,8 +26,8 @@
     </div>
     <p>{{ report.summary_en or report.summary }}</p>
     {% if report.item %}<p class="text-sm"><span class="text-muted">Needed:</span> {{ report.item }}{% if report.item_count %}, {{ report.item_count }}{% endif %}</p>{% endif %}
-    <p class="text-sm text-muted"><a href="/workers/{{ worker.id }}" class="hover:text-helmet">{{ worker.name }}</a>, {{ report.created_at | when }}, {% if report.call_id %}<a href="/calls/{{ report.call_id }}" class="underline underline-offset-2 hover:text-helmet">{{ report.source | source | lower }}</a>{% else %}{{ report.source | source | lower }}{% endif %}</p>
-    {% if others.get(report.id) %}<p class="text-sm text-helmet">Also reported by {{ others[report.id] | unique | join(", ") }}</p>{% endif %}
+    <p class="text-sm text-muted"><a href="/workers/{{ worker.id }}" class="hover:text-accent">{{ worker.name }}</a>, {{ report.created_at | when }}, {% if report.call_id %}<a href="/calls/{{ report.call_id }}" class="underline underline-offset-2 hover:text-accent">{{ report.source | source | lower }}</a>{% else %}{{ report.source | source | lower }}{% endif %}</p>
+    {% if others.get(report.id) %}<p class="text-sm text-accent">Also reported by {{ others[report.id] | unique | join(", ") }}</p>{% endif %}
     {% if can_edit %}
     <div class="mt-auto flex gap-3">
       {% for status, label, style in {"open": [("in_progress", "Start", "button-quiet"), ("closed", "Close", "button")], "in_progress": [("open", "Back to open", "button-quiet"), ("closed", "Close", "button")], "closed": [("open", "Open again", "button-quiet")]}[show] %}

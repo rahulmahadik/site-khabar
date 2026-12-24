@@ -39,7 +39,7 @@
 {% endif %}
 {% else %}
 <dl class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-  {% for label, key, tone in [("Need help", "needs_help", "text-red-300"), ("Not confirmed", "not_confirmed", "text-helmet"), ("Safe", "safe", "text-emerald-300"), ("Not called", "not_called", "text-white")] %}
+  {% for label, key, tone in [("Need help", "needs_help", "text-danger"), ("Not confirmed", "not_confirmed", "text-accent"), ("Safe", "safe", "text-good"), ("Not called", "not_called", "text-ink")] %}
   <div class="panel p-4"><dt class="text-sm text-muted">{{ label }}</dt><dd class="mt-1 text-3xl font-semibold {{ tone if count[key] }}">{{ count[key] }}</dd></div>
   {% endfor %}
 </dl>

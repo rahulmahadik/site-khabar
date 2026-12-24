@@ -106,6 +106,7 @@ def fill(session: Session, now: datetime) -> None:
         first = first or report.id
 
     advance = {"topic": "advance", "routed_to": "manager", "said": "घर भेजना है", "compared": True}
+    advance["created_at"] = at(1, 13)
     session.add(Report(**advance, draft_id="week-1", worker_id=2, amount_paise=200_000, summary_en="To send home"))
     session.add(
         Report(
@@ -118,6 +119,7 @@ def fill(session: Session, now: datetime) -> None:
             summary_en="Going to the village",
             leave_from=today + timedelta(days=1),
             leave_to=today + timedelta(days=3),
+            created_at=at(2, 12),
             decided_at=at(1, 17),
             compared=True,
         )

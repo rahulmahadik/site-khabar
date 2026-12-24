@@ -4,7 +4,7 @@
     <span class="text-muted">{{ call.phone | mask }}</span>
   </div>
   <div id="log" class="flex max-h-[55dvh] min-h-48 flex-col gap-3 overflow-y-auto p-4" aria-live="polite">
-    <div class="bubble self-start bg-line" lang="{{ call.language | html_lang }}" data-clips='{{ clips | tojson }}'>{{ greeting }}</div>
+    <div class="bubble self-start bg-fill" lang="{{ call.language | html_lang }}" data-clips='{{ clips | tojson }}'>{{ greeting }}</div>
   </div>
   {% set action, swap = "/voice/calls/" ~ call.id ~ "/turns", "beforeend" %}
   {% include "_microphone.html" %}

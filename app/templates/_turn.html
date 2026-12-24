@@ -1,10 +1,10 @@
 {% set lang = call.language | html_lang %}
-{% if turn.said %}<div class="bubble self-end bg-helmet text-ink" lang="{{ lang }}">{{ turn.said }}</div>{% endif %}
-{% if turn.alerted %}<p class="self-stretch rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2 text-sm text-red-300">Danger report recorded on the console</p>{% endif %}
+{% if turn.said %}<div class="bubble self-end bg-primary text-on-primary" lang="{{ lang }}">{{ turn.said }}</div>{% endif %}
+{% if turn.alerted %}<p class="self-stretch rounded-xl border border-danger/50 bg-danger-soft px-4 py-2 text-sm text-danger">Danger report recorded on the console</p>{% endif %}
 {% if turn.record %}
 <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 self-stretch rounded-xl border border-dashed border-line px-4 py-3 text-sm">
   <dt class="text-muted">Record</dt><dd class="font-medium">{{ turn.record.topic | topic }}, read back to confirm</dd>
   {% for label, value in turn.record.shown.items() %}<dt class="text-muted">{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}
 </dl>
 {% endif %}
-<div class="bubble self-start bg-line" lang="{{ lang }}" data-clips='{{ clips | tojson }}' {% if call.state == "ended" %}data-ended{% endif %}>{{ turn.reply }}</div>
+<div class="bubble self-start bg-fill" lang="{{ lang }}" data-clips='{{ clips | tojson }}' {% if call.state == "ended" %}data-ended{% endif %}>{{ turn.reply }}</div>

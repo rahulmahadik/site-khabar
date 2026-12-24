@@ -88,7 +88,7 @@ def test_age_is_counted_in_site_days(client, report, db):
 def test_progress_is_information_not_an_issue(client, report, db):
     update = report("work-update", summary_en="Second floor water line is finished", blocked="false")
     assert update.status == "noted"
-    for page in ("/issues", "/issues?show=closed", "/issues/export.csv", "/"):
+    for page in ("/issues", "/issues?show=closed", "/issues/export.csv"):
         assert "water line" not in client.get(page).text, page
     assert "water line" in client.get("/reports").text
     assert "water line" in client.get("/reports?day=" + str(site_day(update.created_at))).text

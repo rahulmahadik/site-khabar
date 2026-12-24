@@ -1,6 +1,5 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
-from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
@@ -33,10 +32,7 @@ from app.deps import site_now
 from app.outbound import Outbound
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.seed import seed
-from app.templating import templates
-
-STATIC = Path(__file__).resolve().parent / "static"
-
+from app.templating import STATIC, templates
 
 HEADERS = {
     "X-Frame-Options": "DENY",

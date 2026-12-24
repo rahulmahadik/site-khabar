@@ -10,7 +10,7 @@
              {% if problem %}aria-invalid="true" aria-describedby="problem"{% endif %}
              class="field aria-[invalid=true]:border-red-500/60">
     </label>
-    {% if problem %}<p id="problem" role="alert" class="text-sm text-red-300">{{ problem }}</p>{% endif %}
+    {% if problem %}<p id="problem" role="alert" class="text-sm text-danger">{{ problem }}</p>{% endif %}
     <button class="button">Sign in</button>
   </form>
 </div>

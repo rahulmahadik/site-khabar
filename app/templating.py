@@ -1,11 +1,16 @@
 from datetime import datetime
+from functools import cache
+from hashlib import sha256
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup
 
 from app import rules
 from app.config import SITE_TIMEZONE
 from app.languages import LANGUAGES, NAMES, supported
+
+STATIC = Path(__file__).resolve().parent / "static"
 
 
 def when(stored: datetime) -> str:
@@ -29,13 +34,63 @@ templates.env.filters.update(
 )
 
 templates.env.globals["languages"] = NAMES
-templates.env.globals["menu"] = [
-    ("Today", [("/", "Now"), ("/summary", "Morning summary"), ("/reports", "Daily reports")]),
+MENU = [
+    ("Overview", [("/", "Today", "house"), ("/summary", "Morning summary", "sunrise")]),
     (
         "People",
-        [("/attendance", "Attendance"), ("/plan", "Plan"), ("/requests", "Requests"), ("/workers", "Workers")],
+        [
+            ("/attendance", "Attendance", "calendar-check"),
+            ("/plan", "Plan", "clipboard-list"),
+            ("/requests", "Requests", "inbox"),
+            ("/workers", "Workers", "users"),
+        ],
     ),
-    ("Site", [("/issues", "Issues"), ("/stock", "Stock"), ("/changes", "Changes")]),
-    ("Calls", [("/calls", "Call log"), ("/voice", "Worker line")]),
-    ("Emergency", [("/emergency", "Emergency")]),
+    (
+        "Site",
+        [
+            ("/issues", "Issues", "triangle-alert"),
+            ("/reports", "Daily reports", "file-text"),
+            ("/stock", "Stock", "package"),
+        ],
+    ),
+    (
+        "Records",
+        [
+            ("/voice", "Worker line", "mic"),
+            ("/calls", "Call log", "phone"),
+            ("/changes", "Changes", "history"),
+        ],
+    ),
 ]
+TABS = [
+    ("/", "Today", "house"),
+    ("/attendance", "Attendance", "calendar-check"),
+    ("/issues", "Issues", "triangle-alert"),
+    ("/voice", "Call", "mic"),
+]
+
+
+def is_here(current: str, path: str) -> bool:
+    return current == path or (path != "/" and current.startswith(f"{path}/"))
+
+
+@cache
+def asset(name: str) -> str:
+    """The address changes with the content, so browsers never show an old style."""
+    mark = sha256((STATIC / name).read_bytes()).hexdigest()[:10]
+    return f"/static/{name}?v={mark}"
+
+
+def icon(name: str) -> Markup:
+    return Markup('<svg class="icon" aria-hidden="true"><use href="{}#{}"></use></svg>').format(
+        asset("icons.svg"), name
+    )
+
+
+def initials(name: str) -> str:
+    words = name.split()
+    return "".join(word[0] for word in (words[0], words[-1])[: len(words)]).upper()
+
+
+templates.env.filters["initials"] = initials
+templates.env.globals.update(menu=MENU, tabs=TABS, is_here=is_here, asset=asset, icon=icon)

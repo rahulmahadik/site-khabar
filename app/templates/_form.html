@@ -1,4 +1,4 @@
-{% macro problem(name, problems) %}{% if name in problems %}<span id="{{ name }}-error" role="alert" class="mt-1 block text-sm text-red-300">{{ problems[name] }}</span>{% endif %}{% endmacro %}
+{% macro problem(name, problems) %}{% if name in problems %}<span id="{{ name }}-error" role="alert" class="mt-1 block text-sm text-danger">{{ problems[name] }}</span>{% endif %}{% endmacro %}
 
 {% macro marks(name, problems) %}{% if name in problems %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}{% endmacro %}
 
@@ -21,6 +21,6 @@
 
 {% macro tick(name, label, given) %}
 <label class="flex items-center gap-3 py-1 text-sm">
-  <input type="checkbox" name="{{ name }}" value="true" class="size-5 accent-helmet" {% if given.get(name) in (true, "true") %}checked{% endif %}> {{ label }}
+  <input type="checkbox" name="{{ name }}" value="true" class="size-5 accent-full" {% if given.get(name) in (true, "true") %}checked{% endif %}> {{ label }}
 </label>
 {% endmacro %}

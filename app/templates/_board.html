@@ -1,76 +1,104 @@
-{% macro who(id, phone="") %}
-{%- set worker = workers.get(id) -%}
-{% if worker %}{{ worker.name }}{% if not worker.verified %} <span class="ml-1 rounded bg-helmet/15 px-1.5 py-0.5 text-xs text-helmet">Unverified</span>{% endif %}{% else %}Unknown number <span class="text-muted">{{ phone | mask }}</span>{% endif %}
-{% endmacro %}
-
+{% import "_ui.html" as ui with context %}
 {% if emergency %}
-<a href="/emergency/{{ emergency.id }}" class="notice-bad mb-6 block font-medium">Emergency alert is on. See who is safe</a>
+<a href="/emergency/{{ emergency.id }}" class="mb-5 flex items-center gap-3 rounded-xl bg-alarm px-4 py-3.5 font-semibold text-white shadow-card">{{ icon("siren") }}<span class="flex-1">Emergency alert is on. See who is safe</span>{{ icon("chevron-right") }}</a>
 {% endif %}
-
-{% for news in urgent %}<a href="/reports" class="notice-bad mb-6 block"><strong>Urgent today:</strong> {{ news }}</a>{% endfor %}
-
-<ul class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-  {% for label, value, path in tiles %}
-  <li><a href="{{ path }}" class="panel block h-full p-4 hover:border-helmet/60"><span class="block text-sm text-muted">{{ label }}</span><span class="mt-1 block text-2xl font-semibold">{{ value }}</span></a></li>
-  {% endfor %}
-</ul>
+{% for news in urgent %}<a href="/reports" class="notice-bad mb-5 block"><strong>Urgent today:</strong> {{ news }}</a>{% endfor %}
 
 {% if alerts %}
-<section class="mb-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4" aria-labelledby="alerts">
-  <h2 id="alerts" class="font-semibold text-red-300">Danger reports</h2>
-  <ul class="mt-3 divide-y divide-red-500/20">
+<section class="mb-5 overflow-hidden rounded-xl border border-danger/40 bg-surface shadow-card" aria-labelledby="alerts">
+  <h2 id="alerts" class="flex items-center gap-2 bg-danger-soft px-5 py-3 font-semibold text-danger">{{ icon("triangle-alert") }}Danger reports</h2>
+  <ul class="divide-y divide-line">
     {% for alert in alerts %}
-    <li class="py-3 first:pt-0 last:pb-0">
-      <p class="text-sm">{{ who(alert.worker_id, alert.phone) }}</p>
-      <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-base text-white">{{ alert.said }}<span class="mt-0.5 block text-sm text-red-300">{% if alert.called_at %}Call to the manager placed {{ alert.called_at | when }}{% else %}Nobody has been called{% endif %}</span></p>
-        {% if request.state.can_edit %}<form method="post" action="/issues/alerts/{{ alert.id }}"><button class="button-quiet px-4 py-2 text-sm">Mark as handled</button></form>{% endif %}
+    {% set worker = workers.get(alert.worker_id) %}
+    <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+      <div class="min-w-0 flex-1 basis-64">
+        <p class="font-semibold">{{ alert.said }}</p>
+        <p class="mt-0.5 text-sm text-muted">{{ worker.name if worker else "Unknown number " ~ (alert.phone | mask) }}. {% if alert.called_at %}Call to the manager placed {{ alert.called_at | when }}{% else %}Nobody has been called{% endif %}</p>
       </div>
+      {% if request.state.can_edit %}<form method="post" action="/issues/alerts/{{ alert.id }}"><button class="button-quiet">Mark as handled</button></form>{% endif %}
     </li>
     {% endfor %}
   </ul>
 </section>
 {% endif %}
 
-{% if summary %}
-<a href="/summary" class="panel mb-6 block p-4 hover:border-helmet/60">
-  <span class="text-sm text-muted">Morning summary</span>
-  <span class="mt-1 block">{{ summary.text }}</span>
-  <span class="mt-2 block text-sm text-helmet">Listen or see the facts</span>
-</a>
-{% endif %}
+<ul class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+  {% for metric in metrics %}
+  <li><a href="{{ metric.path }}" class="panel flex h-full flex-col p-4 transition hover:-translate-y-0.5 hover:shadow-pop sm:p-5">
+    <span class="flex items-center gap-2 text-sm font-medium text-muted">{{ icon(metric.icon) }}{{ metric.label }}</span>
+    <span class="mt-3 flex items-end justify-between gap-2">
+      <span class="text-3xl font-semibold tracking-tight">{{ metric.shown }}</span>
+      <svg viewBox="0 0 96 32" class="hidden h-8 w-24 sm:block" role="img" aria-label="Last 7 days: {{ metric['values'] | join(', ') }}"><polyline points="{% for x, y in metric.line %}{{ x }},{{ y }} {% endfor %}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" class="text-muted/60"/><circle cx="{{ metric.line[-1][0] }}" cy="{{ metric.line[-1][1] }}" r="4" class="fill-full stroke-surface" stroke-width="2"/></svg>
+    </span>
+    <span class="mt-2 text-xs {{ {'good': 'text-good', 'bad': 'text-danger', 'off': 'text-muted'}[metric.tone] }}">{% if not metric.change %}Same as yesterday{% elif metric.icon == "clock" %}{{ metric.change | abs | hours }} {{ "more" if metric.change > 0 else "less" }} than yesterday{% else %}{{ metric.change | abs }} {{ "more" if metric.change > 0 else "fewer" }} than yesterday{% endif %}</span>
+  </a></li>
+  {% endfor %}
+</ul>
 
-<div class="grid items-start gap-6 md:grid-cols-2">
-  <section class="panel p-4" aria-labelledby="attendance">
-    <h2 id="attendance" class="font-semibold">Attendance</h2>
-    <ul class="mt-3 divide-y divide-line">
-      {% for row in attendance %}
-      <li class="flex items-center justify-between gap-3 py-3 text-sm">
-        <span>{{ who(row.worker_id) }}</span>
-        <span class="text-right text-muted">{{ row.half_days | day_text }}{% if row.overtime_minutes %}, {{ row.overtime_minutes | hours }} overtime{% endif %}</span>
+<div class="mt-5 grid items-start gap-5 xl:grid-cols-[3fr_2fr]">
+  <div class="flex min-w-0 flex-col gap-5">
+    <section class="panel p-5" aria-labelledby="chart">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="chart" class="font-semibold">Workers who came</h2>
+        <p class="flex gap-4 text-xs text-soft"><span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-full"></span>Full day</span><span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-half"></span>Half day</span></p>
+      </div>
+      <div class="mt-5 flex gap-3">
+        <div class="flex h-44 flex-col justify-between text-right text-xs text-muted" aria-hidden="true"><span class="-mt-2">{{ workers | length }}</span><span class="-mb-2">0</span></div>
+        <ol class="relative flex h-44 flex-1 items-end border-y border-line">
+          {% for day in chart %}
+          {% set total = [workers | length, day.full + day.half, 1] | max %}
+          <li class="group relative h-full flex-1 {{ 'max-sm:hidden' if loop.index <= 7 }}">
+            <a href="/attendance?day={{ day.day }}" class="flex h-full flex-col items-center justify-end gap-0.5 rounded-t transition hover:bg-fill/70" aria-label="{{ day.day.strftime('%d %B') }}: {{ day.full }} full days, {{ day.half }} half days">
+              {% if day.half %}<span class="w-3/5 max-w-6 rounded-t bg-half" style="height: {{ (day.half / total * 100) | round(1) }}%"></span>{% endif %}
+              {% if day.full %}<span class="w-3/5 max-w-6 bg-full {{ 'rounded-t' if not day.half }}" style="height: {{ (day.full / total * 100) | round(1) }}%"></span>{% endif %}
+            </a>
+            <span class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 hidden -translate-x-1/2 rounded-lg bg-primary px-3 py-2 text-xs whitespace-nowrap text-on-primary shadow-pop group-focus-within:block group-hover:block"><strong>{{ day.day.strftime("%a, %d %b") }}</strong><br>{{ day.full }} full, {{ day.half }} half</span>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+      <ol class="mt-2 ml-6 flex text-center text-xs text-muted" aria-hidden="true">{% for day in chart %}<li class="flex-1 {{ 'max-sm:hidden' if loop.index <= 7 }} {{ 'font-semibold text-ink' if loop.last }}">{{ day.day.day }}</li>{% endfor %}</ol>
+      <details class="mt-4 text-sm"><summary class="cursor-pointer text-muted hover:text-ink">Show as a table</summary>
+        <table class="mt-2 w-full text-left"><thead><tr class="text-xs text-muted"><th class="py-1">Day</th><th>Full day</th><th>Half day</th></tr></thead><tbody>{% for day in chart | reverse %}<tr class="border-t border-line"><td class="py-1.5">{{ day.day.strftime("%a, %d %b") }}</td><td>{{ day.full }}</td><td>{{ day.half }}</td></tr>{% endfor %}</tbody></table>
+      </details>
+    </section>
+
+    {% if summary %}
+    <section class="panel p-5" aria-labelledby="summary">
+      <h2 id="summary" class="flex items-center gap-2 font-semibold"><span class="text-accent">{{ icon("sunrise") }}</span>Morning summary</h2>
+      <p id="summary-text" class="mt-2 leading-relaxed text-soft">{{ summary.text }}</p>
+      <a href="/summary" class="link mt-3 inline-block text-sm">Listen or see the facts</a>
+    </section>
+    {% endif %}
+
+    <section class="panel" aria-labelledby="needs">
+      <h2 id="needs" class="border-b border-line px-5 py-4 font-semibold">Needs someone to act</h2>
+      <ul class="divide-y divide-line">
+        {% for report in reports[:6] %}
+        {% set worker = workers[report.worker_id] %}
+        <li><a href="{{ '/requests' if report.topic in ('advance', 'leave') else '/issues' }}" class="flex items-center gap-3 px-5 py-3.5 transition hover:bg-fill/50">
+          {{ ui.avatar(worker.name) }}
+          <span class="min-w-0 flex-1"><span class="block truncate font-medium">{% if report.amount_paise %}{{ report.amount_paise | money }} advance{% elif report.leave_from %}Leave, {{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }}{% else %}{{ report.summary_en or report.summary }}{% endif %}</span><span class="block text-xs text-muted">{{ worker.name }}, {{ report.created_at | when }}</span></span>
+          <span class="tag tag-{{ 'bad' if report.danger else 'wait' }}">{{ "Danger" if report.danger else report.topic | topic }}</span>
+        </a></li>
+        {% else %}
+        <li>{{ ui.empty("check", "Nothing is waiting", "New issues and requests from workers show up here.") }}</li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="feed">
+    <h2 id="feed" class="border-b border-line px-5 py-4 font-semibold">Recent activity</h2>
+    <ol class="px-5 py-2">
+      {% for item in feed %}
+      <li class="relative flex gap-3 py-3 {{ 'before:absolute before:top-11 before:-bottom-1 before:left-4 before:w-px before:bg-line' if not loop.last }}">
+        <span class="grid size-8 shrink-0 place-items-center rounded-full text-sm {{ {'bad': 'bg-danger-soft text-danger', 'wait': 'bg-accent-soft text-accent', 'good': 'bg-good-soft text-good', 'off': 'bg-fill text-soft'}[item.tone] }}">{{ icon(item.icon) }}</span>
+        <div class="min-w-0 flex-1 text-sm"><p class="flex justify-between gap-3"><span class="font-semibold">{% if item.path %}<a href="{{ item.path }}" class="hover:underline">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</span><time class="shrink-0 text-xs text-muted" datetime="{{ item.at.isoformat() }}">{{ ago(item.at, now) }}</time></p><p class="mt-0.5 break-words text-soft">{{ item.text }}</p></div>
       </li>
       {% else %}
-      <li class="py-3 text-sm text-muted">No one has reported attendance yet today. Try it on the <a href="/voice" class="text-helmet underline underline-offset-4">worker line</a>.</li>
+      <li>{% call ui.empty("phone", "No activity yet", "Calls and changes will be listed here as they happen.") %}<a href="/voice" class="button">Try the worker line</a>{% endcall %}</li>
       {% endfor %}
-    </ul>
-  </section>
-
-  <section class="panel p-4" aria-labelledby="open">
-    <h2 id="open" class="font-semibold">Open items</h2>
-    <ul class="mt-3 divide-y divide-line">
-      {% for report in reports %}
-      <li class="py-3 text-sm">
-        <div class="flex items-center justify-between gap-3">
-          <span>{{ who(report.worker_id) }}</span>
-          <a href="{{ '/requests' if report.topic in ('advance', 'leave') else '/issues' }}" class="text-xs hover:text-helmet {{ 'text-red-300' if report.danger else 'text-muted' }}">{{ report.topic | topic }}, for {{ report.routed_to }}</a>
-        </div>
-        {% if report.amount_paise %}<p class="mt-1 font-medium">{{ report.amount_paise | money }} requested</p>{% endif %}
-        {% if report.leave_from %}<p class="mt-1 font-medium">{{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }} requested</p>{% endif %}
-        <p class="mt-1 text-slate-300">{{ report.summary_en or report.summary }}</p>
-      </li>
-      {% else %}
-      <li class="py-3 text-sm text-muted">Nothing is open.</li>
-      {% endfor %}
-    </ul>
+    </ol>
   </section>
 </div>

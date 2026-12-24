@@ -30,7 +30,7 @@ def busy_day(db):
             Report(
                 draft_id=str(number), worker_id=1, topic="safety", routed_to="manager", said="x",
                 summary_en=f"Issue {number}", danger=danger, status=status,
-                created_at=FRIDAY - timedelta(days=3),
+                created_at=FRIDAY - timedelta(days=3), decided_at=FRIDAY,
             )
         )  # fmt: skip
     db.commit()

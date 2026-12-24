@@ -28,7 +28,7 @@
   <h2 class="mt-8 font-semibold">Past alerts</h2>
   <ul class="panel mt-3 divide-y divide-line px-4">
     {% for alert in past %}
-    <li><a href="/emergency/{{ alert.id }}" class="flex items-baseline justify-between gap-4 py-3 text-sm hover:text-helmet"><span>{{ alert.text }}</span><span class="shrink-0 text-muted">{{ alert.started_at | when }}</span></a></li>
+    <li><a href="/emergency/{{ alert.id }}" class="flex items-baseline justify-between gap-4 py-3 text-sm hover:text-accent"><span>{{ alert.text }}</span><span class="shrink-0 text-muted">{{ alert.started_at | when }}</span></a></li>
     {% else %}
     <li class="py-3 text-sm text-muted">No alert has been sent.</li>
     {% endfor %}

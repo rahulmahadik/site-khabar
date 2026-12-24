@@ -107,7 +107,9 @@ For the phone agent endpoints, also set `AGENT_SECRET` to a long random value of
 
 Emergency calls go through a Sarvam Voice Agents campaign. They stay off until `OUTBOUND_CALLS=on` and the Voice Agents key, organisation, workspace and campaign ids are all set. Set `MANAGER_PHONE` too, and danger reports ring the manager. Sample numbers and workers who have not agreed to calls are never dialled.
 
-After changing templates or styles, rebuild the CSS with `npm install` and `npm run css`.
+After changing templates or styles, rebuild the CSS with `npm install` and `npm run css`. `npm run assets` packs the fonts and icons again.
+
+The type is [Anek](https://github.com/EkType/Anek), which covers every script the app speaks. The icons are [Lucide](https://lucide.dev). Both licences are in `app/static`.
 
 ## Change the words
 

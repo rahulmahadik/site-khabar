@@ -22,6 +22,6 @@ def test_sample_week_fills_every_page(client, db):
 def test_sample_summary_names_cement_once(client, db):
     fill(db, FRIDAY)
     page = client.get("/").text
-    summary = page.split("Morning summary</span>")[1].split("Listen or see")[0]
+    summary = page.split('id="summary-text"')[1].split("</p>")[0]
     assert summary.lower().count("cement") == 1
     assert "Cement is running low, 15 bags left" in summary

@@ -11,7 +11,7 @@
 <form method="post" action="/stock/challans/{{ challan.id }}" class="mt-5 flex flex-col gap-5" data-busy="Saving">
   <div class="panel grid gap-4 p-4 sm:grid-cols-3">
     {% for key, label, type in [("supplier", "Supplier", "text"), ("number", "Challan number", "text"), ("day", "Date", "date")] %}
-    <label class="block text-sm text-muted">{{ label }}{% if not read[key].sure %}<span class="text-helmet">, check this</span>{% endif %}<input type="{{ type }}" name="{{ key }}" value="{{ given[key] if given else read[key].value }}" class="field {{ 'border-helmet' if not read[key].sure }}"></label>
+    <label class="block text-sm text-muted">{{ label }}{% if not read[key].sure %}<span class="text-accent">, check this</span>{% endif %}<input type="{{ type }}" name="{{ key }}" value="{{ given[key] if given else read[key].value }}" class="field {{ 'border-half' if not read[key].sure }}"></label>
     {% endfor %}
   </div>
   <datalist id="materials">{% for name in names %}<option value="{{ name }}"></option>{% endfor %}</datalist>
@@ -20,9 +20,9 @@
     {% set number = loop.index0 %}
     <li class="grid grid-cols-2 gap-3 py-4 sm:grid-cols-[3fr_1fr_1fr]">
       {% for key, label in [("name", "Material"), ("quantity", "Quantity"), ("unit", "Unit")] %}
-      <label class="block text-sm text-muted {{ 'col-span-2 sm:col-span-1' if key == 'name' }}">{{ label }}{% if not line[key].sure %}<span class="text-helmet">, check this</span>{% endif %}<input name="{{ key }}-{{ number }}" value="{{ given[key ~ '-' ~ number] if given else line[key].value }}" {% if key == "name" %}list="materials"{% elif key == "quantity" %}inputmode="decimal"{% endif %} class="field {{ 'border-helmet' if not line[key].sure }}"></label>
+      <label class="block text-sm text-muted {{ 'col-span-2 sm:col-span-1' if key == 'name' }}">{{ label }}{% if not line[key].sure %}<span class="text-accent">, check this</span>{% endif %}<input name="{{ key }}-{{ number }}" value="{{ given[key ~ '-' ~ number] if given else line[key].value }}" {% if key == "name" %}list="materials"{% elif key == "quantity" %}inputmode="decimal"{% endif %} class="field {{ 'border-half' if not line[key].sure }}"></label>
       {% endfor %}
-      {% if problems[number | string] %}<p role="alert" class="col-span-full text-sm text-red-300">{{ problems[number | string] }}</p>{% endif %}
+      {% if problems[number | string] %}<p role="alert" class="col-span-full text-sm text-danger">{{ problems[number | string] }}</p>{% endif %}
     </li>
     {% endfor %}
   </ol>

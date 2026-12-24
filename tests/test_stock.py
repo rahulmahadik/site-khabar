@@ -81,8 +81,8 @@ def test_challan_is_checked_then_added_once(client, db, challan):
     client.post("/stock/items", data=CEMENT)
     path = challan()
     page = client.get(path).text
-    assert "Shree Traders" in page and page.count("border-helmet") >= 2
-    assert re.search(r'name="quantity-1" value="2.5"[^>]*border-helmet', page)
+    assert "Shree Traders" in page and page.count("border-half") >= 2
+    assert re.search(r'name="quantity-1" value="2.5"[^>]*border-half', page)
     assert left(db, "Cement") == 0
     client.post(path, data=LINES)
     client.post(path, data=LINES)

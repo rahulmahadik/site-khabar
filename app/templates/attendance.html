@@ -25,16 +25,16 @@
   {% set row = person.row %}
   <li id="worker-{{ person.worker.id }}" class="py-3">
     <div class="flex items-center justify-between gap-4 text-sm">
-      <a href="/workers/{{ person.worker.id }}" class="hover:text-helmet"><span class="font-medium">{{ person.worker.name }}</span><span class="block text-muted">{{ person.worker.trade }}</span></a>
+      <a href="/workers/{{ person.worker.id }}" class="hover:text-accent"><span class="font-medium">{{ person.worker.name }}</span><span class="block text-muted">{{ person.worker.trade }}</span></a>
       <span class="text-right">
-        {% if row %}<span class="tag tag-good">{{ row.half_days | day_text }}</span>{% if row.overtime_minutes %}<span class="tag tag-wait ml-1">{{ row.overtime_minutes | hours }} overtime</span>{% endif %}{% if row.call_id %}<a href="/calls/{{ row.call_id }}" class="mt-1 block text-xs text-muted underline underline-offset-2 hover:text-helmet">{{ row.source | source }}</a>{% else %}<span class="mt-1 block text-xs text-muted">{{ row.source | source }}</span>{% endif %}
+        {% if row %}<span class="tag tag-good">{{ row.half_days | day_text }}</span>{% if row.overtime_minutes %}<span class="tag tag-wait ml-1">{{ row.overtime_minutes | hours }} overtime</span>{% endif %}{% if row.call_id %}<a href="/calls/{{ row.call_id }}" class="mt-1 block text-xs text-muted underline underline-offset-2 hover:text-accent">{{ row.source | source }}</a>{% else %}<span class="mt-1 block text-xs text-muted">{{ row.source | source }}</span>{% endif %}
         {% elif person.on_leave %}<span class="tag tag-off">On leave</span>
         {% else %}<span class="tag tag-off">Not marked</span>{% endif %}
       </span>
     </div>
     {% if can_edit %}
     <details class="mt-2 text-sm">
-      <summary class="cursor-pointer text-muted hover:text-white">Change</summary>
+      <summary class="cursor-pointer text-muted hover:text-ink">Change</summary>
       <form method="post" action="/attendance/{{ person.worker.id }}?day={{ day }}&show={{ show }}" class="mt-3 flex flex-wrap items-end gap-3" data-busy="Saving">
         <label class="flex-1 text-muted">Worked
           <select name="half_days" class="field min-w-32">{% for value, label in [(2, "Full day"), (1, "Half day"), (0, "Not marked")] %}<option value="{{ value }}" {% if row and row.half_days == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>

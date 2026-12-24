@@ -21,8 +21,18 @@ document.addEventListener("submit", (event) => {
   button.disabled = true;
 });
 
-// On a phone the menu scrolls sideways, so bring the current page into view.
-document.querySelector("nav [aria-current=page]")?.scrollIntoView({ inline: "center", block: "nearest" });
+// The theme is kept in this browser. Light is the default.
+document.addEventListener("click", (event) => {
+  if (event.target.closest("[data-theme-toggle]")) {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    localStorage.setItem("theme", root.dataset.theme);
+  }
+  const opener = event.target.closest("[data-open]");
+  if (opener) document.getElementById(opener.dataset.open).showModal();
+  const dialog = event.target.closest("dialog");
+  if (dialog && (event.target === dialog || event.target.closest("[data-close]"))) dialog.close();
+});
 
 // The summary can be heard in any language, and says so if the sound fails.
 document.addEventListener("change", (event) => {

@@ -65,10 +65,9 @@ def test_browser_greeting_carries_the_answer(client, ask, call):
     assert "500 रुपये का एडवांस मंज़ूर नहीं हुआ" in call().greeting
 
 
-def test_leave_tomorrow_is_on_the_console(client, ask):
-    decide(client, ask("leave", first_day="tomorrow", number_of_days=1), "approved")
-    tile = client.get("/").text.split("On leave tomorrow")[1]
-    assert ">1</span>" in tile[:120]
+def test_approved_leave_is_marked_on_the_register(client, ask):
+    decide(client, ask("leave", first_day="today", number_of_days=1), "approved")
+    assert "On leave" in client.get("/attendance").text
 
 
 def test_wrong_decisions_are_refused(client, ask):

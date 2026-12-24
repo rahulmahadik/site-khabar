@@ -47,7 +47,7 @@
       const type = recorder.mimeType;
       recorder = null;
       if (talk !== form()) return;
-      part("mic").classList.remove("recording");
+      part("mic").classList.remove("animate-ring");
       const files = new DataTransfer();
       files.items.add(new File(pieces, "speech", { type }));
       talk.elements.audio.files = files.files;
@@ -56,7 +56,7 @@
     };
     recorder.start();
     timer = setTimeout(() => recorder?.stop(), MAX_SECONDS * 1000);
-    part("mic").classList.add("recording");
+    part("mic").classList.add("animate-ring");
     status("Listening. Tap to stop");
   }
 

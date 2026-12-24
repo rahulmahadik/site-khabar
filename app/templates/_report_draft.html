@@ -3,9 +3,9 @@
 {% if draft %}
 <input type="hidden" form="talk" name="draft_id" value="{{ draft.id }}">
 <div class="flex flex-col gap-4">
-  {% for said in draft.said %}<p class="bubble self-end bg-helmet text-ink" lang="{{ draft.language | html_lang }}">{{ said }}</p>{% endfor %}
+  {% for said in draft.said %}<p class="bubble self-end bg-primary text-on-primary" lang="{{ draft.language | html_lang }}">{{ said }}</p>{% endfor %}
   {{ report.lines(draft.record) }}
-  {% if not silent %}<p class="bubble self-start bg-line" lang="{{ draft.language | html_lang }}" data-clips='{{ clips | tojson }}'>{{ spoken }}</p>{% endif %}
+  {% if not silent %}<p class="bubble self-start bg-fill" lang="{{ draft.language | html_lang }}" data-clips='{{ clips | tojson }}'>{{ spoken }}</p>{% endif %}
   <form method="post" action="/reports/{{ draft.id }}" data-busy="Saving"><button class="button w-full">Save this report</button></form>
 </div>
 {% endif %}

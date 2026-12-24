@@ -5,12 +5,12 @@
 <div class="mt-5 flex flex-wrap gap-2">{% for key, label in chips %}<a href="/calls?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }}</a>{% endfor %}</div>
 <ul class="panel mt-4 divide-y divide-line overflow-hidden">
   {% for call, worker, end in calls %}
-  <li><a href="/calls/{{ call.id }}" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm hover:bg-line/60">
+  <li><a href="/calls/{{ call.id }}" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm hover:bg-fill">
     <span><span class="font-medium">{{ worker.name if worker else "Unknown number" }}</span> <span class="text-muted">{{ call.phone | mask }}, {{ call.language | language }}</span></span>
     <span class="text-muted">{{ call.source | source }}, {{ call.created_at | when }}{% if end %}, {{ end.seconds // 60 }} min {{ end.seconds % 60 }} s{% endif %}{% if end and end.unconfirmed %} <span class="tag tag-wait ml-1">{{ end.unconfirmed | topic }} not confirmed</span>{% endif %}</span>
   </a></li>
   {% else %}
-  <li class="p-4 text-sm text-muted">No calls yet. Try one on the <a href="/voice" class="text-helmet underline underline-offset-4">worker line</a>.</li>
+  <li class="p-4 text-sm text-muted">No calls yet. Try one on the <a href="/voice" class="link">worker line</a>.</li>
   {% endfor %}
 </ul>
 {% endblock %}
