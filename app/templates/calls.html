@@ -1,16 +1,26 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
 {% block title %}Calls, Site Khabar{% endblock %}
 {% block main %}
-<h1 class="text-2xl font-semibold tracking-tight">Calls</h1>
-<div class="mt-5 flex flex-wrap gap-2">{% for key, label in chips %}<a href="/calls?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }}</a>{% endfor %}</div>
-<ul class="panel mt-4 divide-y divide-line overflow-hidden">
-  {% for call, worker, end in calls %}
-  <li><a href="/calls/{{ call.id }}" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 text-sm hover:bg-fill">
-    <span><span class="font-medium">{{ worker.name if worker else "Unknown number" }}</span> <span class="text-muted">{{ call.phone | mask }}, {{ call.language | language }}</span></span>
-    <span class="text-muted">{{ call.source | source }}, {{ call.created_at | when }}{% if end %}, {{ end.seconds // 60 }} min {{ end.seconds % 60 }} s{% endif %}{% if end and end.unconfirmed %} <span class="tag tag-wait ml-1">{{ end.unconfirmed | topic }} not confirmed</span>{% endif %}</span>
-  </a></li>
-  {% else %}
-  <li class="p-4 text-sm text-muted">No calls yet. Try one on the <a href="/voice" class="link">worker line</a>.</li>
-  {% endfor %}
-</ul>
+{{ ui.header("Call log", "What was said in each call, and what was saved from it.") }}
+<div class="mb-4 flex flex-wrap gap-2">{% for key, label in chips %}<a href="/calls?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }}</a>{% endfor %}</div>
+<div class="panel overflow-hidden">
+  {% if calls %}
+  <table class="data">
+    <thead><tr><th scope="col">Caller</th><th scope="col">Language</th><th scope="col">Came in</th><th scope="col">Length</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {% for call, worker, end in calls %}
+      {% set name = worker.name if worker else "Unknown number" %}
+      <tr>
+        <td><a href="/calls/{{ call.id }}" class="flex items-center gap-3">{{ ui.avatar(name) }}<span><span class="block font-semibold hover:underline">{{ name }}</span><span class="block text-xs text-muted">{{ call.phone | mask }}</span></span></a></td>
+        <td data-label="Language">{{ call.language | language }}</td>
+        <td data-label="Came in"><span class="max-md:text-right">{{ call.created_at | when }}<span class="block text-xs text-muted">{{ call.source | source }}</span></span></td>
+        <td data-label="Length" class="text-muted">{% if end %}{{ end.seconds // 60 }} min {{ end.seconds % 60 }} s{% else %}Not known{% endif %}</td>
+        <td data-label="Status">{% if end and end.unconfirmed %}<span class="tag tag-wait">{{ end.unconfirmed | topic }} not confirmed</span>{% elif call.state == "ended" %}<span class="tag tag-good">Finished</span>{% else %}<span class="tag tag-off">Not closed</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}{% call ui.empty("phone", "No calls yet", "Every call is listed here with its words.") %}<a href="/voice" class="button">Try the worker line</a>{% endcall %}{% endif %}
+</div>
 {% endblock %}

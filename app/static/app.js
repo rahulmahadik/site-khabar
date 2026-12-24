@@ -34,6 +34,9 @@ document.addEventListener("click", (event) => {
   if (dialog && (event.target === dialog || event.target.closest("[data-close]"))) dialog.close();
 });
 
+// A form with a mistake opens again with its message.
+document.querySelectorAll("dialog[data-start-open]").forEach((dialog) => dialog.showModal());
+
 // The summary can be heard in any language, and says so if the sound fails.
 document.addEventListener("change", (event) => {
   const { listen } = event.target.dataset;

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_form.html" as form %}
+{% set manager = request.state.is_manager %}
+{% block title %}{{ worker.name }}, Site Khabar{% endblock %}
+{% block main %}
+<a href="/workers" class="mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}All workers</a>
+<div class="mb-6 flex flex-wrap items-center gap-4 animate-enter">
+  {{ ui.avatar(worker.name, "size-14 text-xl") }}
+  <div class="min-w-0 flex-1"><h1 class="text-2xl font-semibold tracking-tight">{{ worker.name }}</h1><p class="text-sm text-muted">{{ worker.trade or "No trade yet" }}, {{ worker.language | language }}</p></div>
+  <span class="tag {{ tone['good' if worker.verified else 'wait'] }}">{{ "Checked" if worker.verified else "Unverified" }}</span>
+  {% if manager %}<a href="/workers/{{ worker.id }}/edit" class="button-quiet">{{ icon("pencil") }}Edit</a>{% endif %}
+</div>
+<dl class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+  {% for label, value, about in [("Days", wages.half_days | days, "this month"), ("Overtime", wages.overtime_minutes | hours, "this month"), ("Earned", wages.earned_paise | money, "this month"), ("Still to pay", wages.balance_paise | money, "every month so far")] %}
+  <div class="panel p-4 sm:p-5"><dt class="text-sm font-medium text-muted">{{ label }}</dt><dd class="mt-2 text-2xl font-semibold tracking-tight">{{ value }}</dd><dd class="text-xs text-muted">{{ about }}</dd></div>
+  {% endfor %}
+</dl>
+<div class="mt-5 grid items-start gap-5 lg:grid-cols-2">
+  <section class="panel p-5" aria-labelledby="payments">
+    <h2 id="payments" class="font-semibold">Payments</h2>
+    <ul class="mt-3 divide-y divide-line text-sm">
+      {% for payment in payments %}<li class="flex justify-between py-2.5"><span class="font-semibold">{{ payment.amount_paise | money }}</span><span class="text-muted">{{ payment.day.strftime("%d %b %Y") }}</span></li>
+      {% else %}<li class="py-2.5 text-muted">No payments recorded.</li>{% endfor %}
+    </ul>
+    {% if manager %}
+    <form method="post" action="/workers/{{ worker.id }}/payments" class="mt-4 flex items-start gap-3 border-t border-line pt-4" data-busy="Saving">
+      <div class="flex-1">{{ form.text("amount", "Money paid in ₹", {}, problems or {}, type="number", required=true) }}</div>
+      <button class="button mt-7 py-3">Record</button>
+    </form>
+    {% endif %}
+  </section>
+  <section class="panel p-5" aria-labelledby="details">
+    <h2 id="details" class="font-semibold">Details</h2>
+    <dl class="mt-3 divide-y divide-line text-sm">
+      {% for label, value in [("Phone", worker.phone | mask), ("Home state", worker.home_state), ("Daily wage", worker.daily_wage_paise | money), ("Overtime", (worker.overtime_hour_paise | money) ~ " an hour"), ("Site they named", worker.stated_site if not worker.verified else ""), ("Safety calls", "Agreed" if worker.agreed_to_calls else "Not agreed")] if value or label != "Site they named" %}
+      <div class="flex justify-between gap-4 py-2.5"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value or "Not set" }}</dd></div>
+      {% endfor %}
+    </dl>
+  </section>
+</div>
+{% endblock %}

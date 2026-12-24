@@ -3,6 +3,7 @@
 from calendar import monthrange
 from datetime import date, datetime, timedelta
 
+from sqlalchemy import case
 from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, func, select
 
@@ -146,6 +147,23 @@ def work_out_wages(session: Session, worker: Worker, today: date) -> dict:
         "earned_paise": earned,
         "balance_paise": ever_earned - ever_paid,
     }
+
+
+def month_totals(session: Session, today: date) -> dict[int, tuple[int, int]]:
+    """Half days this month and money still to pay, for every worker at once."""
+    this_month = case((Attendance.day >= today.replace(day=1), Attendance.half_days), else_=0)
+    earned = session.exec(
+        select(Attendance.worker_id, func.sum(this_month), func.sum(Attendance.earned_paise)).group_by(
+            Attendance.worker_id
+        )
+    )
+    paid = dict(
+        session.exec(
+            select(Payment.worker_id, func.sum(Payment.amount_paise)).group_by(Payment.worker_id)
+        ).all()
+    )
+    totals = {worker_id: (days, pay - paid.pop(worker_id, 0)) for worker_id, days, pay in earned}
+    return totals | {worker_id: (0, -amount) for worker_id, amount in paid.items()}
 
 
 def price_unpriced_days(session: Session, worker: Worker) -> None:

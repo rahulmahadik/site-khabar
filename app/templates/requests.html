@@ -1,38 +1,35 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
 {% set manager = request.state.is_manager %}
 {% block title %}Requests, Site Khabar{% endblock %}
 {% block main %}
-<h1 class="text-2xl font-semibold tracking-tight">Requests</h1>
-<p class="mt-1 text-sm text-muted">Advances and leave. Only the manager can say yes or no. The worker hears the answer on the next call.</p>
-<div class="mt-5 flex flex-wrap gap-2">
-  {% for key, label, count in chips %}<a href="/requests?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}
-</div>
-<ul class="mt-4 grid gap-4 md:grid-cols-2">
-  {% for report, worker in requests %}
-  <li class="panel flex flex-col gap-3 p-4">
-    <div class="flex items-start justify-between gap-3">
-      <div>
-        <p class="text-lg font-semibold">{% if report.topic == "advance" %}{{ report.amount_paise | money }} advance{% else %}Leave, {{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }}{% endif %}</p>
-        <p class="text-sm text-muted"><a href="/workers/{{ worker.id }}" class="hover:text-accent">{{ worker.name }}</a>, {{ report.created_at | when }}, {% if report.call_id %}<a href="/calls/{{ report.call_id }}" class="underline underline-offset-2 hover:text-accent">{{ report.source | source | lower }}</a>{% else %}{{ report.source | source | lower }}{% endif %}</p>
-      </div>
-      {% if show != "open" %}<span class="tag {{ tone['good' if show == 'approved' else 'off'] }}">{{ show | capitalize }}</span>{% endif %}
-    </div>
-    <p class="text-sm text-soft">{{ report.summary_en or report.summary }}</p>
-    {% if show == "approved" and report.topic == "advance" %}
-    {% if report.paid_at %}<p class="text-sm text-good">Paid {{ report.paid_at | when }}</p>
-    {% elif manager %}<form method="post" action="/requests/{{ report.id }}/paid" class="mt-auto"><button class="button w-full">Mark as paid</button></form>
-    {% else %}<p class="text-sm text-accent">Not paid yet</p>{% endif %}
-    {% endif %}
-    {% if manager and show == "open" %}
-    <div class="mt-auto flex gap-3">
-      {% for decision, label, style in [("approved", "Approve", "button"), ("refused", "Refuse", "button-quiet")] %}
-      <form method="post" action="/requests/{{ report.id }}" class="flex-1"><input type="hidden" name="decision" value="{{ decision }}"><button class="{{ style }} w-full">{{ label }}</button></form>
+{{ ui.header("Requests", "Advances and leave. Only the manager can say yes or no. The worker hears the answer on the next call.") }}
+<div class="mb-4 flex flex-wrap gap-2">{% for key, label, count in chips %}<a href="/requests?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}</div>
+<div class="panel overflow-hidden">
+  {% if requests %}
+  <table class="data">
+    <thead><tr><th scope="col">Worker</th><th scope="col">Request</th><th scope="col">Reason</th><th scope="col">Asked</th><th scope="col">{{ "Answer" if show == "open" else "Status" }}</th></tr></thead>
+    <tbody>
+      {% for report, worker in requests %}
+      <tr>
+        <td>{{ ui.person(worker, worker.trade) }}</td>
+        <td data-label="Request" class="font-semibold">{% if report.topic == "advance" %}{{ report.amount_paise | money }} advance{% else %}Leave, {{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }}{% endif %}</td>
+        <td data-label="Reason" class="max-w-72 text-soft">{{ report.summary_en or report.summary or "Not said" }}</td>
+        <td data-label="Asked" class="text-muted"><span class="max-md:text-right">{{ report.created_at | when }}<span class="block text-xs">{% if report.call_id %} <a href="/calls/{{ report.call_id }}" class="link">{{ report.source | source }}</a>{% else %} {{ report.source | source }}{% endif %}</span></span></td>
+        <td class="max-md:pt-3">
+          {% if show == "open" and manager %}
+          <div class="flex w-full gap-2 md:w-auto">{% for decision, label, style in [("approved", "Approve", "button"), ("refused", "Refuse", "button-quiet")] %}<form method="post" action="/requests/{{ report.id }}" class="flex-1"><input type="hidden" name="decision" value="{{ decision }}"><button class="{{ style }} w-full py-2">{{ label }}</button></form>{% endfor %}</div>
+          {% elif show == "open" %}<span class="tag tag-wait">Waiting</span>
+          {% elif show == "refused" %}<span class="tag tag-off">Refused</span>
+          {% elif report.topic == "leave" %}<span class="tag tag-good">Approved</span>
+          {% elif report.paid_at %}<span class="tag tag-good">Paid {{ report.paid_at | when }}</span>
+          {% elif manager %}<form method="post" action="/requests/{{ report.id }}/paid" class="w-full md:w-auto"><button class="button w-full py-2">Mark as paid</button></form>
+          {% else %}<span class="tag tag-wait">Not paid yet</span>{% endif %}
+        </td>
+      </tr>
       {% endfor %}
-    </div>
-    {% endif %}
-  </li>
-  {% else %}
-  <li class="panel p-4 text-sm text-muted md:col-span-2">{{ {"open": "Nothing is waiting for an answer.", "approved": "Nothing has been approved yet.", "refused": "Nothing has been refused."}[show] }}</li>
-  {% endfor %}
-</ul>
+    </tbody>
+  </table>
+  {% else %}{{ ui.empty("inbox", {"open": "Nothing is waiting for an answer.", "approved": "Nothing has been approved yet.", "refused": "Nothing has been refused."}[show]) }}{% endif %}
+</div>
 {% endblock %}

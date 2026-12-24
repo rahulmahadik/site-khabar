@@ -1,18 +1,16 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
 {% block title %}Changes, Site Khabar{% endblock %}
 {% block main %}
-<h1 class="text-2xl font-semibold tracking-tight">Changes</h1>
-<p class="mt-1 text-sm text-muted">Every change to a record, newest first. This list cannot be edited.</p>
-<ul class="panel mt-5 divide-y divide-line px-4">
-  {% for change in changes %}
-  <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3 text-sm">
-    <span class="min-w-0 break-words">{{ change.what }}</span>
-    <span class="text-muted">{{ change.who }}, {{ change.at | when }}</span>
-  </li>
-  {% else %}
-  <li class="py-3 text-sm text-muted">Nothing has been changed yet.</li>
-  {% endfor %}
-</ul>
+{{ ui.header("Changes", "Every change to a record, newest first. This list cannot be edited.") }}
+<div class="panel overflow-hidden">
+  {% if changes %}
+  <table class="data">
+    <thead><tr><th scope="col">What changed</th><th scope="col">Who</th><th scope="col">When</th></tr></thead>
+    <tbody>{% for change in changes %}<tr><td class="font-medium max-md:block">{{ change.what }}</td><td data-label="Who"><span class="tag tag-off">{{ change.who }}</span></td><td data-label="When" class="whitespace-nowrap text-muted">{{ change.at | when }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}{{ ui.empty("history", "Nothing has been changed yet.") }}{% endif %}
+</div>
 <div class="mt-5 flex gap-3">
   {% if later %}<a href="/changes" class="button-quiet">Newest</a>{% endif %}
   {% if more %}<a href="/changes?before={{ changes[-1].id }}" class="button-quiet">Older</a>{% endif %}

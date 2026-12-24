@@ -66,21 +66,26 @@ def find(session: Db, worker_id: int) -> Worker:
 Found = Annotated[Worker, Depends(find)]
 
 
-def show(
-    request: Request, session: Session, now: datetime, worker: Worker | None = None, **more
-):
+def show_all(request: Request, session: Session, now: datetime, problems=None):
     page = {
         "workers": session.exec(select(Worker).order_by(Worker.name)).all(),
-        "worker": worker,
+        "totals": rules.month_totals(session, now.date()),
         "site": session.exec(select(Site)).first(),
+        "problems": problems,
     }
-    if worker:
-        page["wages"] = rules.work_out_wages(session, worker, now.date())
-        page["payments"] = session.exec(
+    return templates.TemplateResponse(request, "workers.html", page, status_code=422 if problems else 200)
+
+
+def show_one(request: Request, session: Session, now: datetime, worker: Worker, problems=None):
+    page = {
+        "worker": worker,
+        "wages": rules.work_out_wages(session, worker, now.date()),
+        "payments": session.exec(
             select(Payment).where(Payment.worker_id == worker.id).order_by(Payment.id.desc()).limit(5)
-        ).all()
-    status = 422 if more.get("problems") else 200
-    return templates.TemplateResponse(request, "workers.html", page | more, status_code=status)
+        ).all(),
+        "problems": problems,
+    }
+    return templates.TemplateResponse(request, "worker.html", page, status_code=422 if problems else 200)
 
 
 def show_form(request: Request, given: dict, worker: Worker | None = None, problems=None):
@@ -121,7 +126,7 @@ def save(request: Request, session: Session, who: str, given, worker: Worker | N
 
 @router.get("")
 def everyone(request: Request, session: Db, now: Now):
-    return show(request, session, now)
+    return show_all(request, session, now)
 
 
 @router.get("/new", dependencies=[Depends(manager_only)])
@@ -138,7 +143,7 @@ def add_worker(request: Request, session: Db, who: Who, given: Given):
 def set_pay_day(request: Request, session: Db, now: Now, who: Who, given: Given):
     form, problems = check(PayDayForm, given)
     if problems:
-        return show(request, session, now, problems=problems)
+        return show_all(request, session, now, problems)
     site = session.exec(select(Site)).first()
     site.pay_day = form.pay_day
     session.add(site)
@@ -149,7 +154,7 @@ def set_pay_day(request: Request, session: Db, now: Now, who: Who, given: Given)
 
 @router.get("/{worker_id}")
 def one_worker(request: Request, session: Db, now: Now, worker: Found):
-    return show(request, session, now, worker)
+    return show_one(request, session, now, worker)
 
 
 @router.get("/{worker_id}/edit", dependencies=[Depends(manager_only)])
@@ -172,7 +177,7 @@ def add_payment(
 ):
     form, problems = check(PaymentForm, given)
     if problems:
-        return show(request, session, now, worker, problems=problems)
+        return show_one(request, session, now, worker, problems)
     session.add(Payment(worker_id=worker.id, day=now.date(), amount_paise=form.amount * 100))
     note(session, who, f"Recorded {rules.money(form.amount * 100)} paid to {worker.name}")
     session.commit()
