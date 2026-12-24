@@ -8,7 +8,7 @@ from datetime import datetime, time, timedelta
 
 from sqlmodel import Session, select
 
-from app import morning, rules
+from app import morning, rules, sites
 from app.config import SITE_TIMEZONE, Settings
 from app.db import make_engine
 from app.deps import site_now
@@ -21,6 +21,7 @@ from app.models import (
     Payment,
     Report,
     Review,
+    Site,
     StockItem,
     StockUpdate,
     Turn,
@@ -45,6 +46,7 @@ ISSUES = [
 
 def fill(session: Session, now: datetime) -> None:
     today = now.date()
+    sites.work_in(session, session.exec(select(Site.id)).first())
     workers = {worker.id: worker for worker in session.exec(select(Worker))}
 
     def at(days_ago: int, hour: int) -> datetime:

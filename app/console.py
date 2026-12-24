@@ -6,7 +6,8 @@ from sqlmodel import Session, select
 from app import trends
 from app.auth import signed_in
 from app.deps import Db, Now
-from app.models import Alert, DailyReport, Emergency, MorningSummary, Report, Worker
+from app.models import Alert, DailyReport, Emergency, Report, Worker
+from app.morning import on_day
 from app.review import waiting_count
 from app.templating import templates
 
@@ -27,7 +28,7 @@ def board(session: Session, now: datetime) -> dict:
         "chart": trends.attendance_by_day(session, trends.last_days(today, trends.CHART_DAYS)),
         "feed": trends.feed(session),
         "ago": trends.how_long_ago,
-        "summary": session.get(MorningSummary, today),
+        "summary": on_day(session, today),
         "urgent": [report.record["urgent_en"] for report in saved_today if report.record["urgent_en"]],
         "to_check": waiting_count(session),
         "emergency": session.exec(select(Emergency).where(Emergency.state == "calling")).first(),

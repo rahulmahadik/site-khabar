@@ -6,6 +6,7 @@ from sqlmodel import Session, select, text
 from app import identity
 from app.db import make_engine
 from app.models import Alert, Attendance, Call, Payment, Report, Review, Site, Worker
+from app.sites import any_site
 from tests.conftest import FRIDAY, PIN, SECRET, person
 from tests.test_worker_line import ADVANCE, FULL, HALF, NOTE, rows
 
@@ -53,6 +54,7 @@ def test_ids_are_unique_on_a_site_but_can_repeat_on_another(db, client):
     db.flush()
     db.add(Worker(name="Asha", phone="+15550100001", site_id=other.id, number=identity.next_number(db, other.id)))
     db.commit()
+    any_site(db)
     assert [worker.name for worker in identity.with_number(db, "101")] == ["Ramesh Yadav", "Asha"]
     assert [worker.name for worker in identity.with_number(db, "101", "peepal house")] == ["Asha"]
     assert identity.next_number(db, 1) == 109

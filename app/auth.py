@@ -5,11 +5,12 @@ import secrets
 from datetime import datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Form, HTTPException, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import SecretStr
 from sqlmodel import Session, delete, select
 
+from app import sites
 from app.config import Settings
 from app.deps import Config, Db, Now
 from app.models import LoginFailure, LoginSession
@@ -54,6 +55,10 @@ def signed_in(request: Request, session: Db, now: Now) -> None:
     request.state.role = found.role
     request.state.is_manager = found.role == "manager"
     request.state.can_edit = found.role in ("manager", "supervisor")
+    request.state.sites = sites.all_sites(session)
+    here = next((site for site in request.state.sites if site.id == found.site_id), request.state.sites[0])
+    request.state.site = here
+    sites.work_in(session, here.id)
 
 
 def manager_only(request: Request) -> None:
@@ -115,6 +120,22 @@ def login(
         secure=request.url.scheme == "https",
     )
     return response
+
+
+@router.post("/site", dependencies=[Depends(signed_in)])
+def change_site(request: Request, session: Db, site_id: Annotated[int, Form()]):
+    if site_id not in [site.id for site in request.state.sites]:
+        raise HTTPException(404, "No such site")
+    show_site(request, session, site_id)
+    session.commit()
+    return RedirectResponse("/", 303)
+
+
+def show_site(request: Request, session: Session, site_id: int) -> None:
+    """The choice belongs to this sign in, so two people can look at two sites."""
+    found = session.get(LoginSession, digest(request.cookies[COOKIE]))
+    found.site_id = site_id
+    session.add(found)
 
 
 @router.post("/logout")

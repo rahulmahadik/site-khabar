@@ -14,6 +14,7 @@ from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
 from app.models import Call, Turn, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
+from app.sites import any_site
 from app.templating import templates
 
 router = APIRouter(prefix="/voice", dependencies=[Depends(signed_in)])
@@ -54,7 +55,12 @@ def voice_page(request: Request, session: Db, sarvam: Voice):
     )
 
 
-@router.post("/calls")
+def like_a_phone(session: Db) -> None:
+    """The line does not know the site of a caller before they say who they are."""
+    any_site(session)
+
+
+@router.post("/calls", dependencies=[Depends(like_a_phone)])
 def begin_call(request: Request, session: Db, sarvam: Voice, now: Now, caller: Annotated[str, Form()]):
     if caller == "unknown":
         phone = unused_phone(session)
@@ -77,7 +83,7 @@ def begin_call(request: Request, session: Db, sarvam: Voice, now: Now, caller: A
     )
 
 
-@router.post("/calls/{call_id}/turns", dependencies=[Depends(follow_up)])
+@router.post("/calls/{call_id}/turns", dependencies=[Depends(like_a_phone), Depends(follow_up)])
 def add_turn(
     request: Request,
     session: Db,

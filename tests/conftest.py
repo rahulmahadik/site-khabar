@@ -13,6 +13,7 @@ from app.main import create_app
 from app.models import Worker
 from app.outbound import CallsNotSent
 from app.sarvam import Heard, SarvamUnavailable
+from app.sites import work_in
 from app.topics import TOPICS
 
 SECRET = "agent-test"
@@ -144,6 +145,7 @@ def client(visitor):
 @pytest.fixture
 def db(engine, client):
     with Session(engine) as session:
+        work_in(session, 1)
         yield session
 
 

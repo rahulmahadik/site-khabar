@@ -1,4 +1,5 @@
-from sqlalchemy import event, inspect, text
+from sqlalchemy import UniqueConstraint, event, inspect, text
+from sqlalchemy.schema import CreateTable
 from sqlmodel import SQLModel, create_engine
 
 from app import models  # noqa: F401
@@ -13,6 +14,7 @@ def make_engine(url: str, **options):
 
     SQLModel.metadata.create_all(engine)
     match_columns(engine)
+    match_keys(engine)
     match_indexes(engine)
     return engine
 
@@ -28,9 +30,40 @@ def match_columns(engine) -> None:
                 if column.name in present:
                     continue
                 kind = column.type.compile(engine.dialect)
-                default = "" if column.nullable else f" NOT NULL DEFAULT {plain_default(column)}"
+                of_site = column.name == "site_id"
+                default = "" if column.nullable or of_site else f" NOT NULL DEFAULT {plain_default(column)}"
                 added = f"ADD COLUMN {column.name} {kind}{default}"
                 connection.execute(text(f"ALTER TABLE {table.name} {added}"))
+                if of_site:
+                    first = f"UPDATE {table.name} SET site_id = (SELECT min(id) FROM site)"
+                    connection.execute(text(first))
+
+
+def keys_of(table) -> set[frozenset[str]]:
+    unique = [rule for rule in table.constraints if isinstance(rule, UniqueConstraint)]
+    return {frozenset(rule.columns.keys()) for rule in (table.primary_key, *unique)}
+
+
+def match_keys(engine) -> None:
+    """SQLite cannot change a key, so a table with an old one is copied into a new one."""
+    present = inspect(engine)
+    for table in SQLModel.metadata.sorted_tables:
+        name = table.name
+        old = [present.get_pk_constraint(name)["constrained_columns"]]
+        old += [rule["column_names"] for rule in present.get_unique_constraints(name)]
+        if {frozenset(columns) for columns in old} == keys_of(table):
+            continue
+        create = str(CreateTable(table).compile(engine)).replace(f"TABLE {name} ", f"TABLE new_{name} ", 1)
+        columns = ", ".join(table.columns.keys())
+        with engine.connect() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()
+            with connection.begin():
+                connection.exec_driver_sql(create)
+                connection.exec_driver_sql(f"INSERT INTO new_{name} ({columns}) SELECT {columns} FROM {name}")
+                connection.exec_driver_sql(f"DROP TABLE {name}")
+                connection.exec_driver_sql(f"ALTER TABLE new_{name} RENAME TO {name}")
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
 
 
 def match_indexes(engine) -> None:

@@ -10,8 +10,9 @@ from app import rules
 from app.attendance import week_of, week_register
 from app.auth import signed_in
 from app.deps import Db, Now
-from app.models import Alert, DailyReport, Payment, Report, Site, Turn, Worker
+from app.models import Alert, DailyReport, Payment, Report, Turn, Worker
 from app.morning import without_repeats, work_lines
+from app.sites import this_site
 from app.stock import levels
 from app.templating import templates
 from app.topics import LABELS, NEED_ANSWER
@@ -80,7 +81,7 @@ def week_page(request: Request, session: Db, now: Now, day: Annotated[date, Depe
         "today": now.date(),
         "before": day - timedelta(days=7),
         "after": min(day + timedelta(days=7), now.date()),
-        "site": session.exec(select(Site)).first(),
+        "site": this_site(session),
         "labels": LABELS,
     }
     return templates.TemplateResponse(request, "print_week.html", page)
@@ -106,6 +107,6 @@ def incident_page(request: Request, session: Db, now: Now, report_id: int):
         "also": also,
         "alert": alert,
         "today": now.date(),
-        "site": session.exec(select(Site)).first(),
+        "site": this_site(session),
     }
     return templates.TemplateResponse(request, "print_incident.html", page)

@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, func, select
 
-from app import rules
+from app import rules, sites
 from app.attendance import on_leave
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice, site_now
@@ -178,18 +178,29 @@ def word(sarvam: Sarvam, facts: dict) -> str:
     return text
 
 
+def on_day(session: Session, day: date) -> MorningSummary | None:
+    return session.exec(select(MorningSummary).where(MorningSummary.day == day)).first()
+
+
 def write(session: Session, sarvam: Sarvam, today: date) -> MorningSummary:
     facts = gather(session, today)
-    summary = MorningSummary(day=today, facts=facts, text=word(sarvam, facts))
-    summary = session.merge(summary)
+    summary = on_day(session, today) or MorningSummary(day=today, facts=facts, text="")
+    summary.facts, summary.text, summary.spoken = facts, word(sarvam, facts), {}
+    session.add(summary)
     session.commit()
     return summary
 
 
 def write_if_missing(engine, sarvam: Sarvam, now: datetime) -> None:
+    if now.hour < READY_AT_HOUR:
+        return
     with Session(engine) as session:
-        if now.hour >= READY_AT_HOUR and session.get(MorningSummary, now.date()) is None:
-            write(session, sarvam, now.date())
+        site_ids = [site.id for site in sites.all_sites(session)]
+    for site_id in site_ids:
+        with Session(engine) as session:
+            sites.work_in(session, site_id)
+            if on_day(session, now.date()) is None:
+                write(session, sarvam, now.date())
 
 
 async def every_morning(engine, sarvam: Sarvam) -> None:
@@ -206,7 +217,7 @@ def summary_page(request: Request, session: Db, now: Now, day: date | None = Non
     day = day or now.date()
     days = session.exec(select(MorningSummary.day).order_by(MorningSummary.day.desc()).limit(14)).all()
     page = {
-        "summary": session.get(MorningSummary, day),
+        "summary": on_day(session, day),
         "day": day,
         "days": days,
         "today": now.date(),
@@ -222,7 +233,7 @@ def write_now(session: Db, sarvam: Voice, now: Now):
 
 
 def find(session: Db, day: date) -> MorningSummary:
-    summary = session.get(MorningSummary, day)
+    summary = on_day(session, day)
     if summary is None:
         raise HTTPException(404, "No summary for this day")
     return summary

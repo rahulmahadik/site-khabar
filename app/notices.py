@@ -27,8 +27,9 @@ class NoticeForm(ConsoleForm):
     days: int = Field(ge=1, le=MAX_DAYS)
 
 
-def current(session: Session, today: date) -> list[Notice]:
-    return session.exec(select(Notice).where(Notice.last_day >= today).order_by(Notice.id)).all()
+def current(session: Session, site_id: int | None, today: date) -> list[Notice]:
+    here = select(Notice).where(Notice.site_id == site_id, Notice.last_day >= today)
+    return session.exec(here.order_by(Notice.id)).all()
 
 
 def news_for(session: Session, call: Call, worker: Worker, today: date) -> str:
@@ -38,7 +39,7 @@ def news_for(session: Session, call: Call, worker: Worker, today: date) -> str:
         for row in session.exec(select(NoticeHeard).where(NoticeHeard.worker_id == worker.id))
     }
     spoken = []
-    for notice in current(session, today):
+    for notice in current(session, worker.site_id, today):
         if heard.get(notice.id, call.id) != call.id:
             continue
         session.exec(

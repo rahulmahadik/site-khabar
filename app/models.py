@@ -150,6 +150,7 @@ class CallEnd(SQLModel, table=True):
 
 class Emergency(SQLModel, table=True):
     id: str = Field(default_factory=new_id, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
     text: str
     texts: dict = Field(sa_column=Column(JSON))
     untranslated: list = Field(default_factory=list, sa_column=Column(JSON))
@@ -191,6 +192,7 @@ class PlanLine(SQLModel, table=True):
 
 class DailyReport(SQLModel, table=True):
     id: str = Field(primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
     day: date = Field(index=True)
     language: str = "hi-IN"
     said: list = Field(default_factory=list, sa_column=Column(JSON))
@@ -204,6 +206,7 @@ class DailyReport(SQLModel, table=True):
 
 
 class MorningSummary(SQLModel, table=True):
+    site_id: int | None = Field(default=None, foreign_key="site.id", primary_key=True)
     day: date = Field(primary_key=True)
     facts: dict = Field(sa_column=Column(JSON))
     text: str
@@ -222,6 +225,7 @@ class GearIssue(SQLModel, table=True):
 
 class Notice(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
     text: str
     texts: dict = Field(sa_column=Column(JSON, nullable=False))
     untranslated: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
@@ -237,14 +241,18 @@ class NoticeHeard(SQLModel, table=True):
 
 
 class StockItem(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("site_id", "name"),)
+
     id: int | None = Field(default=None, primary_key=True)
-    name: str = Field(unique=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    name: str
     unit: str
     low_at: int = 0
 
 
 class Challan(SQLModel, table=True):
     id: str = Field(primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
     job_id: str
     state: str = "reading"
     read: dict | None = Field(default=None, sa_column=Column(JSON))
@@ -267,6 +275,7 @@ class StockUpdate(SQLModel, table=True):
 
 class Change(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
     at: datetime = Field(default_factory=utc_now)
     who: str
     what: str
@@ -275,6 +284,7 @@ class Change(SQLModel, table=True):
 class LoginSession(SQLModel, table=True):
     token_hash: str = Field(primary_key=True)
     role: str
+    site_id: int | None = Field(default=None, foreign_key="site.id")
     expires_at: float
 
 

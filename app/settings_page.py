@@ -4,14 +4,15 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from pydantic import Field
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.audit import Who, note
-from app.auth import manager_only, signed_in
+from app.auth import manager_only, show_site, signed_in
 from app.config import Settings
 from app.deps import Config, Db, Phones, Voice
 from app.forms import ConsoleForm, Given, check
-from app.models import Site
+from app.models import Change, Site
+from app.sites import this_site
 from app.templating import templates
 
 router = APIRouter(prefix="/settings", dependencies=[Depends(signed_in)])
@@ -36,10 +37,11 @@ def set_up(settings: Settings, can_hear: bool, can_call: bool) -> list[tuple[str
 
 
 def show(request: Request, session: Session, settings, sarvam, outbound, status=200, **more):
-    site = session.exec(select(Site)).first()
+    site = this_site(session)
     page = {
         "site": site,
         "given": {"name": site.name, "pay_day": site.pay_day},
+        "adding": {},
         "problems": {},
         "parts": set_up(settings, sarvam.ready, outbound.ready),
     }
@@ -57,7 +59,7 @@ def save(
 ):
     form, problems = check(SiteForm, given)
     if form:
-        site = session.exec(select(Site)).first()
+        site = this_site(session)
         site.name, site.pay_day = form.name, form.pay_day
         session.add(site)
         note(session, who, f"Changed settings: {form.name}, pay day {form.pay_day or 'not set'}")
@@ -68,4 +70,27 @@ def save(
             problems = {"name": "Another site already has this name."}
     if problems:
         return show(request, session, settings, sarvam, outbound, 422, given=given, problems=problems)
+    return RedirectResponse("/settings", 303)
+
+
+class NewSiteForm(ConsoleForm):
+    new_name: str = Field(min_length=1, max_length=60)
+
+
+@router.post("/sites", dependencies=[Depends(manager_only)])
+def add_site(
+    request: Request, session: Db, settings: Config, sarvam: Voice, outbound: Phones, who: Who, given: Given
+):
+    """Opens the new site straight away, so its workers can be added."""
+    form, problems = check(NewSiteForm, given)
+    if form and any(site.name.lower() == form.new_name.lower() for site in request.state.sites):
+        problems = {"new_name": "Another site already has this name."}
+    if problems:
+        return show(request, session, settings, sarvam, outbound, 422, adding=given, problems=problems)
+    site = Site(name=form.new_name)
+    session.add(site)
+    session.flush()
+    session.add(Change(site_id=site.id, who=who, what=f"Added the site {site.name}"))
+    show_site(request, session, site.id)
+    session.commit()
     return RedirectResponse("/settings", 303)

@@ -2,7 +2,7 @@
 {% import "_ui.html" as ui with context %}
 {% block title %}Today, Site Khabar{% endblock %}
 {% block main %}
-{% call ui.header("Today on site", today.strftime("%A, %d %B %Y")) %}
+{% call ui.header("Today on site", request.state.site.name ~ ", " ~ today.strftime("%A, %d %B %Y")) %}
 {% if request.state.can_edit %}<a href="/reports/new" class="button-quiet">{{ icon("mic") }}Speak a report</a>{% endif %}
 <a href="/emergency" class="button-danger">{{ icon("siren") }}Emergency alert</a>
 {% endcall %}

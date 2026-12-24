@@ -13,7 +13,8 @@ from app.auth import manager_only, signed_in
 from app.deps import Db, Now
 from app.forms import ConsoleForm, Given, check
 from app.languages import NAMES
-from app.models import Payment, Site, Worker
+from app.models import Payment, Worker
+from app.sites import this_site
 from app.templating import templates
 
 router = APIRouter(prefix="/workers", dependencies=[Depends(signed_in)])
@@ -123,7 +124,7 @@ def save(request: Request, session: Session, who: str, given, worker: Worker | N
     fill(worker, form)
     # A caller who registered by voice joins the site once someone has checked them.
     if worker.site_id is None and (adding or form.verified):
-        worker.site_id = session.exec(select(Site.id)).first()
+        worker.site_id = this_site(session).id
     if worker.site_id:
         worker.number = form.number or worker.number or identity.next_number(session, worker.site_id)
     session.add(worker)

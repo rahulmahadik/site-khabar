@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from sqlmodel import Session, select
 
-from app.models import Report
+from app.models import Report, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
 
 LOOK_BACK = timedelta(days=14)
@@ -36,7 +36,9 @@ def join_repeats(engine, sarvam: Sarvam, now: datetime) -> None:
 def first_report(session: Session, sarvam: Sarvam, report: Report, now: datetime) -> Report | None:
     known = session.exec(
         select(Report)
+        .join(Worker, Worker.id == Report.worker_id)
         .where(
+            Worker.site_id == session.get(Worker, report.worker_id).site_id,
             Report.id < report.id,
             Report.topic == report.topic,
             Report.status.in_(("open", "in_progress")),
