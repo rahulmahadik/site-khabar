@@ -1,11 +1,15 @@
+from datetime import date
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import select
 
 from app.config import Settings
+from app.deps import site_now
 from app.main import create_app
-from app.models import Call
+from app.models import Alert, Attendance, Call, Report, Worker
 from app.rules import normal_phone
+from tests.conftest import FRIDAY
 
 BEARER = {"Authorization": "Bearer agent-test"}
 RAMESH = "+910000000001"
@@ -73,3 +77,136 @@ def test_hidden_numbers_do_not_share_a_caller(tool, db):
 )
 def test_normal_phone(given, expected):
     assert normal_phone(given) == expected
+
+
+def test_attendance_is_saved_only_after_confirm(tool, db):
+    draft = tool("attendance", part="full", overtime_hours="2", overtime_minutes="30")
+    assert draft["status"] == "confirm"
+    assert "पूरा दिन, ओवरटाइम 2 घंटे 30 मिनट" in draft["say"]
+    assert rows(db, Attendance) == []
+    assert tool("confirm", draft_id=draft["draft_id"], answer="yes")["status"] == "saved"
+    [row] = rows(db, Attendance)
+    assert (row.day, row.half_days, row.overtime_minutes) == (date(2026, 12, 25), 2, 150)
+    assert tool("caller")["attendance_today"] is True
+
+
+def test_attendance_can_go_back_and_forth_in_one_call(tool, db, client):
+    for minute, (part, half_days) in enumerate([("full", 2), ("half", 1), ("full", 2), ("half", 1)]):
+        client.app.dependency_overrides[site_now] = lambda minute=minute: FRIDAY.replace(minute=minute)
+        draft = tool("attendance", part=part)
+        tool("confirm", draft_id=draft["draft_id"], answer="yes")
+        assert [row.half_days for row in rows(db, Attendance)] == [half_days]
+
+
+def test_retried_requests_never_duplicate(tool, db):
+    first = tool("advance", amount_rupees=2000)
+    assert tool("advance", amount_rupees=2000) == first
+    saved = tool("confirm", draft_id=first["draft_id"], answer="yes")
+    assert tool("confirm", draft_id=first["draft_id"], answer="yes") == saved
+    assert tool("advance", amount_rupees=2000) == saved
+    [report] = rows(db, Report)
+    assert (report.amount_paise, report.routed_to, report.status) == (200_000, "manager", "open")
+
+
+def test_late_retry_does_not_confirm_the_next_request(tool, db):
+    advance = tool("advance", amount_rupees=2000)
+    tool("confirm", draft_id=advance["draft_id"], answer="yes")
+    tool("equipment", summary="दो हेलमेट चाहिए", summary_en="Needs two helmets")
+    tool("confirm", draft_id=advance["draft_id"], answer="yes")
+    assert [report.topic for report in rows(db, Report)] == ["advance"]
+
+
+def test_no_or_an_unknown_draft_saves_nothing(tool, db):
+    draft = tool("advance", amount_rupees=2000)
+    assert tool("confirm", draft_id="made-up", answer="yes")["status"] == "not_saved"
+    assert tool("confirm", draft_id=draft["draft_id"], answer="no")["status"] == "not_saved"
+    assert tool("confirm", draft_id=draft["draft_id"], answer="yes")["status"] == "not_saved"
+    assert rows(db, Report) == []
+
+
+def test_one_call_cannot_confirm_for_another(tool, db):
+    draft = tool("advance", amount_rupees=2000)
+    tool("confirm", draft_id=draft["draft_id"], answer="yes")
+    other = tool("confirm", phone="+910000000002", interaction="2", draft_id=draft["draft_id"], answer="yes")
+    assert other["status"] == "not_saved"
+    assert len(rows(db, Report)) == 1
+
+
+@pytest.mark.parametrize(
+    ("name", "question"),
+    [("attendance", "आधा दिन?"), ("advance", "कितने रुपये"), ("leave", "किस दिन से")],
+)
+def test_missing_details_are_asked_for(tool, name, question):
+    result = tool(name)
+    assert result["status"] == "ask" and question in result["say"]
+
+
+def test_leave_days_are_worked_out_here(tool, db):
+    draft = tool("leave", first_day="tomorrow", number_of_days="3", summary_en="Going home")
+    assert "26 दिसंबर से 28 दिसंबर तक, 3 दिन" in draft["say"]
+    tool("confirm", draft_id=draft["draft_id"], answer="yes")
+    [report] = rows(db, Report)
+    assert (report.leave_from, report.leave_to) == (date(2026, 12, 26), date(2026, 12, 28))
+
+
+@pytest.mark.parametrize(
+    ("name", "topic", "route"),
+    [
+        ("wages", "wages", "manager"),
+        ("equipment", "tools", "supervisor"),
+        ("work-update", "work_update", "supervisor"),
+    ],
+)
+def test_other_topics_are_routed(tool, db, name, topic, route):
+    draft = tool(name, summary="बात", summary_en="Something")
+    tool("confirm", draft_id=draft["draft_id"], answer="yes")
+    [report] = rows(db, Report)
+    assert (report.topic, report.routed_to, report.summary) == (topic, route, "बात")
+
+
+def test_todays_work_saves_nothing(tool, db):
+    result = tool("todays-work")
+    assert result["status"] == "done" and "ईंट की चिनाई" in result["say"]
+    assert rows(db, Report) == []
+
+
+def test_danger_is_on_the_console_before_confirm(tool, db, client):
+    first = tool("safety", summary="रेलिंग टूटी है", summary_en="Railing is broken")
+    assert "सुपरवाइज़र को अभी" in first["say"] and first["status"] == "confirm"
+    tool("safety", summary="रेलिंग टूटी है", summary_en="Railing is broken")
+    assert len(rows(db, Alert)) == 1
+    assert rows(db, Report) == []
+    assert "रेलिंग टूटी है" in client.get("/").text
+    tool("confirm", draft_id=first["draft_id"], answer="yes")
+    [report] = rows(db, Report)
+    assert report.danger and report.routed_to == "manager"
+
+
+def test_safety_without_danger_raises_no_alert(tool, db):
+    draft = tool("safety", summary="रास्ता गंदा है", danger="false")
+    tool("confirm", draft_id=draft["draft_id"], answer="yes")
+    assert rows(db, Alert) == []
+    assert rows(db, Report)[0].routed_to == "supervisor"
+
+
+def test_unknown_caller_registers_then_reports(tool, db):
+    stranger = {"phone": "+910000099999", "interaction": "9"}
+    assert "नाम और साइट" in tool("advance", amount_rupees=500, **stranger)["say"]
+    assert tool("identity", name="रतन", **stranger)["status"] == "ask"
+    draft = tool("identity", name="रतन", site="नीम टावर", **stranger)
+    assert len(rows(db, Worker)) == 8
+    tool("confirm", draft_id=draft["draft_id"], answer="yes", **stranger)
+    tool("confirm", draft_id=draft["draft_id"], answer="yes", **stranger)
+    assert len(rows(db, Worker)) == 9
+    assert tool("caller", **{**stranger, "interaction": "10"})["verified"] is False
+    assert tool("advance", amount_rupees=500, **stranger)["status"] == "confirm"
+
+
+def test_danger_from_a_hidden_number_is_recorded(tool, db):
+    result = tool("safety", phone="", summary="आग लगी है")
+    assert result["status"] == "ask"
+    assert len(rows(db, Alert)) == 1
+
+
+def test_replies_use_the_workers_language(tool):
+    assert "আধা দিন" in tool("attendance", phone="+910000000004", part="half")["say"]

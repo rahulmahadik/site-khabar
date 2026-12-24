@@ -114,7 +114,9 @@ def take_turn(
 
 
 class Conversation:
-    def __init__(self, session: Session, sarvam: Sarvam, call: Call, turn: Turn, now: datetime):
+    def __init__(
+        self, session: Session, sarvam: Sarvam | None, call: Call, turn: Turn, now: datetime
+    ):
         self.session = session
         self.sarvam = sarvam
         self.call = call
@@ -171,7 +173,11 @@ class Conversation:
         if not name or not site:
             self.call.state, self.call.draft = "identity", None
             return self.say("ask_identity")
-        self.set_draft("identity", said, {"name": name, "site": site}, {"Name": name, "Site": site})
+        return self.read_identity_back(said, name, site)
+
+    def read_identity_back(self, said: list[str], name: str, site: str) -> str:
+        self.call.draft = {"id": new_id(), "topic": "identity", "said": said, "danger": False}
+        self.set_fields({"name": name, "site": site}, {"Name": name, "Site": site})
         return self.read_back("confirm_identity", name=name, site=site)
 
     def save_identity(self) -> str:
@@ -231,14 +237,16 @@ class Conversation:
 
     def fill(self, topic: str, said: list[str], draft_id: str, danger: bool) -> str:
         if topic == "todays_work":
-            work = self.worker.current_work
-            answer = self.say("work", work=work) if work else self.say("no_work")
-            return f"{answer} {self.next_topic()}"
+            return f"{self.todays_work()} {self.next_topic()}"
         shape = None
         if topic in SHAPES:
             shape = self.sarvam.extract(
                 instructions(topic, self.language_name()), "\n".join(said), SHAPES[topic]
             )
+        return self.fill_shape(topic, shape, said, draft_id, danger)
+
+    def fill_shape(self, topic: str, shape, said: list[str], draft_id: str, danger: bool) -> str:
+        """Works out the record and reads it back, or asks for what is missing."""
         self.call.draft = {
             "id": draft_id, "topic": topic, "said": said, "danger": danger, "fields": {}
         }  # fmt: skip
@@ -252,6 +260,10 @@ class Conversation:
             return self.say(missing.question)
         except rules.NotAllowed as refused:
             return f"{self.say(refused.reason)} {self.next_topic()}"
+
+    def todays_work(self) -> str:
+        work = self.worker.current_work
+        return self.say("work", work=work) if work else self.say("no_work")
 
     def fill_attendance(self, shape) -> str:
         existing = rules.find_attendance(self.session, self.worker.id, self.today)
@@ -378,10 +390,6 @@ class Conversation:
         return f"{self.say('gave_up')} {self.next_topic()}"
 
     # State
-
-    def set_draft(self, topic: str, said: list[str], fields: dict, shown: dict) -> None:
-        self.call.draft = {"id": new_id(), "topic": topic, "said": said, "danger": False}
-        self.set_fields(fields, shown)
 
     def set_fields(self, fields: dict, shown: dict) -> None:
         self.call.draft = {**self.call.draft, "fields": fields, "shown": shown}
