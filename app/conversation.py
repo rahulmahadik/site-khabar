@@ -1,6 +1,6 @@
 """One spoken turn at a time: understand, read back, save only after yes."""
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 from app import identity, rules
 from app.languages import DEFAULT, NAMES, say, say_date, say_overtime, supported
 from app.models import Call, PlanLine, Site, Turn, Worker, new_id, utc_now
+from app.notices import news_for
 from app.sarvam import Sarvam
 from app.topics import SHAPES, TOPICS, IdentityShape, instructions
 
@@ -78,11 +79,12 @@ def decisions_text(session: Session, call: Call) -> str:
     return "".join(spoken)
 
 
-def greet(session: Session, call: Call, worker: Worker | None) -> str:
+def greet(session: Session, call: Call, worker: Worker | None, today: date) -> str:
     if worker is None:
         shared = identity.with_phone(session, call.phone)
         return say(call.language, "ask_id_shared" if shared else "ask_identity")
     news = decisions_text(session, call) if worker.phone == call.phone else ""
+    news += news_for(session, call, worker, today)
     return say(call.language, "greeting", name=worker.name, news=news)
 
 
@@ -99,11 +101,12 @@ def open_call(session: Session, phone: str, language: str = DEFAULT, **more) -> 
     )
 
 
-def start_call(session: Session, phone: str) -> tuple[Call, str]:
+def start_call(session: Session, phone: str, today: date) -> tuple[Call, str]:
     call = open_call(session, phone)
     session.add(call)
     session.flush()
-    greeting = greet(session, call, session.get(Worker, call.worker_id) if call.worker_id else None)
+    worker = session.get(Worker, call.worker_id) if call.worker_id else None
+    greeting = greet(session, call, worker, today)
     session.commit()
     return call, greeting
 
@@ -292,6 +295,7 @@ class Conversation:
         own_phone = self.worker.phone == self.call.phone
         notice = "" if own_phone else self.say("other_phone") + " "
         self.clear()
+        notice += news_for(self.session, self.call, self.worker, self.today)
         known = self.say("person_known", name=self.worker.name, notice=notice)
         return f"{known} {self.next_topic()}" if self.call.waiting else known
 

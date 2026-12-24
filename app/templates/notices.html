@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_form.html" as form %}
+{% set can_edit = request.state.can_edit %}
+{% block title %}Announcements, Site Khabar{% endblock %}
+{% block main %}
+{{ ui.header("Announcements", "Write it once in English. Each worker hears it in their own language at the start of their next call. Nobody is called for this.") }}
+<div class="grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
+  <div class="flex min-w-0 flex-col gap-4">
+    {% for notice in notices %}
+    {% set live = notice.last_day >= today %}
+    <article class="panel p-5">
+      <div class="flex flex-wrap items-center justify-between gap-3"><span class="tag {{ tone['good' if live else 'off'] }}">{{ "Playing until " ~ notice.last_day.strftime("%d %b") if live else "Finished" }}</span><span class="text-sm text-muted">Heard by {{ heard.get(notice.id, 0) }} of {{ workers }}</span></div>
+      <p class="mt-3 text-lg font-semibold">{{ notice.text }}</p>
+      {% if notice.untranslated %}<p class="mt-2 text-sm text-accent">Could not be translated into {{ notice.untranslated | map("language") | join(", ") }}. Those workers hear it in English.</p>{% endif %}
+      <details class="mt-3 text-sm"><summary class="cursor-pointer text-muted hover:text-ink">What they hear</summary><dl class="mt-2 divide-y divide-line">{% for code, text in notice.texts.items() %}<div class="py-2"><dt class="text-xs text-muted">{{ code | language }}</dt><dd lang="{{ code | html_lang }}">{{ text }}</dd></div>{% endfor %}</dl></details>
+      {% if live and can_edit %}<form method="post" action="/announcements/{{ notice.id }}/stop" class="mt-3"><button class="button-quiet py-2">Stop playing</button></form>{% endif %}
+    </article>
+    {% else %}<div class="panel">{{ ui.empty("megaphone", "No announcements yet", "Good for a change of timing, a holiday or a safety reminder.") }}</div>{% endfor %}
+  </div>
+  {% if can_edit %}
+  <form method="post" action="/announcements" class="panel grid gap-4 p-5 max-lg:order-first" data-busy="Translating">
+    <h2 class="font-semibold">New announcement</h2>
+    <label class="block text-sm font-medium text-soft">What should workers hear?<textarea name="text" required maxlength="300" rows="3" class="field" placeholder="Work starts at 8 tomorrow. Bring your helmet."></textarea></label>
+    <label class="block text-sm font-medium text-soft">For how many days<input type="number" name="days" min="1" max="60" value="3" required inputmode="numeric" class="field"></label>
+    <button class="button">Announce</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

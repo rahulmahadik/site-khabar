@@ -220,6 +220,22 @@ class GearIssue(SQLModel, table=True):
     closed_on: date | None = None
 
 
+class Notice(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    text: str
+    texts: dict = Field(sa_column=Column(JSON, nullable=False))
+    untranslated: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    last_day: date
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class NoticeHeard(SQLModel, table=True):
+    notice_id: int = Field(foreign_key="notice.id", primary_key=True)
+    worker_id: int = Field(foreign_key="worker.id", primary_key=True)
+    call_id: str
+    at: datetime = Field(default_factory=utc_now)
+
+
 class StockItem(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str = Field(unique=True)

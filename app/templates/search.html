@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Search, Site Khabar{% endblock %}
+{% block main %}
+{{ ui.header("Search") }}
+<form action="/search" role="search" class="mb-5 flex max-w-2xl gap-2"><input type="search" name="q" value="{{ q }}" maxlength="80" {% if not q %}autofocus{% endif %} aria-label="Search everything" placeholder="A name, employee ID, last digits of a phone, or a word" class="field mt-0"><button class="button">{{ icon("search") }}Search</button></form>
+{% for title, found in groups %}
+<section class="panel mb-4 overflow-hidden" aria-label="{{ title }}"><h2 class="border-b border-line px-5 py-3 text-sm font-semibold text-muted">{{ title }}</h2>
+  <ul class="divide-y divide-line">{% for item in found %}<li><a href="{{ item.path }}" class="flex items-center gap-3 px-5 py-3 transition hover:bg-fill/50"><span class="grid size-8 shrink-0 place-items-center rounded-full bg-fill text-sm text-soft">{{ icon(item.icon) }}</span><span class="min-w-0"><span class="block font-medium">{{ item.title }}</span><span class="block truncate text-sm text-muted">{{ item.text }}</span></span></a></li>{% endfor %}</ul>
+</section>
+{% else %}<div class="panel max-w-2xl">{% if q %}{{ ui.empty("search", "Nothing found for “" ~ q ~ "”", "Try part of a name, or the employee ID.") }}{% else %}{{ ui.empty("search", "What are you looking for?", "Workers, reports, requests, calls, stock and gear.") }}{% endif %}</div>{% endfor %}
+{% endblock %}

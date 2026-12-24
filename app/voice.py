@@ -55,7 +55,7 @@ def voice_page(request: Request, session: Db, sarvam: Voice):
 
 
 @router.post("/calls")
-def begin_call(request: Request, session: Db, sarvam: Voice, caller: Annotated[str, Form()]):
+def begin_call(request: Request, session: Db, sarvam: Voice, now: Now, caller: Annotated[str, Form()]):
     if caller == "unknown":
         phone = unused_phone(session)
     else:
@@ -63,7 +63,7 @@ def begin_call(request: Request, session: Db, sarvam: Voice, caller: Annotated[s
         if worker is None:
             raise HTTPException(404, "No such worker")
         phone = worker.phone
-    call, greeting = start_call(session, phone)
+    call, greeting = start_call(session, phone, now.date())
     worker = session.get(Worker, call.worker_id) if call.worker_id else None
     return templates.TemplateResponse(
         request,

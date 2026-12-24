@@ -147,10 +147,10 @@ def caller(body: CallBody, session: Db, now: Now) -> dict:
             "language": call.language,
             "language_name": NAMES[call.language],
             "attendance_today": False,
-            "greeting": greet(session, call, None),
+            "greeting": greet(session, call, None, now.date()),
         }
     site = session.get(Site, worker.site_id) if worker.site_id else None
-    greeting = greet(session, call, worker)
+    greeting = greet(session, call, worker, now.date())
     session.commit()
     return {
         "known": True,
@@ -182,7 +182,7 @@ def who_is_it(session: Session, call: Call, conversation: Conversation) -> dict:
     """Asks an unknown caller who they are, or for a message once that has failed."""
     if call.state == "message":
         return answer("message", conversation.say("ask_message"))
-    return answer("ask", greet(session, call, None))
+    return answer("ask", greet(session, call, None, conversation.today))
 
 
 def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger: bool = False) -> dict:

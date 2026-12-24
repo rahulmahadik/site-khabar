@@ -36,7 +36,14 @@ templates.env.filters.update(
 
 templates.env.globals["languages"] = NAMES
 MENU = [
-    ("Overview", [("/", "Today", "house"), ("/summary", "Morning summary", "sunrise")]),
+    (
+        "Overview",
+        [
+            ("/", "Today", "house"),
+            ("/search", "Search", "search"),
+            ("/summary", "Morning summary", "sunrise"),
+        ],
+    ),
     (
         "People",
         [
@@ -55,6 +62,7 @@ MENU = [
             ("/reports", "Daily reports", "file-text"),
             ("/stock", "Stock", "package"),
             ("/gear", "Safety gear", "hard-hat"),
+            ("/announcements", "Announcements", "megaphone"),
         ],
     ),
     (
