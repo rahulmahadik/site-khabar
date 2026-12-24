@@ -105,6 +105,10 @@ def login(
         session.add(LoginFailure(at=now.timestamp()))
         session.commit()
         return login_page(request, settings, "That password or PIN is not right.", 401)
+    return start_session(request, session, now, role)
+
+
+def start_session(request: Request, session: Session, now: datetime, role: str) -> RedirectResponse:
     token = secrets.token_urlsafe(32)
     session.exec(delete(LoginSession).where(LoginSession.expires_at <= now.timestamp()))
     expires_at = (now + SESSION_LENGTH).timestamp()
@@ -120,6 +124,14 @@ def login(
         secure=request.url.scheme == "https",
     )
     return response
+
+
+@router.post("/demo")
+def open_demo(request: Request, session: Db, now: Now):
+    """One tap in, only when the app was started as the demo with made-up records."""
+    if not request.app.state.demo:
+        raise HTTPException(404, "This is not the demo")
+    return start_session(request, session, now, "manager")
 
 
 @router.post("/site", dependencies=[Depends(signed_in)])

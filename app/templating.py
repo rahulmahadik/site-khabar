@@ -12,6 +12,7 @@ from app.config import SITE_TIMEZONE
 from app.hindi import page_in_hindi
 from app.languages import LANGUAGES, NAMES, supported
 from app.topics import NEED_ANSWER
+from app.tour import step_at
 
 LANGUAGE_COOKIE = "site_khabar_language"
 STATIC = Path(__file__).resolve().parent / "static"
@@ -87,6 +88,7 @@ MENU = [
             ("/changes", "Changes", "history"),
             ("/print/week", "Weekly report", "printer"),
             ("/settings", "Settings", "settings"),
+            ("/help", "Help", "circle-question-mark"),
         ],
     ),
 ]
@@ -126,5 +128,6 @@ TONES = {"good": "tag-good", "wait": "tag-wait", "bad": "tag-bad", "off": "tag-o
 templates.env.filters["request"] = rules.describe_request
 templates.env.globals.update(
     need_answer=NEED_ANSWER,
+    tour_step=step_at,
         tone=TONES, menu=MENU, tabs=TABS, is_here=is_here, asset=asset, icon=icon
 )

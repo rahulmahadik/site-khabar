@@ -13,6 +13,7 @@ from app.config import SITE_TIMEZONE, Settings
 from app.db import make_engine
 from app.deps import site_now
 from app.models import (
+    Alert,
     Attendance,
     Call,
     DailyReport,
@@ -77,6 +78,11 @@ def fill(session: Session, now: datetime) -> None:
             session.add(StockUpdate(item_id=item.id, change=moved, source="console", at=at(days_ago, 11)))
 
     first = None
+    session.add_all(
+        Alert(turn_id=f"railing-{who}", worker_id=who, phone=workers[who].phone, said=said, created_at=at(ago, 10))
+        for who, ago, _topic, danger, _item, _count, _english, said in ISSUES
+        if danger and who != 1
+    )
     for worker_id, days_ago, topic, danger, item, count, english, said in ISSUES:
         call = Call(
             phone=workers[worker_id].phone,

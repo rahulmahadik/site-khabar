@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Help, Site Khabar{% endblock %}
+{% block main %}
+{{ ui.header("Help", "Short answers for the people who run the site.") }}
+<div class="grid items-start gap-5 lg:grid-cols-2">
+  {% for title, name, answers in groups %}
+  <section class="panel p-5"><h2 class="flex items-center gap-2 font-semibold"><span class="text-accent">{{ icon(name) }}</span>{{ title }}</h2>
+    <dl class="mt-2 divide-y divide-line">{% for question, answer in answers %}<div class="py-3"><dt class="font-medium">{{ question }}</dt><dd class="mt-1 text-sm text-soft">{{ answer }}</dd></div>{% endfor %}</dl>
+  </section>
+  {% endfor %}
+</div>
+<p class="mt-5 text-sm text-muted">The full guide, with pictures, is <a href="https://github.com/rahulmahadik/site-khabar/blob/main/docs/user-guide.md" target="_blank" rel="noopener" class="link">on GitHub</a>.</p>
+{% endblock %}

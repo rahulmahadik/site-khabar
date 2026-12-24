@@ -47,6 +47,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Safety gear** | Who has which helmet, shoes or tool, who is still without, and what came back or got lost. A request from the line is closed when the gear is given |
 | **Announcements** | Written once, translated, and heard by each worker at the start of their next call. It shows how many have heard it |
 | **Search** | One box for workers, employee IDs, reports, calls, stock and gear |
+| **Help** | Short answers inside the console, in English and Hindi |
 | **Print** | A weekly report and an incident report, ready to print or save as PDF |
 | **Settings** | Site name and pay day, and a list of what is switched on |
 | **Hindi or English** | The whole console, payslips included. What people said or wrote stays in the language it was saved in |
@@ -85,6 +86,16 @@ The models listen, sort and speak. Plain code does the arithmetic, keeps one att
 | Bulbul | `bulbul:v4-flash` | Speaks the reply |
 | Document AI | Extract | Reads the materials from a photo of a delivery challan |
 | Mayura | `mayura:v1` | Puts an emergency alert into each worker's language |
+
+## Try the demo
+
+You need [uv](https://docs.astral.sh/uv/). This starts a made-up site with a week of records, in its own database that is thrown away when you stop it. It has no password and never calls anyone.
+
+```sh
+uv run python -m app.demo
+```
+
+Open http://localhost:8010, choose **Open the demo** and follow the ten steps. To speak on the worker line as well, put a Sarvam API key in `.env` first. Everything else works without one.
 
 ## How to run
 

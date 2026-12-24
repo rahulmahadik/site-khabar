@@ -25,14 +25,15 @@
   <main class="flex flex-col justify-center px-6 py-10 sm:px-10">
     <div class="m-auto w-full max-w-sm animate-enter">
       <h1 class="text-2xl font-semibold tracking-tight">Sign in</h1>
-      <p class="mt-1 text-sm text-muted">Use the manager or supervisor password, or a guest PIN.</p>
-      <form method="post" action="/login" class="mt-7 flex flex-col gap-4" data-busy="Signing in">
+      <p class="mt-1 text-sm text-muted">{% if request.app.state.demo %}No password is needed for the demo.{% else %}Use the manager or supervisor password, or a guest PIN.{% endif %}</p>
+      {% if request.app.state.demo %}<form method="post" action="/demo" class="mt-7 rounded-xl border border-line bg-surface p-5"><p class="text-sm text-soft">Everything here is made up. Look around freely, nobody is called.</p><button class="button mt-4 w-full py-3 text-base">Open the demo</button></form>
+      {% else %}<form method="post" action="/login" class="mt-7 flex flex-col gap-4" data-busy="Signing in">
         <label class="text-sm font-medium text-soft">Password or PIN
           <input type="password" name="password" required autofocus autocomplete="current-password" {% if problem %}aria-invalid="true" aria-describedby="problem"{% endif %} class="field py-3">
         </label>
         {% if problem %}<p id="problem" role="alert" class="notice-bad">{{ problem }}</p>{% endif %}
         <button class="button w-full py-3 text-base">Sign in</button>
-      </form>
+      </form>{% endif %}
     </div>
     <div class="flex justify-center">{% with language_button = "button-quiet" %}{% include "_language.html" %}{% endwith %}</div>
     {% include "_footer.html" %}

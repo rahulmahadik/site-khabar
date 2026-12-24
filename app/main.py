@@ -16,6 +16,7 @@ from app import (
     console,
     emergency,
     gear,
+    help,
     hooks,
     identity,
     issues,
@@ -58,7 +59,9 @@ async def add_safety_headers(request: Request, call_next):
     return response
 
 
-def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbound=None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, engine=None, sarvam=None, outbound=None, demo: bool = False
+) -> FastAPI:
     settings = settings or Settings()
 
     @asynccontextmanager
@@ -80,10 +83,11 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
             await mornings
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None)
+    app.state.demo = demo
     app.middleware("http")(add_safety_headers)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     pages = (
-        auth, console, morning, plan, attendance, review, requests, issues, reports, stock, gear, notices, search, printing, settings_page, workers, wages, calls, emergency, audit, voice,
+        auth, console, morning, plan, attendance, review, requests, issues, reports, stock, gear, notices, search, printing, settings_page, help, workers, wages, calls, emergency, audit, voice,
     )  # fmt: skip
     for module in (*pages, tools, hooks):
         app.include_router(module.router)

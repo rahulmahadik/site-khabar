@@ -35,7 +35,7 @@ PAGES = [
     # fmt: off
     "/", "/board", "/summary", "/attendance", "/review", "/review?show=approved", "/plan", "/requests",
     "/requests?show=approved", "/workers", "/wages", "/issues", "/issues?status=closed", "/reports", "/stock",
-    "/gear", "/announcements", "/voice", "/calls", "/changes", "/print/week", "/search?q=peepal", "/emergency",
+    "/gear", "/announcements", "/voice", "/calls", "/changes", "/print/week", "/search?q=peepal", "/emergency", "/help",
     "/issues/export.csv", "/reports/export.csv", "/gear/export.csv", "/attendance/export.csv?start=2026-12-01&end=2026-12-31", "/wages/export.csv",
     # fmt: on
 ]
