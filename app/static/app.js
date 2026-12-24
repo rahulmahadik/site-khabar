@@ -40,6 +40,7 @@ document.querySelectorAll("dialog[data-start-open]").forEach((dialog) => dialog.
 
 // The summary can be heard in any language, and says so if the sound fails.
 document.addEventListener("change", (event) => {
+  if ("sendOnChange" in event.target.dataset) return event.target.form.submit();
   const { listen } = event.target.dataset;
   if (!listen) return;
   const audio = document.querySelector("audio");

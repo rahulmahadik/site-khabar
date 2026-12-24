@@ -6,7 +6,7 @@
 {% call ui.header("Issues", "What needs someone to act. An issue stays here until it is closed. Work that is going well is under Daily reports.") %}<a href="/issues/export.csv?topic={{ topic }}" class="button-quiet">{{ icon("download") }}Download CSV</a>{% endcall %}
 <div class="mb-4 flex flex-wrap items-center gap-2">
   {% for key, label in statuses.items() %}<a href="/issues?topic={{ topic }}&show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count[key] }}</a>{% endfor %}
-  <form action="/issues" class="max-sm:w-full sm:ml-auto"><input type="hidden" name="show" value="{{ show }}"><select name="topic" aria-label="Topic" class="field mt-0 py-2 text-sm" onchange="this.form.submit()">{% for key, label in topics.items() %}<option value="{{ key }}" {% if topic == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>
+  <form action="/issues" class="max-sm:w-full sm:ml-auto"><input type="hidden" name="show" value="{{ show }}"><select name="topic" aria-label="Topic" class="field mt-0 py-2 text-sm" data-send-on-change>{% for key, label in topics.items() %}<option value="{{ key }}" {% if topic == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form>
 </div>
 <div class="panel overflow-hidden">
   {% if issues %}

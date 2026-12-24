@@ -8,7 +8,7 @@
 {% if request.state.can_edit %}<a href="/reports/new" class="button">{{ icon("mic") }}Speak a report</a>{% endif %}
 {% endcall %}
 <div class="mb-4 flex flex-wrap items-center gap-3">
-  <form action="/reports"><input type="date" name="day" value="{{ day or '' }}" aria-label="Day" class="field mt-0 py-2 text-sm" onchange="this.form.submit()"></form>
+  <form action="/reports"><input type="date" name="day" value="{{ day or '' }}" aria-label="Day" class="field mt-0 py-2 text-sm" data-send-on-change></form>
   {% if day %}<a href="/reports" class="chip">Show all days</a>{% endif %}
 </div>
 <div class="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">

@@ -21,7 +21,7 @@
         {{ choice("unknown", "Unknown number", "Will be asked for a name and site", not workers) }}
       </div>
       <p id="caller-problem" role="alert" hidden class="mx-5 mt-3 rounded-lg bg-red-950 px-4 py-2.5 text-sm text-red-200">The call did not start. Check the connection and try again.</p>
-      <div class="p-5"><button class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-emerald-700 py-3.5 font-semibold text-white transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60">{{ icon("phone") }}<span class="in-[.htmx-request]:hidden">Start call</span><span class="hidden in-[.htmx-request]:inline">Connecting</span></button></div>
+      {% if request.state.can_edit %}<div class="p-5"><button class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-emerald-700 py-3.5 font-semibold text-white transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60">{{ icon("phone") }}<span class="in-[.htmx-request]:hidden">Start call</span><span class="hidden in-[.htmx-request]:inline">Connecting</span></button></div>{% else %}<p class="p-5 text-center text-sm text-slate-300">Guests can only look. Only the manager or the supervisor can start a call.</p>{% endif %}
     </form>
   </section>
   {% include "_record.html" %}

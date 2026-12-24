@@ -133,3 +133,18 @@ def test_every_route_is_closed_to_strangers(visitor):
             assert response.headers.get("location") == "/login", (method, path)
     assert checked > 50
     assert visitor.get("/openapi.json").status_code == 404
+
+
+def test_a_guest_cannot_speak_as_a_worker(client, call):
+    phone = call()
+    client.post("/login", data={"password": PIN})
+    assert "Guests can only look" in client.get("/voice").text
+    assert client.post("/voice/calls", data={"caller": "1"}).status_code == 403
+    assert phone.send().status_code == 403
+
+
+def test_pages_only_run_our_own_scripts(client):
+    page = client.get("/attendance")
+    assert "default-src 'self'" in page.headers["Content-Security-Policy"]
+    assert "script-src" not in page.headers["Content-Security-Policy"]
+    assert not re.search(r"<script>|\son[a-z]+=", page.text)

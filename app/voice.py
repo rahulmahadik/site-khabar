@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
 from sqlmodel import Session, select
 
-from app.auth import signed_in
+from app.auth import signed_in, staff_only
 from app.calls import saved_records
 from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
@@ -60,7 +60,7 @@ def like_a_phone(session: Db) -> None:
     any_site(session)
 
 
-@router.post("/calls", dependencies=[Depends(like_a_phone)])
+@router.post("/calls", dependencies=[Depends(staff_only), Depends(like_a_phone)])
 def begin_call(request: Request, session: Db, sarvam: Voice, now: Now, caller: Annotated[str, Form()]):
     if caller == "unknown":
         phone = unused_phone(session)
@@ -83,7 +83,7 @@ def begin_call(request: Request, session: Db, sarvam: Voice, now: Now, caller: A
     )
 
 
-@router.post("/calls/{call_id}/turns", dependencies=[Depends(like_a_phone), Depends(follow_up)])
+@router.post("/calls/{call_id}/turns", dependencies=[Depends(staff_only), Depends(like_a_phone), Depends(follow_up)])
 def add_turn(
     request: Request,
     session: Db,
