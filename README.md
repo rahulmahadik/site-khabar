@@ -1,0 +1,98 @@
+<div align="center">
+
+# Site Khabar
+
+**Construction workers speak in their own language. The site gets a clear record.**
+
+<img src="docs/hackathon-badge.gif" alt="My participant badge for the Sarvam Year-End Hackathon" width="360">
+
+### Sarvam Year-End Hackathon
+
+**Build. Experiment. Ship.**
+
+25 to 30 Dec 2026 · 5 days · Online<br>
+Solo entry · Stop Procrastinating track
+
+[See the hackathon](https://www.sarvam.ai/year-end-hackathon)
+
+</div>
+
+## The problem
+
+When a worker only tells someone about a day's work, a leave or a danger, it can be forgotten.<br>
+I want speaking to be enough to leave a record, with no form, no app and no menu.
+
+## What works today
+
+This runs in the browser. There is no phone number to call yet, and the app does not call or message anyone.
+
+> **Tested only with faked Sarvam calls so far.** I do not yet know how well real speech is understood.
+
+| Part | What it does |
+| --- | --- |
+| **Speak** | Attendance, wages, advance requests, leave, safety, tools and work updates |
+| **Confirm** | Each one is read back, and becomes a record only after a clear yes |
+| **Danger** | Goes on the site console at once. The worker is told to move away and inform the supervisor in person |
+| **Money and leave** | Recorded as requests, never approved |
+| **Unknown number** | Asked for a name and site, and marked unverified |
+| **Languages** | Replies in Hindi, Bengali, Odia and Marathi. A new caller speaking any other language gets Hindi |
+| **Console** | One page with danger reports, today's attendance and open requests |
+
+## How it flows
+
+```mermaid
+flowchart LR
+    A([Worker speaks]) --> B[Understand<br>Saaras, Prism, 105B]
+    B --> C[Read back<br>Bulbul]
+    C --> D{Clear yes?}
+    D -- yes --> E[(Site console)]
+    D -- correction --> B
+    D -- no --> F[Not saved]
+    B -. danger, at once .-> E
+```
+
+The models listen, sort and speak. Plain code does the arithmetic, keeps one attendance per worker per day, and does not save the same recording twice.
+
+## Sarvam products used
+
+| Product | Model | What it does here |
+| --- | --- | --- |
+| Saaras | `saaras:v4` | Turns speech into text |
+| Decisions API | `sarvam-prism` | Picks topics, spots danger, judges a yes or no |
+| Sarvam 105B | `sarvam-105b` | Pulls out the details and writes a short summary |
+| Bulbul | `bulbul:v4-flash` | Speaks the reply |
+
+## How to run
+
+You need [uv](https://docs.astral.sh/uv/) and a Sarvam API key.
+
+```sh
+cp .env.example .env   # then add your key
+uv sync
+uv run uvicorn app.main:app
+```
+
+Open http://localhost:8000/voice and allow the microphone. There is no login yet, so keep it on your own machine.
+
+Run the tests, which use faked Sarvam calls:
+
+```sh
+uv run pytest
+```
+
+After changing templates or styles, rebuild the CSS with `npm install` and `npm run css`.
+
+## What comes next
+
+- [ ] The phone line, so a keypad phone is enough
+- [ ] The supervisor's daily report
+- [ ] The manager's update, with delivery challan photos
+- [ ] The emergency call to every worker
+- [ ] The morning summary
+
+## Good to know
+
+- The eight workers, their wages and work, and the site are made up. Their phone numbers are not valid Indian numbers.
+- Wages come from recorded attendance. Payments cannot be entered yet, so the balance does not include money already paid.
+- Workers cannot be verified, and console items cannot be closed, yet.
+- What a caller says is kept in a local SQLite file, including anything they did not confirm. The audio is not kept.
