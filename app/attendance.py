@@ -34,35 +34,68 @@ def chosen_day(now: Now, day: date | None = None) -> date:
 Day = Annotated[date, Depends(chosen_day)]
 
 
-def on_leave(session: Session, day: date) -> set[int]:
-    return set(
-        session.exec(
-            select(Report.worker_id).where(
-                Report.topic == "leave",
-                Report.status == "approved",
-                Report.leave_from <= day,
-                Report.leave_to >= day,
-            )
+def leave_days(session: Session, days: list[date]) -> set[tuple[int, date]]:
+    approved = session.exec(
+        select(Report).where(
+            Report.topic == "leave",
+            Report.status == "approved",
+            Report.leave_from <= days[-1],
+            Report.leave_to >= days[0],
         )
     )
-
-
-def register(session: Session, day: date) -> list[dict]:
-    marked = {
-        row.worker_id: row for row in session.exec(select(Attendance).where(Attendance.day == day))
+    return {
+        (report.worker_id, day)
+        for report in approved
+        for day in days
+        if report.leave_from <= day <= report.leave_to
     }
-    away = on_leave(session, day)
-    return [
-        {"worker": worker, "row": marked.get(worker.id), "on_leave": worker.id in away}
-        for worker in session.exec(select(Worker).order_by(Worker.name))
-    ]
+
+
+def on_leave(session: Session, day: date) -> set[int]:
+    return {worker_id for worker_id, _day in leave_days(session, [day])}
+
+
+def week_of(day: date) -> list[date]:
+    monday = day - timedelta(days=day.weekday())
+    return [monday + timedelta(days=number) for number in range(7)]
+
+
+def week_register(session: Session, week: list[date], today: date) -> list[dict]:
+    """One row for each worker, one cell for each day of the week."""
+    marked = {
+        (row.worker_id, row.day): row
+        for row in session.exec(select(Attendance).where(Attendance.day.in_(week)))
+    }
+    away = leave_days(session, week)
+    people = []
+    for worker in session.exec(select(Worker).order_by(Worker.name)):
+        cells = []
+        for day in week:
+            row = marked.get((worker.id, day))
+            kind = "full" if row and row.half_days == 2 else "half" if row else ""
+            if not row:
+                kind = "leave" if (worker.id, day) in away else "future" if day > today else "none"
+            cells.append({"day": day, "kind": kind, "row": row})
+        rows = [cell["row"] for cell in cells if cell["row"]]
+        people.append(
+            {
+                "worker": worker,
+                "cells": cells,
+                "half_days": sum(row.half_days for row in rows),
+                "overtime": sum(row.overtime_minutes for row in rows),
+            }
+        )
+    return people
 
 
 @router.get("")
 def attendance_page(request: Request, session: Db, now: Now, day: Day, show: Show = "all"):
-    people = register(session, day)
-    present = [person for person in people if person["row"]]
-    not_marked = [person for person in people if not person["row"]]
+    today, week = now.date(), week_of(day)
+    people = week_register(session, week, today)
+    for person in people:
+        person["today"] = person["cells"][day.weekday()]
+    present = [person for person in people if person["today"]["row"]]
+    not_marked = [person for person in people if not person["today"]["row"]]
     page = {
         "people": {"all": people, "present": present, "not_marked": not_marked}[show],
         "chips": [
@@ -70,14 +103,26 @@ def attendance_page(request: Request, session: Db, now: Now, day: Day, show: Sho
             ("present", "Present", len(present)),
             ("not_marked", "Not marked", len(not_marked)),
         ],
+        "came": [sum(bool(person["cells"][number]["row"]) for person in people) for number in range(7)],
         "show": show,
         "day": day,
-        "today": now.date(),
+        "week": week,
+        "today": today,
         "month_start": day.replace(day=1),
-        "before": day - timedelta(days=1),
-        "after": day + timedelta(days=1),
+        "before": day - timedelta(days=7),
+        "after": min(day + timedelta(days=7), today),
     }
     return templates.TemplateResponse(request, "attendance.html", page)
+
+
+@router.get("/{worker_id}/edit", dependencies=[Depends(staff_only)])
+def edit_day(request: Request, session: Db, day: Day, worker_id: int, show: Show = "all"):
+    worker = session.get(Worker, worker_id)
+    if worker is None:
+        raise HTTPException(404, "No such worker")
+    row = rules.find_attendance(session, worker_id, day)
+    page = {"worker": worker, "row": row, "day": day, "show": show}
+    return templates.TemplateResponse(request, "_attendance_day.html", page)
 
 
 @router.post("/{worker_id}", dependencies=[Depends(staff_only)])
@@ -110,7 +155,7 @@ def mark(
         what = "not marked"
     note(session, who, f"Set {worker.name} on {day:%d %b} to {what}")
     session.commit()
-    return RedirectResponse(f"/attendance?day={day}&show={show}#worker-{worker_id}", 303)
+    return RedirectResponse(f"/attendance?day={day}&show={show}", 303)
 
 
 @router.get("/export.csv")

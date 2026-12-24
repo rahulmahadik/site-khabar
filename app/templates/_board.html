@@ -79,7 +79,7 @@
         <li><a href="{{ '/requests' if report.topic in ('advance', 'leave') else '/issues' }}" class="flex items-center gap-3 px-5 py-3.5 transition hover:bg-fill/50">
           {{ ui.avatar(worker.name) }}
           <span class="min-w-0 flex-1"><span class="block truncate font-medium">{% if report.amount_paise %}{{ report.amount_paise | money }} advance{% elif report.leave_from %}Leave, {{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }}{% else %}{{ report.summary_en or report.summary }}{% endif %}</span><span class="block text-xs text-muted">{{ worker.name }}, {{ report.created_at | when }}</span></span>
-          <span class="tag tag-{{ 'bad' if report.danger else 'wait' }}">{{ "Danger" if report.danger else report.topic | topic }}</span>
+          <span class="tag {{ tone['bad' if report.danger else 'wait'] }}">{{ "Danger" if report.danger else report.topic | topic }}</span>
         </a></li>
         {% else %}
         <li>{{ ui.empty("check", "Nothing is waiting", "New issues and requests from workers show up here.") }}</li>

@@ -1,60 +1,82 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
 {% set can_edit = request.state.can_edit %}
 {% block title %}Attendance, Site Khabar{% endblock %}
+{% macro cell_text(cell) %}{{ {"full": "Full", "half": "Half", "leave": "Leave", "none": "Not marked", "future": ""}[cell.kind] }}{% endmacro %}
+{% macro opener(person, cell, classes) %}
+{% if can_edit and cell.kind != "future" %}<button type="button" data-open="edit" hx-get="/attendance/{{ person.worker.id }}/edit?day={{ cell.day }}&show={{ show }}" hx-target="#edit-body" aria-label="{{ person.worker.name }}, {{ cell.day.strftime('%A %d') }}: {{ cell_text(cell) }}{% if cell.row and cell.row.overtime_minutes %}, {{ cell.row.overtime_minutes | hours }} overtime{% endif %}. Change" class="cursor-pointer {{ classes }}">{{ caller() }}</button>
+{% else %}<div class="{{ classes }}">{{ caller() }}</div>{% endif %}
+{% endmacro %}
 {% block main %}
-<div class="flex flex-wrap items-end justify-between gap-4">
-  <div>
-    <h1 class="text-2xl font-semibold tracking-tight">Attendance</h1>
-    <p class="mt-1 text-sm text-muted">{{ day.strftime("%A, %d %B %Y") }}</p>
-  </div>
-  <div class="flex items-center gap-2">
-    <a href="/attendance?day={{ before }}&show={{ show }}" class="button-quiet px-4 py-2" aria-label="Day before">←</a>
-    <form action="/attendance"><input type="hidden" name="show" value="{{ show }}"><input type="date" name="day" value="{{ day }}" max="{{ today }}" aria-label="Day" class="field mt-0 py-2" onchange="this.form.submit()"></form>
-    {% if day < today %}<a href="/attendance?day={{ after }}&show={{ show }}" class="button-quiet px-4 py-2" aria-label="Day after">→</a>{% endif %}
-  </div>
+{% call ui.header("Attendance", week[0].strftime("%d %b") ~ " to " ~ week[-1].strftime("%d %b %Y")) %}
+<a href="/attendance?day={{ before }}&show={{ show }}" class="button-quiet px-2.5" aria-label="Week before">{{ icon("chevron-left") }}</a>
+<form action="/attendance"><input type="hidden" name="show" value="{{ show }}"><input type="date" name="day" value="{{ day }}" max="{{ today }}" aria-label="Day" class="field mt-0 py-2 text-sm" onchange="this.form.submit()"></form>
+<a href="/attendance?day={{ after }}&show={{ show }}" class="button-quiet px-2.5 {{ 'pointer-events-none opacity-40' if week[-1] >= today }}" {% if week[-1] >= today %}aria-disabled="true" tabindex="-1"{% endif %} aria-label="Week after">{{ icon("chevron-right") }}</a>
+{% endcall %}
+
+<div class="mb-4 flex flex-wrap items-center gap-2">
+  {% for key, label, count in chips %}<a href="/attendance?day={{ day }}&show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}
+  <span class="text-sm text-muted">on {{ day.strftime("%A, %d %B %Y") }}</span>
 </div>
 
-<div class="mt-5 flex flex-wrap gap-2">
-  {% for key, label, count in chips %}
-  <a href="/attendance?day={{ day }}&show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>
-  {% endfor %}
+<div class="panel hidden overflow-x-auto md:block">
+  <table class="w-full table-fixed text-sm">
+    <thead><tr class="border-b border-line text-xs text-muted">
+      <th scope="col" class="w-52 px-5 py-3 text-left font-semibold">Worker</th>
+      {% for date in week %}<th scope="col" class="px-1 py-2 font-semibold"><a href="/attendance?day={{ [date, today] | min }}&show={{ show }}" {% if date == day %}aria-current="date"{% endif %} class="mx-auto flex w-12 flex-col rounded-lg py-1 aria-[current=date]:bg-fill aria-[current=date]:text-ink {{ 'text-accent' if date == today }}">{{ date.strftime("%a") }}<span class="text-base font-semibold">{{ date.day }}</span></a></th>{% endfor %}
+      <th scope="col" class="w-28 px-5 py-3 text-right font-semibold">Week</th>
+    </tr></thead>
+    <tbody>
+      {% for person in people %}
+      <tr id="worker-{{ person.worker.id }}" class="border-b border-line last:border-0">
+        <th scope="row" class="px-5 py-2.5 text-left font-normal">{{ ui.person(person.worker, person.worker.trade) }}</th>
+        {% for cell in person.cells %}
+        <td class="p-1">
+          {% call opener(person, cell, "flex h-12 w-full flex-col items-center justify-center rounded-lg text-xs font-semibold transition " ~ {"full": "bg-good-soft text-good hover:brightness-95", "half": "bg-accent-soft text-accent hover:brightness-95", "leave": "bg-info-soft text-info hover:brightness-95", "none": "border border-dashed border-line text-muted hover:border-muted", "future": "text-muted"}[cell.kind]) %}
+          {% if cell.kind == "none" %}<span aria-hidden="true">{{ "" if not can_edit else icon("plus") }}</span>{% else %}{{ cell_text(cell) }}{% endif %}{% if cell.row and cell.row.overtime_minutes %}<span class="font-medium">+{{ cell.row.overtime_minutes | hours }}</span>{% endif %}
+          {% endcall %}
+        </td>
+        {% endfor %}
+        <td class="px-5 text-right"><span class="block font-semibold">{{ person.half_days | days }} days</span>{% if person.overtime %}<span class="text-xs text-muted">{{ person.overtime | hours }} extra</span>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="9">{{ ui.empty("users", {"all": "There are no workers yet.", "present": "No one is marked present on this day.", "not_marked": "Everyone is marked."}[show]) }}</td></tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr class="border-t border-line bg-fill/40 text-xs text-muted"><th scope="row" class="px-5 py-3 text-left font-semibold">Came</th>{% for count in came %}<td class="text-center font-semibold text-soft">{{ count if week[loop.index0] <= today }}</td>{% endfor %}<td></td></tr></tfoot>
+  </table>
 </div>
 
-<ul class="panel mt-4 divide-y divide-line px-4">
-  {% for person in people %}
-  {% set row = person.row %}
-  <li id="worker-{{ person.worker.id }}" class="py-3">
-    <div class="flex items-center justify-between gap-4 text-sm">
-      <a href="/workers/{{ person.worker.id }}" class="hover:text-accent"><span class="font-medium">{{ person.worker.name }}</span><span class="block text-muted">{{ person.worker.trade }}</span></a>
-      <span class="text-right">
-        {% if row %}<span class="tag tag-good">{{ row.half_days | day_text }}</span>{% if row.overtime_minutes %}<span class="tag tag-wait ml-1">{{ row.overtime_minutes | hours }} overtime</span>{% endif %}{% if row.call_id %}<a href="/calls/{{ row.call_id }}" class="mt-1 block text-xs text-muted underline underline-offset-2 hover:text-accent">{{ row.source | source }}</a>{% else %}<span class="mt-1 block text-xs text-muted">{{ row.source | source }}</span>{% endif %}
-        {% elif person.on_leave %}<span class="tag tag-off">On leave</span>
-        {% else %}<span class="tag tag-off">Not marked</span>{% endif %}
-      </span>
-    </div>
-    {% if can_edit %}
-    <details class="mt-2 text-sm">
-      <summary class="cursor-pointer text-muted hover:text-ink">Change</summary>
-      <form method="post" action="/attendance/{{ person.worker.id }}?day={{ day }}&show={{ show }}" class="mt-3 flex flex-wrap items-end gap-3" data-busy="Saving">
-        <label class="flex-1 text-muted">Worked
-          <select name="half_days" class="field min-w-32">{% for value, label in [(2, "Full day"), (1, "Half day"), (0, "Not marked")] %}<option value="{{ value }}" {% if row and row.half_days == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
-        </label>
-        <label class="flex-1 text-muted">Overtime in minutes
-          <input type="number" name="overtime_minutes" min="0" max="960" step="1" required value="{{ row.overtime_minutes if row else 0 }}" class="field min-w-32">
-        </label>
-        <button class="button">Save</button>
-      </form>
-    </details>
-    {% endif %}
-  </li>
-  {% else %}
-  <li class="py-3 text-sm text-muted">{{ {"all": "There are no workers yet.", "present": "No one is marked present on this day.", "not_marked": "Everyone is marked."}[show] }}</li>
-  {% endfor %}
-</ul>
+<div class="md:hidden">
+  <ol class="mb-4 grid grid-cols-7 gap-1.5">
+    {% for date in week %}<li><a href="/attendance?day={{ [date, today] | min }}&show={{ show }}" {% if date == day %}aria-current="date"{% endif %} {% if date > today %}aria-disabled="true"{% endif %} class="flex flex-col items-center rounded-lg border border-line bg-surface py-2 text-xs text-muted aria-[current=date]:border-primary aria-[current=date]:bg-primary aria-[current=date]:text-on-primary aria-disabled:pointer-events-none aria-disabled:opacity-40">{{ date.strftime("%a") }}<span class="text-base font-semibold">{{ date.day }}</span></a></li>{% endfor %}
+  </ol>
+  <ul class="panel divide-y divide-line">
+    {% for person in people %}
+    {% set cell = person.today %}
+    <li class="flex items-center justify-between gap-3 px-4 py-3">
+      {{ ui.person(person.worker, person.worker.trade) }}
+      {% call opener(person, cell, "flex shrink-0 flex-col items-end gap-1 text-xs text-muted") %}
+      <span class="tag {{ tone[{'full': 'good', 'half': 'wait', 'leave': 'off', 'none': 'off', 'future': 'off'}[cell.kind]] }}">{{ {"full": "Full day", "half": "Half day", "leave": "On leave", "none": "Not marked", "future": "Not marked"}[cell.kind] }}</span>
+      {% if cell.row and cell.row.overtime_minutes %}{{ cell.row.overtime_minutes | hours }} overtime{% endif %}
+      {% endcall %}
+    </li>
+    {% else %}
+    <li>{{ ui.empty("users", {"all": "There are no workers yet.", "present": "No one is marked present on this day.", "not_marked": "Everyone is marked."}[show]) }}</li>
+    {% endfor %}
+  </ul>
+</div>
 
-<form action="/attendance/export.csv" class="panel mt-6 flex flex-wrap items-end gap-3 p-4">
-  <label class="flex-1 text-sm text-muted">From <input type="date" name="start" required value="{{ month_start }}" max="{{ today }}" class="field min-w-36"></label>
-  <label class="flex-1 text-sm text-muted">To <input type="date" name="end" required value="{{ day }}" max="{{ today }}" class="field min-w-36"></label>
-  <button class="button-quiet">Download CSV</button>
+<p class="mt-4 hidden flex-wrap gap-x-5 gap-y-2 text-xs text-muted md:flex">{% for style, label in [("bg-good-soft", "Full day"), ("bg-accent-soft", "Half day"), ("bg-info-soft", "Approved leave"), ("border border-dashed border-muted", "Not marked")] %}<span class="flex items-center gap-2"><span class="size-3.5 rounded {{ style }}"></span>{{ label }}</span>{% endfor %}</p>
+
+<form action="/attendance/export.csv" class="panel mt-6 flex flex-wrap items-end gap-3 p-5">
+  <label class="flex-1 text-sm font-medium text-soft">From <input type="date" name="start" required value="{{ month_start }}" max="{{ today }}" class="field min-w-36"></label>
+  <label class="flex-1 text-sm font-medium text-soft">To <input type="date" name="end" required value="{{ day }}" max="{{ today }}" class="field min-w-36"></label>
+  <button class="button-quiet py-3">{{ icon("download") }}Download CSV</button>
 </form>
+
+<dialog id="edit" aria-labelledby="edit-title" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-surface p-5 text-ink shadow-pop backdrop:bg-slate-950/50 open:animate-enter max-md:mb-4">
+  <div id="edit-body"><p role="status" class="text-sm text-muted">Opening</p></div>
+  <p id="edit-problem" role="alert" hidden class="notice-bad mt-3">This day could not be opened. Close and try again.</p>
+</dialog>
 {% endblock %}

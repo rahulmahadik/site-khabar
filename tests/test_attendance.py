@@ -20,7 +20,8 @@ def test_manager_marks_changes_and_clears_a_day(client, db):
     page = client.post("/attendance/1?day=2026-12-24", data=FULL).text
     [row] = rows(db)
     assert (row.day, row.half_days, row.overtime_minutes) == (date(2026, 12, 24), 2, 90)
-    assert row.source == "console" and "In the console" in page
+    assert row.source == "console" and "Thursday 24: Full, 1 h 30 min overtime" in page
+    assert "In the console" in client.get("/attendance/1/edit?day=2026-12-24").text
     client.post("/attendance/1?day=2026-12-24", data=FULL | {"half_days": "1"})
     assert [row.half_days for row in rows(db)] == [1]
     client.post("/attendance/1?day=2026-12-24", data=FULL | {"half_days": "0"})
@@ -73,10 +74,27 @@ def test_approved_leave_shows_on_the_register(client, db):
     db.commit()
     assert "On leave" in client.get("/attendance").text
     assert "On leave" not in client.get("/attendance?day=2026-12-24").text
+    assert "Friday 25: Leave" in client.get("/attendance?day=2026-12-24").text
 
 
 def test_guests_cannot_mark(client, db):
     client.post("/logout")
     client.post("/login", data={"password": PIN})
-    assert "<summary" not in client.get("/attendance").text
+    assert "data-open=\"edit\"" not in client.get("/attendance").text
+    assert client.get("/attendance/1/edit").status_code == 403
     assert client.post("/attendance/1", data=FULL).status_code == 403
+
+
+def test_week_grid_adds_up_each_worker_and_day(client):
+    for day, half_days in [("21", "2"), ("22", "1"), ("25", "2")]:
+        client.post(f"/attendance/1?day=2026-12-{day}", data=FULL | {"half_days": half_days})
+    client.post("/attendance/2?day=2026-12-25", data=FULL)
+    page = client.get("/attendance").text
+    row = page.split('id="worker-1"')[1].split("</tr>")[0]
+    assert "2.5 days" in row and "4 h 30 min extra" in row
+    came = page.split(">Came</th>")[1].split("</tr>")[0]
+    assert [part.split("<")[0] for part in came.split('text-soft">')[1:]] == ["1", "1", "0", "0", "2", "", ""]
+
+
+def test_missing_worker_cannot_be_opened(client):
+    assert client.get("/attendance/999/edit").status_code == 404

@@ -93,4 +93,8 @@ def initials(name: str) -> str:
 
 
 templates.env.filters["initials"] = initials
-templates.env.globals.update(menu=MENU, tabs=TABS, is_here=is_here, asset=asset, icon=icon)
+# Written out in full so the stylesheet build finds every name.
+TONES = {"good": "tag-good", "wait": "tag-wait", "bad": "tag-bad", "off": "tag-off"}
+templates.env.globals.update(
+    tone=TONES, menu=MENU, tabs=TABS, is_here=is_here, asset=asset, icon=icon
+)

@@ -10,7 +10,7 @@ def test_call_shows_what_was_said_and_saved(client, call):
     page = client.get(f"/calls/{call_id}").text
     assert "आधा दिन काम किया" in page and "सही है?" in page
     assert "Half day, overtime none" in page
-    assert f'href="/calls/{call_id}"' in client.get("/attendance").text
+    assert f'href="/calls/{call_id}"' in client.get("/attendance/1/edit").text
 
 
 def test_calls_can_be_filtered(client, call):
@@ -23,7 +23,8 @@ def test_a_change_by_hand_cuts_the_link_to_the_call(client, call):
     phone = call()
     phone.speak("आधा दिन", HALF, topic="attendance")
     phone.yes()
-    page = client.post("/attendance/1", data={"half_days": "2", "overtime_minutes": "0"}).text
+    client.post("/attendance/1", data={"half_days": "2", "overtime_minutes": "0"})
+    page = client.get("/attendance/1/edit").text
     assert "/calls/" + phone.path.split("/")[3] not in page
 
 

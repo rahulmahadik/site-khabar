@@ -2,7 +2,7 @@
 {% set badge = {"draft": ("Not sent yet", "wait"), "calling": ("Alert is on", "bad"), "ended": ("Ended", "off"), "cancelled": ("Cancelled", "off")}[emergency.state] %}
 <div class="flex flex-wrap items-start justify-between gap-3">
   <div class="min-w-0">
-    <span class="tag tag-{{ badge[1] }}">{{ badge[0] }}</span>
+    <span class="tag {{ tone[badge[1]] }}">{{ badge[0] }}</span>
     <h1 class="mt-2 text-2xl font-semibold tracking-tight">{{ emergency.text }}</h1>
     {% if emergency.started_at %}<p class="mt-1 text-sm text-muted">Started {{ emergency.started_at | when }}{% if emergency.state == "ended" %}, ended {{ emergency.ended_at | when }}{% endif %}</p>{% endif %}
   </div>
@@ -58,7 +58,7 @@
       <span>{{ row.worker.name }} <span class="ml-1 text-muted">{{ row.worker.language | language }}, {{ row.worker.phone | mask }}</span></span>
       <span class="flex items-center gap-2">
         {% if row.tries > 1 %}<span class="text-muted">{{ row.tries }} tries</span>{% endif %}
-        <span class="tag tag-{{ status[row.key][1] }}">{{ status[row.key][0] }}</span>
+        <span class="tag {{ tone[status[row.key][1]] }}">{{ status[row.key][0] }}</span>
       </span>
     </li>
     {% else %}

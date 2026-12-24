@@ -15,7 +15,7 @@
         <p class="text-lg font-semibold">{% if report.topic == "advance" %}{{ report.amount_paise | money }} advance{% else %}Leave, {{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }}{% endif %}</p>
         <p class="text-sm text-muted"><a href="/workers/{{ worker.id }}" class="hover:text-accent">{{ worker.name }}</a>, {{ report.created_at | when }}, {% if report.call_id %}<a href="/calls/{{ report.call_id }}" class="underline underline-offset-2 hover:text-accent">{{ report.source | source | lower }}</a>{% else %}{{ report.source | source | lower }}{% endif %}</p>
       </div>
-      {% if show != "open" %}<span class="tag tag-{{ 'good' if show == 'approved' else 'off' }}">{{ show | capitalize }}</span>{% endif %}
+      {% if show != "open" %}<span class="tag {{ tone['good' if show == 'approved' else 'off'] }}">{{ show | capitalize }}</span>{% endif %}
     </div>
     <p class="text-sm text-soft">{{ report.summary_en or report.summary }}</p>
     {% if show == "approved" and report.topic == "advance" %}
