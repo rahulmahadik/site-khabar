@@ -114,7 +114,7 @@ def test_the_worker_hears_once_that_their_issue_was_closed(client, report):
     assert "रेलिंग" not in greeting(client, "1")
     client.post(f"/issues/{issue.id}", data={"status": "closed"})
     first = greeting(client, "2")
-    assert "आपने बताया था: रेलिंग ढीली है। साइट ने लिखा है" in first and "अगर नहीं निपटा" in first
+    assert "आपने बताया था: रेलिंग ढीली है। साइट ने लिखा है" in first and "ठीक नहीं हुआ है" in first
     assert greeting(client, "2") == first
     assert "रेलिंग" not in greeting(client, "3")
     assert "रेलिंग" not in greeting(client, "4", "+910000000002")
