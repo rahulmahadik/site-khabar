@@ -24,6 +24,7 @@ from app import (
     stock,
     tools,
     voice,
+    wages,
     workers,
 )
 from app.config import Settings
@@ -74,7 +75,7 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
     app.middleware("http")(add_safety_headers)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     pages = (
-        auth, console, morning, plan, attendance, requests, issues, reports, stock, workers, calls, emergency, audit, voice,
+        auth, console, morning, plan, attendance, requests, issues, reports, stock, workers, wages, calls, emergency, audit, voice,
     )  # fmt: skip
     for module in (*pages, tools, hooks):
         app.include_router(module.router)

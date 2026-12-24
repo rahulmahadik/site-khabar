@@ -28,6 +28,7 @@ document.addEventListener("click", (event) => {
     root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
     localStorage.setItem("theme", root.dataset.theme);
   }
+  if (event.target.closest("[data-print]")) window.print();
   const opener = event.target.closest("[data-open]");
   if (opener) document.getElementById(opener.dataset.open).showModal();
   const dialog = event.target.closest("dialog");

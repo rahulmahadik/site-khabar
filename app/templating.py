@@ -43,6 +43,7 @@ MENU = [
             ("/plan", "Plan", "clipboard-list"),
             ("/requests", "Requests", "inbox"),
             ("/workers", "Workers", "users"),
+            ("/wages", "Wages", "wallet"),
         ],
     ),
     (

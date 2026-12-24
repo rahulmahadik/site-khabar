@@ -117,6 +117,18 @@
 }
 
 @layer base {
+  @media print {
+    :root,
+    [data-theme="dark"] {
+      color-scheme: light;
+      --canvas: #fff;
+      --surface: #fff;
+      --ink: #000;
+      --soft: #222;
+      --muted: #444;
+      --line: #ccc;
+    }
+  }
   :focus-visible {
     outline: 2px solid var(--full);
     outline-offset: 2px;

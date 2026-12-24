@@ -23,7 +23,7 @@
 </a>
 {% endmacro %}
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2">Skip to the page</a>
-<aside class="fixed inset-y-0 left-0 z-20 hidden w-18 flex-col bg-side md:flex lg:w-60">
+<aside class="fixed inset-y-0 left-0 z-20 hidden w-18 flex-col bg-side md:flex lg:w-60 print:hidden">
   <a href="/" class="flex h-16 shrink-0 items-center gap-3 px-5 text-white md:max-lg:justify-center md:max-lg:px-0">
     <span class="grid size-8 place-items-center rounded-lg bg-amber text-lg text-slate-900">{{ icon("hard-hat") }}</span><span class="text-lg font-semibold tracking-tight md:max-lg:sr-only">Site Khabar</span>
   </a>
@@ -41,12 +41,12 @@
   </div>
 </aside>
 
-<div class="pb-24 md:pb-10 md:pl-18 lg:pl-60">
+<div class="pb-24 md:pb-10 md:pl-18 lg:pl-60 print:p-0">
   <main id="main" class="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{% block main %}{% endblock %}</main>
   {% include "_footer.html" %}
 </div>
 
-<nav aria-label="Quick" class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+<nav aria-label="Quick" class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
   {% for path, label, icon_name in tabs %}
   <a href="{{ path }}" {% if is_here(request.url.path, path) %}aria-current="page"{% endif %} class="flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium text-muted aria-[current=page]:text-accent"><span class="text-lg">{{ icon(icon_name) }}</span>{{ label }}</a>
   {% endfor %}
