@@ -1,0 +1,90 @@
+from datetime import timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import select
+
+from app.auth import COOKIE
+from app.config import Settings
+from app.deps import site_now
+from app.main import create_app
+from app.models import LoginSession
+from tests.conftest import FRIDAY, PASSWORD, PIN
+
+
+def login(visitor, password):
+    return visitor.post("/login", data={"password": password}, follow_redirects=False)
+
+
+@pytest.mark.parametrize("path", ["/", "/board", "/voice"])
+def test_pages_need_a_login(visitor, path):
+    response = visitor.get(path, follow_redirects=False)
+    assert (response.status_code, response.headers["location"]) == (303, "/login")
+
+
+def test_calls_need_a_login(visitor):
+    response = visitor.post("/voice/calls", data={"caller": "1"}, headers={"HX-Request": "true"})
+    assert (response.status_code, response.headers["HX-Redirect"]) == (401, "/login")
+
+
+@pytest.mark.parametrize("password", [PASSWORD, PIN])
+def test_password_and_pin_open_the_console(visitor, password):
+    response = login(visitor, password)
+    cookie = response.headers["set-cookie"]
+    assert response.status_code == 303
+    assert "HttpOnly" in cookie and "SameSite=lax" in cookie
+    assert "Today on site" in visitor.get("/").text
+
+
+def test_cookie_is_secure_over_https(engine, sarvam, visitor):
+    with TestClient(visitor.app, base_url="https://testserver") as secure:
+        assert "Secure" in login(secure, PASSWORD).headers["set-cookie"]
+
+
+@pytest.mark.parametrize("password", ["", "wrong", PASSWORD + " "])
+def test_wrong_password_is_refused(visitor, password):
+    response = login(visitor, password)
+    assert response.status_code == 401 and "is not right" in response.text
+    assert COOKIE not in visitor.cookies
+
+
+def test_too_many_wrong_tries_lock_the_login_for_a_while(visitor):
+    for _ in range(10):
+        login(visitor, "wrong")
+    assert login(visitor, PASSWORD).status_code == 429
+    visitor.app.dependency_overrides[site_now] = lambda: FRIDAY + timedelta(minutes=11)
+    assert login(visitor, PASSWORD).status_code == 303
+
+
+def test_sessions_expire(client):
+    assert client.get("/", follow_redirects=False).status_code == 200
+    client.app.dependency_overrides[site_now] = lambda: FRIDAY + timedelta(hours=12)
+    assert client.get("/", follow_redirects=False).status_code == 303
+
+
+def test_signing_out_ends_the_session_on_the_server(client, db):
+    token = client.cookies[COOKIE]
+    client.post("/logout")
+    client.cookies.set(COOKIE, token)
+    assert client.get("/", follow_redirects=False).status_code == 303
+    assert db.exec(select(LoginSession)).all() == []
+
+
+def test_only_a_hash_of_the_session_is_stored(client, db):
+    [saved] = db.exec(select(LoginSession)).all()
+    assert client.cookies[COOKIE] not in saved.model_dump_json()
+
+
+@pytest.mark.parametrize("settings", [{}, {"console_password": "short", "guest_pin": "123"}])
+def test_short_or_empty_passwords_open_nothing(engine, sarvam, settings):
+    app = create_app(Settings(_env_file=None, **settings), engine=engine, sarvam=sarvam)
+    with TestClient(app) as visitor:
+        assert "Set CONSOLE_PASSWORD" in visitor.get("/login").text
+        for password in ["", *settings.values()]:
+            assert login(visitor, password).status_code == 401
+
+
+def test_missing_page_is_explained(client):
+    page = client.get("/nothing", headers={"Accept": "text/html"})
+    assert page.status_code == 404 and "Page not found" in page.text
+    assert client.get("/nothing").json() == {"detail": "Not Found"}

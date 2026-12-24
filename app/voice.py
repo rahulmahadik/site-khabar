@@ -4,16 +4,17 @@ import secrets
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
 from sqlmodel import Session, select
 
+from app.auth import signed_in
 from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.deps import Db, Now, Voice
 from app.models import Call, Turn, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.templating import templates
 
-router = APIRouter(prefix="/voice")
+router = APIRouter(prefix="/voice", dependencies=[Depends(signed_in)])
 
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
 

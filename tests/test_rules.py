@@ -1,4 +1,6 @@
+import re
 from datetime import date
+from pathlib import Path
 
 import pytest
 from sqlmodel import Session, select
@@ -71,6 +73,13 @@ def test_impossible_advance_is_refused(amount):
         rules.check_advance(amount)
 
 
+@pytest.mark.parametrize(
+    ("minutes", "text"), [(0, "None"), (30, "30 min"), (120, "2 h"), (150, "2 h 30 min")]
+)
+def test_hours_text(minutes, text):
+    assert rules.hours_text(minutes) == text
+
+
 def test_seed_is_eight_workers_once(engine):
     with Session(engine) as session:
         seed(session)
@@ -84,3 +93,11 @@ def test_every_language_is_complete():
         assert messages.keys() == MESSAGES[DEFAULT].keys()
         assert len(MONTHS[language].split()) == 12
         assert say_overtime(language, 90)
+
+
+def test_outside_links_open_in_a_new_tab():
+    pages = "".join(page.read_text() for page in Path("app/templates").glob("*.html"))
+    links = re.findall(r'<a [^>]*href="https?://[^>]*>', pages)
+    assert links
+    for link in links:
+        assert 'target="_blank"' in link and 'rel="noopener"' in link

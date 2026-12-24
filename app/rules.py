@@ -143,6 +143,11 @@ def rupees(paise: int) -> str:
     return f"{sign}{whole}.{rest:02d}" if rest else f"{sign}{whole}"
 
 
+def hours_text(minutes: int) -> str:
+    hours, rest = divmod(minutes, 60)
+    return " ".join([f"{hours} h"] * bool(hours) + [f"{rest} min"] * bool(rest)) or "None"
+
+
 def days_text(half_days: int) -> str:
     return f"{half_days // 2}.5" if half_days % 2 else str(half_days // 2)
 

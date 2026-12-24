@@ -100,6 +100,17 @@ class CallEnd(SQLModel, table=True):
     unconfirmed: str = ""
 
 
+class LoginSession(SQLModel, table=True):
+    token_hash: str = Field(primary_key=True)
+    role: str
+    expires_at: float
+
+
+class LoginFailure(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    at: float
+
+
 class Turn(SQLModel, table=True):
     id: str = Field(primary_key=True)
     call_id: str = Field(foreign_key="call.id", index=True)

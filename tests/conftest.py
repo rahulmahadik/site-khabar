@@ -16,6 +16,8 @@ from app.topics import TOPICS
 
 SECRET = "agent-test"
 SIGNING_SECRET = "whsec_test"
+PASSWORD = "manager-password"
+PIN = "246810"
 FRIDAY = datetime(2026, 12, 25, 18, 0, tzinfo=SITE_TIMEZONE)
 
 
@@ -73,12 +75,24 @@ def sarvam():
 
 
 @pytest.fixture
-def client(engine, sarvam):
-    settings = Settings(_env_file=None, agent_secret=SECRET, webhook_signing_secret=SIGNING_SECRET)
+def visitor(engine, sarvam):
+    settings = Settings(
+        _env_file=None,
+        agent_secret=SECRET,
+        webhook_signing_secret=SIGNING_SECRET,
+        console_password=PASSWORD,
+        guest_pin=PIN,
+    )
     app = create_app(settings, engine=engine, sarvam=sarvam)
     app.dependency_overrides[site_now] = lambda: FRIDAY
     with TestClient(app) as client:
         yield client
+
+
+@pytest.fixture
+def client(visitor):
+    visitor.post("/login", data={"password": PASSWORD})
+    return visitor
 
 
 @pytest.fixture

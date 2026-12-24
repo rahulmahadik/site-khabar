@@ -1,0 +1,113 @@
+"""Sign in to the console: a password for the manager, a PIN for guests."""
+
+import hashlib
+import secrets
+from datetime import datetime, timedelta
+from typing import Annotated
+
+from fastapi import APIRouter, Form, Request
+from fastapi.responses import RedirectResponse
+from pydantic import SecretStr
+from sqlmodel import Session, delete, select
+
+from app.config import Settings
+from app.deps import Config, Db, Now
+from app.models import LoginFailure, LoginSession
+from app.templating import templates
+
+router = APIRouter()
+
+COOKIE = "site_khabar_session"
+SESSION_LENGTH = timedelta(hours=12)
+MIN_PASSWORD, MIN_PIN = 12, 6
+MAX_FAILURES, FAILURE_WINDOW = 10, timedelta(minutes=10)
+
+
+class SignInNeeded(Exception):
+    pass
+
+
+def digest(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def matches(given: str, expected: SecretStr, shortest: int) -> bool:
+    secret = expected.get_secret_value()
+    return len(secret) >= shortest and secrets.compare_digest(digest(given), digest(secret))
+
+
+def role_for(settings: Settings, given: str) -> str | None:
+    if matches(given, settings.console_password, MIN_PASSWORD):
+        return "manager"
+    if matches(given, settings.guest_pin, MIN_PIN):
+        return "guest"
+    return None
+
+
+def signed_in(request: Request, session: Db, now: Now) -> None:
+    token = request.cookies.get(COOKIE, "")
+    found = session.get(LoginSession, digest(token)) if token else None
+    if found is None or found.expires_at <= now.timestamp():
+        raise SignInNeeded
+    request.state.role = found.role
+
+
+def sign_in_needed(request: Request, _error: SignInNeeded):
+    if "HX-Request" in request.headers:
+        return RedirectResponse("/login", 401, {"HX-Redirect": "/login"})
+    return RedirectResponse("/login", 303)
+
+
+def too_many_failures(session: Session, now: datetime) -> bool:
+    session.exec(delete(LoginFailure).where(LoginFailure.at < (now - FAILURE_WINDOW).timestamp()))
+    session.commit()
+    return len(session.exec(select(LoginFailure.id)).all()) >= MAX_FAILURES
+
+
+def login_page(request: Request, settings: Settings, problem: str = "", status: int = 200):
+    if len(settings.console_password.get_secret_value()) < MIN_PASSWORD:
+        problem = f"Set CONSOLE_PASSWORD in .env to at least {MIN_PASSWORD} characters, then restart."
+    return templates.TemplateResponse(request, "login.html", {"problem": problem}, status_code=status)
+
+
+@router.get("/login")
+def show_login(request: Request, settings: Config):
+    return login_page(request, settings)
+
+
+@router.post("/login")
+def login(
+    request: Request, session: Db, settings: Config, now: Now, password: Annotated[str, Form()] = ""
+):
+    if too_many_failures(session, now):
+        return login_page(request, settings, "Too many wrong tries. Wait ten minutes.", 429)
+    role = role_for(settings, password)
+    if role is None:
+        session.add(LoginFailure(at=now.timestamp()))
+        session.commit()
+        return login_page(request, settings, "That password or PIN is not right.", 401)
+    token = secrets.token_urlsafe(32)
+    session.exec(delete(LoginSession).where(LoginSession.expires_at <= now.timestamp()))
+    expires_at = (now + SESSION_LENGTH).timestamp()
+    session.add(LoginSession(token_hash=digest(token), role=role, expires_at=expires_at))
+    session.commit()
+    response = RedirectResponse("/", 303)
+    response.set_cookie(
+        COOKIE,
+        token,
+        max_age=int(SESSION_LENGTH.total_seconds()),
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+    )
+    return response
+
+
+@router.post("/logout")
+def logout(request: Request, session: Db):
+    token_hash = digest(request.cookies.get(COOKIE, ""))
+    session.exec(delete(LoginSession).where(LoginSession.token_hash == token_hash))
+    session.commit()
+    response = RedirectResponse("/login", 303)
+    response.delete_cookie(COOKIE)
+    return response

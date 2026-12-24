@@ -1,13 +1,14 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session, select
 
+from app.auth import signed_in
 from app.deps import Db, Now
 from app.models import Alert, Attendance, Call, CallEnd, Report, Worker
 from app.templating import templates
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(signed_in)])
 
 
 def board(session: Session, now: datetime) -> dict:

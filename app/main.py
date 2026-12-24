@@ -2,15 +2,18 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
+from starlette.exceptions import HTTPException
 
-from app import console, hooks, tools, voice
+from app import auth, console, hooks, tools, voice
 from app.config import Settings
 from app.db import make_engine
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.seed import seed
+from app.templating import templates
 
 STATIC = Path(__file__).resolve().parent / "static"
 
@@ -29,8 +32,22 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None) -> Fa
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
-    for module in (console, voice, tools, hooks):
+    for module in (auth, console, voice, tools, hooks):
         app.include_router(module.router)
+
+    app.add_exception_handler(auth.SignInNeeded, auth.sign_in_needed)
+
+    @app.exception_handler(404)
+    async def not_found(request: Request, error: HTTPException):
+        if "text/html" not in request.headers.get("accept", ""):
+            return await http_exception_handler(request, error)
+        page = {"title": "Page not found", "advice": "The link may be old or mistyped."}
+        return templates.TemplateResponse(request, "error.html", page, status_code=404)
+
+    @app.exception_handler(500)
+    def broken(request: Request, _error: Exception):
+        page = {"title": "Something went wrong", "advice": "Try again in a moment."}
+        return templates.TemplateResponse(request, "error.html", page, status_code=500)
 
     @app.exception_handler(SarvamUnavailable)
     def sarvam_unavailable(_request: Request, _error: SarvamUnavailable):

@@ -37,6 +37,7 @@ This runs in the browser. There is no phone number to call yet, and the app does
 | **Unknown number** | Asked for a name and site, and marked unverified |
 | **Languages** | Replies in Hindi, Bengali, Odia and Marathi. A new caller speaking any other language gets Hindi |
 | **Console** | One page with danger reports, today's attendance and open requests |
+| **Login** | A manager password or a guest PIN. Ten wrong tries lock it for ten minutes |
 | **Phone agent server** | Endpoints for a Sarvam Voice Agent to look up a caller, record each topic and close the call. Built to the docs and tested on my machine, not connected to an agent yet |
 
 ## How it flows
@@ -68,18 +69,20 @@ The models listen, sort and speak. Plain code does the arithmetic, keeps one att
 You need [uv](https://docs.astral.sh/uv/) and a Sarvam API key.
 
 ```sh
-cp .env.example .env   # then add your key
+cp .env.example .env   # then add your key and a console password
 uv sync
 uv run uvicorn app.main:app
 ```
 
-Open http://localhost:8000/voice and allow the microphone. There is no login yet, so keep it on your own machine.
+Open http://localhost:8000/voice and allow the microphone.
 
 Run the tests, which use faked Sarvam calls:
 
 ```sh
 uv run pytest
 ```
+
+`CONSOLE_PASSWORD` needs at least 12 characters. `GUEST_PIN` is optional and needs at least 6. Both open the same pages today.
 
 For the phone agent endpoints, also set `AGENT_SECRET` to a long random value of your own, and `WEBHOOK_SIGNING_SECRET` to the one Sarvam shows when you save the webhook. Both `/tools` and `/hooks` stay closed until their secrets are set.
 

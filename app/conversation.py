@@ -279,7 +279,7 @@ class Conversation:
             {
                 "Day": f"{self.today:%d %b %Y}",
                 "Worked": "Full day" if half_days == 2 else "Half day",
-                "Overtime": f"{minutes // 60} h {minutes % 60} min",
+                "Overtime": rules.hours_text(minutes),
             },
         )
         return self.read_back(

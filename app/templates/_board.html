@@ -24,10 +24,10 @@
       {% for row in attendance %}
       <li class="flex items-center justify-between gap-3 py-3 text-sm">
         <span>{{ who(row.worker_id) }}</span>
-        <span class="text-right text-muted">{{ "Full day" if row.half_days == 2 else "Half day" }}{% if row.overtime_minutes %}, {{ row.overtime_minutes // 60 }} h {{ row.overtime_minutes % 60 }} min overtime{% endif %}</span>
+        <span class="text-right text-muted">{{ "Full day" if row.half_days == 2 else "Half day" }}{% if row.overtime_minutes %}, {{ row.overtime_minutes | hours }} overtime{% endif %}</span>
       </li>
       {% else %}
-      <li class="py-3 text-sm text-muted">No one has reported attendance yet today.</li>
+      <li class="py-3 text-sm text-muted">No one has reported attendance yet today. Try it on the <a href="/voice" class="text-helmet underline underline-offset-4">worker line</a>.</li>
       {% endfor %}
     </ul>
   </section>
