@@ -57,6 +57,7 @@ MESSAGES = {
         "advance_refused": "आपका {amount} रुपये का एडवांस मंज़ूर नहीं हुआ।",
         "leave_approved": "{start} से {end} तक आपकी छुट्टी मंज़ूर हो गई है।",
         "leave_refused": "{start} से {end} तक आपकी छुट्टी मंज़ूर नहीं हुई।",
+        "confirm_report": "आपकी रिपोर्ट: {summary}। सही है तो सेव दबाइए। कुछ बदलना है तो फिर से बोलिए।",
         "full": "पूरा दिन",
         "half": "आधा दिन",
         "no_overtime": "ओवरटाइम नहीं",
@@ -100,6 +101,7 @@ MESSAGES = {
         "advance_refused": "আপনার {amount} টাকা অগ্রিম মঞ্জুর হয়নি।",
         "leave_approved": "{start} থেকে {end} পর্যন্ত আপনার ছুটি মঞ্জুর হয়েছে।",
         "leave_refused": "{start} থেকে {end} পর্যন্ত আপনার ছুটি মঞ্জুর হয়নি।",
+        "confirm_report": "আপনার রিপোর্ট: {summary}। ঠিক থাকলে সেভ টিপুন। কিছু বদলাতে হলে আবার বলুন।",
         "full": "পুরো দিন",
         "half": "আধা দিন",
         "no_overtime": "ওভারটাইম নেই",
@@ -143,6 +145,7 @@ MESSAGES = {
         "advance_refused": "ଆପଣଙ୍କ {amount} ଟଙ୍କା ଅଗ୍ରୀମ ମଞ୍ଜୁର ହୋଇନାହିଁ।",
         "leave_approved": "{start} ରୁ {end} ପର୍ଯ୍ୟନ୍ତ ଆପଣଙ୍କ ଛୁଟି ମଞ୍ଜୁର ହୋଇଛି।",
         "leave_refused": "{start} ରୁ {end} ପର୍ଯ୍ୟନ୍ତ ଆପଣଙ୍କ ଛୁଟି ମଞ୍ଜୁର ହୋଇନାହିଁ।",
+        "confirm_report": "ଆପଣଙ୍କ ରିପୋର୍ଟ: {summary}। ଠିକ୍ ଥିଲେ ସେଭ୍ ଦବାନ୍ତୁ। କିଛି ବଦଳାଇବାକୁ ହେଲେ ପୁଣି କୁହନ୍ତୁ।",
         "full": "ପୂରା ଦିନ",
         "half": "ଅଧା ଦିନ",
         "no_overtime": "ଓଭରଟାଇମ୍ ନାହିଁ",
@@ -186,6 +189,7 @@ MESSAGES = {
         "advance_refused": "तुमचे {amount} रुपये आगाऊ मंजूर झाले नाहीत.",
         "leave_approved": "{start} ते {end} तुमची सुट्टी मंजूर झाली आहे.",
         "leave_refused": "{start} ते {end} तुमची सुट्टी मंजूर झाली नाही.",
+        "confirm_report": "तुमचा अहवाल: {summary}. बरोबर असेल तर सेव्ह दाबा. काही बदलायचे असेल तर पुन्हा बोला.",
         "full": "पूर्ण दिवस",
         "half": "अर्धा दिवस",
         "no_overtime": "ओव्हरटाइम नाही",
@@ -194,6 +198,11 @@ MESSAGES = {
         "minutes": "{n} मिनिटे",
     },
 }
+
+
+def from_dictate(code: str | None) -> str | None:
+    """Dictate calls Odia or-IN. Every other Sarvam product used here calls it od-IN."""
+    return "od-IN" if code == "or-IN" else code
 
 
 def supported(code: str | None) -> str:

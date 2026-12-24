@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_report.html" as lines %}
+{% block title %}Daily reports, Site Khabar{% endblock %}
+{% block main %}
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <h1 class="text-2xl font-semibold tracking-tight">Daily reports</h1>
+  {% if request.state.role == "manager" %}<a href="/reports/new" class="button">Speak a report</a>{% endif %}
+</div>
+<div class="mt-5 flex flex-wrap items-center gap-3">
+  <form action="/reports"><input type="date" name="day" value="{{ day or '' }}" aria-label="Day" class="field mt-0 py-2" onchange="this.form.submit()"></form>
+  {% if day %}<a href="/reports" class="chip">Show all days</a>{% endif %}
+  <a href="/reports/export.csv" class="button-quiet px-4 py-2 text-sm sm:ml-auto">Download CSV</a>
+</div>
+<div class="mt-5 flex flex-col gap-5">
+  {% for report in reports %}
+  <article class="panel flex flex-col gap-4 p-4">
+    <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-lg font-semibold">{{ report.day.strftime("%A, %d %B") }}</h2><span class="text-sm text-muted">Saved {{ report.saved_at | when }}</span></div>
+    <p class="text-slate-300">{{ report.record.summary_en }}</p>
+    {{ lines.lines(report.record) }}
+    {% set marked = present.get(report.day, 0) %}
+    {% if report.people and report.people != marked %}<p class="notice-warn">The report counts {{ report.people }} people. The attendance register has {{ marked }}.</p>{% endif %}
+  </article>
+  {% else %}
+  <p class="panel p-4 text-sm text-muted">{{ "No report was saved for this day." if day else "No daily report yet." }}</p>
+  {% endfor %}
+</div>
+{% endblock %}

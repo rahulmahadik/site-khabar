@@ -16,6 +16,7 @@ from app import (
     emergency,
     hooks,
     issues,
+    reports,
     requests,
     stock,
     tools,
@@ -47,7 +48,9 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
-    pages = (auth, console, voice, attendance, requests, issues, stock, workers, emergency, audit)
+    pages = (
+        auth, console, voice, attendance, requests, issues, reports, stock, workers, emergency, audit,
+    )  # fmt: skip
     for module in (*pages, tools, hooks):
         app.include_router(module.router)
 

@@ -139,6 +139,20 @@ class EmergencyAttempt(SQLModel, table=True):
     call_id: str = Field(foreign_key="emergencycall.id", index=True)
 
 
+class DailyReport(SQLModel, table=True):
+    id: str = Field(primary_key=True)
+    day: date = Field(index=True)
+    language: str = "hi-IN"
+    said: list = Field(default_factory=list, sa_column=Column(JSON))
+    turns: list = Field(default_factory=list, sa_column=Column(JSON))
+    record: dict | None = Field(default=None, sa_column=Column(JSON))
+    saved_at: datetime | None = None
+
+    @property
+    def people(self) -> int:
+        return sum(line["count"] for line in self.record["people"])
+
+
 class StockItem(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str = Field(unique=True)

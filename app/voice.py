@@ -33,6 +33,15 @@ def speak(sarvam: Sarvam, text: str, language: str) -> list[str]:
         return []
 
 
+def read_recording(audio: UploadFile) -> tuple[bytes, str]:
+    recording = audio.file.read(MAX_AUDIO_BYTES + 1)
+    if not recording:
+        raise HTTPException(422, "The recording is empty")
+    if len(recording) > MAX_AUDIO_BYTES:
+        raise HTTPException(413, "The recording is too long")
+    return recording, (audio.content_type or "audio/webm").split(";")[0]
+
+
 @router.get("")
 def voice_page(request: Request, session: Db, sarvam: Voice):
     workers = session.exec(select(Worker).order_by(Worker.id)).all()
@@ -77,12 +86,7 @@ def add_turn(
     call = session.get(Call, str(call_id))
     if call is None:
         raise HTTPException(404, "No such call")
-    recording = audio.file.read(MAX_AUDIO_BYTES + 1)
-    if not recording:
-        raise HTTPException(422, "The recording is empty")
-    if len(recording) > MAX_AUDIO_BYTES:
-        raise HTTPException(413, "The recording is too long")
-    mime = (audio.content_type or "audio/webm").split(";")[0]
+    recording, mime = read_recording(audio)
     try:
         turn: Turn = take_turn(session, sarvam, call, str(turn_id), recording, mime, now)
     except TurnInProgress:

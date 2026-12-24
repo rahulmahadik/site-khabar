@@ -5,8 +5,8 @@ import json
 import httpx
 import pytest
 
-from app.sarvam import Sarvam, SarvamUnavailable
-from app.topics import AttendanceShape
+from app.sarvam import Sarvam, SarvamUnavailable, plain_schema
+from app.topics import AttendanceShape, DailyReportShape
 
 RECORD = {"day": "today", "part": "half", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
 
@@ -147,3 +147,22 @@ def test_challan_that_is_ready():
     sarvam, seen = connect(job)
     assert sarvam.challan_result("job-1").result == result
     assert seen[1].url.path == "/doc-ai/v1/job/job-1/results"
+
+
+def test_dictate_uses_its_own_code_for_odia():
+    usage = {"audio_duration_s": 1.0, "words": 1}
+    answer = {
+        "request_id": "1", "model": "dictate-v1", "transcript": "x", "text": " x. ", "usage": usage,
+        "language_code": "or-IN", "corrections": [], "degraded": None,
+    }  # fmt: skip
+    sarvam, seen = connect(answer)
+    heard = sarvam.dictate(b"sound", "audio/webm")
+    assert (heard.text, heard.language) == ("x.", "od-IN")
+    assert seen[0].url == "https://api.sarvam.ai/v2/dictate"
+    assert b"auto" in seen[0].content and b"audio/webm" in seen[0].content
+
+
+def test_nested_shapes_are_written_in_place():
+    schema = plain_schema(DailyReportShape)
+    assert "$ref" not in json.dumps(schema) and "$defs" not in schema
+    assert schema["properties"]["people"]["items"]["properties"]["count"]["type"] == "integer"

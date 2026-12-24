@@ -6,7 +6,7 @@ from sqlmodel import Session, select
 from app.attendance import on_leave
 from app.auth import signed_in
 from app.deps import Db, Now
-from app.models import Alert, Attendance, Call, CallEnd, Emergency, Report, Worker
+from app.models import Alert, Attendance, Call, CallEnd, DailyReport, Emergency, Report, Worker
 from app.stock import levels
 from app.templating import templates
 
@@ -33,7 +33,11 @@ def board(session: Session, now: datetime) -> dict:
     emergency = session.exec(select(Emergency).where(Emergency.state == "calling")).first()
     away = on_leave(session, now.date() + timedelta(days=1))
     waiting = [report for report in reports if report.topic in ("advance", "leave")]
+    today = session.exec(
+        select(DailyReport).where(DailyReport.day == now.date(), DailyReport.saved_at.is_not(None))
+    ).all()
     return {
+        "urgent": [report.record["urgent_en"] for report in today if report.record["urgent_en"]],
         "tiles": [
             ("Present today", f"{len(attendance)} of {len(workers)}", "/attendance"),
             ("On leave tomorrow", len(away), "/requests?show=approved"),

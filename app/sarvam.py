@@ -7,7 +7,7 @@ from pydantic import BaseModel, ValidationError
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
-from app.languages import VOICES
+from app.languages import VOICES, from_dictate
 
 log = logging.getLogger(__name__)
 
@@ -53,6 +53,21 @@ CHALLAN_FIELDS = {
 }
 
 
+def plain_schema(shape: type[BaseModel]) -> dict:
+    """The schema with every nested shape written in place."""
+    schema = shape.model_json_schema()
+    parts = schema.pop("$defs", {})
+
+    def fill(node):
+        if isinstance(node, dict):
+            if "$ref" in node:
+                return fill(parts[node["$ref"].rsplit("/", 1)[-1]])
+            return {key: fill(value) for key, value in node.items()}
+        return [fill(value) for value in node] if isinstance(node, list) else node
+
+    return fill(schema)
+
+
 class Sarvam:
     def __init__(self, api_key: str, httpx_client: httpx.Client | None = None):
         self.ready = bool(api_key)
@@ -82,6 +97,16 @@ class Sarvam:
         )
         return Heard(response.transcript.strip(), response.language_code)
 
+    def dictate(self, audio: bytes, mime: str) -> Heard:
+        """Returns finished text: no fillers, numbers as digits."""
+        response = self._call(
+            "dictate",
+            self._client.dictate.transcribe,
+            file=("speech", audio, mime),
+            language_code="auto",
+        )
+        return Heard(response.text.strip(), from_dictate(response.language_code))
+
     def decide(self, state, questions: dict) -> dict:
         """Returns a yes probability, or a map of option probabilities, per question."""
         response = self._call(
@@ -98,7 +123,7 @@ class Sarvam:
 
     def extract[T: BaseModel](self, instructions: str, said: str, shape: type[T]) -> T:
         # Without the schema in the prompt the model often leaves fields empty.
-        schema = shape.model_json_schema()
+        schema = plain_schema(shape)
         fields = f"Reply with JSON that fills every field of this schema: {json.dumps(schema)}"
         response = self._call(
             "chat",

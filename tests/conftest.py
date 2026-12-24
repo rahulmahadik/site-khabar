@@ -45,6 +45,10 @@ class FakeSarvam:
         self.language_sent = language
         return Heard(self.script["said"], self.script.get("language", "hi-IN"))
 
+    def dictate(self, audio, mime):
+        self._step("dictate")
+        return Heard(self.script["said"], self.script.get("language", "hi-IN"))
+
     def decide(self, state, questions):
         self._step("decide")
         answers = {}
