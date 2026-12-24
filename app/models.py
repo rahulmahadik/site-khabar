@@ -210,6 +210,16 @@ class MorningSummary(SQLModel, table=True):
     spoken: dict = Field(default_factory=dict, sa_column=Column(JSON))
 
 
+class GearIssue(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    worker_id: int = Field(foreign_key="worker.id", index=True)
+    item: str
+    count: int = 1
+    status: str = "out"
+    given_on: date
+    closed_on: date | None = None
+
+
 class StockItem(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str = Field(unique=True)

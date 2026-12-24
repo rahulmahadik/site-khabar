@@ -15,6 +15,7 @@ from app import (
     calls,
     console,
     emergency,
+    gear,
     hooks,
     identity,
     issues,
@@ -78,7 +79,7 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
     app.middleware("http")(add_safety_headers)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     pages = (
-        auth, console, morning, plan, attendance, review, requests, issues, reports, stock, workers, wages, calls, emergency, audit, voice,
+        auth, console, morning, plan, attendance, review, requests, issues, reports, stock, gear, workers, wages, calls, emergency, audit, voice,
     )  # fmt: skip
     for module in (*pages, tools, hooks):
         app.include_router(module.router)

@@ -16,6 +16,7 @@ from app.models import (
     Attendance,
     Call,
     DailyReport,
+    GearIssue,
     MorningSummary,
     Payment,
     Report,
@@ -125,6 +126,8 @@ def fill(session: Session, now: datetime) -> None:
             compared=True,
         )
     )
+    for worker_id, item in [(1, "Helmet"), (1, "Safety shoes"), (2, "Helmet"), (3, "Helmet"), (4, "Safety shoes")]:
+        session.add(GearIssue(worker_id=worker_id, item=item, given_on=today - timedelta(days=5)))
     # Three things waiting for someone to check who sent them.
     yesterday = (today - timedelta(days=1)).isoformat()
     half_day = {"day": yesterday, "half_days": 1, "overtime_minutes": 0}

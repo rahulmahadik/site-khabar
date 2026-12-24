@@ -44,6 +44,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Morning summary** | Written after six each morning from yesterday's records: who came, what moved, what is stuck, low stock and open issues. It can be heard in English and every worker language. Code counts every number, and a text with any other number is thrown away |
 | **Daily report** | The supervisor speaks for under half a minute. It becomes work done, people and blockers, is read back, and is saved after a check. The page points out when the head count differs from attendance |
 | **Stock** | What is left of each material and what is running low. A photo of a delivery challan is read into a list, and goes into stock only after the manager checks it |
+| **Safety gear** | Who has which helmet, shoes or tool, who is still without, and what came back or got lost. A request from the line is closed when the gear is given |
 | **Attendance register** | Any day, who is present or not marked, manual changes, and a CSV download |
 | **Wages** | A wage sheet for any month, with what was owed before, earned, paid and still to pay. CSV download, and a payslip to print for each worker |
 | **Calls** | What was said in each call, and which records came out of it. Every record links back to its call |

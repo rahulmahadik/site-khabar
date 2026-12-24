@@ -54,6 +54,7 @@ MENU = [
             ("/issues", "Issues", "triangle-alert"),
             ("/reports", "Daily reports", "file-text"),
             ("/stock", "Stock", "package"),
+            ("/gear", "Safety gear", "hard-hat"),
         ],
     ),
     (
