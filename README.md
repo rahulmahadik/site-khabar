@@ -30,10 +30,10 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 
 | Part | What it does |
 | --- | --- |
-| **Speak** | Attendance, wages, advance requests, leave, safety, tools and work updates |
+| **Speak** | Attendance, wages, advance requests, leave, material, safety, tools and work updates |
 | **Confirm** | Each one is read back, and becomes a record only after a clear yes |
 | **Danger** | Goes on the site console at once, and rings the manager when calling is set up. The worker is told to move away and inform the supervisor in person |
-| **Money and leave** | Recorded as requests. The manager approves or refuses, and the worker hears the answer on the next call |
+| **Money, leave and material** | Recorded as requests. The manager approves or refuses, and the worker hears the answer on the next call |
 | **Who is calling** | A registered phone names the caller. If it is unknown or shared, the line asks for the employee ID and reads back the name. It never guesses. If it still cannot tell, it keeps a message for the supervisor to assign |
 | **Speaking as someone else** | A name or an ID is not proof. Anything reported from another phone, or for a coworker, waits under To check and counts only after the supervisor approves. Money and plans are told only to the worker's own phone. Safety reports never wait |
 | **Languages** | Hindi, Bengali, Odia and Marathi. Kannada, Tamil, Telugu and Gujarati are switched on but I have not tried them with real speech. Any other language gets Hindi |

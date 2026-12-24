@@ -34,6 +34,8 @@ def describe(review: Review) -> str:
     if review.topic == "leave":
         start, end = (date.fromisoformat(fields[key]) for key in ("leave_from", "leave_to"))
         return f"Leave, {start:%d %b} to {end:%d %b}"
+    if review.topic == "material":
+        return rules.with_quantity(fields["item"], fields["quantity"])
     return fields.get("summary_en") or fields.get("summary") or LABELS[review.topic]
 
 

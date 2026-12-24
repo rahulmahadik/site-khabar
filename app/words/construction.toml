@@ -30,11 +30,19 @@ goes_to = "manager"
 means = "asks for money in advance of wages"
 label = "Advance"
 goes_to = "manager"
+needs_answer = true
 
 [topics.leave]
 means = "asks for leave or says they will not come to work"
 label = "Leave"
 goes_to = "manager"
+needs_answer = true
+
+[topics.material]
+means = "asks for building material such as cement, sand, bricks or steel, or says it has run out or is running low"
+label = "Material"
+goes_to = "manager"
+needs_answer = true
 
 [topics.tools]
 means = "needs, or reports broken or missing, tools or safety gear such as a helmet or gloves"

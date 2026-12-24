@@ -39,7 +39,7 @@ def test_request_waits_until_the_manager_decides(client, ask, db):
     db.expire_all()
     assert db.get(Report, report.id).status == "approved"
     assert "₹2,000 advance" in client.get("/requests?show=approved").text
-    assert "Approved Ramesh Yadav, ID 101&#39;s advance of ₹2,000" in client.get("/changes").text
+    assert "Approved Ramesh Yadav, ID 101: ₹2,000 advance" in client.get("/changes").text
 
 
 def test_a_decision_is_final(client, ask, db):
@@ -92,3 +92,23 @@ def test_approved_advance_is_paid_once(client, ask, db):
     assert "Paid 25 Dec" in page
     assert [payment.amount_paise for payment in db.exec(select(Payment))] == [200_000]
     assert "-₹2,000" in client.get("/workers/1").text
+
+
+def test_material_is_asked_for_decided_and_heard(client, ask, tool, db):
+    assert tool("material")["say"].startswith("कौन सा सामान")
+    report = ask("material", material="Cement", quantity="20", unit="bags", summary_en="Cement has run out")
+    assert (report.item, report.quantity, report.routed_to) == ("Cement", "20 bags", "manager")
+    assert "Cement, 20 bags" in client.get("/requests").text
+    assert "Cement" not in client.get("/issues").text
+    decide(client, report, "approved")
+    assert "मंज़ूर हो गई है: Cement, 20 bags" in tool("caller", interaction="2")["greeting"]
+    assert "Mark as paid" not in client.get("/requests?show=approved").text
+
+
+def test_material_by_browser_voice(call, db):
+    record = {"summary": "सीमेंट चाहिए", "summary_en": "Needs cement", "material": "Cement", "quantity": 0, "unit": ""}
+    phone = call()
+    assert "सामान की माँग: Cement।" in phone.speak("सीमेंट चाहिए", record, topic="material")
+    phone.yes()
+    db.expire_all()
+    assert db.exec(select(Report)).one().quantity == ""

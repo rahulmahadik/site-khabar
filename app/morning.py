@@ -21,7 +21,7 @@ from app.models import Attendance, DailyReport, MorningSummary, Report, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.stock import levels
 from app.templating import templates
-from app.topics import WORDS, Shape
+from app.topics import NEED_ANSWER, WORDS, Shape
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/summary", dependencies=[Depends(signed_in)])
@@ -104,7 +104,7 @@ def gather(session: Session, today: date) -> dict:
     ]
     issues = session.exec(
         select(Report)
-        .where(Report.topic.not_in(("advance", "leave")),
+        .where(Report.topic.not_in(NEED_ANSWER),
             Report.status.in_(("open", "in_progress")),
             Report.same_as.is_(None),
         )
@@ -122,7 +122,7 @@ def gather(session: Session, today: date) -> dict:
     waiting = session.exec(
         select(func.count())
         .select_from(Report)
-        .where(Report.topic.in_(("advance", "leave")), Report.status == "open")
+        .where(Report.topic.in_(NEED_ANSWER), Report.status == "open")
     ).one()
     return {
         "date": f"{yesterday:%d %B}",

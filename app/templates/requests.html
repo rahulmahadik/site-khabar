@@ -3,7 +3,7 @@
 {% set manager = request.state.is_manager %}
 {% block title %}Requests, Site Khabar{% endblock %}
 {% block main %}
-{{ ui.header("Requests", "Advances and leave. Only the manager can say yes or no. The worker hears the answer on the next call.") }}
+{{ ui.header("Requests", "Advances, leave and material. Only the manager can say yes or no. The worker hears the answer on the next call.") }}
 <div class="mb-4 flex flex-wrap gap-2">{% for key, label, count in chips %}<a href="/requests?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}</div>
 <div class="panel overflow-hidden">
   {% if requests %}
@@ -13,7 +13,7 @@
       {% for report, worker in requests %}
       <tr>
         <td>{{ ui.person(worker, worker.trade) }}</td>
-        <td data-label="Request" class="font-semibold">{% if report.topic == "advance" %}{{ report.amount_paise | money }} advance{% else %}Leave, {{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }}{% endif %}</td>
+        <td data-label="Request" class="font-semibold">{{ report | request }}</td>
         <td data-label="Reason" class="max-w-72 text-soft">{{ report.summary_en or report.summary or "Not said" }}</td>
         <td data-label="Asked" class="text-muted"><span class="max-md:text-right">{{ report.created_at | when }}<span class="block text-xs">{% if report.call_id %} <a href="/calls/{{ report.call_id }}" class="link">{{ report.source | source }}</a>{% else %} {{ report.source | source }}{% endif %}</span></span></td>
         <td class="max-md:pt-3">
@@ -21,7 +21,7 @@
           <div class="flex w-full gap-2 md:w-auto">{% for decision, label, style in [("approved", "Approve", "button"), ("refused", "Refuse", "button-quiet")] %}<form method="post" action="/requests/{{ report.id }}" class="flex-1"><input type="hidden" name="decision" value="{{ decision }}"><button class="{{ style }} w-full py-2">{{ label }}</button></form>{% endfor %}</div>
           {% elif show == "open" %}<span class="tag tag-wait">Waiting</span>
           {% elif show == "refused" %}<span class="tag tag-off">Refused</span>
-          {% elif report.topic == "leave" %}<span class="tag tag-good">Approved</span>
+          {% elif report.topic != "advance" %}<span class="tag tag-good">Approved</span>
           {% elif report.paid_at %}<span class="tag tag-good">Paid {{ report.paid_at | when }}</span>
           {% elif manager %}<form method="post" action="/requests/{{ report.id }}/paid" class="w-full md:w-auto"><button class="button w-full py-2">Mark as paid</button></form>
           {% else %}<span class="tag tag-wait">Not paid yet</span>{% endif %}

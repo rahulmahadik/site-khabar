@@ -82,6 +82,7 @@ class Report(SQLModel, table=True):
     summary_en: str = ""
     item: str = ""
     item_count: int = 0
+    quantity: str = ""
     amount_paise: int | None = None
     leave_from: date | None = None
     leave_to: date | None = None

@@ -6,12 +6,11 @@ from sqlmodel import Session, func, select
 
 from app import rules
 from app.models import Attendance, Change, Report, Worker
-from app.topics import LABELS
+from app.topics import LABELS, NEED_ANSWER
 
 TREND_DAYS = 7
 CHART_DAYS = 14
 FEED_LENGTH = 10
-ASKED = ("advance", "leave")
 
 
 def last_days(today: date, count: int) -> list[date]:
@@ -67,8 +66,8 @@ def metrics(session: Session, today: date, workers: int) -> list[dict]:
     days = last_days(today, TREND_DAYS)
     came = attendance_by_day(session, days)
     reports = session.exec(select(Report).where(Report.status != "noted", Report.same_as.is_(None))).all()
-    asked = [report for report in reports if report.topic in ASKED]
-    issues = [report for report in reports if report.topic not in ASKED]
+    asked = [report for report in reports if report.topic in NEED_ANSWER]
+    issues = [report for report in reports if report.topic not in NEED_ANSWER]
     present = [day["full"] + day["half"] for day in came]
     overtime = [day["overtime"] for day in came]
     open_issues = [open_at_the_end_of(day, issues, ("closed",)) for day in days]
@@ -95,7 +94,7 @@ def feed(session: Session) -> list[dict]:
             {
                 "at": report.created_at,
                 "icon": "triangle-alert" if report.danger else "phone",
-                "tone": "bad" if report.danger else "wait" if report.topic in ASKED else "off",
+                "tone": "bad" if report.danger else "wait" if report.topic in NEED_ANSWER else "off",
                 "title": f"{worker.label}: {LABELS[report.topic].lower()}",
                 "text": report.summary_en or report.summary,
                 "path": f"/calls/{report.call_id}" if report.call_id else None,

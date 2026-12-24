@@ -9,6 +9,7 @@ from markupsafe import Markup
 from app import rules
 from app.config import SITE_TIMEZONE
 from app.languages import LANGUAGES, NAMES, supported
+from app.topics import NEED_ANSWER
 
 STATIC = Path(__file__).resolve().parent / "static"
 
@@ -97,6 +98,8 @@ def initials(name: str) -> str:
 templates.env.filters["initials"] = initials
 # Written out in full so the stylesheet build finds every name.
 TONES = {"good": "tag-good", "wait": "tag-wait", "bad": "tag-bad", "off": "tag-off"}
+templates.env.filters["request"] = rules.describe_request
 templates.env.globals.update(
-    tone=TONES, menu=MENU, tabs=TABS, is_here=is_here, asset=asset, icon=icon
+    need_answer=NEED_ANSWER,
+        tone=TONES, menu=MENU, tabs=TABS, is_here=is_here, asset=asset, icon=icon
 )

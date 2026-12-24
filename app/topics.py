@@ -8,6 +8,8 @@ WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/construction.tom
 TOPICS = {topic: words["means"] for topic, words in WORDS["topics"].items()}
 LABELS = {topic: words["label"] for topic, words in WORDS["topics"].items()}
 ROUTES = {topic: words["goes_to"] for topic, words in WORDS["topics"].items()}
+# A person has to say yes or no to these.
+NEED_ANSWER = [topic for topic, words in WORDS["topics"].items() if words.get("needs_answer")]
 
 DayWord = Literal[
     "not_said", "today", "tomorrow", "day_after_tomorrow", "monday", "tuesday", "wednesday",
@@ -62,6 +64,12 @@ class ToolsShape(NoteShape):
     count: int
 
 
+class MaterialShape(NoteShape):
+    material: str
+    quantity: float
+    unit: str
+
+
 class WorkUpdateShape(NoteShape):
     blocked: bool
     finished_task: bool
@@ -92,6 +100,7 @@ SHAPES = {
     "leave": LeaveShape,
     "safety": NoteShape,
     "tools": ToolsShape,
+    "material": MaterialShape,
     "work_update": WorkUpdateShape,
 }
 
@@ -118,6 +127,8 @@ HINTS = {
     "safety": SUMMARY,
     "tools": "item is the tool or gear in English, such as Helmet. count is how many they need, "
     "or 0 if not said. " + SUMMARY,
+    "material": "material is the name in English, such as Cement. quantity is how much they ask for, or "
+    "0 if not said. unit is in English, such as bags, or an empty string. " + SUMMARY,
     "work_update": "blocked is true only if something is stopping or slowing the work, or something is "
     "missing that the work needs. Work that is finished or going well is not blocked. finished_task is "
     "true if they say a whole task is finished. " + SUMMARY,

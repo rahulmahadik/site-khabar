@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 from app import rules
 from app.config import SITE_TIMEZONE
 from app.models import Attendance, Payment, Report, Worker
-from app.topics import LABELS
+from app.topics import LABELS, NEED_ANSWER
 
 PAGE_SIZE = 25
 SHOWN_DAYS = 28
@@ -61,17 +61,13 @@ def money_items(session: Session, worker: Worker) -> list[dict]:
 
 
 def report_items(session: Session, worker: Worker, asked: bool) -> list[dict]:
-    is_request = Report.topic.in_(("advance", "leave"))
+    is_request = Report.topic.in_(NEED_ANSWER)
     rows = session.exec(
         select(Report).where(Report.worker_id == worker.id, is_request if asked else ~is_request)
     )
     items = []
     for report in rows:
-        title = LABELS[report.topic]
-        if report.amount_paise:
-            title = f"{rules.money(report.amount_paise)} advance"
-        elif report.leave_from:
-            title = f"Leave, {report.leave_from:%d %b} to {report.leave_to:%d %b}"
+        title = rules.describe_request(report) if asked else LABELS[report.topic]
         items.append(
             {
                 "at": report.created_at,

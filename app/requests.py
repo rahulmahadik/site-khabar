@@ -1,4 +1,4 @@
-"""Advance and leave requests. A person decides, never the app."""
+"""Advances, leave and material. A person decides, never the app."""
 
 from typing import Annotated, Literal
 
@@ -12,6 +12,7 @@ from app.auth import manager_only, signed_in
 from app.deps import Db, Now
 from app.models import Payment, Report, Worker
 from app.templating import templates
+from app.topics import NEED_ANSWER
 
 router = APIRouter(prefix="/requests", dependencies=[Depends(signed_in)])
 
@@ -23,7 +24,7 @@ def requests_page(request: Request, session: Db, show: Show = "open"):
     found = session.exec(
         select(Report, Worker)
         .join(Worker, Worker.id == Report.worker_id)
-        .where(Report.topic.in_(("advance", "leave")))
+        .where(Report.topic.in_(NEED_ANSWER))
         .order_by(Report.id.desc())
     ).all()
     chips = [
@@ -51,15 +52,9 @@ def pay(session: Db, now: Now, who: Who, report_id: int):
         report = session.get(Report, report_id)
         worker = session.get(Worker, report.worker_id)
         session.add(Payment(worker_id=worker.id, day=now.date(), amount_paise=report.amount_paise))
-        note(session, who, f"Paid {worker.label}'s {describe(report)}")
+        note(session, who, f"Paid {worker.label}: {rules.describe_request(report)}")
     session.commit()
     return RedirectResponse("/requests?show=approved", 303)
-
-
-def describe(report: Report) -> str:
-    if report.topic == "advance":
-        return f"advance of {rules.money(report.amount_paise)}"
-    return f"leave from {report.leave_from:%d %b} to {report.leave_to:%d %b}"
 
 
 @router.post("/{report_id}", dependencies=[Depends(manager_only)])
@@ -71,7 +66,7 @@ def decide(
     decision: Annotated[Literal["approved", "refused"], Form()],
 ):
     report = session.get(Report, report_id)
-    if report is None or report.topic not in ("advance", "leave"):
+    if report is None or report.topic not in NEED_ANSWER:
         raise HTTPException(404, "No such request")
     decided = session.exec(
         update(Report)
@@ -80,6 +75,6 @@ def decide(
     )
     if decided.rowcount:
         worker = session.get(Worker, report.worker_id)
-        note(session, who, f"{decision.capitalize()} {worker.label}'s {describe(report)}")
+        note(session, who, f"{decision.capitalize()} {worker.label}: {rules.describe_request(report)}")
     session.commit()
     return RedirectResponse("/requests", 303)

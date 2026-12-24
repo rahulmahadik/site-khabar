@@ -10,7 +10,7 @@ from sqlmodel import Session, func, select, update
 
 from app.config import SITE_TIMEZONE
 from app.models import Alert, Attendance, Payment, PlanLine, Report, Review, Worker, utc_now
-from app.topics import ROUTES, AttendanceShape, LeaveShape
+from app.topics import NEED_ANSWER, ROUTES, AttendanceShape, LeaveShape
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 MAX_OVERTIME_MINUTES = 16 * 60
@@ -285,6 +285,7 @@ def save_record(session: Session, worker: Worker, draft: dict, origin: Origin, n
             summary_en=fields.get("summary_en", ""),
             item=fields.get("item", ""),
             item_count=fields.get("item_count", 0),
+            quantity=fields.get("quantity", ""),
             amount_paise=amount * 100 if amount else None,
             leave_from=date.fromisoformat(leave_from) if leave_from else None,
             leave_to=date.fromisoformat(leave_to) if leave_to else None,
@@ -328,13 +329,25 @@ def hold_for_review(
     )
 
 
+def describe_request(report: Report) -> str:
+    if report.topic == "advance":
+        return f"{money(report.amount_paise)} advance"
+    if report.topic == "leave":
+        return f"Leave, {report.leave_from:%d %b} to {report.leave_to:%d %b}"
+    return with_quantity(report.item, report.quantity)
+
+
+def with_quantity(item: str, quantity: str) -> str:
+    return f"{item}, {quantity}" if quantity else item
+
+
 def new_decisions(session: Session, worker_id: int, call_id: str) -> list[Report]:
     """Answers this worker has not heard yet. The same call always gets the same list."""
     decided = session.exec(
         select(Report)
         .where(
             Report.worker_id == worker_id,
-            Report.topic.in_(("advance", "leave")),
+            Report.topic.in_(NEED_ANSWER),
             Report.status.in_(("approved", "refused")),
             Report.told_in_call.in_(("", call_id)),
         )

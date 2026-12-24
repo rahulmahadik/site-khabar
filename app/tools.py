@@ -79,6 +79,12 @@ class EquipmentBody(NoteBody):
     count: int = 0
 
 
+class MaterialBody(NoteBody):
+    material: str = Field(default="", max_length=60)
+    quantity: float = 0
+    unit: str = Field(default="", max_length=20)
+
+
 class WorkUpdateBody(NoteBody):
     # Kept as an open issue unless the agent clearly says the work is going on.
     blocked: bool = True
@@ -300,6 +306,11 @@ def safety(body: SafetyBody, session: Db, now: Now) -> dict:
 @router.post("/equipment")
 def equipment(body: EquipmentBody, session: Db, now: Now) -> dict:
     return prepare(session, now, "tools", body)
+
+
+@router.post("/material")
+def material(body: MaterialBody, session: Db, now: Now) -> dict:
+    return prepare(session, now, "material", body)
 
 
 @router.post("/work-update")

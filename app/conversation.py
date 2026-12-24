@@ -69,6 +69,8 @@ def decisions_text(session: Session, call: Call) -> str:
     for report in rules.new_decisions(session, call.worker_id, call.id):
         if report.topic == "advance":
             values = {"amount": rules.rupees(report.amount_paise)}
+        elif report.topic == "material":
+            values = {"item": rules.describe_request(report)}
         else:
             days = report.leave_from, report.leave_to
             values = dict(zip(("start", "end"), (say_date(language, day) for day in days), strict=True))
@@ -527,6 +529,17 @@ class Conversation:
         )
         self.turn.record = {"topic": "tools", "shown": self.call.draft["shown"]}
         return reply
+
+    def fill_material(self, shape) -> str:
+        material = shape.material.strip()[:60]
+        if not material:
+            raise rules.Missing("ask_material")
+        amount = f"{shape.quantity:.10g} {shape.unit.strip()[:20]}".strip() if shape.quantity > 0 else ""
+        self.set_fields(
+            {"item": material, "quantity": amount, "summary": shape.summary, "summary_en": shape.summary_en},
+            {"Material": material, "How much": amount or "Not said", "Status": "Request only"},
+        )
+        return self.read_back("confirm_material", item=rules.with_quantity(material, amount))
 
     def fill_work_update(self, shape) -> str:
         reply = self.fill_note(shape)
