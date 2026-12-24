@@ -29,6 +29,8 @@ router = APIRouter(prefix="/summary", dependencies=[Depends(signed_in)])
 READY_AT_HOUR = 6
 MAX_TEXT = 900
 
+SMALL_WORDS = frozenset("a an and are at has have in is of on the was were".split())
+
 INSTRUCTIONS = (
     f"Write the morning summary for the company that owns a {WORDS['place']}, in simple English, "
     "in at most 110 words, as plain sentences that will be read aloud. Start with anything urgent or "
@@ -55,9 +57,11 @@ def work_lines(record: dict) -> list[str]:
 
 
 def without_repeats(lines: list[str]) -> list[str]:
+    """Lines with the same words count as one, whatever their order."""
     found = {}
     for line in lines:
-        found.setdefault(line.strip(" .").lower(), line.strip(" ."))
+        words = frozenset(re.findall(r"\w+", line.lower())) - SMALL_WORDS
+        found.setdefault(words, line.strip(" ."))
     return list(found.values())
 
 

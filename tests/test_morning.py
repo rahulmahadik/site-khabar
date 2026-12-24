@@ -151,3 +151,8 @@ def test_empty_facts_are_not_given_to_the_model(client, sarvam):
     client.post("/summary")
     assert '"workers_who_came": 0' in sarvam.said_to_extract
     assert "low_stock" not in sarvam.said_to_extract and "half_days" not in sarvam.said_to_extract
+
+
+def test_the_same_news_in_another_order_is_said_once():
+    lines = ["Water line finished, Second floor", "The second floor water line is finished.", "Water line, Third floor"]
+    assert morning.without_repeats(lines) == ["Water line finished, Second floor", "Water line, Third floor"]
