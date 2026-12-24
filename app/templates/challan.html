@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Delivery challan, Site Khabar{% endblock %}
+{% block main %}
+<h1 class="text-2xl font-semibold tracking-tight">Delivery challan</h1>
+<p id="challan-problem" role="alert" hidden class="notice-bad mt-4">Not connected. Trying again.</p>
+<div id="challan">{% include "_challan.html" %}</div>
+{% endblock %}

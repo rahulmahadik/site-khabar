@@ -1,6 +1,6 @@
 import json
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -20,6 +20,37 @@ class SarvamUnavailable(Exception):
 class Heard:
     text: str
     language: str | None
+
+
+@dataclass
+class ChallanUnread:
+    result: dict = field(default_factory=dict)
+    annotations: dict = field(default_factory=dict)
+
+
+CHALLAN_FIELDS = {
+    "type": "object",
+    "properties": {
+        "supplier": {"type": "string", "description": "Name of the supplier or seller. Null if missing"},
+        "number": {
+            "type": "string",
+            "description": "Number printed or written with the challan number label. Null if missing",
+        },
+        "day": {"type": "string", "description": "Date of the challan as YYYY-MM-DD. Null if missing"},
+        "items": {
+            "type": "array",
+            "description": "Every material delivered, one entry for each row",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "Name of the material in English"},
+                    "quantity": {"type": "number", "description": "Quantity delivered, digits only"},
+                    "unit": {"type": "string", "description": "Unit of the quantity, such as bags"},
+                },
+            },
+        },
+    },
+}
 
 
 class Sarvam:
@@ -105,6 +136,25 @@ class Sarvam:
             model="mayura:v1",
         )
         return response.translated_text
+
+    def read_challan(self, content: bytes, kind: str) -> str:
+        """Starts reading a delivery challan and returns the job to ask about later."""
+        job = self._call(
+            "document reading",
+            self._client.doc_ai.extract,
+            file=[("challan", content, kind)],
+            schema=json.dumps(CHALLAN_FIELDS),
+            language="en-IN",
+            auto_orient=True,
+        )
+        return job.job_id
+
+    def challan_result(self, job_id: str):
+        """Returns nothing while the job is still running."""
+        status = self._call("document status", self._client.doc_ai.get_status, job_id=job_id).status
+        if status in ("completed", "partially_completed"):
+            return self._call("document result", self._client.doc_ai.get_results, job_id=job_id)
+        return ChallanUnread() if status in ("failed", "rejected") else None
 
     def speak(self, text: str, language: str) -> list[str]:
         """Returns base64 WAV clips."""

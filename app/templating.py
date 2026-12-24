@@ -15,6 +15,7 @@ def when(stored: datetime) -> str:
 templates = Jinja2Templates(Path(__file__).resolve().parent / "templates")
 templates.env.filters.update(
     when=when,
+    quantity=lambda thousandths: f"{thousandths / 1000:,.10g}",
     site_day=rules.site_day,
     day_text=rules.day_text,
     source=rules.SOURCES.get,

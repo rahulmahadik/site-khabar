@@ -7,6 +7,7 @@ from app.attendance import on_leave
 from app.auth import signed_in
 from app.deps import Db, Now
 from app.models import Alert, Attendance, Call, CallEnd, Emergency, Report, Worker
+from app.stock import levels
 from app.templating import templates
 
 router = APIRouter(dependencies=[Depends(signed_in)])
@@ -38,6 +39,7 @@ def board(session: Session, now: datetime) -> dict:
             ("On leave tomorrow", len(away), "/requests?show=approved"),
             ("Waiting for an answer", len(waiting), "/requests"),
             ("Open issues", len(reports) - len(waiting), "/issues"),
+            ("Low on stock", sum(level["low"] for level in levels(session)), "/stock"),
         ],
         "emergency": emergency,
         "calls": calls,

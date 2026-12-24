@@ -39,6 +39,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Today** | One page with danger reports, attendance, open items and recent phone calls |
 | **Emergency alert** | The manager writes it once, checks it in every worker's language, then confirms. The console shows who is safe, who needs help and who did not answer, and can call the rest again. Tested with faked calls only |
 | **Issues** | Safety, tools, work and wage reports stay listed until someone closes them, with filters and a CSV download |
+| **Stock** | What is left of each material and what is running low. A photo of a delivery challan is read into a list, and goes into stock only after the manager checks it |
 | **Attendance register** | Any day, who is present or not marked, manual changes, and a CSV download |
 | **Workers** | Add and edit workers, see the days, overtime and balance for the month, and record money paid |
 | **Changes** | A list of who changed what, which cannot be edited |
@@ -68,6 +69,7 @@ The models listen, sort and speak. Plain code does the arithmetic, keeps one att
 | Decisions API | `sarvam-prism` | Picks topics, spots danger, judges a yes or no |
 | Sarvam 105B | `sarvam-105b` | Pulls out the details and writes a short summary |
 | Bulbul | `bulbul:v4-flash` | Speaks the reply |
+| Document AI | Extract | Reads the materials from a photo of a delivery challan |
 | Mayura | `mayura:v1` | Puts an emergency alert into each worker's language |
 
 ## How to run
@@ -100,7 +102,7 @@ After changing templates or styles, rebuild the CSS with `npm install` and `npm 
 
 - [ ] Connecting a phone number and agent, so a keypad phone is enough
 - [ ] The supervisor's daily report
-- [ ] The manager's update, with delivery challan photos
+- [ ] The manager's spoken update
 - [ ] A first real emergency call to test phones
 - [ ] The morning summary
 

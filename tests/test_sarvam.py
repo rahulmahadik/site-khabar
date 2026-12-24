@@ -114,3 +114,36 @@ def test_translate():
         "input": "Come out", "source_language_code": "en-IN", "target_language_code": "hi-IN",
         "model": "mayura:v1",
     }  # fmt: skip
+
+
+TIMES = {"created_at": "2026-12-25T00:00:00Z", "updated_at": "2026-12-25T00:00:05Z"}
+
+
+def test_read_challan():
+    sarvam, seen = connect({"job_id": "job-1", "status": "pending", "run_id": "run-1"})
+    assert sarvam.read_challan(b"photo", "image/jpeg") == "job-1"
+    assert seen[0].url == "https://api.sarvam.ai/doc-ai/v1/job/extract"
+    for part in (b"photo", b"image/jpeg", b"en-IN", b'"quantity"'):
+        assert part in seen[0].content
+
+
+@pytest.mark.parametrize(("status", "answer"), [("processing", None), ("failed", {})])
+def test_challan_that_is_not_ready(status, answer):
+    usage = {"pages_total": 1, "pages_processed": 0, "pages_succeeded": 0, "pages_failed": 0}
+    job = {"job_id": "job-1", "status": status, "usage": usage} | TIMES
+    sarvam, seen = connect(job)
+    found = sarvam.challan_result("job-1")
+    assert (found.result if found else None) == answer
+    assert [request.url.path for request in seen] == ["/doc-ai/v1/job/job-1/status"]
+
+
+def test_challan_that_is_ready():
+    usage = {"pages_total": 1, "pages_processed": 1, "pages_succeeded": 1, "pages_failed": 0}
+    result = {"supplier": "Shree Traders", "items": [{"name": "Cement", "quantity": 50, "unit": "bags"}]}
+    job = {
+        "job_id": "job-1", "status": "completed", "type": "extract", "usage": usage, "result": result,
+        "annotations": {"supplier": {"confidence": 0.9, "sources": []}}, "version": 1, **TIMES,
+    }  # fmt: skip
+    sarvam, seen = connect(job)
+    assert sarvam.challan_result("job-1").result == result
+    assert seen[1].url.path == "/doc-ai/v1/job/job-1/results"

@@ -1,0 +1,38 @@
+{% set manager = request.state.role == "manager" %}
+{% if challan.state == "reading" %}
+<div class="panel mt-5 p-6 text-center" hx-get="/stock/challans/{{ challan.id }}" hx-trigger="every 3s" hx-target="#challan">
+  <p class="animate-pulse font-medium" role="status">Reading the challan</p>
+  <p class="mt-1 text-sm text-muted">You can leave this page. It will wait for you under Stock.</p>
+</div>
+{% elif challan.state == "ready" %}
+{% set read = challan.read %}
+<p class="mt-1 text-sm text-muted">Check every line against the paper. Nothing is in stock until you save. Fields marked in yellow were hard to read.</p>
+{% if problems.all %}<p role="alert" class="notice-bad mt-4">{{ problems.all }}</p>{% endif %}
+<form method="post" action="/stock/challans/{{ challan.id }}" class="mt-5 flex flex-col gap-5" data-busy="Saving">
+  <div class="panel grid gap-4 p-4 sm:grid-cols-3">
+    {% for key, label, type in [("supplier", "Supplier", "text"), ("number", "Challan number", "text"), ("day", "Date", "date")] %}
+    <label class="block text-sm text-muted">{{ label }}{% if not read[key].sure %}<span class="text-helmet">, check this</span>{% endif %}<input type="{{ type }}" name="{{ key }}" value="{{ given[key] if given else read[key].value }}" class="field {{ 'border-helmet' if not read[key].sure }}"></label>
+    {% endfor %}
+  </div>
+  <datalist id="materials">{% for name in names %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+  <ol class="panel divide-y divide-line px-4">
+    {% for line in read.lines %}
+    {% set number = loop.index0 %}
+    <li class="grid grid-cols-2 gap-3 py-4 sm:grid-cols-[3fr_1fr_1fr]">
+      {% for key, label in [("name", "Material"), ("quantity", "Quantity"), ("unit", "Unit")] %}
+      <label class="block text-sm text-muted {{ 'col-span-2 sm:col-span-1' if key == 'name' }}">{{ label }}{% if not line[key].sure %}<span class="text-helmet">, check this</span>{% endif %}<input name="{{ key }}-{{ number }}" value="{{ given[key ~ '-' ~ number] if given else line[key].value }}" {% if key == "name" %}list="materials"{% elif key == "quantity" %}inputmode="decimal"{% endif %} class="field {{ 'border-helmet' if not line[key].sure }}"></label>
+      {% endfor %}
+      {% if problems[number | string] %}<p role="alert" class="col-span-full text-sm text-red-300">{{ problems[number | string] }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  {% if manager %}
+  <div class="flex flex-col gap-3 sm:flex-row"><button class="button">Add to stock</button><button formaction="/stock/challans/{{ challan.id }}/cancel" formnovalidate class="button-quiet">Throw away</button></div>
+  {% endif %}
+</form>
+{% else %}
+<div class="panel mt-5 p-6">
+  <p>{{ {"failed": "No materials could be read from this photo. Try a sharper photo in good light, or add the material by hand.", "saved": "This challan is in stock.", "cancelled": "This challan was thrown away. Nothing was added."}[challan.state] }}</p>
+  <a href="/stock" class="button-quiet mt-4 inline-block">Back to stock</a>
+</div>
+{% endif %}

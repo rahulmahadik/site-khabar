@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% import "_form.html" as form %}
+{% set manager = request.state.role == "manager" %}
+{% block title %}Stock, Site Khabar{% endblock %}
+{% block main %}
+<h1 class="text-2xl font-semibold tracking-tight">Stock</h1>
+<p class="mt-1 text-sm text-muted">What is left on site. A photo of the delivery challan can fill it in.</p>
+
+{% if manager %}
+<form method="post" action="/stock/challans" enctype="multipart/form-data" class="panel mt-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-end" data-busy="Sending the photo">
+  <label class="flex-1 text-sm text-muted">Photo of a delivery challan
+    <input type="file" name="photo" required accept="image/jpeg,image/png,application/pdf" class="field file:mr-3 file:rounded-lg file:border-0 file:bg-line file:px-3 file:py-1 file:text-white">
+  </label>
+  <button class="button">Read the challan</button>
+</form>
+{% if photo_problem %}<p role="alert" class="notice-bad mt-3">{{ photo_problem }}</p>{% endif %}
+{% endif %}
+{% for challan in waiting %}<a href="/stock/challans/{{ challan.id }}" class="notice-warn mt-3 block">A challan from {{ challan.created_at | when }} is waiting for you to check it</a>{% endfor %}
+
+<ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  {% for level in levels %}
+  {% set item = level.item %}
+  <li class="panel p-4 {{ 'border-red-500/40' if level.low }}">
+    <div class="flex items-start justify-between gap-3"><h2 class="font-medium">{{ item.name }}</h2>{% if level.low %}<span class="tag tag-bad">Low</span>{% endif %}</div>
+    <p class="mt-1 text-2xl font-semibold">{{ level.left | quantity }} <span class="text-sm font-normal text-muted">{{ item.unit }}</span></p>
+    {% if item.low_at %}<p class="text-sm text-muted">Low at {{ item.low_at | quantity }}</p>{% endif %}
+    {% if manager %}
+    <details class="mt-3 text-sm" {% if moving == item.id %}open{% endif %}>
+      <summary class="cursor-pointer text-muted hover:text-white">Record a change</summary>
+      <form method="post" action="/stock/items/{{ item.id }}" class="mt-3 grid grid-cols-2 gap-3" data-busy="Saving">
+        {{ form.choose("kind", "What happened", [("used", "Used"), ("received", "Received")], {}, {}) }}
+        <label class="block text-muted">How much<input name="quantity" required inputmode="decimal" class="field"></label>
+        {% if moving == item.id %}<p role="alert" class="col-span-2 text-red-300">{{ move_problems.quantity or "Check this." }}</p>{% endif %}
+        <button class="button col-span-2">Save</button>
+      </form>
+    </details>
+    {% endif %}
+  </li>
+  {% else %}
+  <li class="panel p-4 text-sm text-muted sm:col-span-2 lg:col-span-3">Nothing in stock yet.{% if manager %} Add a material below, or read a delivery challan.{% endif %}</li>
+  {% endfor %}
+</ul>
+
+<div class="mt-6 grid items-start gap-6 md:grid-cols-2">
+  <section class="panel p-4" aria-labelledby="recent">
+    <h2 id="recent" class="font-semibold">Recent changes</h2>
+    <ul class="mt-3 divide-y divide-line text-sm">
+      {% for change, item in recent %}
+      <li class="flex justify-between gap-3 py-2"><span>{{ item.name }} <span class="{{ 'text-emerald-300' if change.change > 0 else 'text-helmet' }}">{{ "+" if change.change > 0 }}{{ change.change | quantity }} {{ item.unit }}</span></span><span class="text-muted">{{ change.source | source }}, {{ change.at | when }}</span></li>
+      {% else %}
+      <li class="py-2 text-muted">No changes yet.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% if manager %}
+  <form method="post" action="/stock/items" class="panel grid gap-4 p-4 sm:grid-cols-2" data-busy="Saving">
+    <h2 class="font-semibold sm:col-span-2">Add a material</h2>
+    {{ form.text("name", "Material", given, problems, hint="Cement", required=true, maxlength=60) }}
+    {{ form.text("unit", "Counted in", given, problems, hint="bags", required=true, maxlength=20) }}
+    {{ form.text("low_at", "Warn me when this much is left", given, problems, hint="0 for no warning", required=true) }}
+    <button class="button self-end">Add</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

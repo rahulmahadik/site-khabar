@@ -139,6 +139,35 @@ class EmergencyAttempt(SQLModel, table=True):
     call_id: str = Field(foreign_key="emergencycall.id", index=True)
 
 
+class StockItem(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    name: str = Field(unique=True)
+    unit: str
+    low_at: int = 0
+
+
+class Challan(SQLModel, table=True):
+    id: str = Field(primary_key=True)
+    job_id: str
+    state: str = "reading"
+    read: dict | None = Field(default=None, sa_column=Column(JSON))
+    supplier: str = ""
+    number: str = ""
+    day: date | None = None
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class StockUpdate(SQLModel, table=True):
+    """Quantities are whole thousandths of the unit."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    item_id: int = Field(foreign_key="stockitem.id", index=True)
+    change: int
+    source: str
+    challan_id: str | None = Field(default=None, foreign_key="challan.id")
+    at: datetime = Field(default_factory=utc_now)
+
+
 class Change(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     at: datetime = Field(default_factory=utc_now)

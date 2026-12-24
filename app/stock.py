@@ -1,0 +1,272 @@
+"""The stock register. Material comes in by hand or from a photo of the delivery challan."""
+
+import secrets
+from datetime import date
+from decimal import Decimal, InvalidOperation
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse
+from pydantic import Field, field_validator
+from sqlmodel import Session, func, select, update
+
+from app.audit import Who, note
+from app.auth import manager_only, signed_in
+from app.deps import Db, Now, Voice
+from app.forms import ConsoleForm, Given, check
+from app.models import Challan, StockItem, StockUpdate
+from app.sarvam import SarvamUnavailable
+from app.templating import templates
+
+router = APIRouter(prefix="/stock", dependencies=[Depends(signed_in)])
+
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
+MAX_QUANTITY = 10_000_000
+MAX_LINES = 50
+SURE_ENOUGH = 0.8
+KINDS = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n\x1a\n": "image/png", b"%PDF-": "application/pdf"}
+
+
+def thousandths(given: str) -> int:
+    """Quantities are kept as whole thousandths, so nothing is lost to rounding."""
+    try:
+        amount = Decimal(str(given).replace(",", "").strip())
+    except InvalidOperation:
+        raise ValueError("Enter a number.") from None
+    if not amount.is_finite() or not 0 <= amount <= MAX_QUANTITY:
+        raise ValueError("Enter a number of zero or more.")
+    return int((amount * 1000).to_integral_value())
+
+
+class ItemForm(ConsoleForm):
+    name: str = Field(min_length=1, max_length=60)
+    unit: str = Field(min_length=1, max_length=20)
+    low_at: int
+
+    read_low_at = field_validator("low_at", mode="before")(thousandths)
+
+
+class MoveForm(ConsoleForm):
+    kind: Literal["used", "received"]
+    quantity: int = Field(gt=0)
+
+    read_quantity = field_validator("quantity", mode="before")(thousandths)
+
+
+def levels(session: Session) -> list[dict]:
+    total = func.coalesce(func.sum(StockUpdate.change), 0)
+    rows = session.exec(
+        select(StockItem, total)
+        .outerjoin(StockUpdate, StockUpdate.item_id == StockItem.id)
+        .group_by(StockItem.id)
+        .order_by(func.lower(StockItem.name))
+    ).all()
+    return [
+        {"item": item, "left": left, "low": item.low_at > 0 and left <= item.low_at}
+        for item, left in rows
+    ]
+
+
+def find_item(session: Session, name: str) -> StockItem | None:
+    return session.exec(
+        select(StockItem).where(func.lower(StockItem.name) == name.strip().lower())
+    ).first()
+
+
+def show(request: Request, session: Session, status: int = 200, **more):
+    recent = session.exec(
+        select(StockUpdate, StockItem)
+        .join(StockItem, StockItem.id == StockUpdate.item_id)
+        .order_by(StockUpdate.id.desc())
+        .limit(15)
+    ).all()
+    waiting = session.exec(
+        select(Challan).where(Challan.state.in_(("reading", "ready"))).order_by(Challan.created_at)
+    ).all()
+    page = {"levels": levels(session), "recent": recent, "waiting": waiting, "given": {}, "problems": {}}
+    return templates.TemplateResponse(request, "stock.html", page | more, status_code=status)
+
+
+@router.get("")
+def stock_page(request: Request, session: Db):
+    return show(request, session)
+
+
+@router.post("/items", dependencies=[Depends(manager_only)])
+def add_item(request: Request, session: Db, who: Who, given: Given):
+    form, problems = check(ItemForm, given)
+    if form and find_item(session, form.name):
+        problems = {"name": "This material is already in the list."}
+    if problems:
+        return show(request, session, 422, given=given, problems=problems)
+    session.add(StockItem(name=form.name, unit=form.unit, low_at=form.low_at))
+    note(session, who, f"Added {form.name} to stock")
+    session.commit()
+    return RedirectResponse("/stock", 303)
+
+
+@router.post("/items/{item_id}", dependencies=[Depends(manager_only)])
+def move(request: Request, session: Db, who: Who, item_id: int, given: Given):
+    item = session.get(StockItem, item_id)
+    if item is None:
+        raise HTTPException(404, "No such material")
+    form, problems = check(MoveForm, given)
+    left = next(level["left"] for level in levels(session) if level["item"].id == item_id)
+    if form and form.kind == "used" and form.quantity > left:
+        problems = {"quantity": "That is more than what is left."}
+    if problems:
+        return show(request, session, 422, moving=item_id, move_problems=problems)
+    change = form.quantity if form.kind == "received" else -form.quantity
+    session.add(StockUpdate(item_id=item.id, change=change, source="console"))
+    amount = f"{form.quantity / 1000:g} {item.unit}"
+    note(session, who, f"{form.kind.capitalize()} {amount} of {item.name}")
+    session.commit()
+    return RedirectResponse("/stock", 303)
+
+
+@router.post("/challans", dependencies=[Depends(manager_only)])
+def upload(request: Request, session: Db, sarvam: Voice, photo: UploadFile):
+    content = photo.file.read(MAX_PHOTO_BYTES + 1)
+    kind = next((kind for start, kind in KINDS.items() if content.startswith(start)), None)
+    if kind is None:
+        return show(request, session, 422, photo_problem="Choose a JPEG, PNG or PDF file.")
+    if len(content) > MAX_PHOTO_BYTES:
+        return show(request, session, 413, photo_problem="That file is over 10 MB.")
+    try:
+        job_id = sarvam.read_challan(content, kind)
+    except SarvamUnavailable:
+        problem = "The photo could not be sent for reading. Nothing was saved. Try again."
+        return show(request, session, 503, photo_problem=problem)
+    challan = Challan(id=secrets.token_urlsafe(8), job_id=job_id)
+    session.add(challan)
+    session.commit()
+    return RedirectResponse(f"/stock/challans/{challan.id}", 303)
+
+
+def find_challan(session: Db, challan_id: str) -> Challan:
+    challan = session.get(Challan, challan_id)
+    if challan is None:
+        raise HTTPException(404, "No such challan")
+    return challan
+
+
+Found = Annotated[Challan, Depends(find_challan)]
+
+
+def tidy(result: dict, marks: dict) -> dict:
+    """Keeps what was read, and marks every field that needs a second look."""
+
+    def sure(mark) -> bool:
+        return isinstance(mark, dict) and (mark.get("confidence") or 0) >= SURE_ENOUGH
+
+    line_marks = marks.get("items") or []
+    lines = []
+    for number, line in enumerate((result.get("items") or [])[:MAX_LINES]):
+        mark = line_marks[number] if number < len(line_marks) else {}
+        lines.append(
+            {
+                key: {"value": line.get(key) if line.get(key) is not None else "", "sure": sure(mark.get(key))}
+                for key in ("name", "quantity", "unit")
+            }
+        )
+    heads = ("supplier", "number", "day")
+    return {key: {"value": result.get(key) or "", "sure": sure(marks.get(key))} for key in heads} | {
+        "lines": lines
+    }
+
+
+@router.get("/challans/{challan_id}")
+def challan_page(request: Request, session: Db, sarvam: Voice, challan: Found):
+    if challan.state == "reading":
+        try:
+            answer = sarvam.challan_result(challan.job_id)
+        except SarvamUnavailable:
+            answer = None
+        if answer:
+            challan.state = "ready" if answer.result.get("items") else "failed"
+            challan.read = tidy(answer.result, answer.annotations) if challan.state == "ready" else None
+            session.add(challan)
+            session.commit()
+    names = session.exec(select(StockItem.name).order_by(StockItem.name)).all()
+    template = "_challan.html" if "HX-Request" in request.headers else "challan.html"
+    return templates.TemplateResponse(request, template, {"challan": challan, "names": names, "problems": {}})
+
+
+@router.post("/challans/{challan_id}/cancel", dependencies=[Depends(manager_only)])
+def cancel(session: Db, challan: Found):
+    if challan.state != "saved":
+        challan.state = "cancelled"
+        session.add(challan)
+        session.commit()
+    return RedirectResponse("/stock", 303)
+
+
+def read_lines(given) -> tuple[list[tuple[str, int, str]], dict[str, str]]:
+    lines, problems = [], {}
+    for number in range(MAX_LINES):
+        name = str(given.get(f"name-{number}", "")).strip()[:60]
+        unit = str(given.get(f"unit-{number}", "")).strip()[:20]
+        amount = str(given.get(f"quantity-{number}", "")).strip()
+        if not name and not amount:
+            continue
+        try:
+            quantity = thousandths(amount)
+            if not (name and unit and quantity):
+                raise ValueError("Fill in the material, quantity and unit, or empty the line.")
+            lines.append((name, quantity, unit))
+        except ValueError as problem:
+            problems[str(number)] = str(problem)
+    return lines, problems
+
+
+def already_saved(session: Session, supplier: str, number: str) -> bool:
+    same = Challan.state == "saved", Challan.supplier == supplier, Challan.number == number
+    return bool(number) and session.exec(select(Challan.id).where(*same)).first() is not None
+
+
+def as_day(given: str) -> date | None:
+    try:
+        return date.fromisoformat(given)
+    except ValueError:
+        return None
+
+
+@router.post("/challans/{challan_id}", dependencies=[Depends(manager_only)])
+def save_challan(request: Request, session: Db, now: Now, who: Who, challan: Found, given: Given):
+    lines, problems = read_lines(given)
+    supplier = str(given.get("supplier", "")).strip()[:80]
+    number = str(given.get("number", "")).strip()[:40]
+    if not lines and not problems:
+        problems["all"] = "There is nothing to add."
+    for name, _quantity, unit in lines:
+        item = find_item(session, name)
+        if item and item.unit.lower() != unit.lower():
+            problems["all"] = f"{item.name} is counted in {item.unit}, not {unit}. Change the line to match."
+    if already_saved(session, supplier, number):
+        problems["all"] = "This challan number from this supplier is already in stock."
+    if problems:
+        page = {"challan": challan, "names": [], "problems": problems, "given": given}
+        return templates.TemplateResponse(request, "challan.html", page, status_code=422)
+
+    claimed = session.exec(
+        update(Challan)
+        .where(Challan.id == challan.id, Challan.state == "ready")
+        .values(
+            state="saved",
+            supplier=supplier,
+            number=number,
+            day=as_day(str(given.get("day", ""))) or now.date(),
+        )
+    )
+    if claimed.rowcount:
+        for name, quantity, unit in lines:
+            item = find_item(session, name) or StockItem(name=name, unit=unit)
+            session.add(item)
+            session.flush()
+            session.add(
+                StockUpdate(item_id=item.id, change=quantity, source="challan", challan_id=challan.id)
+            )
+        count = f"{len(lines)} {'line' if len(lines) == 1 else 'lines'}"
+        note(session, who, f"Added a delivery from {supplier or 'an unnamed supplier'} to stock, {count}")
+    session.commit()
+    return RedirectResponse("/stock", 303)

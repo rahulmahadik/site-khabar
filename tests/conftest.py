@@ -33,6 +33,7 @@ class FakeSarvam:
         self.records = []
         self.calls = []
         self.fail_on = set()
+        self.challan = None
 
     def _step(self, name):
         self.calls.append(name)
@@ -63,6 +64,14 @@ class FakeSarvam:
     def translate(self, text, source, target):
         self._step("translate")
         return f"[{target}] {text}"
+
+    def read_challan(self, content, kind):
+        self._step("read_challan")
+        return "job-1"
+
+    def challan_result(self, job_id):
+        self._step("challan_result")
+        return self.challan
 
     def speak(self, text, language):
         self._step("speak")

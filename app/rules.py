@@ -14,7 +14,12 @@ WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 MAX_OVERTIME_MINUTES = 16 * 60
 MAX_ADVANCE_RUPEES = 10_000_000
 MAX_LEAVE_DAYS = 366
-SOURCES = {"phone": "By phone", "browser": "By browser voice", "console": "In the console"}
+SOURCES = {
+    "phone": "By phone",
+    "browser": "By browser voice",
+    "console": "In the console",
+    "challan": "From a challan photo",
+}
 
 
 class Missing(Exception):
