@@ -143,6 +143,17 @@ def rupees(paise: int) -> str:
     return f"{sign}{whole}.{rest:02d}" if rest else f"{sign}{whole}"
 
 
+def money(paise: int) -> str:
+    """Rupees for the screen, grouped the Indian way: ₹1,16,000."""
+    whole, dot, rest = rupees(abs(paise)).partition(".")
+    head, tail = whole[:-3], whole[-3:]
+    groups = []
+    while head:
+        head, group = head[:-2], head[-2:]
+        groups.insert(0, group)
+    return ("-" if paise < 0 else "") + "₹" + ",".join([*groups, tail]) + dot + rest
+
+
 def hours_text(minutes: int) -> str:
     hours, rest = divmod(minutes, 60)
     return " ".join([f"{hours} h"] * bool(hours) + [f"{rest} min"] * bool(rest)) or "None"

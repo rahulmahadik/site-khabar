@@ -80,6 +80,14 @@ def test_hours_text(minutes, text):
     assert rules.hours_text(minutes) == text
 
 
+@pytest.mark.parametrize(
+    ("paise", "shown"),
+    [(0, "₹0"), (99_900, "₹999"), (100_000, "₹1,000"), (12_345_678_50, "₹1,23,45,678.50"), (-50_000, "-₹500")],
+)
+def test_money(paise, shown):
+    assert rules.money(paise) == shown
+
+
 def test_seed_is_eight_workers_once(engine):
     with Session(engine) as session:
         seed(session)

@@ -251,7 +251,7 @@ def test_unsupported_language_falls_back_to_hindi(call, sarvam):
 
 @pytest.mark.parametrize(
     ("name", "language", "word"),
-    [("Bikash Mondal", "bn-IN", "আধা দিন"), ("Sasmita Nayak", "od-IN", "ଅଧା ଦିନ"), ("Ganesh Pawar", "mr-IN", "अर्धा दिवस")],
+    [("Bikash Mondal", "bn-IN", "আধা দিন"), ("Prakash Behera", "od-IN", "ଅଧା ଦିନ"), ("Ganesh Pawar", "mr-IN", "अर्धा दिवस")],
 )
 def test_replies_in_the_workers_language(call, sarvam, name, language, word):
     phone = call(name)

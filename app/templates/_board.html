@@ -45,7 +45,7 @@
           <span>{{ who(report.worker_id) }}</span>
           <span class="text-xs {{ 'text-red-300' if report.danger else 'text-muted' }}">{{ report.topic | topic }}, for {{ report.routed_to }}</span>
         </div>
-        {% if report.amount_paise %}<p class="mt-1 font-medium">₹{{ report.amount_paise | rupees }} requested</p>{% endif %}
+        {% if report.amount_paise %}<p class="mt-1 font-medium">{{ report.amount_paise | money }} requested</p>{% endif %}
         {% if report.leave_from %}<p class="mt-1 font-medium">{{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }} requested</p>{% endif %}
         <p class="mt-1 text-slate-300">{{ report.summary_en or report.summary }}</p>
       </li>

@@ -1,0 +1,26 @@
+{% macro problem(name, problems) %}{% if name in problems %}<span id="{{ name }}-error" role="alert" class="mt-1 block text-sm text-red-300">{{ problems[name] }}</span>{% endif %}{% endmacro %}
+
+{% macro marks(name, problems) %}{% if name in problems %}aria-invalid="true" aria-describedby="{{ name }}-error"{% endif %}{% endmacro %}
+
+{% macro text(name, label, given, problems, type="text", hint="", required=false, maxlength=200) %}
+<label class="block text-sm text-muted">{{ label }}
+  <input type="{{ type }}" name="{{ name }}" value="{{ given.get(name) if given.get(name) is not none else '' }}" class="field" {{ marks(name, problems) }}
+    {% if hint %}placeholder="{{ hint }}"{% endif %} {% if required %}required{% endif %} {% if type == "number" %}min="0" step="1" inputmode="numeric"{% else %}maxlength="{{ maxlength }}"{% endif %}>
+  {{ problem(name, problems) }}
+</label>
+{% endmacro %}
+
+{% macro choose(name, label, options, given, problems) %}
+<label class="block text-sm text-muted">{{ label }}
+  <select name="{{ name }}" class="field" {{ marks(name, problems) }}>
+    {% for value, shown in options %}<option value="{{ value }}" {% if given.get(name) == value %}selected{% endif %}>{{ shown }}</option>{% endfor %}
+  </select>
+  {{ problem(name, problems) }}
+</label>
+{% endmacro %}
+
+{% macro tick(name, label, given) %}
+<label class="flex items-center gap-3 py-1 text-sm">
+  <input type="checkbox" name="{{ name }}" value="true" class="size-5 accent-helmet" {% if given.get(name) in (true, "true") %}checked{% endif %}> {{ label }}
+</label>
+{% endmacro %}

@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 from starlette.exceptions import HTTPException
 
-from app import auth, console, emergency, hooks, tools, voice
+from app import audit, auth, console, emergency, hooks, tools, voice, workers
 from app.config import Settings
 from app.db import make_engine
 from app.outbound import Outbound
@@ -34,7 +34,7 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
-    for module in (auth, console, voice, emergency, tools, hooks):
+    for module in (auth, console, voice, workers, emergency, audit, tools, hooks):
         app.include_router(module.router)
 
     app.add_exception_handler(auth.SignInNeeded, auth.sign_in_needed)

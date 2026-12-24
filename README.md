@@ -38,6 +38,8 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Languages** | Replies in Hindi, Bengali, Odia and Marathi. A new caller speaking any other language gets Hindi |
 | **Console** | One page with danger reports, today's attendance and open requests |
 | **Emergency alert** | The manager writes it once, checks it in every worker's language, then confirms. The console shows who is safe, who needs help and who did not answer, and can call the rest again. Tested with faked calls only |
+| **Workers** | Add and edit workers, see the days, overtime and balance for the month, and record money paid |
+| **Changes** | A list of who changed what, which cannot be edited |
 | **Login** | A manager password or a guest PIN. Ten wrong tries lock it for ten minutes |
 | **Phone agent server** | Endpoints for a Sarvam Voice Agent to look up a caller, record each topic and close the call. Built to the docs and tested on my machine, not connected to an agent yet |
 
@@ -84,7 +86,7 @@ Run the tests, which use faked Sarvam calls:
 uv run pytest
 ```
 
-`CONSOLE_PASSWORD` needs at least 12 characters. `GUEST_PIN` is optional and needs at least 6. Guests see every page but cannot start an alert.
+`CONSOLE_PASSWORD` needs at least 12 characters. `GUEST_PIN` is optional and needs at least 6. Guests see every page but cannot change anything.
 
 For the phone agent endpoints, also set `AGENT_SECRET` to a long random value of your own, and `WEBHOOK_SIGNING_SECRET` to the one Sarvam shows when you save the webhook. Both `/tools` and `/hooks` stay closed until their secrets are set.
 
@@ -103,6 +105,6 @@ After changing templates or styles, rebuild the CSS with `npm install` and `npm 
 ## Good to know
 
 - The eight workers, their wages and work, and the site are made up. Their phone numbers are not valid Indian numbers.
-- Wages come from recorded attendance. Payments cannot be entered yet, so the balance does not include money already paid.
-- Workers cannot be verified, and console items cannot be closed, yet.
+- Wages come from recorded attendance and payments for the current month only.
+- Console items cannot be closed yet.
 - What a caller says is kept in a local SQLite file, including anything they did not confirm. The audio is not kept.

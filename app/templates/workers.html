@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% import "_form.html" as form %}
+{% set manager = request.state.role == "manager" %}
+{% block title %}Workers, Site Khabar{% endblock %}
+{% block main %}
+<div class="flex items-center justify-between gap-4">
+  <h1 class="text-2xl font-semibold tracking-tight">Workers</h1>
+  {% if manager %}<a href="/workers/new" class="button">Add worker</a>{% endif %}
+</div>
+<div class="mt-5 grid items-start gap-6 md:grid-cols-[2fr_3fr]">
+  <ul class="panel divide-y divide-line overflow-hidden {{ 'hidden md:block' if worker }}">
+    {% for person in workers %}
+    <li><a href="/workers/{{ person.id }}" {% if worker and worker.id == person.id %}aria-current="true"{% endif %} class="block px-4 py-3 hover:bg-line/60 aria-[current=true]:bg-line">
+      <span class="flex items-center justify-between gap-3"><span class="font-medium">{{ person.name }}</span>{% if not person.verified %}<span class="tag tag-wait">Unverified</span>{% endif %}</span>
+      <span class="mt-0.5 block text-sm text-muted">{{ person.trade or "No trade yet" }}, {{ person.language | language }}</span>
+    </a></li>
+    {% else %}
+    <li class="p-4 text-sm text-muted">No workers yet. Add the first one, or let them call and give their name.</li>
+    {% endfor %}
+  </ul>
+
+  {% if worker %}
+  <div class="flex min-w-0 flex-col gap-6">
+    <a href="/workers" class="text-sm text-helmet underline underline-offset-4 md:hidden">All workers</a>
+    <section class="panel p-4">
+      <div class="flex items-start justify-between gap-3">
+        <h2 class="text-xl font-semibold">{{ worker.name }}</h2>
+        {% if manager %}<a href="/workers/{{ worker.id }}/edit" class="button-quiet px-4 py-2 text-sm">Edit</a>{% endif %}
+      </div>
+      <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+        {% for label, value in [("Phone", worker.phone | mask), ("Language", worker.language | language), ("Trade", worker.trade), ("Home state", worker.home_state), ("Daily wage", (worker.daily_wage_paise | money)), ("Overtime", (worker.overtime_hour_paise | money) ~ " an hour"), ("Checked", "Yes" if worker.verified else "Not yet, said site: " ~ worker.stated_site if worker.stated_site else "Not yet"), ("Safety calls", "Agreed" if worker.agreed_to_calls else "Not agreed")] %}
+        <dt class="text-muted">{{ label }}</dt><dd>{{ value or "Not set" }}</dd>
+        {% endfor %}
+      </dl>
+    </section>
+
+    <section class="panel p-4" aria-labelledby="month">
+      <h2 id="month" class="font-semibold">This month</h2>
+      <dl class="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {% for label, value in [("Days", wages.half_days | days), ("Overtime", wages.overtime_minutes | hours), ("Earned", (wages.earned_paise | money)), ("Balance", (wages.balance_paise | money))] %}
+        <div><dt class="text-sm text-muted">{{ label }}</dt><dd class="mt-1 text-lg font-semibold">{{ value }}</dd></div>
+        {% endfor %}
+      </dl>
+      <h3 class="mt-5 text-sm font-medium">Payments</h3>
+      <ul class="mt-1 divide-y divide-line text-sm">
+        {% for payment in payments %}
+        <li class="flex justify-between py-2"><span>{{ payment.amount_paise | money }}</span><span class="text-muted">{{ payment.day.strftime("%d %b") }}</span></li>
+        {% else %}
+        <li class="py-2 text-muted">No payments recorded.</li>
+        {% endfor %}
+      </ul>
+      {% if manager %}
+      <form method="post" action="/workers/{{ worker.id }}/payments" class="mt-3 flex items-end gap-3" data-busy="Saving">
+        <div class="flex-1">{{ form.text("amount", "Money paid in ₹", {}, problems or {}, type="number", required=true) }}</div>
+        <button class="button">Record</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
+  {% elif workers %}
+  <p class="panel hidden p-4 text-sm text-muted md:block">Pick a worker to see their details, days and payments.</p>
+  {% endif %}
+</div>
+{% endblock %}

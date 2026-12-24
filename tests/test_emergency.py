@@ -231,14 +231,11 @@ def test_refused_request_does_not_log_the_key(caplog):
 
 def test_an_older_database_gets_the_new_columns(tmp_path):
     url = f"sqlite:///{tmp_path / 'old.db'}"
-    with make_engine(url).begin() as connection:
+    engine = make_engine(url)
+    with Session(engine) as session:
+        session.add(Worker(name="Old", phone="+15550100000", agreed_to_calls=True))
+        session.commit()
+    with engine.begin() as connection:
         connection.execute(text("ALTER TABLE worker DROP COLUMN agreed_to_calls"))
-        connection.execute(
-            text(
-                "INSERT INTO worker (name, phone, language, trade, stated_site, verified, "
-                "daily_wage_paise, overtime_hour_paise, current_work) "
-                "VALUES ('Old', '+15550100000', 'hi-IN', '', '', 1, 0, 0, '')"
-            )
-        )
     with Session(make_engine(url)) as session:
         assert session.exec(select(Worker)).one().agreed_to_calls is False

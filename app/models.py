@@ -24,6 +24,7 @@ class Worker(SQLModel, table=True):
     phone: str = Field(unique=True, index=True)
     language: str = "hi-IN"
     trade: str = ""
+    home_state: str = ""
     site_id: int | None = Field(default=None, foreign_key="site.id")
     stated_site: str = ""
     verified: bool = False
@@ -128,6 +129,13 @@ class EmergencyCall(SQLModel, table=True):
 class EmergencyAttempt(SQLModel, table=True):
     id: str = Field(primary_key=True)
     call_id: str = Field(foreign_key="emergencycall.id", index=True)
+
+
+class Change(SQLModel, table=True):
+    id: int | None = Field(default=None, primary_key=True)
+    at: datetime = Field(default_factory=utc_now)
+    who: str
+    what: str
 
 
 class LoginSession(SQLModel, table=True):

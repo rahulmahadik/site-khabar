@@ -292,7 +292,7 @@ class Conversation:
         amount = rules.check_advance(shape.amount_rupees)
         self.set_fields(
             {"amount_rupees": amount, "summary": shape.summary, "summary_en": shape.summary_en},
-            {"Amount": f"₹{amount}", "Status": "Request only"},
+            {"Amount": rules.money(amount * 100), "Status": "Request only"},
         )
         return self.read_back("confirm_advance", amount=amount)
 
@@ -327,9 +327,9 @@ class Conversation:
             {"summary": said},
             {
                 "Days this month": rules.days_text(wages["half_days"]),
-                "Earned": f"₹{rules.rupees(wages['earned_paise'])}",
-                "Paid": f"₹{rules.rupees(wages['paid_paise'])}",
-                "Balance": f"₹{rules.rupees(wages['balance_paise'])}",
+                "Earned": rules.money(wages["earned_paise"]),
+                "Paid": rules.money(wages["paid_paise"]),
+                "Balance": rules.money(wages["balance_paise"]),
             },
         )
         return self.read_back(

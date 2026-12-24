@@ -20,3 +20,6 @@ document.addEventListener("submit", (event) => {
   button.textContent = busy;
   button.disabled = true;
 });
+
+// On a phone the menu scrolls sideways, so bring the current page into view.
+document.querySelector("nav [aria-current=page]")?.scrollIntoView({ inline: "center", block: "nearest" });

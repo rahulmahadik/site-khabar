@@ -1,0 +1,163 @@
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from pydantic import Field, field_validator
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, select
+
+from app import rules
+from app.audit import Who, note
+from app.auth import manager_only, signed_in
+from app.deps import Db, Now
+from app.forms import ConsoleForm, check
+from app.languages import NAMES
+from app.models import Payment, Site, Worker
+from app.templating import templates
+
+router = APIRouter(prefix="/workers", dependencies=[Depends(signed_in)])
+
+MAX_RUPEES = 1_000_000
+
+
+class WorkerForm(ConsoleForm):
+    name: str = Field(min_length=1, max_length=80)
+    phone: str = ""
+    language: str
+    trade: str = Field(default="", max_length=40)
+    home_state: str = Field(default="", max_length=40)
+    daily_wage: int = Field(ge=0, le=MAX_RUPEES)
+    overtime_hour: int = Field(ge=0, le=MAX_RUPEES)
+    verified: bool = False
+    agreed_to_calls: bool = False
+
+    @field_validator("language")
+    @classmethod
+    def known_language(cls, code: str) -> str:
+        if code not in NAMES:
+            raise ValueError("Choose one from the list.")
+        return code
+
+    @field_validator("phone")
+    @classmethod
+    def real_phone(cls, given: str) -> str:
+        phone = rules.normal_phone(given)
+        if given and not phone:
+            raise ValueError("Enter a full phone number.")
+        return phone
+
+
+class PaymentForm(ConsoleForm):
+    amount: int = Field(gt=0, le=MAX_RUPEES)
+
+
+async def read_form(request: Request):
+    return await request.form()
+
+
+Given = Annotated[dict, Depends(read_form)]
+
+
+def find(session: Db, worker_id: int) -> Worker:
+    worker = session.get(Worker, worker_id)
+    if worker is None:
+        raise HTTPException(404, "No such worker")
+    return worker
+
+
+Found = Annotated[Worker, Depends(find)]
+
+
+def show(
+    request: Request, session: Session, now: datetime, worker: Worker | None = None, **more
+):
+    page = {"workers": session.exec(select(Worker).order_by(Worker.name)).all(), "worker": worker}
+    if worker:
+        page["wages"] = rules.work_out_wages(session, worker, now.date())
+        page["payments"] = session.exec(
+            select(Payment).where(Payment.worker_id == worker.id).order_by(Payment.id.desc()).limit(5)
+        ).all()
+    status = 422 if more.get("problems") else 200
+    return templates.TemplateResponse(request, "workers.html", page | more, status_code=status)
+
+
+def show_form(request: Request, given: dict, worker: Worker | None = None, problems=None):
+    page = {"given": given, "worker": worker, "problems": problems or {}}
+    status = 422 if problems else 200
+    return templates.TemplateResponse(request, "worker_form.html", page, status_code=status)
+
+
+def fill(worker: Worker, form: WorkerForm) -> None:
+    for field in ("name", "language", "trade", "home_state", "verified", "agreed_to_calls"):
+        setattr(worker, field, getattr(form, field))
+    worker.phone = form.phone or worker.phone
+    worker.daily_wage_paise = form.daily_wage * 100
+    worker.overtime_hour_paise = form.overtime_hour * 100
+
+
+def save(request: Request, session: Session, who: str, given, worker: Worker | None):
+    form, problems = check(WorkerForm, given)
+    if form and not form.phone and worker is None:
+        problems = {"phone": "Enter a full phone number."}
+    if problems:
+        return show_form(request, given, worker, problems)
+    adding = worker is None
+    worker = worker or Worker(name="", phone="", site_id=session.exec(select(Site.id)).first())
+    fill(worker, form)
+    session.add(worker)
+    note(session, who, f"{'Added' if adding else 'Edited'} worker {form.name}")
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        problems = {"phone": "Another worker already has this number."}
+        return show_form(request, given, None if adding else worker, problems)
+    return RedirectResponse(f"/workers/{worker.id}", 303)
+
+
+@router.get("")
+def everyone(request: Request, session: Db, now: Now):
+    return show(request, session, now)
+
+
+@router.get("/new", dependencies=[Depends(manager_only)])
+def new_worker(request: Request):
+    return show_form(request, {"language": "hi-IN", "agreed_to_calls": False})
+
+
+@router.post("", dependencies=[Depends(manager_only)])
+def add_worker(request: Request, session: Db, who: Who, given: Given):
+    return save(request, session, who, given, None)
+
+
+@router.get("/{worker_id}")
+def one_worker(request: Request, session: Db, now: Now, worker: Found):
+    return show(request, session, now, worker)
+
+
+@router.get("/{worker_id}/edit", dependencies=[Depends(manager_only)])
+def edit_worker(request: Request, worker: Found):
+    given = worker.model_dump(exclude={"phone"}) | {
+        "daily_wage": worker.daily_wage_paise // 100,
+        "overtime_hour": worker.overtime_hour_paise // 100,
+    }
+    return show_form(request, given, worker)
+
+
+@router.post("/{worker_id}", dependencies=[Depends(manager_only)])
+def change_worker(request: Request, session: Db, who: Who, worker: Found, given: Given):
+    return save(request, session, who, given, worker)
+
+
+@router.post("/{worker_id}/payments", dependencies=[Depends(manager_only)])
+def add_payment(
+    request: Request, session: Db, now: Now, who: Who, worker: Found, given: Given
+):
+    form, problems = check(PaymentForm, given)
+    if problems:
+        return show(request, session, now, worker, problems=problems)
+    session.add(Payment(worker_id=worker.id, day=now.date(), amount_paise=form.amount * 100))
+    note(session, who, f"Recorded {rules.money(form.amount * 100)} paid to {worker.name}")
+    session.commit()
+    return RedirectResponse(f"/workers/{worker.id}", 303)
