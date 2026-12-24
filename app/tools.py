@@ -82,6 +82,8 @@ class EquipmentBody(NoteBody):
 class WorkUpdateBody(NoteBody):
     # Kept as an open issue unless the agent clearly says the work is going on.
     blocked: bool = True
+    # True only when the caller says the task they were given today is finished.
+    finished_task: bool = False
 
 
 class AdvanceBody(NoteBody):

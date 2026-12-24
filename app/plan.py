@@ -1,8 +1,9 @@
 """Who does what, and where. Workers hear their line when they ask for today's work."""
 
 from datetime import date, timedelta
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, select
 
@@ -35,9 +36,11 @@ def in_their_language(sarvam: Sarvam, text: str, language: str) -> str:
 def plan_page(request: Request, session: Db, now: Now, day: date | None = None):
     today = now.date()
     day = day or today
+    lines = lines_for(session, day)
     page = {
         "workers": session.exec(select(Worker).order_by(Worker.name)).all(),
-        "lines": lines_for(session, day),
+        "lines": lines,
+        "done": sum(line.done_at is not None for line in lines.values()),
         "earlier": lines_for(session, day - timedelta(days=1)),
         "away": on_leave(session, day),
         "day": day,
@@ -62,8 +65,24 @@ def save(session: Db, sarvam: Voice, now: Now, who: Who, given: Given, day: date
             continue
         line = line or PlanLine(worker_id=worker.id, day=day, text=text)
         line.text, line.spoken = text, in_their_language(sarvam, text, worker.language)
+        line.done_at = line.done_in_call = None
         session.add(line)
     if changed:
         note(session, who, f"Changed the plan for {day:%d %b}, {changed} {'line' if changed == 1 else 'lines'}")
     session.commit()
     return RedirectResponse(f"/plan?day={day}", 303)
+
+
+@router.post("/{line_id}/done", dependencies=[Depends(staff_only)])
+def set_done(session: Db, now: Now, who: Who, line_id: int, done: Annotated[bool, Form()]):
+    """The supervisor can also tick a task off, or open it again after a look."""
+    line = session.get(PlanLine, line_id)
+    if line is None:
+        raise HTTPException(404, "No such task")
+    if done != (line.done_at is not None):
+        line.done_at, line.done_in_call = (now, None) if done else (None, None)
+        session.add(line)
+        worker = session.get(Worker, line.worker_id)
+        note(session, who, f"{'Finished' if done else 'Opened again'}: {line.text}, for {worker.label}")
+        session.commit()
+    return RedirectResponse(f"/plan?day={line.day}", 303)

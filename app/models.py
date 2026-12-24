@@ -184,6 +184,8 @@ class PlanLine(SQLModel, table=True):
     day: date = Field(index=True)
     text: str
     spoken: str = ""
+    done_at: datetime | None = None
+    done_in_call: str | None = None
 
 
 class DailyReport(SQLModel, table=True):

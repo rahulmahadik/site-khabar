@@ -64,6 +64,7 @@ class ToolsShape(NoteShape):
 
 class WorkUpdateShape(NoteShape):
     blocked: bool
+    finished_task: bool
 
 
 class WorkLine(Shape):
@@ -118,7 +119,8 @@ HINTS = {
     "tools": "item is the tool or gear in English, such as Helmet. count is how many they need, "
     "or 0 if not said. " + SUMMARY,
     "work_update": "blocked is true only if something is stopping or slowing the work, or something is "
-    "missing that the work needs. Work that is finished or going well is not blocked. " + SUMMARY,
+    "missing that the work needs. Work that is finished or going well is not blocked. finished_task is "
+    "true if they say a whole task is finished. " + SUMMARY,
     "daily_report": "Every field ending in _en is in simple English, translated if needed. "
     "work has one line for each activity, with the place, the quantity and its unit. Use 0 and an "
     "empty string if not said. people has one line for each trade with how many came, never a total. "

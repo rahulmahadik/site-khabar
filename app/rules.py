@@ -6,10 +6,10 @@ from datetime import date, datetime, timedelta
 
 from sqlalchemy import case
 from sqlalchemy.dialects.sqlite import insert
-from sqlmodel import Session, func, select
+from sqlmodel import Session, func, select, update
 
 from app.config import SITE_TIMEZONE
-from app.models import Alert, Attendance, Payment, Report, Review, Worker, utc_now
+from app.models import Alert, Attendance, Payment, PlanLine, Report, Review, Worker, utc_now
 from app.topics import ROUTES, AttendanceShape, LeaveShape
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -298,6 +298,12 @@ def save_record(session: Session, worker: Worker, draft: dict, origin: Origin, n
         )
         .on_conflict_do_nothing(index_elements=["draft_id"])
     )
+    if fields.get("finished_plan_id"):
+        session.exec(
+            update(PlanLine)
+            .where(PlanLine.id == fields["finished_plan_id"], PlanLine.done_at.is_(None))
+            .values(done_at=now, done_in_call=origin.call_id)
+        )
 
 
 def hold_for_review(

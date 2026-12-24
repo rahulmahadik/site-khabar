@@ -3,13 +3,13 @@
 {% set can_edit = request.state.can_edit %}
 {% block title %}Plan, Site Khabar{% endblock %}
 {% block main %}
-{{ ui.header("Plan", "Write each worker's task and place in English. They hear it in their own language when they ask for today's work.") }}
+{% call ui.header("Plan", "Write each worker's task and place in English. They hear it in their own language, and can say when it is finished.") %}{% if lines %}<span class="tag tag-good text-sm">{{ done }} of {{ lines | length }} done</span>{% endif %}{% endcall %}
 <div class="mb-4 flex flex-wrap gap-2">{% for other, label in days %}<a href="/plan?day={{ other }}" {% if other == day %}aria-current="true"{% endif %} class="chip">{{ label }}, {{ other.strftime("%d %b") }}</a>{% endfor %}</div>
 <form method="post" action="/plan?day={{ day }}" data-busy="Saving">
   <div class="panel overflow-hidden">
     {% if workers %}
     <table class="data">
-      <thead><tr><th scope="col" class="w-64">Worker</th><th scope="col">Work and place</th><th scope="col">What they hear</th></tr></thead>
+      <thead><tr><th scope="col" class="w-64">Worker</th><th scope="col">Work and place</th><th scope="col">What they hear</th><th scope="col">Status</th></tr></thead>
       <tbody>
         {% for worker in workers %}
         {% set line = lines.get(worker.id) %}
@@ -18,6 +18,7 @@
           <td>{{ ui.person(worker, worker.trade ~ ", " ~ (worker.language | language)) }}{% if worker.id in away %}<span class="tag tag-off md:mt-2">On leave</span>{% endif %}</td>
           <td>{% if can_edit %}<input name="work-{{ worker.id }}" value="{{ line.text if line else '' }}" maxlength="200" aria-label="Work for {{ worker.label }}" placeholder="{{ 'Yesterday: ' ~ before.text if before else 'Brick work, third floor' }}" class="field mt-0 py-2">{% else %}{{ line.text if line else "Nothing planned" }}{% endif %}</td>
           <td class="text-soft" lang="{{ worker.language | html_lang }}">{% if line and line.spoken %}{{ line.spoken }}{% elif line %}<span lang="en" class="text-accent">Not translated yet. Save again to retry.</span>{% endif %}</td>
+          <td data-label="Status">{% if line %}<span class="flex items-center gap-2"><span class="tag {{ tone['good' if line.done_at else 'off'] }}">{% if line.done_at %}Done {{ line.done_at | when }}{% else %}To do{% endif %}</span>{% if line.done_in_call %}<a href="/calls/{{ line.done_in_call }}" class="link py-1 text-xs">call</a>{% endif %}{% if can_edit %}<button form="done-{{ line.id }}" name="done" value="{{ 'false' if line.done_at else 'true' }}" class="cursor-pointer rounded-md px-2 py-1 text-xs font-medium text-muted hover:bg-fill">{{ "Open again" if line.done_at else "Tick off" }}</button>{% endif %}</span>{% else %}<span class="text-sm text-muted">No task</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
@@ -26,4 +27,5 @@
   </div>
   {% if can_edit and workers %}<button class="button mt-4 max-sm:w-full">Save the plan</button>{% endif %}
 </form>
+{% if can_edit %}{% for line in lines.values() %}<form id="done-{{ line.id }}" method="post" action="/plan/{{ line.id }}/done" hidden></form>{% endfor %}{% endif %}
 {% endblock %}

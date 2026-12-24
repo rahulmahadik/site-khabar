@@ -324,7 +324,7 @@ def test_new_callers_are_answered_in_four_more_languages(call, sarvam, language,
 @pytest.mark.parametrize(("blocked", "status"), [(True, "open"), (False, "noted")])
 def test_spoken_work_update_knows_if_it_is_blocked(call, db, blocked, status):
     phone = call()
-    note = {"summary": "दीवार पूरी हुई", "summary_en": "The wall is finished", "blocked": blocked}
+    note = {"summary": "दीवार पूरी हुई", "summary_en": "The wall is finished", "blocked": blocked, "finished_task": False}
     reply = phone.speak("दीवार पूरी हुई", note, topic="work_update")
     assert ("Blocked" if blocked else "Going on") in reply
     phone.yes()

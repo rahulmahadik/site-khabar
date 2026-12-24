@@ -41,6 +41,11 @@ FOR_OTHER_QUESTION = {
     "instructions": "Is the caller reporting for another worker by name or ID, such as marking that "
     "worker's attendance, and not about themselves?",
 }
+FINISHED_QUESTION = {
+    "type": "noul",
+    "instructions": "Does the worker say that the task given today is completely finished? "
+    "A different task, or part of it, is not enough.",
+}
 # Draft topics that only settle who is calling.
 WHO = ("identity", "person")
 
@@ -421,10 +426,16 @@ class Conversation:
     def todays_work(self) -> str:
         if not self.may_hear_private:
             return self.say("private")
-        line = self.session.exec(
+        line = self.plan_line()
+        return self.say("work", work=self.spoken_task(line)) if line else self.say("no_work")
+
+    def plan_line(self) -> PlanLine | None:
+        return self.session.exec(
             select(PlanLine).where(PlanLine.worker_id == self.worker.id, PlanLine.day == self.today)
         ).first()
-        return self.say("work", work=(line.spoken or line.text).strip(" .।")) if line else self.say("no_work")
+
+    def spoken_task(self, line: PlanLine) -> str:
+        return (line.spoken or line.text).strip(" .।")
 
     def pay_day(self) -> str:
         site = self.session.get(Site, self.worker.site_id) if self.worker.site_id else None
@@ -519,12 +530,27 @@ class Conversation:
 
     def fill_work_update(self, shape) -> str:
         reply = self.fill_note(shape)
+        line = self.plan_line() if self.is_proven and not shape.blocked else None
+        finished = line is not None and line.done_at is None and self.finishes(line, shape)
         self.set_fields(
-            self.call.draft["fields"] | {"blocked": shape.blocked},
-            self.call.draft["shown"] | {"Work": "Blocked" if shape.blocked else "Going on"},
+            self.call.draft["fields"]
+            | {"blocked": shape.blocked, "finished_plan_id": line.id if finished else None},
+            self.call.draft["shown"]
+            | {"Work": "Blocked" if shape.blocked else "Going on"}
+            | ({"Today's task": f"Done, {line.text}"} if finished else {}),
         )
+        if finished:
+            summary = self.call.draft["fields"]["summary"][:600]
+            return self.read_back("confirm_task", summary=summary, work=self.spoken_task(line))
         self.turn.record = {"topic": "work_update", "shown": self.call.draft["shown"]}
         return reply
+
+    def finishes(self, line: PlanLine, shape) -> bool:
+        """The phone agent says so itself. In the browser the model compares the two."""
+        if self.sarvam is None:
+            return shape.finished_task
+        state = {"task_given_today": line.text, "worker_said": shape.summary_en or shape.summary}
+        return self.sarvam.decide(state, {"finished": FINISHED_QUESTION})["finished"] >= SURE
 
     def fill_note(self, shape) -> str:
         summary = shape.summary.strip(" .।") or self.call.draft["said"][-1]

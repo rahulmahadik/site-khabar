@@ -39,7 +39,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Languages** | Hindi, Bengali, Odia and Marathi. Kannada, Tamil, Telugu and Gujarati are switched on but I have not tried them with real speech. Any other language gets Hindi |
 | **Today** | One page with danger reports, attendance, open items and recent phone calls |
 | **Emergency alert** | The manager writes it once, checks it in every worker's language, then confirms. The console shows who is safe, who needs help and who did not answer, and can call the rest again. Tested with faked calls only |
-| **Plan** | The task and place for each worker today and tomorrow, written once in English. Workers hear it in their own language |
+| **Plan** | The task and place for each worker today and tomorrow, written once in English. Workers hear it in their own language and can say when it is done |
 | **Issues** | Safety, tools and wage reports, and work that is blocked, stay listed until someone closes them. Several workers reporting the same problem make one issue. With filters and a CSV download |
 | **Morning summary** | Written after six each morning from yesterday's records: who came, what moved, what is stuck, low stock and open issues. It can be heard in English and every worker language. Code counts every number, and a text with any other number is thrown away |
 | **Daily report** | The supervisor speaks for under half a minute. It becomes work done, people and blockers, is read back, and is saved after a check. The page points out when the head count differs from attendance |
