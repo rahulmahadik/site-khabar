@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlmodel import Session, select
+from sqlmodel import Session, select, update
 
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
@@ -24,7 +24,7 @@ Topic = Literal["all", "safety", "tools", "work_update", "wages"]
 Status = Literal["open", "in_progress", "closed"]
 
 
-def find_issues(session: Session, topic: Topic, status: Status | None = None):
+def find_issues(session: Session, topic: Topic):
     topics = list(TOPICS) if topic == "all" else [topic]
     query = (
         select(Report, Worker)
@@ -32,17 +32,20 @@ def find_issues(session: Session, topic: Topic, status: Status | None = None):
         .where(Report.topic.in_(topics))
         .order_by(Report.danger.desc(), Report.id.desc())
     )
-    if status:
-        query = query.where(Report.status == status)
     return session.exec(query).all()
 
 
 @router.get("")
 def issues_page(request: Request, session: Db, now: Now, topic: Topic = "all", show: Status = "open"):
-    found = find_issues(session, topic)
+    everything = find_issues(session, topic)
+    found = [pair for pair in everything if pair[0].same_as is None]
+    others = {}
+    for report, worker in everything:
+        others.setdefault(report.same_as, []).append(worker.name)
     page = {
         "issues": [pair for pair in found if pair[0].status == show],
         "count": {status: sum(report.status == status for report, _ in found) for status in STATUSES},
+        "others": others,
         "statuses": STATUSES,
         "topics": {"all": "Everything"} | TOPICS,
         "topic": topic,
@@ -96,5 +99,8 @@ def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Stat
         note(session, who, f"Moved {label} to {STATUSES[status].lower()}")
         report.status, report.decided_at = status, now
         session.add(report)
+        session.exec(
+            update(Report).where(Report.same_as == report.id).values(status=status, decided_at=now)
+        )
         session.commit()
     return RedirectResponse("/issues", 303)

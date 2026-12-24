@@ -80,6 +80,8 @@ class Report(SQLModel, table=True):
     decided_at: datetime | None = None
     told_in_call: str = ""
     paid_at: datetime | None = None
+    compared: bool = False
+    same_as: int | None = Field(default=None, foreign_key="report.id", index=True)
     created_at: datetime = Field(default_factory=utc_now)
 
 

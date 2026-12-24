@@ -30,7 +30,7 @@ def board(session: Session, now: datetime) -> dict:
         select(Alert).where(Alert.handled_at.is_(None)).order_by(Alert.id.desc())
     ).all()
     reports = session.exec(
-        select(Report).where(Report.status == "open").order_by(Report.id.desc())
+        select(Report).where(Report.status == "open", Report.same_as.is_(None)).order_by(Report.id.desc())
     ).all()
     emergency = session.exec(select(Emergency).where(Emergency.state == "calling")).first()
     away = on_leave(session, now.date() + timedelta(days=1))

@@ -1,0 +1,62 @@
+"""Joins reports of the same problem, so three calls about one railing are one issue."""
+
+from datetime import datetime, timedelta
+
+from sqlmodel import Session, select
+
+from app.models import Report
+from app.sarvam import Sarvam, SarvamUnavailable
+
+LOOK_BACK = timedelta(days=14)
+MAX_COMPARED = 20
+SAME = 0.8
+JOINED_TOPICS = ("safety", "tools", "work_update")
+
+
+def text_of(report: Report) -> str:
+    return report.summary_en or report.summary
+
+
+def join_repeats(engine, sarvam: Sarvam, now: datetime) -> None:
+    """Looks once at every new report. If the model cannot be reached it stays a separate issue."""
+    with Session(engine) as session:
+        new = session.exec(select(Report).where(Report.compared.is_(False)).order_by(Report.id)).all()
+        for report in new:
+            report.compared = True
+            session.add(report)
+            session.commit()
+            first = first_report(session, sarvam, report, now) if report.topic in JOINED_TOPICS else None
+            if first:
+                report.same_as = first.id
+                first.danger = first.danger or report.danger
+                session.add_all([report, first])
+                session.commit()
+
+
+def first_report(session: Session, sarvam: Sarvam, report: Report, now: datetime) -> Report | None:
+    known = session.exec(
+        select(Report)
+        .where(
+            Report.id < report.id,
+            Report.topic == report.topic,
+            Report.status != "closed",
+            Report.same_as.is_(None),
+            Report.created_at > now - LOOK_BACK,
+        )
+        .order_by(Report.id.desc())
+        .limit(MAX_COMPARED)
+    ).all()
+    if not known:
+        return None
+    question = {
+        "type": "choice",
+        "instructions": "Which earlier report is about the very same problem at the same place?",
+        "criteria": {str(other.id): text_of(other) for other in known}
+        | {"none": "None of them. It is a different problem, a different place, or not clear"},
+    }
+    try:
+        answer = sarvam.decide({"new_report": text_of(report)}, {"same": question})["same"]
+    except SarvamUnavailable:
+        return None
+    best = max(answer, key=answer.get)
+    return next((other for other in known if str(other.id) == best and answer[best] >= SAME), None)

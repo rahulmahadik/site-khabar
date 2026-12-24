@@ -35,6 +35,7 @@ class FakeSarvam:
         self.calls = []
         self.fail_on = set()
         self.challan = None
+        self.same = None
 
     def _step(self, name):
         self.calls.append(name)
@@ -57,6 +58,9 @@ class FakeSarvam:
             if key == "answer":
                 options = dict.fromkeys(["yes", "no", "change", "unclear"], 0.0)
                 answers[key] = options | self.script.get("answer", {"unclear": 1.0})
+            elif key == "same":
+                self.compared_with = questions[key]["criteria"]
+                answers[key] = self.same or {"none": 1.0}
             else:
                 answers[key] = self.script.get(key, 0.0)
         return answers

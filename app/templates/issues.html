@@ -27,6 +27,7 @@
     <p>{{ report.summary_en or report.summary }}</p>
     {% if report.item %}<p class="text-sm"><span class="text-muted">Needed:</span> {{ report.item }}{% if report.item_count %}, {{ report.item_count }}{% endif %}</p>{% endif %}
     <p class="text-sm text-muted"><a href="/workers/{{ worker.id }}" class="hover:text-helmet">{{ worker.name }}</a>, {{ report.created_at | when }}, {% if report.call_id %}<a href="/calls/{{ report.call_id }}" class="underline underline-offset-2 hover:text-helmet">{{ report.source | source | lower }}</a>{% else %}{{ report.source | source | lower }}{% endif %}</p>
+    {% if others.get(report.id) %}<p class="text-sm text-helmet">Also reported by {{ others[report.id] | unique | join(", ") }}</p>{% endif %}
     {% if can_edit %}
     <div class="mt-auto flex gap-3">
       {% for status, label, style in {"open": [("in_progress", "Start", "button-quiet"), ("closed", "Close", "button")], "in_progress": [("open", "Back to open", "button-quiet"), ("closed", "Close", "button")], "closed": [("open", "Open again", "button-quiet")]}[show] %}

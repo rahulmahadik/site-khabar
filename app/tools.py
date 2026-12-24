@@ -12,7 +12,7 @@ from sqlmodel import Session, select
 
 from app import alerting, rules
 from app.conversation import Conversation, decisions_text
-from app.deps import Db, Now, require_secret, ring_after
+from app.deps import Db, Now, follow_up, require_secret
 from app.languages import DEFAULT, NAMES, say, supported
 from app.models import Call, EmergencyCall, Site, Turn, Worker, utc_now
 from app.topics import SHAPES, DayWord
@@ -226,7 +226,7 @@ def leave(body: LeaveBody, session: Db, now: Now) -> dict:
     return prepare(session, now, "leave", body)
 
 
-@router.post("/safety", dependencies=[Depends(ring_after)])
+@router.post("/safety", dependencies=[Depends(follow_up)])
 def safety(body: SafetyBody, session: Db, now: Now) -> dict:
     call = find_call(session, body)
     if body.danger:
@@ -258,7 +258,7 @@ def todays_work(body: CallBody, session: Db, now: Now) -> dict:
     return answer("done", conversation.todays_work())
 
 
-@router.post("/confirm")
+@router.post("/confirm", dependencies=[Depends(follow_up)])
 def confirm(body: ConfirmBody, session: Db, now: Now) -> dict:
     """Saves the read-back draft after a yes. Sending it again repeats the first answer."""
     call = find_call(session, body)

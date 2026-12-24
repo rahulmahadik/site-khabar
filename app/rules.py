@@ -261,6 +261,7 @@ def save_draft(session: Session, worker: Worker, call: Call, now: datetime) -> N
             source=call.source,
             call_id=call.id,
             told_in_call="",
+            compared=False,
             created_at=now,
         )
         .on_conflict_do_nothing(index_elements=["draft_id"])

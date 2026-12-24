@@ -56,7 +56,10 @@ def gather(session: Session, today: date) -> dict:
     ]
     issues = session.exec(
         select(Report)
-        .where(Report.topic.not_in(("advance", "leave")), Report.status != "closed")
+        .where(Report.topic.not_in(("advance", "leave")),
+            Report.status != "closed",
+            Report.same_as.is_(None),
+        )
         .order_by(Report.danger.desc(), Report.created_at)
     ).all()
     waiting = session.exec(

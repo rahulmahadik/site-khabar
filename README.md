@@ -39,7 +39,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Today** | One page with danger reports, attendance, open items and recent phone calls |
 | **Emergency alert** | The manager writes it once, checks it in every worker's language, then confirms. The console shows who is safe, who needs help and who did not answer, and can call the rest again. Tested with faked calls only |
 | **Plan** | The task and place for each worker today and tomorrow, written once in English. Workers hear it in their own language |
-| **Issues** | Safety, tools, work and wage reports stay listed until someone closes them, with filters and a CSV download |
+| **Issues** | Safety, tools, work and wage reports stay listed until someone closes them. Several workers reporting the same problem make one issue. With filters and a CSV download |
 | **Morning summary** | Written after six each morning from yesterday's records: who came, what moved, what is stuck, low stock and open issues. It can be heard in English and every worker language. Code counts every number, and a text with any other number is thrown away |
 | **Daily report** | The supervisor speaks for under half a minute. It becomes work done, people and blockers, is read back, and is saved after a check. The page points out when the head count differs from attendance |
 | **Stock** | What is left of each material and what is running low. A photo of a delivery challan is read into a list, and goes into stock only after the manager checks it |
@@ -70,7 +70,7 @@ The models listen, sort and speak. Plain code does the arithmetic, keeps one att
 | Product | Model | What it does here |
 | --- | --- | --- |
 | Saaras | `saaras:v4` | Turns speech into text |
-| Decisions API | `sarvam-prism` | Picks topics, spots danger, judges a yes or no |
+| Decisions API | `sarvam-prism` | Picks topics, spots danger, judges a yes or no, joins repeat reports |
 | Sarvam 105B | `sarvam-105b` | Pulls out the details and writes a short summary |
 | Dictate | Default model | Turns the supervisor's spoken report into finished text |
 | Bulbul | `bulbul:v4-flash` | Speaks the reply |

@@ -9,6 +9,7 @@ from sqlmodel import Session
 from app.config import SITE_TIMEZONE, Settings
 from app.danger import call_manager
 from app.outbound import Outbound
+from app.repeats import join_repeats
 from app.sarvam import Sarvam
 
 
@@ -52,7 +53,8 @@ def require_secret(settings: Config, credentials: Credentials) -> None:
         raise HTTPException(401, "Wrong or missing secret", {"WWW-Authenticate": "Bearer"})
 
 
-def ring_after(request: Request, background: BackgroundTasks, now: Now) -> None:
-    """Rings the manager once the reply has gone out, so the worker never waits for it."""
+def follow_up(request: Request, background: BackgroundTasks, now: Now) -> None:
+    """Rings the manager and joins repeats after the reply, so the worker never waits for it."""
     state = request.app.state
     background.add_task(call_manager, state.engine, state.sarvam, state.outbound, state.settings, now)
+    background.add_task(join_repeats, state.engine, state.sarvam, now)
