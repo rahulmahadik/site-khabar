@@ -4,7 +4,7 @@ from uuid import uuid4
 import pytest
 from sqlmodel import select
 
-from app.models import Alert, Attendance, Payment, Report, Turn, Worker
+from app.models import Alert, Attendance, Payment, Report, Review, Turn, Worker
 from tests.conftest import person
 
 FULL = {"day": "today", "part": "full", "overtime_said": True, "overtime_hours": 2, "overtime_minutes": 30}
@@ -54,6 +54,23 @@ def test_gives_up_without_saving_after_three_unclear_answers(call, db):
     phone.speak("हम्म")
     assert "दर्ज नहीं किया" in phone.speak("हम्म")
     assert rows(db, Attendance) == []
+
+
+def test_words_the_line_cannot_sort_are_kept_for_the_supervisor(call, db, client):
+    phone = call()
+    for _ in range(2):
+        assert "समझ नहीं आया" in phone.speak("वो वाला देखना")
+    assert "सुपरवाइज़र के लिए" in phone.speak("वो वाला देखना")
+    assert "दर्ज करूँ" in phone.speak("मेरा खाता नंबर बदल गया", NOTE)
+    assert "जाँच के बाद" in phone.yes()
+    [review] = rows(db, Review)
+    assert (review.worker_id, review.topic) == (1, "message")
+    assert "could not tell what it is about" in client.get("/review").text
+    path = f"/review/{review.id}"
+    assert client.post(path, data={"decision": "approved"}).status_code == 422
+    client.post(path, data={"decision": "approved", "topic": "wages"})
+    [report] = rows(db, Report)
+    assert (report.worker_id, report.topic, report.status) == (1, "wages", "open")
 
 
 def test_correction_is_read_back_again(call, db, sarvam):

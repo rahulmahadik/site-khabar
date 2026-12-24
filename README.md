@@ -49,7 +49,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 - **Speak** about attendance, wages, an advance, leave, material, safety, tools or how the work is going, in eight Indian languages.
 - **Hear it back.** Nothing becomes a record without a clear yes.
 - **Danger goes first.** It is on the console before the yes. The worker is told to move away and tell the supervisor in person.
-- **Answers come back.** The next call begins with the manager's decision and any new announcement.
+- **Answers come back.** The next call begins with the manager's decision, any problem the worker raised that has been closed, and any new announcement.
 - **Today's task** in their own language, and a way to say it is finished.
 
 **For the site**

@@ -99,6 +99,8 @@ def flags_for(session: Session, review: Review, worker: Worker | None) -> list[s
             flags.append(f"This number reported for {many} people this week")
     if worker.left_on:
         flags.append("Has left the site")
+    if review.topic == "message":
+        flags.append("The line could not tell what it is about")
     if not worker.verified:
         flags.append("New worker, not checked yet")
     if review.topic == "attendance":
@@ -161,9 +163,9 @@ def decide(
     review = session.get(Review, review_id)
     if review is None:
         raise HTTPException(404, "No such report")
-    unknown = review.worker_id is None
+    unknown, unsorted = review.worker_id is None, review.topic == "message"
     worker = session.get(Worker, worker_id if unknown else review.worker_id) if worker_id or not unknown else None
-    if decision == "approved" and (worker is None or (unknown and topic is None)):
+    if decision == "approved" and (worker is None or (unsorted and topic is None)):
         raise HTTPException(422, "Choose the worker and what it is about")
     claimed = session.exec(
         update(Review)
@@ -173,7 +175,7 @@ def decide(
     if claimed.rowcount:
         what = describe(review)
         if decision == "approved":
-            if unknown:
+            if unsorted:
                 review.worker_id = worker.id
                 review.topic = topic
                 review.draft = review.draft | {"topic": topic}

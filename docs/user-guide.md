@@ -95,6 +95,8 @@ Choose **Speak a report** and talk for up to 28 seconds: what was done, where, h
 - **Stock** can be filled in by hand or from a photo of the delivery challan. You check every line before it is added.
 - **Safety gear** shows who has what, and who is still without.
 - **Announcements** are written once in English. Each worker hears a new one at the start of their next call.
+- **Closed issues** are told to the worker who raised them, once, at the start of their next call. The line also asks them to say so if it is not really solved.
+- **A caller the line cannot understand** three times in a row can leave a message. It waits in To check, where you choose what it is about.
 
 ### Emergency alert
 

@@ -1,6 +1,7 @@
 """One spoken turn at a time: understand, read back, save only after yes."""
 
 from datetime import date, datetime, timedelta
+from textwrap import shorten
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -64,8 +65,8 @@ class CallEnded(Exception):
     pass
 
 
-def decisions_text(session: Session, call: Call) -> str:
-    """The manager's answers, spoken the next time the worker calls."""
+def decisions_text(session: Session, call: Call, today: date) -> str:
+    """Answers and closed issues, spoken the next time the worker calls."""
     language, spoken = call.language, []
     for report in rules.new_decisions(session, call.worker_id, call.id):
         if report.topic == "advance":
@@ -76,6 +77,9 @@ def decisions_text(session: Session, call: Call) -> str:
             days = report.leave_from, report.leave_to
             values = dict(zip(("start", "end"), (say_date(language, day) for day in days), strict=True))
         spoken.append(say(language, f"{report.topic}_{report.status}", **values) + " ")
+    for report in rules.newly_closed(session, call.worker_id, call.id, today):
+        summary = shorten(report.summary, 120, placeholder="").strip(" .।,")
+        spoken.append(say(language, "issue_closed", summary=summary) + " ")
     return "".join(spoken)
 
 
@@ -83,7 +87,7 @@ def greet(session: Session, call: Call, worker: Worker | None, today: date) -> s
     if worker is None:
         shared = identity.with_phone(session, call.phone)
         return say(call.language, "ask_id_shared" if shared else "ask_identity")
-    news = decisions_text(session, call) if worker.phone == call.phone else ""
+    news = decisions_text(session, call, today) if worker.phone == call.phone else ""
     news += news_for(session, call, worker, today)
     return say(call.language, "greeting", name=worker.name, news=news)
 
@@ -316,7 +320,7 @@ class Conversation:
         return f"{saved} {self.next_topic()}" if self.call.waiting else saved
 
     def hear_message(self) -> str:
-        """The caller could not be placed, so their words are kept for a supervisor to assign."""
+        """The caller or the topic could not be made out, so the words are kept for a supervisor."""
         self.hear_safety_first()
         note = self.sarvam.extract(
             instructions("work_update", self.language_name()), self.turn.said, SHAPES["safety"]
@@ -385,7 +389,11 @@ class Conversation:
             if answers["finished"] >= SURE:
                 self.call.state = "ended"
                 return self.say("goodbye")
-            return self.say("unclear")
+            self.call.misses += 1
+            if self.call.misses < MAX_MISSES:
+                return self.say("unclear")
+            self.call.state, self.call.misses = "message", 0
+            return self.say("ask_note")
         self.call.misses = 0
         if any(item["about"] == "ask" for item in self.call.waiting):
             return self.find_whose([self.turn.said])
@@ -614,7 +622,7 @@ class Conversation:
         reporter_id = self.worker.id if self.worker and subject is not self.worker else None
         origin = rules.Origin(self.call.source, self.call.id, self.call.phone, reporter_id)
         if draft["topic"] == "message":
-            rules.hold_for_review(self.session, None, draft, origin, self.now)
+            rules.hold_for_review(self.session, self.worker, draft, origin, self.now)
             self.call.state, self.call.draft = "ended", None
             return f"{self.say('saved_review')} {self.say('goodbye')}"
         if self.is_proven or draft["topic"] == "safety":

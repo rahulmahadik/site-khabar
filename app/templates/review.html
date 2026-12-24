@@ -3,7 +3,7 @@
 {% set can_edit = request.state.can_edit %}
 {% block title %}To check, Site Khabar{% endblock %}
 {% block main %}
-{{ ui.header("To check", "Reports from a phone that is not the worker's own, or from someone new. They do not count until you approve them. Safety reports never wait here.") }}
+{{ ui.header("To check", "Reports from a phone that is not the worker's own, from someone new, or that the line could not sort. They do not count until you approve them. Safety reports never wait here.") }}
 <div class="mb-4 flex flex-wrap gap-2">{% for key, label, count in chips %}<a href="/review?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}</div>
 <div class="panel overflow-hidden">
   {% if rows %}
@@ -22,6 +22,8 @@
           <form method="post" action="/review/{{ review.id }}" class="flex flex-col gap-2">
             {% if not row.worker %}
             <select name="worker_id" aria-label="Whose report is this?" class="field mt-0 py-2 text-sm"><option value="">Whose is it?</option>{% for person in workers %}<option value="{{ person.id }}">{{ person.label }}</option>{% endfor %}</select>
+            {% endif %}
+            {% if review.topic == "message" %}
             <select name="topic" aria-label="What is it about?" class="field mt-0 py-2 text-sm"><option value="">About what?</option>{% for key, label in topics %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
             {% endif %}
             <span class="flex gap-2"><button name="decision" value="approved" class="button flex-1 py-2">Approve</button><button name="decision" value="refused" class="button-quiet flex-1 py-2">Refuse</button></span>

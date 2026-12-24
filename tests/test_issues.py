@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from sqlmodel import select
@@ -101,3 +101,45 @@ def test_blocked_work_is_an_open_issue(client, report, fields):
     report("work-update", summary_en="Wall is stuck, no bricks", **fields)
     assert "Wall is stuck" in client.get("/issues").text
     assert "Wall is stuck" not in client.get("/reports").text
+
+
+def greeting(client, interaction, phone="+910000000001"):
+    body = {"interaction_id": interaction, "phone": phone}
+    return client.post("/tools/caller", json=body, headers=BEARER).json()["greeting"]
+
+
+def test_the_worker_hears_once_that_their_issue_was_closed(client, report):
+    issue = report("safety", summary="रेलिंग ढीली है।", summary_en="Loose railing")
+    client.post(f"/issues/{issue.id}", data={"status": "in_progress"})
+    assert "रेलिंग" not in greeting(client, "1")
+    client.post(f"/issues/{issue.id}", data={"status": "closed"})
+    first = greeting(client, "2")
+    assert "आपने बताया था: रेलिंग ढीली है। साइट ने लिखा है" in first and "अगर नहीं निपटा" in first
+    assert greeting(client, "2") == first
+    assert "रेलिंग" not in greeting(client, "3")
+    assert "रेलिंग" not in greeting(client, "4", "+910000000002")
+
+
+def test_closing_again_is_news_again_but_old_news_is_not(client, report, db):
+    issue = report("equipment", summary="हेलमेट चाहिए", item="Helmet")
+    client.post(f"/issues/{issue.id}", data={"status": "closed"})
+    assert "हेलमेट" in greeting(client, "1")
+    for status in ("open", "closed"):
+        client.post(f"/issues/{issue.id}", data={"status": status})
+    assert "हेलमेट" in greeting(client, "2")
+    db.expire_all()
+    old = db.get(Report, issue.id)
+    old.told_in_call, old.decided_at = "", old.decided_at - timedelta(days=9)
+    db.add(old)
+    db.commit()
+    assert "हेलमेट" not in greeting(client, "3")
+
+
+def test_the_same_problem_reported_twice_is_told_once(client, report, db):
+    first = report("safety", summary="रेलिंग ढीली है")
+    second = report("safety", summary="रेलिंग अब भी ढीली है")
+    second.same_as = first.id
+    db.add(second)
+    db.commit()
+    client.post(f"/issues/{first.id}", data={"status": "closed"})
+    assert greeting(client, "1").count("आपने बताया था") == 1

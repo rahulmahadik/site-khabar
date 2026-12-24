@@ -2,7 +2,7 @@
 
 from calendar import monthrange
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import case
 from sqlalchemy.dialects.sqlite import insert
@@ -16,6 +16,7 @@ WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 MAX_OVERTIME_MINUTES = 16 * 60
 MAX_ADVANCE_RUPEES = 10_000_000
 MAX_LEAVE_DAYS = 366
+CLOSED_IS_NEWS = timedelta(days=7)
 SOURCES = {
     "phone": "By phone",
     "browser": "By browser voice",
@@ -362,3 +363,25 @@ def new_decisions(session: Session, worker_id: int, call_id: str) -> list[Report
         report.told_in_call = call_id
         session.add(report)
     return decided
+
+
+def newly_closed(session: Session, worker_id: int, call_id: str, today: date) -> list[Report]:
+    """Issues this worker raised that were closed this week and that they have not heard about."""
+    since = datetime.combine(today - CLOSED_IS_NEWS, time(), SITE_TIMEZONE)
+    closed = session.exec(
+        select(Report)
+        .where(
+            Report.worker_id == worker_id,
+            Report.topic.not_in(NEED_ANSWER),
+            Report.status == "closed",
+            Report.summary != "",
+            Report.decided_at > since,
+            Report.told_in_call.in_(("", call_id)),
+        )
+        .order_by(Report.id)
+    ).all()
+    for report in closed:
+        report.told_in_call = call_id
+        session.add(report)
+    # The same problem reported twice is told once.
+    return list({report.same_as or report.id: report for report in closed}.values())
