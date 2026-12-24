@@ -1,0 +1,71 @@
+"""What the manager can change here, and what is set up in the .env file."""
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import RedirectResponse
+from pydantic import Field
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, select
+
+from app.audit import Who, note
+from app.auth import manager_only, signed_in
+from app.config import Settings
+from app.deps import Config, Db, Phones, Voice
+from app.forms import ConsoleForm, Given, check
+from app.models import Site
+from app.templating import templates
+
+router = APIRouter(prefix="/settings", dependencies=[Depends(signed_in)])
+
+
+class SiteForm(ConsoleForm):
+    name: str = Field(min_length=1, max_length=60)
+    pay_day: int = Field(ge=0, le=31)
+
+
+def set_up(settings: Settings, can_hear: bool, can_call: bool) -> list[tuple[str, bool, str]]:
+    """Only whether something is set, never its value."""
+    return [
+        ("Hearing and speaking", can_hear, "SARVAM_API_KEY"),
+        ("Phone agent", bool(settings.agent_secret.get_secret_value()), "AGENT_SECRET"),
+        ("End of phone calls", bool(settings.webhook_signing_secret.get_secret_value()), "WEBHOOK_SIGNING_SECRET"),
+        ("Supervisor login", bool(settings.supervisor_password.get_secret_value()), "SUPERVISOR_PASSWORD"),
+        ("Guest login", bool(settings.guest_pin.get_secret_value()), "GUEST_PIN"),
+        ("Calling workers", can_call, "OUTBOUND_CALLS and the Voice Agents ids"),
+        ("Ringing the manager about danger", can_call and bool(settings.manager_phone), "MANAGER_PHONE"),
+    ]
+
+
+def show(request: Request, session: Session, settings, sarvam, outbound, status=200, **more):
+    site = session.exec(select(Site)).first()
+    page = {
+        "site": site,
+        "given": {"name": site.name, "pay_day": site.pay_day},
+        "problems": {},
+        "parts": set_up(settings, sarvam.ready, outbound.ready),
+    }
+    return templates.TemplateResponse(request, "settings.html", page | more, status_code=status)
+
+
+@router.get("")
+def settings_page(request: Request, session: Db, settings: Config, sarvam: Voice, outbound: Phones):
+    return show(request, session, settings, sarvam, outbound)
+
+
+@router.post("", dependencies=[Depends(manager_only)])
+def save(
+    request: Request, session: Db, settings: Config, sarvam: Voice, outbound: Phones, who: Who, given: Given
+):
+    form, problems = check(SiteForm, given)
+    if form:
+        site = session.exec(select(Site)).first()
+        site.name, site.pay_day = form.name, form.pay_day
+        session.add(site)
+        note(session, who, f"Changed settings: {form.name}, pay day {form.pay_day or 'not set'}")
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+            problems = {"name": "Another site already has this name."}
+    if problems:
+        return show(request, session, settings, sarvam, outbound, 422, given=given, problems=problems)
+    return RedirectResponse("/settings", 303)

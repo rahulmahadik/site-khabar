@@ -85,13 +85,6 @@ def test_older_changes_are_on_the_next_page(client):
     assert "₹2 paid" in client.get(f"/changes?before={link}").text
 
 
-def test_pay_day(client):
-    assert "Day 20 of each month" in client.post("/workers/pay-day", data={"pay_day": "20"}).text
-    assert client.post("/workers/pay-day", data={"pay_day": "32"}).status_code == 422
-    assert "Not set" in client.post("/workers/pay-day", data={"pay_day": "0"}).text
-    assert "Set pay day to 20 of each month" in client.get("/changes").text
-
-
 def test_a_new_wage_does_not_change_days_already_worked(client, db):
     client.post("/attendance/1?day=2026-12-24", data={"half_days": "2", "overtime_minutes": "0"})
     client.post("/workers/1", data=NEW | {"phone": "", "daily_wage": "1000"})

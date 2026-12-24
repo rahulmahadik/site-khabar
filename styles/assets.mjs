@@ -15,7 +15,7 @@ const FONTS = [
 ];
 
 const ICONS = `calendar-check camera check chevron-left chevron-right clipboard-list clock download
-  ellipsis file-text hard-hat history house inbox log-out megaphone mic moon package pencil phone phone-off plus printer search
+  ellipsis file-text hard-hat history house inbox log-out megaphone mic moon package pencil phone phone-off plus printer search settings
   shield-check siren sun sunrise triangle-alert users volume-2 wallet x`.split(/\s+/);
 
 mkdirSync("app/static/fonts", { recursive: true });

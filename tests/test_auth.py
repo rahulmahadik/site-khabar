@@ -97,7 +97,7 @@ def test_supervisor_runs_the_site_but_not_the_money(visitor):
     assert marked.status_code == 200 and "Supervisor" in visitor.get("/changes").text
     for path in ("/plan", "/stock", "/reports/new", "/emergency"):
         assert visitor.get(path).status_code == 200
-    for path in ("/workers", "/workers/1/payments", "/workers/pay-day", "/requests/1", "/requests/1/paid"):
+    for path in ("/workers", "/workers/1/payments", "/settings", "/requests/1", "/requests/1/paid"):
         response = visitor.post(path, data={"decision": "approved"})
         assert response.status_code == 403, path
     assert "Approve</button>" not in visitor.get("/requests").text

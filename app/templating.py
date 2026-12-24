@@ -71,6 +71,8 @@ MENU = [
             ("/voice", "Worker line", "mic"),
             ("/calls", "Call log", "phone"),
             ("/changes", "Changes", "history"),
+            ("/print/week", "Weekly report", "printer"),
+            ("/settings", "Settings", "settings"),
         ],
     ),
 ]

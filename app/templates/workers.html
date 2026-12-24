@@ -1,11 +1,10 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
-{% import "_form.html" as form %}
 {% set manager = request.state.is_manager %}
 {% block title %}Workers, Site Khabar{% endblock %}
 {% block main %}
 {% call ui.header("Workers", (workers | length) ~ " on this site") %}
-{% if manager %}<button type="button" data-open="pay-day" class="button-quiet">{{ icon("wallet") }}{{ "Pay day: " ~ site.pay_day if site.pay_day else "Set pay day" }}</button><a href="/workers/new" class="button">{{ icon("plus") }}Add worker</a>{% endif %}
+{% if manager %}<a href="/workers/new" class="button">{{ icon("plus") }}Add worker</a>{% endif %}
 {% endcall %}
 <div class="panel overflow-hidden">
   {% if workers %}
@@ -27,14 +26,4 @@
   </table>
   {% else %}{{ ui.empty("users", "No workers yet", "Add the first one, or let them call and give their name.") }}{% endif %}
 </div>
-{% if manager %}
-<dialog id="pay-day" aria-labelledby="pay-day-title" {% if problems %}data-start-open{% endif %} class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-surface p-5 text-ink shadow-pop backdrop:bg-slate-950/50 open:animate-enter max-md:mb-4">
-  <div class="flex items-start justify-between"><h2 id="pay-day-title" class="text-lg font-semibold">Pay day</h2><button type="button" data-close aria-label="Close" class="cursor-pointer rounded-lg p-1.5 text-lg text-muted hover:bg-fill">{{ icon("x") }}</button></div>
-  <p class="mt-1 text-sm text-muted">{% if site.pay_day %}Day {{ site.pay_day }} of each month. Workers hear the next date when they ask about wages.{% else %}Not set. Workers are not told a date.{% endif %}</p>
-  <form method="post" action="/workers/pay-day" class="mt-4" data-busy="Saving">
-    {{ form.text("pay_day", "Day of the month, 0 for none", {"pay_day": site.pay_day}, problems or {}, type="number", required=true) }}
-    <button class="button mt-4 w-full">Save</button>
-  </form>
-</dialog>
-{% endif %}
 {% endblock %}

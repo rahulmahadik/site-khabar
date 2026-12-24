@@ -47,6 +47,8 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Safety gear** | Who has which helmet, shoes or tool, who is still without, and what came back or got lost. A request from the line is closed when the gear is given |
 | **Announcements** | Written once, translated, and heard by each worker at the start of their next call. It shows how many have heard it |
 | **Search** | One box for workers, employee IDs, reports, calls, stock and gear |
+| **Print** | A weekly report and an incident report, ready to print or save as PDF |
+| **Settings** | Site name and pay day, and a list of what is switched on |
 | **Attendance register** | Any day, who is present or not marked, manual changes, and a CSV download |
 | **Wages** | A wage sheet for any month, with what was owed before, earned, paid and still to pay. CSV download, and a payslip to print for each worker |
 | **Calls** | What was said in each call, and which records came out of it. Every record links back to its call |
