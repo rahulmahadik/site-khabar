@@ -23,7 +23,7 @@
     </ul>
   </section>
   <main class="flex flex-col justify-center px-6 py-10 sm:px-10">
-    <div class="mx-auto w-full max-w-sm animate-enter">
+    <div class="m-auto w-full max-w-sm animate-enter">
       <h1 class="text-2xl font-semibold tracking-tight">Sign in</h1>
       <p class="mt-1 text-sm text-muted">Use the manager or supervisor password, or a guest PIN.</p>
       <form method="post" action="/login" class="mt-7 flex flex-col gap-4" data-busy="Signing in">
@@ -34,7 +34,7 @@
         <button class="button w-full py-3 text-base">Sign in</button>
       </form>
     </div>
-    <div class="mt-auto">{% include "_footer.html" %}</div>
+    {% include "_footer.html" %}
   </main>
 </div>
 {% endblock %}

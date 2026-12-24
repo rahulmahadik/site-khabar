@@ -1,16 +1,18 @@
 // Copies the fonts the app needs and packs its icons into one file.
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const FONTS = {
-  latin: "latin",
-  devanagari: "devanagari",
-  bangla: "bengali",
-  odia: "oriya",
-  gujarati: "gujarati",
-  kannada: "kannada",
-  tamil: "tamil",
-  telugu: "telugu",
-};
+// Each file is used only for its own script, so a page loads only what it shows.
+const FONTS = [
+  ["latin", "latin", null],
+  ["latin", "latin-ext", "U+20B9"],
+  ["devanagari", "devanagari", "U+0900-097F"],
+  ["bangla", "bengali", "U+0980-09FF"],
+  ["gujarati", "gujarati", "U+0A80-0AFF"],
+  ["odia", "oriya", "U+0B00-0B7F"],
+  ["tamil", "tamil", "U+0B80-0BFF"],
+  ["telugu", "telugu", "U+0C00-0C7F"],
+  ["kannada", "kannada", "U+0C80-0CFF"],
+];
 
 const ICONS = `calendar-check camera check chevron-left chevron-right clipboard-list clock download
   ellipsis file-text hard-hat history house inbox log-out mic moon package pencil phone phone-off plus
@@ -18,18 +20,18 @@ const ICONS = `calendar-check camera check chevron-left chevron-right clipboard-
 
 mkdirSync("app/static/fonts", { recursive: true });
 let faces = "";
-for (const [family, script] of Object.entries(FONTS)) {
+for (const [family, script, only] of FONTS) {
   const folder = `node_modules/@fontsource-variable/anek-${family}`;
   const file = `anek-${family}-${script}-wght-normal.woff2`;
   copyFileSync(`${folder}/files/${file}`, `app/static/fonts/${file}`);
   const css = readFileSync(`${folder}/index.css`, "utf8");
-  const [range] = css.slice(css.indexOf(file)).match(/unicode-range: [^;]+/);
+  const range = only ?? css.slice(css.indexOf(file)).match(/unicode-range: ([^;]+)/)[1];
   faces += `@font-face {
   font-family: "Anek";
   font-display: swap;
   font-weight: 100 800;
   src: url("fonts/${file}") format("woff2");
-  ${range};
+  unicode-range: ${range};
 }\n`;
 }
 writeFileSync("styles/fonts.css", faces);
