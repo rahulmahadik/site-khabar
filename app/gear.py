@@ -7,6 +7,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field
 from sqlmodel import Session, select, update
 
+from app import rules
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now
@@ -39,7 +40,7 @@ def find_gear(session: Session, show: Show | None = None):
 
 def without_gear(session: Session, item: str) -> list[Worker]:
     have = select(GearIssue.worker_id).where(GearIssue.status == "out", GearIssue.item.ilike(item))
-    return session.exec(select(Worker).where(Worker.id.not_in(have)).order_by(Worker.name)).all()
+    return session.exec(rules.working().where(Worker.id.not_in(have)).order_by(Worker.name)).all()
 
 
 def show_gear(request: Request, session: Session, show: Show, status: int = 200, **more):
@@ -56,7 +57,7 @@ def show_gear(request: Request, session: Session, show: Show, status: int = 200,
             (key, label, sum(gear.status == key for gear, _ in everything)) for key, label in STATUSES.items()
         ],
         "show": show,
-        "workers": session.exec(select(Worker).order_by(Worker.name)).all(),
+        "workers": session.exec(rules.working().order_by(Worker.name)).all(),
         "items": sorted({gear.item for gear, _ in everything} | set(MUST_HAVE)),
         "missing": [(item, without_gear(session, item)) for item in MUST_HAVE],
         "asked": asked,

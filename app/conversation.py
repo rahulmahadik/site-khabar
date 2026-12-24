@@ -188,7 +188,7 @@ class Conversation:
 
     @property
     def is_proven(self) -> bool:
-        return self.may_hear_private and self.subject.verified
+        return self.may_hear_private and self.subject.verified and self.subject.left_on is None
 
     def say(self, key: str, **values) -> str:
         return say(self.call.language, key, **values)

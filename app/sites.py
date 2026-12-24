@@ -45,8 +45,9 @@ def this_site(session: Session) -> Site:
     return session.get(Site, session.info["site"])
 
 
-def all_sites(session: Session) -> list[Site]:
-    return session.exec(select(Site).order_by(Site.id)).all()
+def all_sites(session: Session) -> list:
+    """Ids and names only, so a page can still show them after the session has closed."""
+    return session.exec(select(Site.id, Site.name).order_by(Site.id)).all()
 
 
 @event.listens_for(Session, "do_orm_execute")

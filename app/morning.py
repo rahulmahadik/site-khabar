@@ -17,7 +17,7 @@ from app.attendance import on_leave
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice, site_now
 from app.languages import VOICES
-from app.models import Attendance, DailyReport, MorningSummary, Report, Worker
+from app.models import Attendance, DailyReport, MorningSummary, Report
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.stock import levels
 from app.templating import templates
@@ -127,7 +127,7 @@ def gather(session: Session, today: date) -> dict:
     return {
         "date": f"{yesterday:%d %B}",
         "workers_who_came": len(came),
-        "workers_on_the_list": session.exec(select(func.count()).select_from(Worker)).one(),
+        "workers_on_the_list": len(session.exec(rules.working()).all()),
         "half_days": sum(row.half_days == 1 for row in came),
         "overtime": rules.hours_text(sum(row.overtime_minutes for row in came)),
         "work_done": without_repeats([line for record in records for line in work_lines(record)] + progress),

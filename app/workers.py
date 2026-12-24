@@ -67,11 +67,19 @@ def find(session: Db, worker_id: int) -> Worker:
 
 
 Found = Annotated[Worker, Depends(find)]
+Show = Literal["here", "left"]
 
 
-def show_all(request: Request, session: Session, now: datetime):
+def show_all(request: Request, session: Session, now: datetime, show: Show):
+    everyone = session.exec(select(Worker).order_by(Worker.name)).all()
+    groups = {
+        "here": [worker for worker in everyone if worker.left_on is None],
+        "left": [worker for worker in everyone if worker.left_on],
+    }
     page = {
-        "workers": session.exec(select(Worker).order_by(Worker.name)).all(),
+        "workers": groups[show],
+        "chips": [("here", "On site", len(groups["here"])), ("left", "Left", len(groups["left"]))],
+        "show": show,
         "totals": rules.month_totals(session, now.date()),
     }
     return templates.TemplateResponse(request, "workers.html", page)
@@ -142,8 +150,8 @@ def save(request: Request, session: Session, who: str, given, worker: Worker | N
 
 
 @router.get("")
-def everyone(request: Request, session: Db, now: Now):
-    return show_all(request, session, now)
+def everyone(request: Request, session: Db, now: Now, show: Show = "here"):
+    return show_all(request, session, now, show)
 
 
 @router.get("/new", dependencies=[Depends(manager_only)])

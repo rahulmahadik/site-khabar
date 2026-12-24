@@ -7,7 +7,7 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 - The words of each call as text, including things the worker did not confirm. **The audio is not kept.**
 - Names, phone numbers, employee IDs, wages, attendance, payments, requests and reports.
 - It all sits in one SQLite file on the machine that runs the app. The file is not encrypted, so protect the machine and its backups.
-- Nothing is deleted by itself, and there is no button yet to erase one worker.
+- Nothing is deleted by itself. When a worker has left, the manager can remove their name, phone and words from their profile. Days, wages and payments stay without a name. A daily report or summary that mentions them has to be dealt with by hand.
 
 ## What is sent to Sarvam
 

@@ -44,10 +44,10 @@
         <p class="flex gap-4 text-xs text-soft"><span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-full"></span>Full day</span><span class="flex items-center gap-1.5"><span class="size-2.5 rounded-sm bg-half"></span>Half day</span></p>
       </div>
       <div class="mt-5 flex gap-3">
-        <div class="flex h-44 flex-col justify-between text-right text-xs text-muted" aria-hidden="true"><span class="-mt-2">{{ workers | length }}</span><span class="-mb-2">0</span></div>
+        <div class="flex h-44 flex-col justify-between text-right text-xs text-muted" aria-hidden="true"><span class="-mt-2">{{ here }}</span><span class="-mb-2">0</span></div>
         <ol class="relative flex h-44 flex-1 items-end border-y border-line">
           {% for day in chart %}
-          {% set total = [workers | length, day.full + day.half, 1] | max %}
+          {% set total = [here, day.full + day.half, 1] | max %}
           <li class="group relative h-full flex-1 {{ 'max-sm:hidden' if loop.index <= 7 }}">
             <a href="/attendance?day={{ day.day }}" class="flex h-full flex-col items-center justify-end gap-0.5 rounded-t transition hover:bg-fill/70" aria-label="{{ day.day.strftime('%d %B') }}: {{ day.full }} full days, {{ day.half }} half days">
               {% if day.half %}<span class="w-3/5 max-w-6 rounded-t bg-half" style="height: {{ (day.half / total * 100) | round(1) }}%"></span>{% endif %}

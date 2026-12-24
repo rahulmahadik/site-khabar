@@ -35,6 +35,7 @@ class Worker(SQLModel, table=True):
     stated_site: str = ""
     verified: bool = False
     agreed_to_calls: bool = False
+    left_on: date | None = None
     daily_wage_paise: int = 0
     overtime_hour_paise: int = 0
 

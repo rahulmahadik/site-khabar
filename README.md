@@ -61,6 +61,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 - **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.
 - **Weekly and incident reports** to print.
 - **Emergency alert**, written once, checked in every language, then called out. Tested with faked calls only.
+- **Workers who leave** are no longer counted or called, and their personal details can be removed.
 - **Several sites**, three roles, search, a list of every change, and the whole console in Hindi or English.
 
 ## How it flows

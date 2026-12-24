@@ -17,6 +17,7 @@ router = APIRouter(dependencies=[Depends(signed_in)])
 def board(session: Session, now: datetime) -> dict:
     today = now.date()
     workers = {worker.id: worker for worker in session.exec(select(Worker))}
+    here = sum(worker.left_on is None for worker in workers.values())
     saved_today = session.exec(
         select(DailyReport).where(DailyReport.day == today, DailyReport.saved_at.is_not(None))
     ).all()
@@ -24,7 +25,8 @@ def board(session: Session, now: datetime) -> dict:
         "now": now,
         "today": today,
         "workers": workers,
-        "metrics": trends.metrics(session, today, len(workers)),
+        "here": here,
+        "metrics": trends.metrics(session, today, here),
         "chart": trends.attendance_by_day(session, trends.last_days(today, trends.CHART_DAYS)),
         "feed": trends.feed(session),
         "ago": trends.how_long_ago,

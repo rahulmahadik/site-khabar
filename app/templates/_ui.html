@@ -16,3 +16,5 @@
   {% if caller %}<div class="mt-4">{{ caller() }}</div>{% endif %}
 </div>
 {% endmacro %}
+
+{% macro standing(worker) %}{% if worker.left_on %}<span class="tag {{ tone['off'] }}">Left {{ worker.left_on.strftime("%d %b %Y") }}</span>{% else %}<span class="tag {{ tone['good' if worker.verified else 'wait'] }}">{{ "Checked" if worker.verified else "Unverified" }}</span>{% endif %}{% endmacro %}

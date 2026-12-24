@@ -192,6 +192,11 @@ def money(paise: int) -> str:
     return ("-" if paise < 0 else "") + "₹" + ",".join([*groups, tail]) + dot + rest
 
 
+def working(*columns):
+    """Workers who have not left the site."""
+    return select(*(columns or (Worker,))).where(Worker.left_on.is_(None))
+
+
 def site_day(moment: datetime) -> date:
     return moment.astimezone(SITE_TIMEZONE).date()
 

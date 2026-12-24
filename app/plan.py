@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, select
 
+from app import rules
 from app.attendance import on_leave
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
@@ -38,7 +39,7 @@ def plan_page(request: Request, session: Db, now: Now, day: date | None = None):
     day = day or today
     lines = lines_for(session, day)
     page = {
-        "workers": session.exec(select(Worker).order_by(Worker.name)).all(),
+        "workers": session.exec(rules.working().order_by(Worker.name)).all(),
         "lines": lines,
         "done": sum(line.done_at is not None for line in lines.values()),
         "earlier": lines_for(session, day - timedelta(days=1)),
@@ -54,7 +55,7 @@ def save(session: Db, sarvam: Voice, now: Now, who: Who, given: Given, day: date
     """Only lines that changed are translated again."""
     day = day or now.date()
     lines, changed = lines_for(session, day), 0
-    for worker in session.exec(select(Worker)).all():
+    for worker in session.exec(rules.working()).all():
         text = str(given.get(f"work-{worker.id}", "")).strip()[:MAX_WORK]
         line = lines.get(worker.id)
         if text == (line.text if line else "") and not (line and not line.spoken):

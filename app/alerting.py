@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from sqlalchemy import or_, update
 from sqlmodel import Session, func, select
 
+from app import rules
 from app.languages import NAMES, say
 from app.models import Emergency, EmergencyAttempt, EmergencyCall, Worker, new_id
 from app.outbound import CallsNotSent, Outbound
@@ -41,7 +42,7 @@ def first_status(worker: Worker) -> str:
 
 def write_draft(session: Session, sarvam: Sarvam, text: str, language: str) -> Emergency:
     """Puts the alert into every worker's language. Nobody is called yet."""
-    workers = session.exec(select(Worker)).all()
+    workers = session.exec(rules.working()).all()
     texts, untranslated = {}, []
     for target in sorted({worker.language for worker in workers}):
         try:

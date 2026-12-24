@@ -8,6 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
 from sqlmodel import Session, select
 
+from app import rules
 from app.auth import signed_in, staff_only
 from app.calls import saved_records
 from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
@@ -47,7 +48,7 @@ def read_recording(audio: UploadFile) -> tuple[bytes, str]:
 
 @router.get("")
 def voice_page(request: Request, session: Db, sarvam: Voice):
-    workers = session.exec(select(Worker).order_by(Worker.id)).all()
+    workers = session.exec(rules.working().order_by(Worker.id)).all()
     phones = Counter(worker.phone for worker in workers)
     shared = {phone for phone, owners in phones.items() if owners > 1}
     return templates.TemplateResponse(

@@ -9,6 +9,7 @@ from pydantic import Field
 from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, func, select
 
+from app import rules
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
@@ -59,7 +60,7 @@ def notices_page(request: Request, session: Db, now: Now):
     page = {
         "notices": session.exec(select(Notice).order_by(Notice.id.desc()).limit(30)).all(),
         "heard": heard,
-        "workers": session.exec(select(func.count()).select_from(Worker)).one(),
+        "workers": len(session.exec(rules.working()).all()),
         "today": now.date(),
     }
     return templates.TemplateResponse(request, "notices.html", page)
@@ -71,7 +72,7 @@ def write(session: Db, sarvam: Voice, now: Now, who: Who, given: Given):
     if problems:
         raise HTTPException(422, "Write the announcement and choose how many days")
     texts, untranslated = {}, []
-    for language in sorted(set(session.exec(select(Worker.language)))):
+    for language in sorted(set(session.exec(rules.working(Worker.language)))):
         try:
             texts[language] = sarvam.translate(form.text, "en-IN", language)
         except SarvamUnavailable:

@@ -18,7 +18,7 @@
 - There is one password for each role, so Changes shows the role and not the person.
 - In the Hindi console, what people said or wrote stays in the language it was saved in. The morning summary is written in English and can be heard in Hindi.
 - Wages are days and overtime at a fixed rate. There is no tax, provident fund or other deduction, so a payslip here is a record and not a legal document.
-- Records stay until someone removes the database file. There is no way yet to erase one worker.
+- Records stay until someone removes them. One worker's details can be removed after they leave, but not old records in bulk.
 - It is one app with one SQLite file. That suits a few sites, not a large company.
 
 ## Safety

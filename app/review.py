@@ -97,6 +97,8 @@ def flags_for(session: Session, review: Review, worker: Worker | None) -> list[s
         many = people_reported_from(session, review)
         if many >= MANY_PEOPLE:
             flags.append(f"This number reported for {many} people this week")
+    if worker.left_on:
+        flags.append("Has left the site")
     if not worker.verified:
         flags.append("New worker, not checked yet")
     if review.topic == "attendance":

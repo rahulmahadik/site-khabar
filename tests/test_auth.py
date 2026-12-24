@@ -148,3 +148,14 @@ def test_pages_only_run_our_own_scripts(client):
     assert "default-src 'self'" in page.headers["Content-Security-Policy"]
     assert "script-src" not in page.headers["Content-Security-Policy"]
     assert not re.search(r"<script>|\son[a-z]+=", page.text)
+
+
+def test_the_error_page_works_even_after_a_failed_save(client, monkeypatch):
+    def fail(session, *_more):
+        session.commit()
+        raise RuntimeError
+
+    monkeypatch.setattr("app.settings_page.note", fail)
+    quiet = TestClient(client.app, raise_server_exceptions=False, cookies=client.cookies)
+    page = quiet.post("/settings", data={"name": "New", "pay_day": "7"}, headers={"accept": "text/html"})
+    assert page.status_code == 500 and "Something went wrong" in page.text

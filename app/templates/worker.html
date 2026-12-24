@@ -7,8 +7,8 @@
 <a href="/workers" class="mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}All workers</a>
 <div class="mb-6 flex flex-wrap items-center gap-4 animate-enter">
   {{ ui.avatar(worker.name, "size-14 text-xl") }}
-  <div class="min-w-0 flex-1"><h1 class="text-2xl font-semibold tracking-tight">{{ worker.name }}</h1><p class="text-sm text-muted">{{ "ID " ~ worker.number if worker.number else "No ID yet" }}, {{ worker.trade or "no trade yet" }}, {{ worker.language | language }}</p></div>
-  <span class="tag {{ tone['good' if worker.verified else 'wait'] }}">{{ "Checked" if worker.verified else "Unverified" }}</span>
+  <div class="min-w-0 flex-1 basis-60"><h1 class="text-2xl font-semibold tracking-tight">{{ worker.name }}</h1><p class="text-sm text-muted">{{ "ID " ~ worker.number if worker.number else "No ID yet" }}, {{ worker.trade or "no trade yet" }}, {{ worker.language | language }}</p></div>
+  {{ ui.standing(worker) }}
   <a href="/wages/{{ worker.id }}" class="button-quiet">{{ icon("wallet") }}Payslip</a>
   {% if manager %}<a href="/workers/{{ worker.id }}/edit" class="button-quiet">{{ icon("pencil") }}Edit</a>{% endif %}
 </div>
@@ -56,6 +56,20 @@
         {% endfor %}
       </dl>
     </section>
+    {% if manager %}
+    <section class="panel p-5" aria-labelledby="leaving">
+      <h2 id="leaving" class="font-semibold">Leaving the site</h2>
+      {% if worker.left_on %}
+      <p class="mt-1 text-sm text-muted">Their history and what they are owed stay here. They get no plan and no calls.</p>
+      <form method="post" action="/workers/{{ worker.id }}/left" class="mt-3"><input type="hidden" name="back" value="true"><button class="button-quiet w-full">They came back</button></form>
+      <form method="post" action="/workers/{{ worker.id }}/erase" class="mt-3" data-confirm="Remove this person's name, phone and words? This cannot be undone."><button class="button-danger w-full">Remove their details</button></form>
+      <p class="mt-2 text-xs text-muted">Days, wages and payments stay, without a name.</p>
+      {% else %}
+      <p class="mt-1 text-sm text-muted">Use this when someone stops working here. You can undo it.</p>
+      <form method="post" action="/workers/{{ worker.id }}/left" class="mt-3"><button class="button-quiet w-full">Mark as left</button></form>
+      {% endif %}
+    </section>
+    {% endif %}
   </div>
 </div>
 {% endblock %}
