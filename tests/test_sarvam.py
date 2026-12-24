@@ -69,6 +69,7 @@ def test_extract():
     assert seen[0].url == "https://api.sarvam.ai/v2/chat/completions"
     assert body["model"] == "sarvam-105b"
     assert "reasoning_effort" in body and body["reasoning_effort"] is None
+    assert "overtime_minutes" in body["messages"][0]["content"]
     schema = body["response_format"]["json_schema"]["schema"]
     assert schema["additionalProperties"] is False
     assert set(schema["required"]) == set(RECORD)

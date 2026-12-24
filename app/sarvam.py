@@ -66,12 +66,15 @@ class Sarvam:
         }
 
     def extract[T: BaseModel](self, instructions: str, said: str, shape: type[T]) -> T:
+        # Without the schema in the prompt the model often leaves fields empty.
+        schema = shape.model_json_schema()
+        fields = f"Reply with JSON that fills every field of this schema: {json.dumps(schema)}"
         response = self._call(
             "chat",
             self._client.chat.completions_v2,
             model="sarvam-105b",
             messages=[
-                {"role": "system", "content": instructions},
+                {"role": "system", "content": f"{instructions}\n{fields}"},
                 {"role": "user", "content": said},
             ],
             temperature=0,
@@ -82,7 +85,7 @@ class Sarvam:
                 "json_schema": {
                     "name": shape.__name__,
                     "strict": True,
-                    "schema": shape.model_json_schema(),
+                    "schema": schema,
                 },
             },
         )

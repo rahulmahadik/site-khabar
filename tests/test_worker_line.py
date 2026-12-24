@@ -199,6 +199,14 @@ def test_danger_alert_survives_a_later_failure_and_is_not_repeated(call, db, sar
     assert len(rows(db, Alert)) == 1
 
 
+def test_yes_to_a_danger_read_back_is_not_a_second_alert(call, db):
+    phone = call()
+    phone.speak("कोई गिर गया है", NOTE, danger=0.97)
+    phone.yes(danger=0.9)
+    assert len(rows(db, Alert)) == 1
+    assert len(rows(db, Report)) == 1
+
+
 def test_danger_while_confirming_is_kept_for_next(call, db):
     phone = call()
     phone.speak("आधा दिन", HALF, topic="attendance")

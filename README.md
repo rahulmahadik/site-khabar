@@ -26,7 +26,7 @@ I want speaking to be enough to leave a record, with no form, no app and no menu
 
 This runs in the browser. There is no phone number to call yet, and the app does not call or message anyone.
 
-> **Tested only with faked Sarvam calls so far.** I do not yet know how well real speech is understood.
+> **Not tried with real workers yet.** My tests use faked Sarvam calls. I also ran a small check against the real Sarvam service in all four languages, using computer-made speech.
 
 | Part | What it does |
 | --- | --- |

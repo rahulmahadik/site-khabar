@@ -12,7 +12,7 @@ from app.sarvam import Sarvam
 from app.topics import SHAPES, TOPICS, IdentityShape, instructions
 
 SURE = 0.9
-TOPIC_LIKELY = 0.6
+LIKELY = 0.6
 # A false alarm costs less than a missed one.
 DANGER_LIKELY = 0.5
 MAX_MISSES = 3
@@ -27,10 +27,10 @@ REPLY_QUESTION = {
     "type": "choice",
     "instructions": "The worker was asked to confirm a record. What did the worker answer?",
     "criteria": {
-        "yes": "Agrees that it is right and should go ahead",
+        "yes": "Says a clear yes, or that it is right, or to go ahead",
         "no": "Refuses or cancels, without giving a corrected detail",
         "change": "Gives a corrected or added detail",
-        "unclear": "Anything else",
+        "unclear": "Only a filler sound such as hmm or uh, a question, or no clear answer",
     },
 }
 
@@ -145,12 +145,18 @@ class Conversation:
         if asked:
             state["phone_line_asked"] = asked
         answers = self.sarvam.decide(state, {"danger": DANGER_QUESTION, **questions})
-        if answers["danger"] >= DANGER_LIKELY:
+        if answers["danger"] >= DANGER_LIKELY and not self.settles_known_danger(answers):
             turn_id, said = self.turn.id, self.turn.said
             rules.raise_alert(self.session, turn_id, self.call.phone, self.call.worker_id, said)
             self.turn.alerted = True
             self.keep_danger()
         return answers
+
+    def settles_known_danger(self, answers: dict) -> bool:
+        """A plain yes or no to a danger read-back is not a new danger."""
+        answer = answers.get("answer", {"yes": 0, "no": 0})
+        known = self.call.draft is not None and self.call.draft["danger"]
+        return known and max(answer["yes"], answer["no"]) >= SURE
 
     def keep_danger(self) -> None:
         if self.call.draft and self.call.draft["topic"] == "safety":
@@ -211,7 +217,7 @@ class Conversation:
             "instructions": "Is the worker saying they have nothing more to say, or goodbye?",
         }
         answers = self.ask(questions)
-        found = [topic for topic in TOPICS if answers[topic] >= TOPIC_LIKELY]
+        found = [topic for topic in TOPICS if answers[topic] >= LIKELY]
         found.sort(key=lambda topic: -answers[topic])
         if self.turn.alerted:
             found = [topic for topic in found if topic != "safety"]
@@ -355,9 +361,9 @@ class Conversation:
         answer = answers["answer"]
         if answer["yes"] >= SURE:
             return self.save()
-        if answer["no"] >= SURE:
+        if answer["no"] >= LIKELY:
             return self.drop()
-        if answer["change"] >= TOPIC_LIKELY:
+        if answer["change"] >= LIKELY:
             return self.refill()
         self.call.misses += 1
         if self.call.misses >= MAX_MISSES:
