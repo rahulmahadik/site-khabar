@@ -29,3 +29,13 @@ templates.env.filters.update(
 )
 
 templates.env.globals["languages"] = NAMES
+templates.env.globals["menu"] = [
+    ("Today", [("/", "Now"), ("/summary", "Morning summary"), ("/reports", "Daily reports")]),
+    (
+        "People",
+        [("/attendance", "Attendance"), ("/plan", "Plan"), ("/requests", "Requests"), ("/workers", "Workers")],
+    ),
+    ("Site", [("/issues", "Issues"), ("/stock", "Stock"), ("/changes", "Changes")]),
+    ("Calls", [("/calls", "Call log"), ("/voice", "Worker line")]),
+    ("Emergency", [("/emergency", "Emergency")]),
+]
