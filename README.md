@@ -38,6 +38,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Languages** | Replies in Hindi, Bengali, Odia and Marathi. A new caller speaking any other language gets Hindi |
 | **Today** | One page with danger reports, attendance, open items and recent phone calls |
 | **Emergency alert** | The manager writes it once, checks it in every worker's language, then confirms. The console shows who is safe, who needs help and who did not answer, and can call the rest again. Tested with faked calls only |
+| **Issues** | Safety, tools, work and wage reports stay listed until someone closes them, with filters and a CSV download |
 | **Attendance register** | Any day, who is present or not marked, manual changes, and a CSV download |
 | **Workers** | Add and edit workers, see the days, overtime and balance for the month, and record money paid |
 | **Changes** | A list of who changed what, which cannot be edited |
@@ -107,5 +108,4 @@ After changing templates or styles, rebuild the CSS with `npm install` and `npm 
 
 - The eight workers, their wages and work, and the site are made up. Their phone numbers are not valid Indian numbers.
 - Wages come from recorded attendance and payments for the current month only.
-- Console items cannot be closed yet.
 - What a caller says is kept in a local SQLite file, including anything they did not confirm. The audio is not kept.

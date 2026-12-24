@@ -1,0 +1,99 @@
+"""Safety, tools, work and wage reports, followed until someone closes them."""
+
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from sqlmodel import Session, select
+
+from app.audit import Who, note
+from app.auth import manager_only, signed_in
+from app.deps import Db, Now
+from app.export import csv_file
+from app.models import Alert, Report, Worker
+from app.rules import site_day
+from app.templating import templates
+
+router = APIRouter(prefix="/issues", dependencies=[Depends(signed_in)])
+
+TOPICS = {"safety": "Safety", "tools": "Tools and gear", "work_update": "Work", "wages": "Wages"}
+STATUSES = {"open": "Open", "in_progress": "In progress", "closed": "Closed"}
+
+Topic = Literal["all", "safety", "tools", "work_update", "wages"]
+Status = Literal["open", "in_progress", "closed"]
+
+
+def find_issues(session: Session, topic: Topic, status: Status | None = None):
+    topics = list(TOPICS) if topic == "all" else [topic]
+    query = (
+        select(Report, Worker)
+        .join(Worker, Worker.id == Report.worker_id)
+        .where(Report.topic.in_(topics))
+        .order_by(Report.danger.desc(), Report.id.desc())
+    )
+    if status:
+        query = query.where(Report.status == status)
+    return session.exec(query).all()
+
+
+@router.get("")
+def issues_page(request: Request, session: Db, now: Now, topic: Topic = "all", show: Status = "open"):
+    found = find_issues(session, topic)
+    page = {
+        "issues": [pair for pair in found if pair[0].status == show],
+        "count": {status: sum(report.status == status for report, _ in found) for status in STATUSES},
+        "statuses": STATUSES,
+        "topics": {"all": "Everything"} | TOPICS,
+        "topic": topic,
+        "show": show,
+        "today": now.date(),
+    }
+    return templates.TemplateResponse(request, "issues.html", page)
+
+
+@router.get("/export.csv")
+def export(session: Db, topic: Topic = "all"):
+    titles = ["Reported", "Worker", "Topic", "Danger", "Item", "Count", "What was said", "Status", "Closed"]
+    rows = (
+        [
+            site_day(report.created_at).isoformat(),
+            worker.name,
+            TOPICS[report.topic],
+            "Yes" if report.danger else "No",
+            report.item,
+            report.item_count or "",
+            report.summary_en or report.summary,
+            STATUSES[report.status],
+            site_day(report.decided_at).isoformat() if report.status == "closed" else "",
+        ]
+        for report, worker in find_issues(session, topic)
+    )
+    return csv_file(f"issues-{topic}", titles, rows)
+
+
+@router.post("/alerts/{alert_id}", dependencies=[Depends(manager_only)])
+def handle_alert(session: Db, now: Now, who: Who, alert_id: int):
+    alert = session.get(Alert, alert_id)
+    if alert is None:
+        raise HTTPException(404, "No such danger report")
+    if alert.handled_at is None:
+        alert.handled_at = now
+        session.add(alert)
+        note(session, who, f"Marked a danger report as handled: {alert.said}")
+        session.commit()
+    return RedirectResponse("/", 303)
+
+
+@router.post("/{report_id}", dependencies=[Depends(manager_only)])
+def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Status, Form()]):
+    report = session.get(Report, report_id)
+    if report is None or report.topic not in TOPICS:
+        raise HTTPException(404, "No such issue")
+    if report.status != status:
+        worker = session.get(Worker, report.worker_id)
+        label = f"{TOPICS[report.topic].lower()} issue from {worker.name}"
+        note(session, who, f"Moved {label} to {STATUSES[status].lower()}")
+        report.status, report.decided_at = status, now
+        session.add(report)
+        session.commit()
+    return RedirectResponse("/issues", 303)

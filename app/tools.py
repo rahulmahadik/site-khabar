@@ -58,6 +58,11 @@ class AttendanceBody(CallBody):
     overtime_minutes: int = 0
 
 
+class EquipmentBody(NoteBody):
+    item: str = Field(default="", max_length=80)
+    count: int = 0
+
+
 class AdvanceBody(NoteBody):
     amount_rupees: int = 0
 
@@ -235,7 +240,7 @@ def safety(body: SafetyBody, session: Db, now: Now) -> dict:
 
 
 @router.post("/equipment")
-def equipment(body: NoteBody, session: Db, now: Now) -> dict:
+def equipment(body: EquipmentBody, session: Db, now: Now) -> dict:
     return prepare(session, now, "tools", body)
 
 

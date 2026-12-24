@@ -1,10 +1,8 @@
-import csv
-import io
 from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import RedirectResponse
 from pydantic import Field
 from sqlmodel import Session, select
 
@@ -12,6 +10,7 @@ from app import rules
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
+from app.export import csv_file
 from app.forms import ConsoleForm, Given, check
 from app.models import Attendance, Report, Worker
 from app.templating import templates
@@ -113,13 +112,8 @@ def mark(
     return RedirectResponse(f"/attendance?day={day}&show={show}#worker-{worker_id}", 303)
 
 
-def safe_cell(text: str) -> str:
-    """Stops a spreadsheet from running a name as a formula."""
-    return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r")) else text
-
-
 @router.get("/export.csv")
-def export(session: Db, start: date, end: date) -> Response:
+def export(session: Db, start: date, end: date):
     if not timedelta(0) <= end - start <= timedelta(days=MAX_EXPORT_DAYS):
         raise HTTPException(422, "Pick a start and end no more than a year apart")
     rows = session.exec(
@@ -128,22 +122,16 @@ def export(session: Db, start: date, end: date) -> Response:
         .where(Attendance.day >= start, Attendance.day <= end)
         .order_by(Attendance.day, Worker.name)
     )
-    sheet = io.StringIO()
-    writer = csv.writer(sheet)
-    writer.writerow(["Date", "Worker", "Trade", "Days", "Overtime hours", "Reported by"])
-    for row, worker in rows:
-        writer.writerow(
-            [
-                row.day.isoformat(),
-                safe_cell(worker.name),
-                safe_cell(worker.trade),
-                row.half_days / 2,
-                round(row.overtime_minutes / 60, 2),
-                rules.SOURCES[row.source],
-            ]
-        )
-    name = f"attendance-{start}-to-{end}.csv"
-    headers = {"Content-Disposition": f'attachment; filename="{name}"'}
-    # The mark at the start makes Excel read Indian scripts correctly.
-    body = "\ufeff" + sheet.getvalue()
-    return Response(body, media_type="text/csv; charset=utf-8", headers=headers)
+    titles = ["Date", "Worker", "Trade", "Days", "Overtime hours", "Reported by"]
+    lines = (
+        [
+            row.day.isoformat(),
+            worker.name,
+            worker.trade,
+            row.half_days / 2,
+            round(row.overtime_minutes / 60, 2),
+            rules.SOURCES[row.source],
+        ]
+        for row, worker in rows
+    )
+    return csv_file(f"attendance-{start}-to-{end}", titles, lines)

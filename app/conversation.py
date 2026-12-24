@@ -355,6 +355,17 @@ class Conversation:
             balance=rules.rupees(wages["balance_paise"]),
         )
 
+    def fill_tools(self, shape) -> str:
+        reply = self.fill_note(shape)
+        item, count = shape.item.strip()[:80], min(max(shape.count, 0), 10_000)
+        shown = {"Item": item, "Count": str(count)} if count else {"Item": item}
+        self.set_fields(
+            self.call.draft["fields"] | {"item": item, "item_count": count},
+            self.call.draft["shown"] | (shown if item else {}),
+        )
+        self.turn.record = {"topic": "tools", "shown": self.call.draft["shown"]}
+        return reply
+
     def fill_note(self, shape) -> str:
         summary = shape.summary.strip(" .।") or self.call.draft["said"][-1]
         self.set_fields(

@@ -6,6 +6,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, func, select
 
+from app.config import SITE_TIMEZONE
 from app.models import Alert, Attendance, Payment, Report, Worker, utc_now
 from app.topics import ROUTES, AttendanceShape, LeaveShape
 
@@ -155,6 +156,10 @@ def money(paise: int) -> str:
     return ("-" if paise < 0 else "") + "₹" + ",".join([*groups, tail]) + dot + rest
 
 
+def site_day(moment: datetime) -> date:
+    return moment.astimezone(SITE_TIMEZONE).date()
+
+
 def day_text(half_days: int) -> str:
     return {2: "Full day", 1: "Half day"}[half_days]
 
@@ -217,6 +222,8 @@ def save_draft(session: Session, worker: Worker, draft: dict, source: str, now: 
             said=" / ".join(draft["said"]),
             summary=fields.get("summary", ""),
             summary_en=fields.get("summary_en", ""),
+            item=fields.get("item", ""),
+            item_count=fields.get("item_count", 0),
             amount_paise=amount * 100 if amount else None,
             leave_from=date.fromisoformat(leave_from) if leave_from else None,
             leave_to=date.fromisoformat(leave_to) if leave_to else None,

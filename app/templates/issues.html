@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% set manager = request.state.role == "manager" %}
+{% block title %}Issues, Site Khabar{% endblock %}
+{% block main %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight">Issues</h1>
+    <p class="mt-1 text-sm text-muted">What workers reported. An issue stays here until someone closes it.</p>
+  </div>
+  <a href="/issues/export.csv?topic={{ topic }}" class="button-quiet px-4 py-2 text-sm">Download CSV</a>
+</div>
+<div class="mt-5 flex flex-wrap items-center gap-2">
+  {% for key, label in statuses.items() %}<a href="/issues?topic={{ topic }}&show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count[key] }}</a>{% endfor %}
+  <form action="/issues" class="w-full sm:ml-auto sm:w-auto"><input type="hidden" name="show" value="{{ show }}">
+    <select name="topic" aria-label="Topic" class="field mt-0 py-2" onchange="this.form.submit()">{% for key, label in topics.items() %}<option value="{{ key }}" {% if topic == key %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+  </form>
+</div>
+<ul class="mt-4 grid gap-4 md:grid-cols-2">
+  {% for report, worker in issues %}
+  {% set days = (today - (report.created_at | site_day)).days %}
+  <li class="panel flex flex-col gap-3 p-4 {{ 'border-red-500/40' if report.danger and show != 'closed' }}">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="tag tag-off">{{ topics[report.topic] }}</span>
+      {% if report.danger %}<span class="tag tag-bad">Danger</span>{% endif %}
+      {% if days > 0 and show != "closed" %}<span class="tag tag-wait">{{ days }} {{ "day" if days == 1 else "days" }} old</span>{% endif %}
+    </div>
+    <p>{{ report.summary_en or report.summary }}</p>
+    {% if report.item %}<p class="text-sm"><span class="text-muted">Needed:</span> {{ report.item }}{% if report.item_count %}, {{ report.item_count }}{% endif %}</p>{% endif %}
+    <p class="text-sm text-muted"><a href="/workers/{{ worker.id }}" class="hover:text-helmet">{{ worker.name }}</a>, {{ report.created_at | when }}, {{ report.source | source | lower }}</p>
+    {% if manager %}
+    <div class="mt-auto flex gap-3">
+      {% for status, label, style in {"open": [("in_progress", "Start", "button-quiet"), ("closed", "Close", "button")], "in_progress": [("open", "Back to open", "button-quiet"), ("closed", "Close", "button")], "closed": [("open", "Open again", "button-quiet")]}[show] %}
+      <form method="post" action="/issues/{{ report.id }}" class="flex-1"><input type="hidden" name="status" value="{{ status }}"><button class="{{ style }} w-full">{{ label }}</button></form>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </li>
+  {% else %}
+  <li class="panel p-4 text-sm text-muted md:col-span-2">{{ {"open": "No open issues here.", "in_progress": "Nothing is in progress.", "closed": "Nothing has been closed yet."}[show] }}</li>
+  {% endfor %}
+</ul>
+{% endblock %}

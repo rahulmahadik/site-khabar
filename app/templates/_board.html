@@ -7,7 +7,7 @@
 <a href="/emergency/{{ emergency.id }}" class="notice-bad mb-6 block font-medium">Emergency alert is on. See who is safe</a>
 {% endif %}
 
-<ul class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3">
+<ul class="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
   {% for label, value, path in tiles %}
   <li><a href="{{ path }}" class="panel block h-full p-4 hover:border-helmet/60"><span class="block text-sm text-muted">{{ label }}</span><span class="mt-1 block text-2xl font-semibold">{{ value }}</span></a></li>
   {% endfor %}
@@ -20,7 +20,10 @@
     {% for alert in alerts %}
     <li class="py-3 first:pt-0 last:pb-0">
       <p class="text-sm">{{ who(alert.worker_id, alert.phone) }}</p>
-      <p class="mt-1 text-base text-white">{{ alert.said }}</p>
+      <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
+        <p class="text-base text-white">{{ alert.said }}</p>
+        {% if request.state.role == "manager" %}<form method="post" action="/issues/alerts/{{ alert.id }}"><button class="button-quiet px-4 py-2 text-sm">Mark as handled</button></form>{% endif %}
+      </div>
     </li>
     {% endfor %}
   </ul>
@@ -49,7 +52,7 @@
       <li class="py-3 text-sm">
         <div class="flex items-center justify-between gap-3">
           <span>{{ who(report.worker_id) }}</span>
-          <span class="text-xs {{ 'text-red-300' if report.danger else 'text-muted' }}">{{ report.topic | topic }}, for {{ report.routed_to }}</span>
+          <a href="{{ '/requests' if report.topic in ('advance', 'leave') else '/issues' }}" class="text-xs hover:text-helmet {{ 'text-red-300' if report.danger else 'text-muted' }}">{{ report.topic | topic }}, for {{ report.routed_to }}</a>
         </div>
         {% if report.amount_paise %}<p class="mt-1 font-medium">{{ report.amount_paise | money }} requested</p>{% endif %}
         {% if report.leave_from %}<p class="mt-1 font-medium">{{ report.leave_from.strftime("%d %b") }} to {{ report.leave_to.strftime("%d %b") }} requested</p>{% endif %}

@@ -17,7 +17,9 @@ def board(session: Session, now: datetime) -> dict:
     attendance = session.exec(
         select(Attendance).where(Attendance.day == now.date()).order_by(Attendance.updated_at.desc())
     ).all()
-    alerts = session.exec(select(Alert).order_by(Alert.id.desc()).limit(20)).all()
+    alerts = session.exec(
+        select(Alert).where(Alert.handled_at.is_(None)).order_by(Alert.id.desc())
+    ).all()
     reports = session.exec(
         select(Report).where(Report.status == "open").order_by(Report.id.desc())
     ).all()
@@ -35,6 +37,7 @@ def board(session: Session, now: datetime) -> dict:
             ("Present today", f"{len(attendance)} of {len(workers)}", "/attendance"),
             ("On leave tomorrow", len(away), "/requests?show=approved"),
             ("Waiting for an answer", len(waiting), "/requests"),
+            ("Open issues", len(reports) - len(waiting), "/issues"),
         ],
         "emergency": emergency,
         "calls": calls,

@@ -68,6 +68,8 @@ class Report(SQLModel, table=True):
     said: str
     summary: str = ""
     summary_en: str = ""
+    item: str = ""
+    item_count: int = 0
     amount_paise: int | None = None
     leave_from: date | None = None
     leave_to: date | None = None
@@ -84,6 +86,7 @@ class Alert(SQLModel, table=True):
     phone: str
     said: str
     routed_to: str = "manager"
+    handled_at: datetime | None = None
     created_at: datetime = Field(default_factory=utc_now)
 
 

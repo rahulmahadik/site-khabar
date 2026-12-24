@@ -71,12 +71,17 @@ class NoteShape(Shape):
     summary_en: str
 
 
+class ToolsShape(NoteShape):
+    item: str
+    count: int
+
+
 SHAPES = {
     "attendance": AttendanceShape,
     "advance": AdvanceShape,
     "leave": LeaveShape,
     "safety": NoteShape,
-    "tools": NoteShape,
+    "tools": ToolsShape,
     "work_update": NoteShape,
 }
 
@@ -97,7 +102,8 @@ HINTS = {
     "with month 0 if not said. number_of_days is only a count they said, else 0. "
     "Never work out a day or a count yourself. " + SUMMARY,
     "safety": SUMMARY,
-    "tools": SUMMARY,
+    "tools": "item is the tool or gear in English, such as Helmet. count is how many they need, "
+    "or 0 if not said. " + SUMMARY,
     "work_update": SUMMARY,
 }
 
