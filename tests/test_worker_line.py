@@ -163,6 +163,7 @@ def test_wages_come_from_recorded_days(call, db):
     reply = phone.speak("मेरे कितने पैसे बने", topic="wages")
     assert "1.5 दिन" in reply
     assert "कमाई 1380 रुपये" in reply and "बाकी 880 रुपये" in reply
+    assert "अगली तनख़्वाह 7 जनवरी को है" in reply
     phone.yes()
     assert rows(db, Report)[0].topic == "wages"
 

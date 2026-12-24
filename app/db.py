@@ -12,15 +12,17 @@ def make_engine(url: str, **options):
         connection.execute("PRAGMA foreign_keys=ON")
 
     SQLModel.metadata.create_all(engine)
-    add_new_columns(engine)
+    match_columns(engine)
     return engine
 
 
-def add_new_columns(engine) -> None:
-    """Lets a database made by an older version keep its records."""
+def match_columns(engine) -> None:
+    """Brings a database made by an older version up to date and keeps its records."""
     with engine.begin() as connection:
         for table in SQLModel.metadata.sorted_tables:
             present = {column["name"] for column in inspect(connection).get_columns(table.name)}
+            for name in present - set(table.columns.keys()):
+                connection.execute(text(f"ALTER TABLE {table.name} DROP COLUMN {name}"))
             for column in table.columns:
                 if column.name in present:
                     continue

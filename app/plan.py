@@ -1,0 +1,69 @@
+"""Who does what, and where. Workers hear their line when they ask for today's work."""
+
+from datetime import date, timedelta
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import RedirectResponse
+from sqlmodel import Session, select
+
+from app.attendance import on_leave
+from app.audit import Who, note
+from app.auth import manager_only, signed_in
+from app.deps import Db, Now, Voice
+from app.forms import Given
+from app.models import PlanLine, Worker
+from app.sarvam import Sarvam, SarvamUnavailable
+from app.templating import templates
+
+router = APIRouter(prefix="/plan", dependencies=[Depends(signed_in)])
+
+MAX_WORK = 200
+
+
+def lines_for(session: Session, day: date) -> dict[int, PlanLine]:
+    return {line.worker_id: line for line in session.exec(select(PlanLine).where(PlanLine.day == day))}
+
+
+def in_their_language(sarvam: Sarvam, text: str, language: str) -> str:
+    try:
+        return sarvam.translate(text, "en-IN", language)
+    except SarvamUnavailable:
+        return ""
+
+
+@router.get("")
+def plan_page(request: Request, session: Db, now: Now, day: date | None = None):
+    today = now.date()
+    day = day or today
+    page = {
+        "workers": session.exec(select(Worker).order_by(Worker.name)).all(),
+        "lines": lines_for(session, day),
+        "earlier": lines_for(session, day - timedelta(days=1)),
+        "away": on_leave(session, day),
+        "day": day,
+        "days": [(today, "Today"), (today + timedelta(days=1), "Tomorrow")],
+    }
+    return templates.TemplateResponse(request, "plan.html", page)
+
+
+@router.post("", dependencies=[Depends(manager_only)])
+def save(session: Db, sarvam: Voice, now: Now, who: Who, given: Given, day: date | None = None):
+    """Only lines that changed are translated again."""
+    day = day or now.date()
+    lines, changed = lines_for(session, day), 0
+    for worker in session.exec(select(Worker)).all():
+        text = str(given.get(f"work-{worker.id}", "")).strip()[:MAX_WORK]
+        line = lines.get(worker.id)
+        if text == (line.text if line else "") and not (line and not line.spoken):
+            continue
+        changed += 1
+        if not text:
+            session.delete(line)
+            continue
+        line = line or PlanLine(worker_id=worker.id, day=day, text=text)
+        line.text, line.spoken = text, in_their_language(sarvam, text, worker.language)
+        session.add(line)
+    if changed:
+        note(session, who, f"Changed the plan for {day:%d %b}, {changed} {'line' if changed == 1 else 'lines'}")
+    session.commit()
+    return RedirectResponse(f"/plan?day={day}", 303)

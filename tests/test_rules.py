@@ -88,10 +88,24 @@ def test_money(paise, shown):
     assert rules.money(paise) == shown
 
 
+@pytest.mark.parametrize(
+    ("pay_day", "today", "expected"),
+    [
+        (0, FRIDAY, None),
+        (25, FRIDAY, FRIDAY),
+        (7, FRIDAY, date(2027, 1, 7)),
+        (31, date(2027, 2, 3), date(2027, 2, 28)),
+        (5, date(2027, 1, 31), date(2027, 2, 5)),
+    ],
+)
+def test_next_pay_day(pay_day, today, expected):
+    assert rules.next_pay_day(pay_day, today) == expected
+
+
 def test_seed_is_eight_workers_once(engine):
     with Session(engine) as session:
-        seed(session)
-        seed(session)
+        seed(session, FRIDAY)
+        seed(session, FRIDAY)
         assert len(session.exec(select(Worker)).all()) == len(WORKERS) == 8
 
 

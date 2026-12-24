@@ -58,7 +58,19 @@
     </section>
   </div>
   {% elif workers %}
-  <p class="panel hidden p-4 text-sm text-muted md:block">Pick a worker to see their details, days and payments.</p>
+  <div class="flex flex-col gap-6">
+    <p class="panel hidden p-4 text-sm text-muted md:block">Pick a worker to see their details, days and payments.</p>
+    <section class="panel p-4" aria-labelledby="pay-day">
+      <h2 id="pay-day" class="font-semibold">Pay day</h2>
+      <p class="mt-1 text-sm text-muted">{% if site.pay_day %}Day {{ site.pay_day }} of each month. Workers hear the next date when they ask about wages.{% else %}Not set. Workers are not told a date.{% endif %}</p>
+      {% if manager %}
+      <form method="post" action="/workers/pay-day" class="mt-3 flex items-end gap-3" data-busy="Saving">
+        <div class="flex-1">{{ form.text("pay_day", "Day of the month, 0 for none", {"pay_day": site.pay_day}, problems or {}, type="number", required=true) }}</div>
+        <button class="button">Save</button>
+      </form>
+      {% endif %}
+    </section>
+  </div>
   {% endif %}
 </div>
 {% endblock %}

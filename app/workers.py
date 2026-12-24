@@ -48,6 +48,10 @@ class WorkerForm(ConsoleForm):
         return phone
 
 
+class PayDayForm(ConsoleForm):
+    pay_day: int = Field(ge=0, le=31)
+
+
 class PaymentForm(ConsoleForm):
     amount: int = Field(gt=0, le=MAX_RUPEES)
 
@@ -65,7 +69,11 @@ Found = Annotated[Worker, Depends(find)]
 def show(
     request: Request, session: Session, now: datetime, worker: Worker | None = None, **more
 ):
-    page = {"workers": session.exec(select(Worker).order_by(Worker.name)).all(), "worker": worker}
+    page = {
+        "workers": session.exec(select(Worker).order_by(Worker.name)).all(),
+        "worker": worker,
+        "site": session.exec(select(Site)).first(),
+    }
     if worker:
         page["wages"] = rules.work_out_wages(session, worker, now.date())
         page["payments"] = session.exec(
@@ -122,6 +130,19 @@ def new_worker(request: Request):
 @router.post("", dependencies=[Depends(manager_only)])
 def add_worker(request: Request, session: Db, who: Who, given: Given):
     return save(request, session, who, given, None)
+
+
+@router.post("/pay-day", dependencies=[Depends(manager_only)])
+def set_pay_day(request: Request, session: Db, now: Now, who: Who, given: Given):
+    form, problems = check(PayDayForm, given)
+    if problems:
+        return show(request, session, now, problems=problems)
+    site = session.exec(select(Site)).first()
+    site.pay_day = form.pay_day
+    session.add(site)
+    note(session, who, f"Set pay day to {form.pay_day} of each month" if form.pay_day else "Removed the pay day")
+    session.commit()
+    return RedirectResponse("/workers", 303)
 
 
 @router.get("/{worker_id}")

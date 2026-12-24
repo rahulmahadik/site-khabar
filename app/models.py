@@ -16,6 +16,7 @@ def new_id() -> str:
 class Site(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str = Field(unique=True)
+    pay_day: int = 0
 
 
 class Worker(SQLModel, table=True):
@@ -31,7 +32,6 @@ class Worker(SQLModel, table=True):
     agreed_to_calls: bool = False
     daily_wage_paise: int = 0
     overtime_hour_paise: int = 0
-    current_work: str = ""
 
 
 class Attendance(SQLModel, table=True):
@@ -137,6 +137,16 @@ class EmergencyCall(SQLModel, table=True):
 class EmergencyAttempt(SQLModel, table=True):
     id: str = Field(primary_key=True)
     call_id: str = Field(foreign_key="emergencycall.id", index=True)
+
+
+class PlanLine(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("worker_id", "day"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    worker_id: int = Field(foreign_key="worker.id")
+    day: date = Field(index=True)
+    text: str
+    spoken: str = ""
 
 
 class DailyReport(SQLModel, table=True):

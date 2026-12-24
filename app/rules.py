@@ -174,6 +174,17 @@ def hours_text(minutes: int) -> str:
     return " ".join([f"{hours} h"] * bool(hours) + [f"{rest} min"] * bool(rest)) or "None"
 
 
+def next_pay_day(pay_day: int, today: date) -> date | None:
+    """The next date with this number, or the last day of a shorter month."""
+    if not pay_day:
+        return None
+    for month in (today, today.replace(day=28) + timedelta(days=7)):
+        last = monthrange(month.year, month.month)[1]
+        found = month.replace(day=min(pay_day, last))
+        if found >= today:
+            return found
+
+
 def days_text(half_days: int) -> str:
     return f"{half_days // 2}.5" if half_days % 2 else str(half_days // 2)
 

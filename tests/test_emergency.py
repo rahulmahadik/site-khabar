@@ -237,5 +237,8 @@ def test_an_older_database_gets_the_new_columns(tmp_path):
         session.commit()
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE worker DROP COLUMN agreed_to_calls"))
+        connection.execute(text("ALTER TABLE worker ADD COLUMN gone VARCHAR NOT NULL DEFAULT ''"))
     with Session(make_engine(url)) as session:
         assert session.exec(select(Worker)).one().agreed_to_calls is False
+        session.add(Worker(name="New", phone="+15550100001"))
+        session.commit()

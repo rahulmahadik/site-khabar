@@ -111,7 +111,8 @@ def sarvam():
 
 
 @pytest.fixture
-def visitor(engine, sarvam, phones):
+def visitor(engine, sarvam, phones, monkeypatch):
+    monkeypatch.setattr("app.main.site_now", lambda: FRIDAY)
     settings = Settings(
         _env_file=None,
         agent_secret=SECRET,

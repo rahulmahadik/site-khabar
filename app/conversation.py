@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 
 from app import rules
 from app.languages import DEFAULT, NAMES, say, say_date, say_overtime, supported
-from app.models import Call, Turn, Worker, new_id, utc_now
+from app.models import Call, PlanLine, Site, Turn, Worker, new_id, utc_now
 from app.sarvam import Sarvam
 from app.topics import SHAPES, TOPICS, IdentityShape, instructions
 
@@ -282,8 +282,15 @@ class Conversation:
             return f"{self.say(refused.reason)} {self.next_topic()}"
 
     def todays_work(self) -> str:
-        work = self.worker.current_work
-        return self.say("work", work=work) if work else self.say("no_work")
+        line = self.session.exec(
+            select(PlanLine).where(PlanLine.worker_id == self.worker.id, PlanLine.day == self.today)
+        ).first()
+        return self.say("work", work=(line.spoken or line.text).strip(" .।")) if line else self.say("no_work")
+
+    def pay_day(self) -> str:
+        site = self.session.get(Site, self.worker.site_id) if self.worker.site_id else None
+        day = rules.next_pay_day(site.pay_day, self.today) if site else None
+        return self.say("pay_day", day=say_date(self.call.language, day)) + " " if day else ""
 
     def fill_attendance(self, shape) -> str:
         existing = rules.find_attendance(self.session, self.worker.id, self.today)
@@ -335,7 +342,7 @@ class Conversation:
         said = self.call.draft["said"][-1]
         if not self.worker.daily_wage_paise:
             self.set_fields({"summary": said}, {"Question": "Wages and dues"})
-            return self.read_back("wages_unknown")
+            return self.read_back("wages_unknown", pay_day=self.pay_day())
         wages = rules.work_out_wages(self.session, self.worker, self.today)
         self.set_fields(
             {"summary": said},
@@ -353,6 +360,7 @@ class Conversation:
             earned=rules.rupees(wages["earned_paise"]),
             paid=rules.rupees(wages["paid_paise"]),
             balance=rules.rupees(wages["balance_paise"]),
+            pay_day=self.pay_day(),
         )
 
     def fill_tools(self, shape) -> str:

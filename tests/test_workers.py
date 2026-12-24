@@ -82,3 +82,10 @@ def test_older_changes_are_on_the_next_page(client):
     assert "₹52 paid" in first and "₹2 paid" not in first
     link = first.split('href="/changes?before=')[1].split('"')[0]
     assert "₹2 paid" in client.get(f"/changes?before={link}").text
+
+
+def test_pay_day(client):
+    assert "Day 20 of each month" in client.post("/workers/pay-day", data={"pay_day": "20"}).text
+    assert client.post("/workers/pay-day", data={"pay_day": "32"}).status_code == 422
+    assert "Not set" in client.post("/workers/pay-day", data={"pay_day": "0"}).text
+    assert "Set pay day to 20 of each month" in client.get("/changes").text

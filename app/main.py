@@ -18,6 +18,7 @@ from app import (
     hooks,
     issues,
     morning,
+    plan,
     reports,
     requests,
     stock,
@@ -27,6 +28,7 @@ from app import (
 )
 from app.config import Settings
 from app.db import make_engine
+from app.deps import site_now
 from app.outbound import Outbound
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.seed import seed
@@ -45,7 +47,7 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
         app.state.sarvam = sarvam or Sarvam(settings.sarvam_api_key.get_secret_value())
         app.state.outbound = outbound or Outbound(settings)
         with Session(app.state.engine) as session:
-            seed(session)
+            seed(session, site_now().date())
         if settings.morning_summary != "on":
             yield
             return
@@ -58,7 +60,7 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
     app = FastAPI(title="Site Khabar", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     pages = (
-        auth, console, morning, attendance, requests, issues, reports, stock, workers, emergency, audit, voice,
+        auth, console, morning, plan, attendance, requests, issues, reports, stock, workers, emergency, audit, voice,
     )  # fmt: skip
     for module in (*pages, tools, hooks):
         app.include_router(module.router)
