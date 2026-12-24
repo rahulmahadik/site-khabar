@@ -1,8 +1,8 @@
 import json
 
-from sqlmodel import SQLModel, select
+from sqlmodel import Session, SQLModel, select
 
-from app.models import Attendance, EmergencyCall, PlanLine, Report, Review, Worker
+from app.models import Attendance, EmergencyCall, PlanLine, Report, Review, Site, Worker
 from app.sample_week import fill
 from tests.conftest import FRIDAY, PIN, SUPERVISOR
 
@@ -70,3 +70,36 @@ def test_only_the_manager_may_do_this(visitor):
         visitor.post("/login", data={"password": password})
         assert visitor.post("/workers/1/left").status_code == 403
         assert visitor.post("/workers/1/erase").status_code == 403
+
+
+def test_moving_to_another_site_takes_the_record_along(client, db, engine):
+    db.add(Site(name="Peepal House"))
+    db.add(Attendance(worker_id=1, day=FRIDAY.date(), half_days=2, earned_paise=80_000))
+    common = {"topic": "safety", "routed_to": "manager", "said": "x", "summary_en": "Loose railing"}
+    db.add(Report(draft_id="a", worker_id=1, **common))
+    db.flush()
+    db.add(Report(draft_id="b", worker_id=2, same_as=1, **common))
+    db.commit()
+    with Session(engine) as anywhere:
+        anywhere.add(Worker(name="Asha", phone="+15550100001", site_id=2, number=101))
+        anywhere.commit()
+    assert "Ramesh" not in client.post("/workers/1/move", data={"site_id": 2}).text
+    assert "Sunita" in client.get("/issues").text and "Ramesh" not in client.get("/issues").text
+    assert "Moved Ramesh Yadav, ID 101 to Peepal House" in client.get("/changes").text
+    client.post("/site", data={"site_id": 2})
+    assert "Ramesh Yadav" in client.get("/wages").text and "Loose railing" in client.get("/issues").text
+    assert "Ramesh Yadav, ID 102 moved here from" in client.get("/changes").text
+    with Session(engine) as anywhere:
+        assert anywhere.exec(select(PlanLine).where(PlanLine.worker_id == 1)).first() is None
+    client.post("/workers/1/move", data={"site_id": 1})
+    client.post("/site", data={"site_id": 1})
+    assert "Ramesh Yadav" in client.get("/workers").text
+
+
+def test_moving_needs_a_real_other_site_and_a_manager(client):
+    assert "Move to another site" not in client.get("/workers/1").text
+    assert client.post("/workers/1/move", data={"site_id": 1}).status_code == 404
+    assert client.post("/workers/1/move", data={"site_id": 9}).status_code == 404
+    client.post("/logout")
+    client.post("/login", data={"password": SUPERVISOR})
+    assert client.post("/workers/1/move", data={"site_id": 2}).status_code == 403

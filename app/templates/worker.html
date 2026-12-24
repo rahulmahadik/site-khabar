@@ -67,6 +67,14 @@
       {% else %}
       <p class="mt-1 text-sm text-muted">Use this when someone stops working here. You can undo it.</p>
       <form method="post" action="/workers/{{ worker.id }}/left" class="mt-3"><button class="button-quiet w-full">Mark as left</button></form>
+      {% if request.state.sites | length > 1 %}
+      <form method="post" action="/workers/{{ worker.id }}/move" class="mt-5 border-t border-line pt-4">
+        <label class="text-sm font-medium" for="site_id">Move to another site</label>
+        <select id="site_id" name="site_id" required class="field"><option value="">Choose the site</option>{% for site in request.state.sites if site.id != request.state.site.id %}<option value="{{ site.id }}">{{ site.name }}</option>{% endfor %}</select>
+        <button class="button-quiet mt-3 w-full">Move</button>
+      </form>
+      <p class="mt-2 text-xs text-muted">Their days, wages and reports move with them. Their employee ID changes if it is taken there.</p>
+      {% endif %}
       {% endif %}
     </section>
     {% endif %}

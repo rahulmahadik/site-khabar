@@ -1,15 +1,18 @@
-"""When a worker leaves the site, and when they ask for their details to be removed."""
+"""When a worker leaves or changes site, and when they ask for their details to be removed."""
 
+from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, HTTPException
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, delete, func, or_, select, update
 
+from app import identity
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
 from app.models import Alert, Call, CallEnd, Change, PlanLine, Report, Review, Turn, Worker
+from app.sites import any_site, this_site
 from app.workers import Found
 
 router = APIRouter(prefix="/workers", dependencies=[Depends(signed_in)])
@@ -24,11 +27,31 @@ def left(session: Db, now: Now, who: Who, worker: Found, back: Annotated[bool, F
     worker.left_on = None if back else today
     session.add(worker)
     if not back:
-        ahead = (PlanLine.worker_id == worker.id, PlanLine.day >= today, PlanLine.done_at.is_(None))
-        session.exec(delete(PlanLine).where(*ahead))
+        drop_plan(session, worker, today)
     note(session, who, f"{worker.label} {'came back to' if back else 'left'} the site")
     session.commit()
     return RedirectResponse(f"/workers/{worker.id}", 303)
+
+
+@router.post("/{worker_id}/move", dependencies=[Depends(manager_only)])
+def move(request: Request, session: Db, now: Now, who: Who, worker: Found, site_id: Annotated[int, Form()]):
+    """Their days, wages and reports go with them, so what they are owed stays one sum."""
+    old, known_as = this_site(session), worker.label
+    new = next((site for site in request.state.sites if site.id == site_id and site.id != old.id), None)
+    if new is None:
+        raise HTTPException(404, "No such site")
+    any_site(session)
+    drop_plan(session, worker, now.date())
+    part_joined_issues(session, worker)
+    taken = select(Worker.id).where(Worker.site_id == new.id, Worker.number == worker.number)
+    if worker.number is None or session.exec(taken).first():
+        worker.number = identity.next_number(session, new.id)
+    worker.site_id = new.id
+    session.add(worker)
+    session.add(Change(site_id=old.id, who=who, what=f"Moved {known_as} to {new.name}"))
+    session.add(Change(site_id=new.id, who=who, what=f"{worker.label} moved here from {old.name}"))
+    session.commit()
+    return RedirectResponse("/workers", 303)
 
 
 @router.post("/{worker_id}/erase", dependencies=[Depends(manager_only)])
@@ -50,6 +73,18 @@ def erase(session: Db, who: Who, worker: Found):
     note(session, who, f"Removed the details of worker ID {worker.number}")
     session.commit()
     return RedirectResponse(f"/workers/{worker.id}", 303)
+
+
+def drop_plan(session: Session, worker: Worker, today: date) -> None:
+    ahead = (PlanLine.worker_id == worker.id, PlanLine.day >= today, PlanLine.done_at.is_(None))
+    session.exec(delete(PlanLine).where(*ahead))
+
+
+def part_joined_issues(session: Session, worker: Worker) -> None:
+    """An issue joined with a report from another site would be seen on neither."""
+    theirs = select(Report.id).where(Report.worker_id == worker.id)
+    joined = or_(Report.worker_id == worker.id, Report.same_as.in_(theirs))
+    session.exec(update(Report).where(joined).values(same_as=None))
 
 
 def has_namesake(session: Session, worker: Worker, name: str) -> bool:

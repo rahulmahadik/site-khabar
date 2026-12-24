@@ -47,6 +47,8 @@ Under **Settings** you can change the site name and the pay day, and add another
 
 Open the worker and choose **Mark as left**. They are no longer counted, planned for or called. Their history and what they are owed stay. If they come back, choose **They came back**. If they ask you to, **Remove their details** takes away their name, phone and words for good.
 
+With more than one site, **Move to another site** is in the same place. Their days, wages and reports go with them. If their employee ID is already used there, they get a new one, so tell them the number.
+
 ### Read the morning summary
 
 ![The morning summary with the facts behind it](images/summary.webp)
@@ -120,6 +122,8 @@ You need no app and no reading. For now the line runs in the browser on the site
 | I need a helmet, or we are out of cement | It is noted for the site |
 | What is my work today? | You hear your task and place |
 | My work is finished | Your task is marked as done after your yes |
+
+If the site closes a problem you raised, you hear it at the start of your next call. If it is not really solved, say so.
 
 If you call from someone else's phone, the line asks for your employee ID. What you say is saved, but the supervisor checks it first. Money is never told on another person's phone.
 
