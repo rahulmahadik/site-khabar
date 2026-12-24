@@ -1,0 +1,104 @@
+"""Runs the real SDK against a fake server to check what goes over the wire."""
+
+import json
+
+import httpx
+import pytest
+
+from app.sarvam import Sarvam, SarvamUnavailable
+from app.topics import AttendanceShape
+
+RECORD = {"day": "today", "part": "half", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
+
+
+def connect(answer, status=200):
+    seen = []
+
+    def server(request):
+        request.read()
+        seen.append(request)
+        return httpx.Response(status, json=answer)
+
+    client = httpx.Client(transport=httpx.MockTransport(server))
+    return Sarvam("test-key", httpx_client=client), seen
+
+
+def test_transcribe():
+    sarvam, seen = connect({"request_id": "1", "transcript": " नमस्ते ", "language_code": "hi-IN"})
+    heard = sarvam.transcribe(b"sound", "audio/webm", "unknown")
+    assert (heard.text, heard.language) == ("नमस्ते", "hi-IN")
+    assert seen[0].url == "https://api.sarvam.ai/speech-to-text"
+    assert seen[0].headers["api-subscription-key"] == "test-key"
+    for part in (b"saaras:v4", b"transcribe", b"unknown", b"audio/webm", b"sound"):
+        assert part in seen[0].content
+
+
+def test_decide():
+    sarvam, seen = connect(
+        {
+            "model": "sarvam-prism",
+            "answers": {
+                "danger": {"type": "noul", "noul": 0.9},
+                "answer": {
+                    "type": "choice", "choice": "yes", "confidence": 0.8,
+                    "probabilities": {"yes": 0.9, "no": 0.1},
+                },
+            },
+            "usage": {"input_tokens": 1, "output_tokens": 0},
+        }
+    )  # fmt: skip
+    questions = {"danger": {"type": "noul", "instructions": "Danger?"}}
+    answers = sarvam.decide({"worker_said": "हाँ"}, questions)
+    assert answers == {"danger": 0.9, "answer": {"yes": 0.9, "no": 0.1}}
+    assert seen[0].url == "https://api.sarvam.ai/v2/systemone"
+    assert json.loads(seen[0].content) == {
+        "model": "sarvam-prism", "state": {"worker_said": "हाँ"}, "questions": questions,
+    }  # fmt: skip
+
+
+def chat_answer(content):
+    message = {"role": "assistant", "content": content, "refusal": None}
+    choice = {"index": 0, "finish_reason": "stop", "message": message, "logprobs": None}
+    return {"id": "1", "object": "chat.completion", "created": 1, "model": "sarvam-105b", "choices": [choice]}
+
+
+def test_extract():
+    sarvam, seen = connect(chat_answer(json.dumps(RECORD)))
+    assert sarvam.extract("rules", "आधा दिन", AttendanceShape).part == "half"
+    body = json.loads(seen[0].content)
+    assert seen[0].url == "https://api.sarvam.ai/v2/chat/completions"
+    assert body["model"] == "sarvam-105b"
+    assert "reasoning_effort" in body and body["reasoning_effort"] is None
+    schema = body["response_format"]["json_schema"]["schema"]
+    assert schema["additionalProperties"] is False
+    assert set(schema["required"]) == set(RECORD)
+
+
+@pytest.mark.parametrize("content", ["not json", "{}", None])
+def test_unusable_record_is_an_error(content):
+    sarvam, _ = connect(chat_answer(content))
+    with pytest.raises(SarvamUnavailable):
+        sarvam.extract("rules", "आधा दिन", AttendanceShape)
+
+
+def test_speak():
+    sarvam, seen = connect({"request_id": "1", "audios": ["UklGRg=="]})
+    assert sarvam.speak("ନମସ୍କାର", "od-IN") == ["UklGRg=="]
+    body = json.loads(seen[0].content)
+    assert seen[0].url == "https://api.sarvam.ai/text-to-speech"
+    assert body == {
+        "text": "ନମସ୍କାର", "language_code": "od-IN", "model": "bulbul:v4-flash",
+        "speaker": "subhashree_or_customer", "enable_preprocessing": True,
+    }  # fmt: skip
+
+
+def test_failure_never_logs_the_key(caplog):
+    sarvam, _ = connect({"error": {"message": "test-key is bad"}}, status=403)
+    with pytest.raises(SarvamUnavailable):
+        sarvam.speak("नमस्ते", "hi-IN")
+    assert "403" in caplog.text and "test-key" not in caplog.text
+
+
+def test_empty_key_makes_no_request():
+    with pytest.raises(SarvamUnavailable):
+        Sarvam("").speak("नमस्ते", "hi-IN")

@@ -1,0 +1,86 @@
+from datetime import date
+
+import pytest
+from sqlmodel import Session, select
+
+from app import rules
+from app.languages import DEFAULT, MESSAGES, MONTHS, VOICES, say_overtime
+from app.models import Worker
+from app.seed import WORKERS, seed
+from app.topics import AttendanceShape, LeaveShape
+
+FRIDAY = date(2026, 12, 25)
+
+
+def leave(**said):
+    blank = dict(
+        first_day="not_said", first_date=0, first_month=0, last_day="not_said", last_date=0,
+        last_month=0, number_of_days=0, summary="", summary_en="",
+    )  # fmt: skip
+    return LeaveShape(**{**blank, **said})
+
+
+@pytest.mark.parametrize(
+    ("said", "expected"),
+    [
+        (dict(first_day="today", number_of_days=1), (date(2026, 12, 25), date(2026, 12, 25), 1)),
+        (dict(first_day="monday", last_day="wednesday"), (date(2026, 12, 28), date(2026, 12, 30), 3)),
+        (dict(first_day="friday", number_of_days=2), (date(2027, 1, 1), date(2027, 1, 2), 2)),
+        (
+            dict(first_day="date", first_date=30, last_day="date", last_date=2),
+            (date(2026, 12, 30), date(2027, 1, 2), 4),
+        ),
+        (
+            dict(first_day="date", first_date=5, first_month=2, number_of_days=1),
+            (date(2027, 2, 5), date(2027, 2, 5), 1),
+        ),
+    ],
+)
+def test_leave_dates(said, expected):
+    assert rules.work_out_leave(leave(**said), FRIDAY) == expected
+
+
+@pytest.mark.parametrize(
+    ("said", "question"),
+    [
+        (dict(), "ask_leave_start"),
+        (dict(first_day="date", first_date=31, first_month=2), "ask_leave_start"),
+        (dict(first_day="tomorrow"), "ask_leave_length"),
+        (dict(first_day="tomorrow", last_day="today"), "ask_leave_length"),
+        (dict(first_day="tomorrow", number_of_days=-2), "ask_leave_length"),
+    ],
+)
+def test_leave_asks_for_what_is_missing(said, question):
+    with pytest.raises(rules.Missing) as missing:
+        rules.work_out_leave(leave(**said), FRIDAY)
+    assert missing.value.question == question
+
+
+@pytest.mark.parametrize(("hours", "minutes"), [(-1, 0), (17, 0)])
+def test_impossible_overtime_is_refused(hours, minutes):
+    shape = AttendanceShape(
+        day="today", part="full", overtime_said=True, overtime_hours=hours, overtime_minutes=minutes
+    )
+    with pytest.raises(rules.Missing):
+        rules.work_out_attendance(shape, None)
+
+
+@pytest.mark.parametrize("amount", [0, -5, 10**12])
+def test_impossible_advance_is_refused(amount):
+    with pytest.raises(rules.Missing):
+        rules.check_advance(amount)
+
+
+def test_seed_is_eight_workers_once(engine):
+    with Session(engine) as session:
+        seed(session)
+        seed(session)
+        assert len(session.exec(select(Worker)).all()) == len(WORKERS) == 8
+
+
+def test_every_language_is_complete():
+    assert MESSAGES.keys() == MONTHS.keys() == VOICES.keys()
+    for language, messages in MESSAGES.items():
+        assert messages.keys() == MESSAGES[DEFAULT].keys()
+        assert len(MONTHS[language].split()) == 12
+        assert say_overtime(language, 90)

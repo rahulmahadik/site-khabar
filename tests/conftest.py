@@ -1,0 +1,124 @@
+import re
+from datetime import datetime
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from app.config import SITE_TIMEZONE, Settings
+from app.db import make_engine
+from app.main import create_app, site_now
+from app.models import Worker
+from app.sarvam import Heard, SarvamUnavailable
+from app.topics import TOPICS
+
+FRIDAY = datetime(2026, 12, 25, 18, 0, tzinfo=SITE_TIMEZONE)
+
+
+class FakeSarvam:
+    """Plays back scripted answers, one script per recording."""
+
+    ready = True
+
+    def __init__(self):
+        self.script = {}
+        self.records = []
+        self.calls = []
+        self.fail_on = set()
+
+    def _step(self, name):
+        self.calls.append(name)
+        if name in self.fail_on:
+            raise SarvamUnavailable(name)
+
+    def transcribe(self, audio, mime, language):
+        self._step("transcribe")
+        self.language_sent = language
+        return Heard(self.script["said"], self.script.get("language", "hi-IN"))
+
+    def decide(self, state, questions):
+        self._step("decide")
+        answers = {}
+        for key in questions:
+            if key == "answer":
+                options = dict.fromkeys(["yes", "no", "change", "unclear"], 0.0)
+                answers[key] = options | self.script.get("answer", {"unclear": 1.0})
+            else:
+                answers[key] = self.script.get(key, 0.0)
+        return answers
+
+    def extract(self, instructions, said, shape):
+        self._step("extract")
+        self.said_to_extract = said
+        return shape(**self.records.pop(0))
+
+    def speak(self, text, language):
+        self._step("speak")
+        self.spoken = (text, language)
+        return ["UklGRg=="]
+
+
+@pytest.fixture
+def engine(tmp_path):
+    return make_engine(f"sqlite:///{tmp_path / 'test.db'}")
+
+
+@pytest.fixture
+def sarvam():
+    return FakeSarvam()
+
+
+@pytest.fixture
+def client(engine, sarvam):
+    app = create_app(Settings(_env_file=None), engine=engine, sarvam=sarvam)
+    app.dependency_overrides[site_now] = lambda: FRIDAY
+    with TestClient(app) as client:
+        yield client
+
+
+@pytest.fixture
+def db(engine, client):
+    with Session(engine) as session:
+        yield session
+
+
+class Phone:
+    def __init__(self, client, sarvam, caller):
+        self.client, self.sarvam = client, sarvam
+        self.greeting = client.post("/voice/calls", data={"caller": caller}).text
+        self.path = re.search(r"/voice/calls/[\w-]+/turns", self.greeting)[0]
+
+    def send(self, turn_id=None):
+        return self.client.post(
+            self.path,
+            data={"turn_id": turn_id or str(uuid4())},
+            files={"audio": ("speech", b"sound", "audio/webm;codecs=opus")},
+        )
+
+    def speak(self, said, *records, topic=None, turn_id=None, **answers):
+        if topic:
+            assert topic in TOPICS
+            answers[topic] = 0.95
+        self.sarvam.script = {"said": said, **answers}
+        self.sarvam.records = list(records)
+        response = self.send(turn_id)
+        assert response.status_code == 200, response.text
+        return response.text
+
+    def yes(self, **more):
+        return self.speak("हाँ", answer={"yes": 0.97}, **more)
+
+    def no(self):
+        return self.speak("नहीं", answer={"no": 0.97})
+
+
+@pytest.fixture
+def call(client, sarvam, db):
+    def begin(name="Ramesh Yadav"):
+        if name == "unknown":
+            return Phone(client, sarvam, "unknown")
+        worker = db.exec(select(Worker).where(Worker.name == name)).one()
+        return Phone(client, sarvam, str(worker.id))
+
+    return begin
