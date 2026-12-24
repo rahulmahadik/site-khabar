@@ -7,7 +7,7 @@
   {% if changes %}
   <table class="data">
     <thead><tr><th scope="col">What changed</th><th scope="col">Who</th><th scope="col">When</th></tr></thead>
-    <tbody>{% for change in changes %}<tr><td class="font-medium max-md:block">{{ change.what }}</td><td data-label="Who"><span class="tag tag-off">{{ change.who }}</span></td><td data-label="When" class="whitespace-nowrap text-muted">{{ change.at | when }}</td></tr>{% endfor %}</tbody>
+    <tbody>{% for change in changes %}<tr><td class="font-medium">{{ change.what }}</td><td data-label="Who"><span class="tag tag-off">{{ change.who }}</span></td><td data-label="When" class="whitespace-nowrap text-muted">{{ change.at | when }}</td></tr>{% endfor %}</tbody>
   </table>
   {% else %}{{ ui.empty("history", "Nothing has been changed yet.") }}{% endif %}
 </div>

@@ -1,24 +1,21 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
 {% import "_player.html" as player %}
 {% set can_edit = request.state.can_edit %}
 {% block title %}Morning summary, Site Khabar{% endblock %}
 {% block main %}
-<div class="flex flex-wrap items-end justify-between gap-3">
-  <div>
-    <h1 class="text-2xl font-semibold tracking-tight">Morning summary</h1>
-    <p class="mt-1 text-sm text-muted">{{ day.strftime("%A, %d %B %Y") }}</p>
-  </div>
-  {% if can_edit and day == today %}<form method="post" action="/summary" data-busy="Writing"><button class="button-quiet px-4 py-2 text-sm">{{ "Write it again" if summary else "Write it now" }}</button></form>{% endif %}
-</div>
+{% call ui.header("Morning summary", day.strftime("%A, %d %B %Y")) %}
+{% if can_edit and day == today %}<form method="post" action="/summary" data-busy="Writing"><button class="button-quiet">{{ icon("pencil") }}{{ "Write it again" if summary else "Write it now" }}</button></form>{% endif %}
+{% endcall %}
 {% if days %}
-<div class="mt-5 flex gap-2 overflow-x-auto whitespace-nowrap pb-1">{% for other in days %}<a href="/summary?day={{ other }}" {% if other == day %}aria-current="true"{% endif %} class="chip">{{ "Today" if other == today else other.strftime("%d %b") }}</a>{% endfor %}</div>
+<div class="mb-4 flex gap-2 overflow-x-auto whitespace-nowrap pb-1">{% for other in days %}<a href="/summary?day={{ other }}" {% if other == day %}aria-current="true"{% endif %} class="chip">{{ "Today" if other == today else other.strftime("%d %b") }}</a>{% endfor %}</div>
 {% endif %}
 {% if summary %}
-<article class="panel mt-5 p-5">
-  <p class="text-lg leading-relaxed">{{ summary.text }}</p>
+<article class="panel p-5 sm:p-7">
+  <p class="max-w-3xl text-lg leading-relaxed">{{ summary.text }}</p>
   {{ player.player(summary.day, languages) }}
 </article>
-<section class="panel mt-6 p-5" aria-labelledby="facts">
+<section class="panel mt-5 p-5 sm:p-7" aria-labelledby="facts">
   <h2 id="facts" class="font-semibold">The facts behind it</h2>
   <p class="mt-1 text-sm text-muted">Counted from the records, not by the model.</p>
   <dl class="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
@@ -33,6 +30,6 @@
   {% endif %}
 </section>
 {% else %}
-<p class="panel mt-5 p-4 text-sm text-muted">{% if day == today %}Today's summary is written after {{ ready_at }} in the morning.{% else %}There is no summary for this day.{% endif %}</p>
+<div class="panel">{% if day == today %}{{ ui.empty("sunrise", "No summary yet", "Today\'s summary is written after " ~ ready_at ~ " in the morning.") }}{% else %}{{ ui.empty("sunrise", "There is no summary for this day.") }}{% endif %}</div>
 {% endif %}
 {% endblock %}

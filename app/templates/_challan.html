@@ -9,9 +9,9 @@
 <p class="mt-1 text-sm text-muted">Check every line against the paper. Nothing is in stock until you save. Fields marked in yellow were hard to read.</p>
 {% if problems.all %}<p role="alert" class="notice-bad mt-4">{{ problems.all }}</p>{% endif %}
 <form method="post" action="/stock/challans/{{ challan.id }}" class="mt-5 flex flex-col gap-5" data-busy="Saving">
-  <div class="panel grid gap-4 p-4 sm:grid-cols-3">
+  <div class="panel grid gap-5 p-5 sm:grid-cols-3">
     {% for key, label, type in [("supplier", "Supplier", "text"), ("number", "Challan number", "text"), ("day", "Date", "date")] %}
-    <label class="block text-sm text-muted">{{ label }}{% if not read[key].sure %}<span class="text-accent">, check this</span>{% endif %}<input type="{{ type }}" name="{{ key }}" value="{{ given[key] if given else read[key].value }}" class="field {{ 'border-half' if not read[key].sure }}"></label>
+    <label class="block text-sm font-medium text-soft">{{ label }}{% if not read[key].sure %}<span class="text-accent">, check this</span>{% endif %}<input type="{{ type }}" name="{{ key }}" value="{{ given[key] if given else read[key].value }}" class="field {{ 'border-half' if not read[key].sure }}"></label>
     {% endfor %}
   </div>
   <datalist id="materials">{% for name in names %}<option value="{{ name }}"></option>{% endfor %}</datalist>

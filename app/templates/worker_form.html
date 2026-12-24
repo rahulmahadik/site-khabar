@@ -1,26 +1,26 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
 {% import "_form.html" as form %}
 {% set title = "Edit " ~ worker.name if worker else "Add a worker" %}
 {% block title %}{{ title }}, Site Khabar{% endblock %}
 {% block main %}
-<div class="mx-auto max-w-xl">
-  <h1 class="text-2xl font-semibold tracking-tight">{{ title }}</h1>
-  <form method="post" action="/workers{% if worker %}/{{ worker.id }}{% endif %}" class="panel mt-5 grid gap-4 p-4 sm:grid-cols-2" data-busy="Saving">
-    {{ form.text("name", "Name", given, problems, required=true, maxlength=80) }}
-    {{ form.text("phone", "Phone number", given, problems, type="tel", hint="Leave empty to keep " ~ (worker.phone | mask) if worker else "", required=not worker) }}
-    {{ form.choose("language", "Language", languages.items(), given, problems) }}
-    {{ form.text("trade", "Trade", given, problems, maxlength=40) }}
-    {{ form.text("home_state", "Home state", given, problems, maxlength=40) }}
-    {{ form.text("daily_wage", "Daily wage in ₹", given, problems, type="number", required=true) }}
-    {{ form.text("overtime_hour", "Overtime per hour in ₹", given, problems, type="number", required=true) }}
-    <div class="sm:col-span-2">
-      {{ form.tick("verified", "Name and number are checked", given) }}
-      {{ form.tick("agreed_to_calls", "Has agreed to get safety calls", given) }}
-    </div>
-    <div class="flex flex-col gap-3 sm:col-span-2 sm:flex-row">
-      <button class="button">Save</button>
-      <a href="/workers{% if worker %}/{{ worker.id }}{% endif %}" class="button-quiet text-center">Cancel</a>
-    </div>
-  </form>
-</div>
+{{ ui.header(title, "" if worker else "Workers can also register themselves by calling.") }}
+<form method="post" action="/workers{% if worker %}/{{ worker.id }}{% endif %}" class="panel max-w-3xl divide-y divide-line" data-busy="Saving">
+  {% macro part(title, about) %}<fieldset class="grid gap-4 p-5 sm:p-6 md:grid-cols-[14rem_1fr] md:gap-8"><legend class="sr-only">{{ title }}</legend><div aria-hidden="true"><p class="font-semibold">{{ title }}</p><p class="mt-1 text-sm text-muted">{{ about }}</p></div><div class="grid gap-4 sm:grid-cols-2">{{ caller() }}</div></fieldset>{% endmacro %}
+  {% call part("Who they are", "The number is how the line knows them.") %}
+  {{ form.text("name", "Name", given, problems, required=true, maxlength=80) }}
+  {{ form.text("phone", "Phone number", given, problems, type="tel", hint="Leave empty to keep " ~ (worker.phone | mask) if worker else "+91 and the number", required=not worker) }}
+  {{ form.choose("language", "Language", languages.items(), given, problems) }}
+  {{ form.text("home_state", "Home state", given, problems, maxlength=40) }}
+  {% endcall %}
+  {% call part("Work and pay", "A new wage counts from today. Old days keep their old rate.") %}
+  <div class="sm:col-span-2">{{ form.text("trade", "Trade", given, problems, maxlength=40) }}</div>
+  {{ form.text("daily_wage", "Daily wage in ₹", given, problems, type="number", required=true) }}
+  {{ form.text("overtime_hour", "Overtime per hour in ₹", given, problems, type="number", required=true) }}
+  {% endcall %}
+  {% call part("Checks", "Only people who agreed are ever called.") %}
+  <div class="sm:col-span-2">{{ form.tick("verified", "Name and number are checked", given) }}{{ form.tick("agreed_to_calls", "Has agreed to get safety calls", given) }}</div>
+  {% endcall %}
+  <div class="flex flex-col-reverse gap-3 p-5 sm:flex-row sm:justify-end sm:px-6"><a href="/workers{% if worker %}/{{ worker.id }}{% endif %}" class="button-quiet">Cancel</a><button class="button">Save</button></div>
+</form>
 {% endblock %}

@@ -1,27 +1,29 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
 {% block title %}Worker line, Site Khabar{% endblock %}
 {% block scripts %}<script src="{{ asset('voice.js') }}" defer></script>{% endblock %}
 {% block main %}
-<div class="mx-auto max-w-xl">
-  <h1 class="text-2xl font-semibold tracking-tight">Worker line</h1>
-  <p class="mt-1 text-sm text-muted">A browser trial of the worker line. Pick a sample worker, then speak.</p>
-  {% if not ready %}
-  <p class="mt-4 notice-warn">Set SARVAM_API_KEY in .env and restart. Calls cannot be understood until then.</p>
-  {% endif %}
-
-  <form id="caller" hx-post="/voice/calls" hx-target="#line" hx-disabled-elt="find button" class="panel mt-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
-    <label class="flex-1 text-sm text-muted">Caller
-      <select name="caller" class="field">
-        {% for worker in workers %}
-        <option value="{{ worker.id }}">{{ worker.name }}, {{ worker.language | language }}, {{ worker.phone | mask }}{% if not worker.verified %} (unverified){% endif %}</option>
-        {% endfor %}
-        <option value="unknown">Unknown number</option>
-      </select>
-    </label>
-    <button class="button"><span class="in-[.htmx-request]:hidden">Start call</span><span class="hidden in-[.htmx-request]:inline">Connecting</span></button>
-  </form>
-  <p id="caller-problem" role="alert" hidden class="mt-3 notice-bad">The call did not start. Check the connection and try again.</p>
-
-  <div id="line" class="mt-5"></div>
+{{ ui.header("Worker line", "Try the line in the browser. Pick a worker, start the call and speak.") }}
+{% if not ready %}<p class="notice-warn mb-4">Set SARVAM_API_KEY in .env and restart. Calls cannot be understood until then.</p>{% endif %}
+<div class="grid items-start gap-6 lg:grid-cols-[25rem_1fr] xl:gap-10">
+  <section id="line" aria-label="Phone" class="mx-auto flex h-[calc(100dvh-13rem)] max-h-[46rem] min-h-[34rem] w-full max-w-[25rem] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-side text-white shadow-pop dark:border-slate-700">
+    <form id="caller" hx-post="/voice/calls" hx-target="#line" hx-disabled-elt="find button" class="flex min-h-0 flex-1 flex-col">
+      <p class="px-6 pt-6 pb-3 text-lg font-semibold">Who is calling?</p>
+      <div class="flex-1 overflow-y-auto px-3">
+        {% macro choice(value, name, about, checked) %}
+        <label class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-white/5 has-checked:bg-white/10 has-focus-visible:outline-2 has-focus-visible:outline-amber">
+          <input type="radio" name="caller" value="{{ value }}" class="peer sr-only" {% if checked %}checked{% endif %}>
+          <span class="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-semibold peer-checked:bg-amber peer-checked:text-slate-900" aria-hidden="true">{{ name | initials }}</span>
+          <span class="min-w-0"><span class="block font-medium">{{ name }}</span><span class="block text-xs text-slate-400">{{ about }}</span></span>
+        </label>
+        {% endmacro %}
+        {% for worker in workers %}{{ choice(worker.id, worker.name, (worker.language | language) ~ ", " ~ (worker.phone | mask) ~ ("" if worker.verified else ", unverified"), loop.first) }}{% endfor %}
+        {{ choice("unknown", "Unknown number", "Will be asked for a name and site", not workers) }}
+      </div>
+      <p id="caller-problem" role="alert" hidden class="mx-5 mt-3 rounded-lg bg-red-950 px-4 py-2.5 text-sm text-red-200">The call did not start. Check the connection and try again.</p>
+      <div class="p-5"><button class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-emerald-700 py-3.5 font-semibold text-white transition hover:brightness-110 active:scale-[0.98] disabled:opacity-60">{{ icon("phone") }}<span class="in-[.htmx-request]:hidden">Start call</span><span class="hidden in-[.htmx-request]:inline">Connecting</span></button></div>
+    </form>
+  </section>
+  {% include "_record.html" %}
 </div>
 {% endblock %}

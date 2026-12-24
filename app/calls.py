@@ -3,7 +3,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlmodel import select
+from sqlmodel import Session, select
 
 from app import rules
 from app.auth import signed_in
@@ -37,6 +37,15 @@ def calls_page(request: Request, session: Db, show: Show = "all"):
     return templates.TemplateResponse(request, "calls.html", page)
 
 
+def saved_records(session: Session, call_id: str) -> list[tuple[str, str]]:
+    attendance = session.exec(select(Attendance).where(Attendance.call_id == call_id)).all()
+    reports = session.exec(select(Report).where(Report.call_id == call_id)).all()
+    return [
+        ("Attendance", f"{rules.day_text(row.half_days)}, overtime {rules.hours_text(row.overtime_minutes).lower()}")
+        for row in attendance
+    ] + [(LABELS[report.topic], report.summary_en or report.summary) for report in reports]
+
+
 @router.get("/{call_id:path}")
 def one_call(request: Request, session: Db, call_id: str):
     call = session.get(Call, call_id)
@@ -47,17 +56,11 @@ def one_call(request: Request, session: Db, call_id: str):
     lines = end.transcript if end else []
     for turn in turns:
         lines = [*lines, {"who": "worker", "text": turn.said}, {"who": "line", "text": turn.reply}]
-    attendance = session.exec(select(Attendance).where(Attendance.call_id == call.id)).all()
-    reports = session.exec(select(Report).where(Report.call_id == call.id)).all()
-    records = [
-        ("Attendance", f"{rules.day_text(row.half_days)}, overtime {rules.hours_text(row.overtime_minutes).lower()}")
-        for row in attendance
-    ] + [(LABELS[report.topic], report.summary_en or report.summary) for report in reports]
     page = {
         "call": call,
         "worker": session.get(Worker, call.worker_id) if call.worker_id else None,
         "end": end,
         "lines": lines,
-        "records": records,
+        "records": saved_records(session, call.id),
     }
     return templates.TemplateResponse(request, "call.html", page)

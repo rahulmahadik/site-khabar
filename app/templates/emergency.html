@@ -1,20 +1,20 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
 {% block title %}Emergency alert, Site Khabar{% endblock %}
 {% block main %}
 {% if emergency %}
 <p id="emergency-problem" role="alert" hidden class="notice-bad mb-4">Not connected. What you see may be old. Trying again every few seconds.</p>
 <div id="emergency"{% if emergency.state == "calling" %} hx-get="/emergency/{{ emergency.id }}" hx-trigger="every 3s"{% endif %}>{% include "_emergency.html" %}</div>
 {% else %}
-<div class="mx-auto max-w-xl">
-  <h1 class="text-2xl font-semibold tracking-tight">Emergency alert</h1>
-  <p class="mt-1 text-sm text-muted">Write it once. Each worker gets a call in their own language. You see every message before anyone is called.</p>
-  {% if not ready %}<p class="notice-warn mt-4">Calling is not set up, so no one can be called. You can still write an alert and check the messages.</p>{% endif %}
+<div class="mx-auto max-w-2xl">
+  {{ ui.header("Emergency alert", "Write it once. Each worker gets a call in their own language. You see every message before anyone is called.") }}
+  {% if not ready %}<p class="notice-warn mb-4">Calling is not set up, so no one can be called. You can still write an alert and check the messages.</p>{% endif %}
   {% if request.state.can_edit %}
-  <form method="post" action="/emergency" class="panel mt-5 flex flex-col gap-4 p-4" data-busy="Preparing messages">
-    <label class="text-sm text-muted">What should everyone hear?
+  <form method="post" action="/emergency" class="panel flex flex-col gap-4 p-5" data-busy="Preparing messages">
+    <label class="text-sm font-medium text-soft">What should everyone hear?
       <textarea name="text" required maxlength="300" rows="3" class="field" placeholder="Everyone leave building B now and gather at the main gate."></textarea>
     </label>
-    <label class="text-sm text-muted">Written in
+    <label class="text-sm font-medium text-soft">Written in
       <select name="language" class="field">
         <option value="en-IN">English</option>{% for code, name in languages.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
       </select>
@@ -22,7 +22,7 @@
     <button class="button">Check the messages</button>
   </form>
   {% else %}
-  <p class="panel mt-5 p-4 text-sm text-muted">Guests can only look. The manager or the supervisor can start an alert.</p>
+  <p class="panel p-5 text-sm text-muted">Guests can only look. The manager or the supervisor can start an alert.</p>
   {% endif %}
 
   <h2 class="mt-8 font-semibold">Past alerts</h2>

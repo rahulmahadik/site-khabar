@@ -16,8 +16,8 @@
         {% set before = earlier.get(worker.id) %}
         <tr>
           <td>{{ ui.person(worker, worker.trade ~ ", " ~ (worker.language | language)) }}{% if worker.id in away %}<span class="tag tag-off md:mt-2">On leave</span>{% endif %}</td>
-          <td class="max-md:block">{% if can_edit %}<input name="work-{{ worker.id }}" value="{{ line.text if line else '' }}" maxlength="200" aria-label="Work for {{ worker.name }}" placeholder="{{ 'Yesterday: ' ~ before.text if before else 'Brick work, third floor' }}" class="field mt-0 py-2">{% else %}{{ line.text if line else "Nothing planned" }}{% endif %}</td>
-          <td class="text-soft max-md:block" lang="{{ worker.language | html_lang }}">{% if line and line.spoken %}{{ line.spoken }}{% elif line %}<span lang="en" class="text-accent">Not translated yet. Save again to retry.</span>{% endif %}</td>
+          <td>{% if can_edit %}<input name="work-{{ worker.id }}" value="{{ line.text if line else '' }}" maxlength="200" aria-label="Work for {{ worker.name }}" placeholder="{{ 'Yesterday: ' ~ before.text if before else 'Brick work, third floor' }}" class="field mt-0 py-2">{% else %}{{ line.text if line else "Nothing planned" }}{% endif %}</td>
+          <td class="text-soft" lang="{{ worker.language | html_lang }}">{% if line and line.spoken %}{{ line.spoken }}{% elif line %}<span lang="en" class="text-accent">Not translated yet. Save again to retry.</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

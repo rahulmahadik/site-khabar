@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
 from sqlmodel import Session, select
 
 from app.auth import signed_in
+from app.calls import saved_records
 from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
 from app.models import Call, Turn, Worker
@@ -96,5 +97,10 @@ def add_turn(
     return templates.TemplateResponse(
         request,
         "_turn.html",
-        {"call": call, "turn": turn, "clips": speak(sarvam, turn.reply, call.language)},
+        {
+            "call": call,
+            "turn": turn,
+            "clips": speak(sarvam, turn.reply, call.language),
+            "saved": saved_records(session, call.id),
+        },
     )

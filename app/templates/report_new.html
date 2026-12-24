@@ -1,16 +1,16 @@
 {% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
 {% block title %}New daily report, Site Khabar{% endblock %}
 {% block scripts %}<script src="{{ asset('voice.js') }}" defer></script>{% endblock %}
 {% block main %}
-<div class="mx-auto max-w-xl">
-  <h1 class="text-2xl font-semibold tracking-tight">New daily report</h1>
-  <p class="mt-1 text-sm text-muted">Speak for up to 28 seconds: what was done, where, how many people came, and what is stuck. To correct something, just speak again.</p>
-  {% if not ready %}<p class="notice-warn mt-4">Set SARVAM_API_KEY in .env and restart. Reports cannot be heard until then.</p>{% endif %}
-  <section class="panel mt-5 overflow-hidden">
-    <div id="log" class="min-h-32 p-4" aria-live="polite"><p class="text-sm text-muted">Your report will appear here for you to check.</p></div>
+<div class="mx-auto max-w-2xl">
+  {{ ui.header("New daily report", "Speak for up to 28 seconds: what was done, where, how many people came, and what is stuck. To correct something, just speak again.") }}
+  {% if not ready %}<p class="notice-warn mb-4">Set SARVAM_API_KEY in .env and restart. Reports cannot be heard until then.</p>{% endif %}
+  <section class="panel overflow-hidden">
+    <div id="log" class="min-h-40 border-b border-line p-5" aria-live="polite"><p class="text-sm text-muted">Your report will appear here for you to check.</p></div>
     {% set action, swap = "/reports/drafts", "innerHTML" %}
     {% include "_microphone.html" %}
   </section>
-  <a href="/reports" class="button-quiet mt-5 inline-block">Back to reports</a>
+  <a href="/reports" class="button-quiet mt-5">Back to reports</a>
 </div>
 {% endblock %}

@@ -80,6 +80,14 @@
     }
   });
 
+  setInterval(() => {
+    const clock = document.querySelector("[data-timer]");
+    if (!clock || clock.dataset.stopped) return;
+    const seconds = Number(clock.dataset.seconds || 0) + 1;
+    clock.dataset.seconds = seconds;
+    clock.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  }, 1000);
+
   document.addEventListener("htmx:afterSwap", () => {
     const log = document.getElementById("log");
     if (!log) return;
@@ -88,6 +96,8 @@
     const ended = "ended" in reply.dataset;
     const clips = JSON.parse(reply.dataset.clips);
     part("mic").disabled = ended;
+    const clock = document.querySelector("[data-timer]");
+    if (ended && clock) clock.dataset.stopped = "yes";
     status(ended ? "Call ended" : clips.length ? "Tap to speak" : "No sound this time. Read the reply, then tap to speak");
     play(clips);
   });

@@ -16,7 +16,7 @@
       {% for report, worker in issues %}
       {% set days = (today - (report.created_at | site_day)).days %}
       <tr>
-        <td class="max-w-md max-md:block"><p class="font-semibold">{{ report.summary_en or report.summary }}</p>
+        <td class="max-w-md"><p class="font-semibold">{{ report.summary_en or report.summary }}</p>
           {% if report.item %}<p class="text-sm text-muted">Needed: {{ report.item }}{% if report.item_count %}, {{ report.item_count }}{% endif %}</p>{% endif %}
           {% if others.get(report.id) %}<p class="text-sm text-accent">Also reported by {{ others[report.id] | unique | join(", ") }}</p>{% endif %}</td>
         <td data-label="Topic"><span class="tag {{ tone['bad' if report.danger else 'off'] }}">{{ "Danger" if report.danger else topics[report.topic] }}</span></td>

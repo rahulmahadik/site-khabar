@@ -1,7 +1,7 @@
 {% macro player(day, languages) %}
-<div class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+<div class="mt-5 flex flex-col gap-3 border-t border-line pt-5 sm:flex-row sm:items-center">
   <label class="text-sm text-muted">Listen in
-    <select data-listen="/summary/{{ day }}/audio.mp3?language=" class="field mt-0 ml-2 inline-block w-auto py-2"><option value="en-IN">English</option>{% for code, name in languages.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select>
+    <select data-listen="/summary/{{ day }}/audio.mp3?language=" class="field mt-0 ml-2 inline-block w-auto py-2 text-sm"><option value="en-IN">English</option>{% for code, name in languages.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</select>
   </label>
   <audio controls preload="none" src="/summary/{{ day }}/audio.mp3?language=en-IN" class="h-11 w-full sm:flex-1"></audio>
 </div>
