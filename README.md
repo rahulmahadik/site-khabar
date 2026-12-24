@@ -49,6 +49,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Search** | One box for workers, employee IDs, reports, calls, stock and gear |
 | **Print** | A weekly report and an incident report, ready to print or save as PDF |
 | **Settings** | Site name and pay day, and a list of what is switched on |
+| **Hindi or English** | The whole console, payslips included. What people said or wrote stays in the language it was saved in |
 | **Several sites** | Each site has its own workers, records and employee IDs. Every sign in picks which site to look at |
 | **Attendance register** | Any day, who is present or not marked, manual changes, and a CSV download |
 | **Wages** | A wage sheet for any month, with what was owed before, earned, paid and still to pay. CSV download, and a payslip to print for each worker |

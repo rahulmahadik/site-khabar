@@ -3,7 +3,7 @@
 import hashlib
 import secrets
 from datetime import datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -14,7 +14,7 @@ from app import sites
 from app.config import Settings
 from app.deps import Config, Db, Now
 from app.models import LoginFailure, LoginSession
-from app.templating import templates
+from app.templating import LANGUAGE_COOKIE, templates
 
 router = APIRouter()
 
@@ -136,6 +136,16 @@ def show_site(request: Request, session: Session, site_id: int) -> None:
     found = session.get(LoginSession, digest(request.cookies[COOKIE]))
     found.site_id = site_id
     session.add(found)
+
+
+@router.post("/language")
+def change_language(language: Annotated[Literal["en", "hi"], Form()], back: Annotated[str, Form()] = "/"):
+    """Anyone can choose, also before signing in. It is remembered in this browser."""
+    inside = back.startswith("/") and not back.startswith(("//", "/\\"))
+    response = RedirectResponse(back if inside else "/", 303)
+    year = int(timedelta(days=365).total_seconds())
+    response.set_cookie(LANGUAGE_COOKIE, language, max_age=year, httponly=True, samesite="lax")
+    return response
 
 
 @router.post("/logout")

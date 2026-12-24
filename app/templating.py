@@ -3,14 +3,17 @@ from functools import cache
 from hashlib import sha256
 from pathlib import Path
 
+from fastapi import Request
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
 from app import rules
 from app.config import SITE_TIMEZONE
+from app.hindi import page_in_hindi
 from app.languages import LANGUAGES, NAMES, supported
 from app.topics import NEED_ANSWER
 
+LANGUAGE_COOKIE = "site_khabar_language"
 STATIC = Path(__file__).resolve().parent / "static"
 
 
@@ -18,7 +21,18 @@ def when(stored: datetime) -> str:
     return f"{stored.astimezone(SITE_TIMEZONE):%d %b, %H:%M}"
 
 
-templates = Jinja2Templates(Path(__file__).resolve().parent / "templates")
+class Pages(Jinja2Templates):
+    """English pages, or the same pages in Hindi for people who chose it."""
+
+    def TemplateResponse(self, request: Request, *args, **more):
+        response = super().TemplateResponse(request, *args, **more)
+        if request.cookies.get(LANGUAGE_COOKIE) == "hi":
+            response.body = page_in_hindi(response.body.decode()).encode()
+            response.headers["content-length"] = str(len(response.body))
+        return response
+
+
+templates = Pages(Path(__file__).resolve().parent / "templates")
 templates.env.filters.update(
     when=when,
     quantity=lambda thousandths: f"{thousandths / 1000:,.10g}",

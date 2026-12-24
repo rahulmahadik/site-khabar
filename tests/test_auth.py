@@ -122,7 +122,7 @@ def every_route(routes):
 def test_every_route_is_closed_to_strangers(visitor):
     checked = 0
     for method, path in every_route(visitor.app.routes):
-        if path in ("/login", "/logout"):
+        if path in ("/login", "/logout", "/language"):
             continue
         url = re.sub(r"{[^}]+}", "1", path)
         response = visitor.request(method, url, follow_redirects=False)

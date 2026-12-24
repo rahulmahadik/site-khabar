@@ -6,7 +6,7 @@
 
   const form = () => document.getElementById("talk");
   const part = (name) => form().querySelector(`[data-${name}]`);
-  const status = (text) => (part("status").textContent = text);
+  const status = (key) => (part("status").textContent = part(`say-${key}`).textContent);
 
   function stopPlaying() {
     if (player) player.pause();
@@ -35,7 +35,7 @@
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      status("Allow the microphone to speak");
+      status("allow");
       return;
     }
     const pieces = [];
@@ -57,14 +57,14 @@
     recorder.start();
     timer = setTimeout(() => recorder?.stop(), MAX_SECONDS * 1000);
     part("mic").classList.add("animate-ring");
-    status("Listening. Tap to stop");
+    status("listening");
   }
 
   // The turn id stays the same when sending again, so nothing is saved twice.
   function send() {
     part("mic").disabled = true;
     part("retry").hidden = true;
-    status("Working on it");
+    status("working");
     htmx.trigger(form(), "submit");
   }
 
@@ -98,22 +98,22 @@
     part("mic").disabled = ended;
     const clock = document.querySelector("[data-timer]");
     if (ended && clock) clock.dataset.stopped = "yes";
-    status(ended ? "Call ended" : clips.length ? "Tap to speak" : "No sound this time. Read the reply, then tap to speak");
+    status(ended ? "ended" : clips.length ? "ready" : "silent");
     play(clips);
   });
 
-  function failed(message) {
+  function failed(reason) {
     if (!form()) return;
-    status(message);
+    status(reason);
     part("retry").hidden = false;
     part("mic").disabled = false;
   }
 
   document.addEventListener("htmx:responseError", (event) => {
     if (event.target.id === "talk" || event.detail.elt.id === "talk")
-      failed("That did not go through. Send it again");
+      failed("failed");
   });
   document.addEventListener("htmx:sendError", (event) => {
-    if (event.detail.elt.id === "talk") failed("No connection");
+    if (event.detail.elt.id === "talk") failed("offline");
   });
 })();

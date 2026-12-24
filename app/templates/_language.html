@@ -1,0 +1,2 @@
+{% set hindi = request.cookies.get("site_khabar_language") == "hi" %}
+<form method="post" action="/language"><input type="hidden" name="language" value="{{ 'en' if hindi else 'hi' }}"><input type="hidden" name="back" value="{{ request.url.path if request.method == 'GET' else '/' }}"><button title="{{ 'Read in English' if hindi else 'हिंदी में देखें' }}" class="{{ language_button }}" lang="{{ 'en' if hindi else 'hi' }}">{{ icon("languages") }}<span class="{{ language_label }}">{{ "Read in English" if hindi else "हिंदी में देखें" }}</span></button></form>

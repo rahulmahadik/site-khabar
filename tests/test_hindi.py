@@ -1,0 +1,89 @@
+import json
+import re
+from html import unescape
+
+import pytest
+from sqlmodel import SQLModel, select
+
+from app.hindi import DATES, PARTS, PHRASES, in_hindi, page_in_hindi
+from app.sample_week import fill
+from tests.conftest import FRIDAY
+from tests.test_sites import PAGES
+
+# Names of files, settings and the hackathon stay as they are.
+KEPT = r"CSV|PDF|MB|PIN|[A-Z]+(_[A-Z]+)+|\.env|Voice Agents|Sarvam Year-End Hackathon|English|[A-Z]{1,2}"
+MORE = ["/settings", "/workers/1", "/workers/1/edit", "/workers/new", "/wages/1", "/print/incident/1", "/reports/new"]
+
+
+@pytest.fixture
+def hindi(client):
+    client.post("/language", data={"language": "hi"})
+    return client
+
+
+def strings(value) -> set[str]:
+    if isinstance(value, dict | list | tuple):
+        inside = value.values() if isinstance(value, dict) else value
+        return {text for part in inside for text in strings(part)}
+    return {" ".join(value.split())} if isinstance(value, str) else set()
+
+
+def test_every_page_is_in_hindi_except_what_people_wrote(hindi, db):
+    fill(db, FRIDAY)
+    written = {"peepal", "Read in"}
+    for table in SQLModel.metadata.sorted_tables:
+        for row in db.connection().execute(select(table)):
+            written |= strings([json.loads(json.dumps(value, default=str)) for value in row])
+    written |= {f"{line} {unit}" for line in written for unit in ("bags", "bricks")} | {"Stuck:", "bags left"}
+    known = re.compile("|".join(re.escape(text) for text in sorted(written, key=len, reverse=True) if len(text) > 2))
+    for page in [page for page in PAGES if ".csv" not in page] + MORE:
+        response = hindi.get(page)
+        assert response.status_code == 200 and '<html lang="hi"' in response.text or page == "/board", page
+        for part in PARTS.finditer(response.text):
+            text = unescape(part["label"] or part["text"] or "")
+            rest = re.sub(KEPT, "", known.sub("", text))
+            assert not re.search("[A-Za-z]{3}", rest), (page, text.strip())
+
+
+@pytest.mark.parametrize(
+    ("english", "expected"),
+    [
+        ("3 of 8", "8 में से 3"),
+        ("Friday, 25 December 2026", "शुक्रवार, 25 दिसंबर 2026"),
+        ("Ramesh Yadav, ID 101", "Ramesh Yadav, आईडी 101"),
+        ("Leave, 26 Dec to 28 Dec", "छुट्टी, 26 दिस से 28 दिस"),
+        ("Bring 3 days of food", "Bring 3 days of food"),
+        ("On 24 December, 8 of 8 workers came.",) * 2,
+        ("Going to the village",) * 2,
+        ("21 Dec to 27 Dec 2026", "21 दिस से 27 दिस 2026"),
+        ("He may come in May", "He may come in May"),
+        ("  Save\n", "  सेव करें\n"),
+        ("A &lt;b&gt; &amp; c", "A &lt;b&gt; &amp; c"),
+    ],
+)
+def test_phrases(english, expected):
+    assert in_hindi(english) == expected
+
+
+def test_values_in_forms_are_never_changed():
+    page = '<input value="Mason" title="Save"><option value="Low">Low</option><textarea>Save</textarea>'
+    changed = page_in_hindi(page)
+    assert 'value="Mason" title="सेव करें"' in changed
+    assert '<option value="Low">कम है</option>' in changed and "<textarea>Save</textarea>" in changed
+
+
+def test_every_phrase_uses_its_places():
+    for english, hindi_words in PHRASES.items():
+        places = len(re.findall(r"\{n?\}", english))
+        assert {int(place) for place in re.findall(r"\{(\d)\}", hindi_words)} == set(range(places)), english
+    assert len(DATES) == 37
+
+
+def test_language_is_remembered_and_only_goes_to_our_pages(visitor):
+    page = visitor.post("/language", data={"language": "hi", "back": "/login"})
+    assert page.url.path == "/login" and "साइन इन करें" in page.text
+    for back in ("//evil.example", "https://evil.example", "/\\evil.example"):
+        answer = visitor.post("/language", data={"language": "en", "back": back}, follow_redirects=False)
+        assert answer.headers["location"] == "/"
+    assert "Sign in" in visitor.get("/login").text
+    assert visitor.post("/language", data={"language": "xx"}).status_code == 422
