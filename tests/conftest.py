@@ -8,11 +8,13 @@ from sqlmodel import Session, select
 
 from app.config import SITE_TIMEZONE, Settings
 from app.db import make_engine
-from app.main import create_app, site_now
+from app.deps import site_now
+from app.main import create_app
 from app.models import Worker
 from app.sarvam import Heard, SarvamUnavailable
 from app.topics import TOPICS
 
+SECRET = "agent-test"
 FRIDAY = datetime(2026, 12, 25, 18, 0, tzinfo=SITE_TIMEZONE)
 
 
@@ -71,7 +73,8 @@ def sarvam():
 
 @pytest.fixture
 def client(engine, sarvam):
-    app = create_app(Settings(_env_file=None), engine=engine, sarvam=sarvam)
+    settings = Settings(_env_file=None, agent_secret=SECRET)
+    app = create_app(settings, engine=engine, sarvam=sarvam)
     app.dependency_overrides[site_now] = lambda: FRIDAY
     with TestClient(app) as client:
         yield client

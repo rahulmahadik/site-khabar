@@ -5,16 +5,17 @@ from pathlib import Path
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import Depends, FastAPI, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
 
-from app import rules
-from app.config import SITE_TIMEZONE, Settings
+from app import rules, tools
+from app.config import Settings
 from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.db import make_engine
+from app.deps import Db, Now, Voice
 from app.languages import HTML_LANG, NAMES
 from app.models import Alert, Attendance, Call, Report, Turn, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
@@ -32,24 +33,6 @@ templates.env.filters.update(
     language=lambda code: NAMES.get(code, "Hindi"),
     html_lang=lambda code: HTML_LANG.get(code, "hi"),
 )
-
-
-def get_session(request: Request):
-    with Session(request.app.state.engine) as session:
-        yield session
-
-
-def get_sarvam(request: Request) -> Sarvam:
-    return request.app.state.sarvam
-
-
-def site_now() -> datetime:
-    return datetime.now(SITE_TIMEZONE)
-
-
-Db = Annotated[Session, Depends(get_session)]
-Voice = Annotated[Sarvam, Depends(get_sarvam)]
-Now = Annotated[datetime, Depends(site_now)]
 
 
 def unused_phone(session: Session) -> str:
@@ -71,6 +54,7 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None) -> Fa
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        app.state.settings = settings
         app.state.engine = engine or make_engine(settings.database_url)
         app.state.sarvam = sarvam or Sarvam(settings.sarvam_api_key.get_secret_value())
         with Session(app.state.engine) as session:
@@ -79,6 +63,7 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None) -> Fa
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    app.include_router(tools.router)
 
     @app.exception_handler(SarvamUnavailable)
     def sarvam_unavailable(_request: Request, _error: SarvamUnavailable):

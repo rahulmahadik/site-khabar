@@ -27,7 +27,18 @@ class NotAllowed(Exception):
         self.reason = reason
 
 
+def normal_phone(phone: str) -> str:
+    """Returns +countrycode and number, or nothing if it is not a phone number."""
+    digits = "".join(character for character in phone if character.isdigit())
+    if not phone.strip().startswith("+"):
+        digits = digits.removeprefix("0") if len(digits) == 11 else digits
+        digits = f"91{digits}" if len(digits) == 10 else digits
+    return f"+{digits}" if 11 <= len(digits) <= 15 else ""
+
+
 def mask_phone(phone: str) -> str:
+    if not phone.startswith("+"):
+        return "hidden"
     return "•••••• " + phone[-4:]
 
 

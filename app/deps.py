@@ -1,0 +1,45 @@
+from datetime import datetime
+from hmac import compare_digest
+from typing import Annotated
+
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlmodel import Session
+
+from app.config import SITE_TIMEZONE, Settings
+from app.sarvam import Sarvam
+
+
+def get_session(request: Request):
+    with Session(request.app.state.engine) as session:
+        yield session
+
+
+def get_sarvam(request: Request) -> Sarvam:
+    return request.app.state.sarvam
+
+
+def get_settings(request: Request) -> Settings:
+    return request.app.state.settings
+
+
+def site_now() -> datetime:
+    return datetime.now(SITE_TIMEZONE)
+
+
+Db = Annotated[Session, Depends(get_session)]
+Voice = Annotated[Sarvam, Depends(get_sarvam)]
+Config = Annotated[Settings, Depends(get_settings)]
+Now = Annotated[datetime, Depends(site_now)]
+Credentials = Annotated[
+    HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))
+]
+
+
+def require_secret(settings: Config, credentials: Credentials) -> None:
+    secret = settings.agent_secret.get_secret_value()
+    if not secret:
+        raise HTTPException(503, "AGENT_SECRET is not set")
+    given = credentials.credentials if credentials else ""
+    if not compare_digest(given.encode(), secret.encode()):
+        raise HTTPException(401, "Wrong or missing secret", {"WWW-Authenticate": "Bearer"})

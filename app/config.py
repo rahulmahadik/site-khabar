@@ -12,4 +12,5 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
 
     sarvam_api_key: SecretStr = SecretStr("")
+    agent_secret: SecretStr = SecretStr("")
     database_url: str = f"sqlite:///{ROOT / 'site_khabar.db'}"
