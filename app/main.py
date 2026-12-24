@@ -11,13 +11,13 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlmodel import Session, select
 
-from app import rules, tools
+from app import hooks, rules, tools
 from app.config import Settings
 from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.db import make_engine
 from app.deps import Db, Now, Voice
 from app.languages import HTML_LANG, NAMES
-from app.models import Alert, Attendance, Call, Report, Turn, Worker
+from app.models import Alert, Attendance, Call, CallEnd, Report, Turn, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.seed import seed
 
@@ -64,6 +64,7 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None) -> Fa
     app = FastAPI(title="Site Khabar", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     app.include_router(tools.router)
+    app.include_router(hooks.router)
 
     @app.exception_handler(SarvamUnavailable)
     def sarvam_unavailable(_request: Request, _error: SarvamUnavailable):
@@ -149,7 +150,14 @@ def board(session: Session, now: datetime) -> dict:
     reports = session.exec(
         select(Report).where(Report.status == "open").order_by(Report.id.desc()).limit(50)
     ).all()
+    calls = session.exec(
+        select(Call, CallEnd)
+        .join(CallEnd, CallEnd.call_id == Call.id)
+        .order_by(CallEnd.ended_at.desc())
+        .limit(10)
+    ).all()
     return {
+        "calls": calls,
         "workers": workers,
         "attendance": attendance,
         "alerts": alerts,

@@ -37,6 +37,7 @@ This runs in the browser. There is no phone number to call yet, and the app does
 | **Unknown number** | Asked for a name and site, and marked unverified |
 | **Languages** | Replies in Hindi, Bengali, Odia and Marathi. A new caller speaking any other language gets Hindi |
 | **Console** | One page with danger reports, today's attendance and open requests |
+| **Phone agent server** | Endpoints for a Sarvam Voice Agent to look up a caller, record each topic and close the call. Built to the docs and tested on my machine, not connected to an agent yet |
 
 ## How it flows
 
@@ -80,11 +81,13 @@ Run the tests, which use faked Sarvam calls:
 uv run pytest
 ```
 
+For the phone agent endpoints, also set `AGENT_SECRET` to a long random value of your own, and `WEBHOOK_SIGNING_SECRET` to the one Sarvam shows when you save the webhook. Both `/tools` and `/hooks` stay closed until their secrets are set.
+
 After changing templates or styles, rebuild the CSS with `npm install` and `npm run css`.
 
 ## What comes next
 
-- [ ] The phone line, so a keypad phone is enough
+- [ ] Connecting a phone number and agent, so a keypad phone is enough
 - [ ] The supervisor's daily report
 - [ ] The manager's update, with delivery challan photos
 - [ ] The emergency call to every worker

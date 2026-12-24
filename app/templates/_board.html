@@ -50,4 +50,18 @@
       {% endfor %}
     </ul>
   </section>
+
+  {% if calls %}
+  <section class="panel p-4 md:col-span-2" aria-labelledby="calls">
+    <h2 id="calls" class="font-semibold">Recent phone calls</h2>
+    <ul class="mt-3 divide-y divide-line">
+      {% for call, end in calls %}
+      <li class="flex flex-wrap items-center justify-between gap-x-3 py-3 text-sm">
+        <span>{{ who(call.worker_id, call.phone) }}</span>
+        <span class="text-muted">{{ end.seconds // 60 }} min {{ end.seconds % 60 }} s{% if end.unconfirmed %}, {{ end.unconfirmed | topic | lower }} not confirmed{% endif %}</span>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
 </div>

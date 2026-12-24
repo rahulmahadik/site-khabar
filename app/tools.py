@@ -155,6 +155,8 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
     saved = session.get(Turn, draft_id)
     if saved:
         return answer("saved", saved.reply, draft_id)
+    if call.state == "ended":
+        return answer("not_saved", conversation.say("dropped"))
 
     said = details.get("summary") or details.get("summary_en") or topic
     shape = None
@@ -176,6 +178,8 @@ def identity(body: IdentityBody, session: Db, now: Now) -> dict:
     conversation = talk(session, call, now)
     if call.worker_id:
         return answer("saved", conversation.say("anything_else"))
+    if call.state == "ended":
+        return answer("not_saved", conversation.say("dropped"))
     name, site = body.name.strip()[:80], body.site.strip()[:80]
     if not name or not site:
         return answer("ask", conversation.say("ask_identity"))

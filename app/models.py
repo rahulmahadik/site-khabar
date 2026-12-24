@@ -93,6 +93,13 @@ class Call(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utc_now)
 
 
+class CallEnd(SQLModel, table=True):
+    call_id: str = Field(foreign_key="call.id", primary_key=True)
+    seconds: int
+    ended_at: datetime
+    unconfirmed: str = ""
+
+
 class Turn(SQLModel, table=True):
     id: str = Field(primary_key=True)
     call_id: str = Field(foreign_key="call.id", index=True)
