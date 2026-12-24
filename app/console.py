@@ -9,8 +9,6 @@ from app.deps import Db, Now
 from app.models import (
     Alert,
     Attendance,
-    Call,
-    CallEnd,
     DailyReport,
     Emergency,
     MorningSummary,
@@ -34,12 +32,6 @@ def board(session: Session, now: datetime) -> dict:
     reports = session.exec(
         select(Report).where(Report.status == "open").order_by(Report.id.desc())
     ).all()
-    calls = session.exec(
-        select(Call, CallEnd)
-        .join(CallEnd, CallEnd.call_id == Call.id)
-        .order_by(CallEnd.ended_at.desc())
-        .limit(10)
-    ).all()
     emergency = session.exec(select(Emergency).where(Emergency.state == "calling")).first()
     away = on_leave(session, now.date() + timedelta(days=1))
     waiting = [report for report in reports if report.topic in ("advance", "leave")]
@@ -58,7 +50,6 @@ def board(session: Session, now: datetime) -> dict:
             ("Daily report", "Saved" if today else "Not yet", "/reports"),
         ],
         "emergency": emergency,
-        "calls": calls,
         "workers": workers,
         "attendance": attendance,
         "alerts": alerts,

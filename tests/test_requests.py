@@ -34,7 +34,7 @@ def decide(client, report, decision):
 def test_request_waits_until_the_manager_decides(client, ask, db):
     report = ask("advance", amount_rupees=2000, summary_en="To send home")
     page = client.get("/requests").text
-    assert "₹2,000 advance" in page and "by phone" in page and "To send home" in page
+    assert "₹2,000 advance" in page and 'href="/calls/1"' in page and "To send home" in page
     decide(client, report, "approved")
     db.expire_all()
     assert db.get(Report, report.id).status == "approved"

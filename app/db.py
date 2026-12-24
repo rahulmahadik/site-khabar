@@ -33,5 +33,7 @@ def match_columns(engine) -> None:
 
 
 def plain_default(column) -> str:
+    if column.default is None:
+        return "'[]'"
     value = column.default.arg
     return f"'{value}'" if isinstance(value, str) else str(int(value))

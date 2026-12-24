@@ -44,6 +44,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Daily report** | The supervisor speaks for under half a minute. It becomes work done, people and blockers, is read back, and is saved after a check. The page points out when the head count differs from attendance |
 | **Stock** | What is left of each material and what is running low. A photo of a delivery challan is read into a list, and goes into stock only after the manager checks it |
 | **Attendance register** | Any day, who is present or not marked, manual changes, and a CSV download |
+| **Calls** | What was said in each call, and which records came out of it. Every record links back to its call |
 | **Workers** | Add and edit workers, see the days, overtime and balance for the month, and record money paid |
 | **Changes** | A list of who changed what, which cannot be edited |
 | **Login** | A manager password or a guest PIN. Ten wrong tries lock it for ten minutes |

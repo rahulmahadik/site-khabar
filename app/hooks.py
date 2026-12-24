@@ -18,11 +18,18 @@ router = APIRouter(prefix="/hooks", dependencies=[Depends(require_secret)])
 MAX_AGE_SECONDS = 5 * 60
 
 
+class SpokenLine(BaseModel):
+    role: str
+    en_text: str = ""
+    indic_text: str | None = None
+
+
 class CallResult(BaseModel):
     interaction_id: str = Field(min_length=1, max_length=200)
     user_phone_number: str
     duration: float = Field(default=0, ge=0)
     end_datetime: AwareDatetime | None = None
+    interaction_transcript: list[SpokenLine] | None = None
 
 
 class AttemptResult(BaseModel):
@@ -75,6 +82,13 @@ def call_end(
                 seconds=round(result.duration),
                 ended_at=result.end_datetime or now,
                 unconfirmed=call.draft["topic"] if call.draft else "",
+                transcript=[
+                    {
+                        "who": "worker" if line.role == "user" else "line",
+                        "text": line.indic_text or line.en_text,
+                    }
+                    for line in result.interaction_transcript or []
+                ],
             )
         )
         call.state, call.draft = "ended", None

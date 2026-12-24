@@ -55,8 +55,9 @@ def test_signed_result_closes_the_call_once(client, db):
     [end] = rows(db, CallEnd)
     assert (end.seconds, end.unconfirmed) == (72, "")
     assert [call.state for call in rows(db, Call)] == ["ended"]
-    page = client.get("/").text
-    assert "Recent phone calls" in page and "1 min 12 s" in page
+    page = client.get("/calls").text
+    assert "Ramesh Yadav" in page and "1 min 12 s" in page
+    assert "Yes, speaking." in client.get(f"/calls/{RESULT['interaction_id']}").text
 
 
 def test_a_request_without_a_yes_is_dropped_and_shown(client, db):
@@ -68,7 +69,7 @@ def test_a_request_without_a_yes_is_dropped_and_shown(client, db):
     again = client.post("/tools/advance", json=call | {"amount_rupees": 500}, headers=BEARER).json()
     assert again["status"] == "not_saved"
     assert rows(db, Report) == []
-    assert "advance not confirmed" in client.get("/").text
+    assert "Advance not confirmed" in client.get("/calls").text
 
 
 @pytest.mark.parametrize(

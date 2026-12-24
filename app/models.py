@@ -47,6 +47,7 @@ class Attendance(SQLModel, table=True):
     half_days: int
     overtime_minutes: int = 0
     source: str = "browser"
+    call_id: str | None = Field(default=None, index=True)
     updated_at: datetime = Field(default_factory=utc_now)
 
 
@@ -74,6 +75,7 @@ class Report(SQLModel, table=True):
     leave_from: date | None = None
     leave_to: date | None = None
     source: str = "browser"
+    call_id: str | None = Field(default=None, index=True)
     decided_at: datetime | None = None
     told_in_call: str = ""
     created_at: datetime = Field(default_factory=utc_now)
@@ -108,6 +110,7 @@ class CallEnd(SQLModel, table=True):
     seconds: int
     ended_at: datetime
     unconfirmed: str = ""
+    transcript: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
 
 
 class Emergency(SQLModel, table=True):

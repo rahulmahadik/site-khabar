@@ -7,7 +7,7 @@ from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, func, select
 
 from app.config import SITE_TIMEZONE
-from app.models import Alert, Attendance, Payment, Report, Worker, utc_now
+from app.models import Alert, Attendance, Call, Payment, Report, Worker, utc_now
 from app.topics import ROUTES, AttendanceShape, LeaveShape
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
@@ -206,14 +206,16 @@ def raise_alert(session: Session, turn_id: str, phone: str, worker_id: int | Non
     session.commit()
 
 
-def save_draft(session: Session, worker: Worker, draft: dict, source: str, now: datetime) -> None:
+def save_draft(session: Session, worker: Worker, call: Call, now: datetime) -> None:
     """Saves a confirmed draft once."""
+    draft = call.draft
     topic, fields = draft["topic"], draft["fields"]
     if topic == "attendance":
         values = {
             "half_days": fields["half_days"],
             "overtime_minutes": fields["overtime_minutes"],
-            "source": source,
+            "source": call.source,
+            "call_id": call.id,
             "updated_at": now,
         }
         session.exec(
@@ -243,7 +245,8 @@ def save_draft(session: Session, worker: Worker, draft: dict, source: str, now: 
             amount_paise=amount * 100 if amount else None,
             leave_from=date.fromisoformat(leave_from) if leave_from else None,
             leave_to=date.fromisoformat(leave_to) if leave_to else None,
-            source=source,
+            source=call.source,
+            call_id=call.id,
             told_in_call="",
             created_at=now,
         )

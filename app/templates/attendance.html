@@ -27,7 +27,7 @@
     <div class="flex items-center justify-between gap-4 text-sm">
       <a href="/workers/{{ person.worker.id }}" class="hover:text-helmet"><span class="font-medium">{{ person.worker.name }}</span><span class="block text-muted">{{ person.worker.trade }}</span></a>
       <span class="text-right">
-        {% if row %}<span class="tag tag-good">{{ row.half_days | day_text }}</span>{% if row.overtime_minutes %}<span class="tag tag-wait ml-1">{{ row.overtime_minutes | hours }} overtime</span>{% endif %}<span class="mt-1 block text-xs text-muted">{{ row.source | source }}</span>
+        {% if row %}<span class="tag tag-good">{{ row.half_days | day_text }}</span>{% if row.overtime_minutes %}<span class="tag tag-wait ml-1">{{ row.overtime_minutes | hours }} overtime</span>{% endif %}{% if row.call_id %}<a href="/calls/{{ row.call_id }}" class="mt-1 block text-xs text-muted underline underline-offset-2 hover:text-helmet">{{ row.source | source }}</a>{% else %}<span class="mt-1 block text-xs text-muted">{{ row.source | source }}</span>{% endif %}
         {% elif person.on_leave %}<span class="tag tag-off">On leave</span>
         {% else %}<span class="tag tag-off">Not marked</span>{% endif %}
       </span>

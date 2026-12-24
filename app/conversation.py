@@ -413,7 +413,7 @@ class Conversation:
     def save(self) -> str:
         if self.call.draft["topic"] == "identity":
             return self.save_identity()
-        rules.save_draft(self.session, self.worker, self.call.draft, self.call.source, self.now)
+        rules.save_draft(self.session, self.worker, self.call, self.now)
         return f"{self.say('saved')} {self.next_topic()}"
 
     def drop(self) -> str:

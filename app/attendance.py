@@ -99,7 +99,7 @@ def mark(
     if half_days:
         row = row or Attendance(worker_id=worker_id, day=day, half_days=half_days)
         row.half_days, row.overtime_minutes = half_days, form.overtime_minutes
-        row.source, row.updated_at = "console", now
+        row.source, row.call_id, row.updated_at = "console", None, now
         session.add(row)
         overtime = rules.hours_text(row.overtime_minutes).lower()
         what = f"{rules.day_text(half_days).lower()}, overtime {overtime}"

@@ -1,0 +1,63 @@
+"""Every call, what was said in it, and which records came out of it."""
+
+from typing import Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlmodel import select
+
+from app import rules
+from app.auth import signed_in
+from app.deps import Db
+from app.models import Attendance, Call, CallEnd, Report, Turn, Worker
+from app.templating import templates
+from app.topics import LABELS
+
+router = APIRouter(prefix="/calls", dependencies=[Depends(signed_in)])
+
+LIST_LENGTH = 50
+Show = Literal["all", "phone", "browser"]
+
+
+@router.get("")
+def calls_page(request: Request, session: Db, show: Show = "all"):
+    query = (
+        select(Call, Worker, CallEnd)
+        .outerjoin(Worker, Worker.id == Call.worker_id)
+        .outerjoin(CallEnd, CallEnd.call_id == Call.id)
+        .order_by(Call.created_at.desc())
+        .limit(LIST_LENGTH)
+    )
+    if show != "all":
+        query = query.where(Call.source == show)
+    page = {
+        "calls": session.exec(query).all(),
+        "chips": [("all", "All"), ("phone", "Phone"), ("browser", "Browser")],
+        "show": show,
+    }
+    return templates.TemplateResponse(request, "calls.html", page)
+
+
+@router.get("/{call_id:path}")
+def one_call(request: Request, session: Db, call_id: str):
+    call = session.get(Call, call_id)
+    if call is None:
+        raise HTTPException(404, "No such call")
+    end = session.get(CallEnd, call.id)
+    turns = session.exec(select(Turn).where(Turn.call_id == call.id, Turn.said != "").order_by(Turn.started_at))
+    lines = end.transcript if end else []
+    for turn in turns:
+        lines = [*lines, {"who": "worker", "text": turn.said}, {"who": "line", "text": turn.reply}]
+    attendance = session.exec(select(Attendance).where(Attendance.call_id == call.id)).all()
+    reports = session.exec(select(Report).where(Report.call_id == call.id)).all()
+    records = [
+        ("Attendance", f"{rules.day_text(row.half_days)}, overtime {rules.hours_text(row.overtime_minutes).lower()}")
+        for row in attendance
+    ] + [(LABELS[report.topic], report.summary_en or report.summary) for report in reports]
+    page = {
+        "call": call,
+        "worker": session.get(Worker, call.worker_id) if call.worker_id else None,
+        "end": end,
+        "lines": lines,
+        "records": records,
+    }
+    return templates.TemplateResponse(request, "call.html", page)
