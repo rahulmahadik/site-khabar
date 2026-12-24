@@ -1,0 +1,45 @@
+from datetime import datetime
+
+from fastapi import APIRouter, Request
+from sqlmodel import Session, select
+
+from app.deps import Db, Now
+from app.models import Alert, Attendance, Call, CallEnd, Report, Worker
+from app.templating import templates
+
+router = APIRouter()
+
+
+def board(session: Session, now: datetime) -> dict:
+    workers = {worker.id: worker for worker in session.exec(select(Worker))}
+    attendance = session.exec(
+        select(Attendance).where(Attendance.day == now.date()).order_by(Attendance.updated_at.desc())
+    ).all()
+    alerts = session.exec(select(Alert).order_by(Alert.id.desc()).limit(20)).all()
+    reports = session.exec(
+        select(Report).where(Report.status == "open").order_by(Report.id.desc()).limit(50)
+    ).all()
+    calls = session.exec(
+        select(Call, CallEnd)
+        .join(CallEnd, CallEnd.call_id == Call.id)
+        .order_by(CallEnd.ended_at.desc())
+        .limit(10)
+    ).all()
+    return {
+        "calls": calls,
+        "workers": workers,
+        "attendance": attendance,
+        "alerts": alerts,
+        "reports": reports,
+        "today": now.date(),
+    }
+
+
+@router.get("/")
+def console(request: Request, session: Db, now: Now):
+    return templates.TemplateResponse(request, "console.html", board(session, now))
+
+
+@router.get("/board")
+def board_panel(request: Request, session: Db, now: Now):
+    return templates.TemplateResponse(request, "_board.html", board(session, now))

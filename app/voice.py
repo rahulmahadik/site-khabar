@@ -1,0 +1,95 @@
+"""The worker line in the browser."""
+
+import secrets
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
+from sqlmodel import Session, select
+
+from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
+from app.deps import Db, Now, Voice
+from app.models import Call, Turn, Worker
+from app.sarvam import Sarvam, SarvamUnavailable
+from app.templating import templates
+
+router = APIRouter(prefix="/voice")
+
+MAX_AUDIO_BYTES = 5 * 1024 * 1024
+
+
+def unused_phone(session: Session) -> str:
+    while True:
+        phone = f"+9100001{secrets.randbelow(100_000):05d}"
+        if not session.exec(select(Worker).where(Worker.phone == phone)).first():
+            return phone
+
+
+def speak(sarvam: Sarvam, text: str, language: str) -> list[str]:
+    try:
+        return sarvam.speak(text, language)
+    except SarvamUnavailable:
+        return []
+
+
+@router.get("")
+def voice_page(request: Request, session: Db, sarvam: Voice):
+    workers = session.exec(select(Worker).order_by(Worker.id)).all()
+    return templates.TemplateResponse(
+        request, "voice.html", {"workers": workers, "ready": sarvam.ready}
+    )
+
+
+@router.post("/calls")
+def begin_call(request: Request, session: Db, sarvam: Voice, caller: Annotated[str, Form()]):
+    if caller == "unknown":
+        phone = unused_phone(session)
+    else:
+        worker = session.get(Worker, int(caller)) if caller.isdecimal() else None
+        if worker is None:
+            raise HTTPException(404, "No such worker")
+        phone = worker.phone
+    call, greeting = start_call(session, phone)
+    worker = session.get(Worker, call.worker_id) if call.worker_id else None
+    return templates.TemplateResponse(
+        request,
+        "_call.html",
+        {
+            "call": call,
+            "worker": worker,
+            "greeting": greeting,
+            "clips": speak(sarvam, greeting, call.language),
+        },
+    )
+
+
+@router.post("/calls/{call_id}/turns")
+def add_turn(
+    request: Request,
+    session: Db,
+    sarvam: Voice,
+    now: Now,
+    call_id: UUID,
+    turn_id: Annotated[UUID, Form()],
+    audio: UploadFile,
+):
+    call = session.get(Call, str(call_id))
+    if call is None:
+        raise HTTPException(404, "No such call")
+    recording = audio.file.read(MAX_AUDIO_BYTES + 1)
+    if not recording:
+        raise HTTPException(422, "The recording is empty")
+    if len(recording) > MAX_AUDIO_BYTES:
+        raise HTTPException(413, "The recording is too long")
+    mime = (audio.content_type or "audio/webm").split(";")[0]
+    try:
+        turn: Turn = take_turn(session, sarvam, call, str(turn_id), recording, mime, now)
+    except TurnInProgress:
+        raise HTTPException(409, "This recording is already being handled") from None
+    except CallEnded:
+        raise HTTPException(409, "This call has ended") from None
+    return templates.TemplateResponse(
+        request,
+        "_turn.html",
+        {"call": call, "turn": turn, "clips": speak(sarvam, turn.reply, call.language)},
+    )
