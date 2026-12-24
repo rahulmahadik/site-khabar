@@ -38,7 +38,7 @@ def test_tools_need_the_secret(client, headers):
 
 
 def test_tools_stay_closed_when_no_secret_is_set(engine, sarvam):
-    app = create_app(Settings(_env_file=None), engine=engine, sarvam=sarvam)
+    app = create_app(Settings(_env_file=None, morning_summary="off"), engine=engine, sarvam=sarvam)
     with TestClient(app) as client:
         body = {"interaction_id": "1"}
         response = client.post("/tools/caller", json=body, headers={"Authorization": "Bearer "})

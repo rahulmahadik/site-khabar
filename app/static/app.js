@@ -23,3 +23,20 @@ document.addEventListener("submit", (event) => {
 
 // On a phone the menu scrolls sideways, so bring the current page into view.
 document.querySelector("nav [aria-current=page]")?.scrollIntoView({ inline: "center", block: "nearest" });
+
+// The summary can be heard in any language, and says so if the sound fails.
+document.addEventListener("change", (event) => {
+  const { listen } = event.target.dataset;
+  if (!listen) return;
+  const audio = document.querySelector("audio");
+  audio.src = listen + event.target.value;
+  audio.play().catch(() => {});
+});
+document.addEventListener("error", (event) => showSound(event, false), true);
+document.addEventListener("playing", (event) => showSound(event, true), true);
+
+function showSound(event, works) {
+  if (event.target.tagName !== "AUDIO") return;
+  const problem = event.target.closest("div").nextElementSibling;
+  if (problem) problem.hidden = works;
+}

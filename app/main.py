@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -16,6 +17,7 @@ from app import (
     emergency,
     hooks,
     issues,
+    morning,
     reports,
     requests,
     stock,
@@ -44,12 +46,19 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
         app.state.outbound = outbound or Outbound(settings)
         with Session(app.state.engine) as session:
             seed(session)
+        if settings.morning_summary != "on":
+            yield
+            return
+        mornings = asyncio.create_task(morning.every_morning(app.state.engine, app.state.sarvam))
         yield
+        mornings.cancel()
+        with suppress(asyncio.CancelledError):
+            await mornings
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     pages = (
-        auth, console, voice, attendance, requests, issues, reports, stock, workers, emergency, audit,
+        auth, console, morning, attendance, requests, issues, reports, stock, workers, emergency, audit, voice,
     )  # fmt: skip
     for module in (*pages, tools, hooks):
         app.include_router(module.router)

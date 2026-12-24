@@ -7,6 +7,7 @@ VOICES = {
     "bn-IN": "roopa_bn_conversational",
     "od-IN": "subhashree_or_customer",
     "mr-IN": "ishita_mr_conversational",
+    "en-IN": "simran_en_customer",
 }
 
 HTML_LANG = {"hi-IN": "hi", "bn-IN": "bn", "od-IN": "or", "mr-IN": "mr"}

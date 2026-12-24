@@ -6,7 +6,17 @@ from sqlmodel import Session, select
 from app.attendance import on_leave
 from app.auth import signed_in
 from app.deps import Db, Now
-from app.models import Alert, Attendance, Call, CallEnd, DailyReport, Emergency, Report, Worker
+from app.models import (
+    Alert,
+    Attendance,
+    Call,
+    CallEnd,
+    DailyReport,
+    Emergency,
+    MorningSummary,
+    Report,
+    Worker,
+)
 from app.stock import levels
 from app.templating import templates
 
@@ -37,6 +47,7 @@ def board(session: Session, now: datetime) -> dict:
         select(DailyReport).where(DailyReport.day == now.date(), DailyReport.saved_at.is_not(None))
     ).all()
     return {
+        "summary": session.get(MorningSummary, now.date()),
         "urgent": [report.record["urgent_en"] for report in today if report.record["urgent_en"]],
         "tiles": [
             ("Present today", f"{len(attendance)} of {len(workers)}", "/attendance"),
@@ -44,6 +55,7 @@ def board(session: Session, now: datetime) -> dict:
             ("Waiting for an answer", len(waiting), "/requests"),
             ("Open issues", len(reports) - len(waiting), "/issues"),
             ("Low on stock", sum(level["low"] for level in levels(session)), "/stock"),
+            ("Daily report", "Saved" if today else "Not yet", "/reports"),
         ],
         "emergency": emergency,
         "calls": calls,

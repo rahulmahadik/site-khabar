@@ -18,7 +18,7 @@
       <a href="/" class="mr-auto py-1 text-lg font-semibold tracking-tight">Site <span class="text-helmet">Khabar</span></a>
       {% if request.state.role %}
       <div class="order-last -mx-3 flex w-[calc(100%+1.5rem)] gap-1 overflow-x-auto">
-        {% for path, label in [("/", "Today"), ("/attendance", "Attendance"), ("/requests", "Requests"), ("/issues", "Issues"), ("/reports", "Reports"), ("/stock", "Stock"), ("/workers", "Workers"), ("/emergency", "Emergency"), ("/changes", "Changes"), ("/voice", "Worker line")] %}
+        {% for path, label in [("/", "Today"), ("/summary", "Summary"), ("/attendance", "Attendance"), ("/requests", "Requests"), ("/issues", "Issues"), ("/reports", "Reports"), ("/stock", "Stock"), ("/workers", "Workers"), ("/emergency", "Emergency"), ("/changes", "Changes"), ("/voice", "Worker line")] %}
         <a href="{{ path }}" {% if request.url.path == path or path != "/" and request.url.path.startswith(path) %}aria-current="page"{% endif %}
            class="rounded-lg px-3 py-2 text-muted hover:text-white aria-[current=page]:bg-panel aria-[current=page]:text-white">{{ label }}</a>
         {% endfor %}

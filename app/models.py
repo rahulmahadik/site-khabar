@@ -153,6 +153,13 @@ class DailyReport(SQLModel, table=True):
         return sum(line["count"] for line in self.record["people"])
 
 
+class MorningSummary(SQLModel, table=True):
+    day: date = Field(primary_key=True)
+    facts: dict = Field(sa_column=Column(JSON))
+    text: str
+    spoken: dict = Field(default_factory=dict, sa_column=Column(JSON))
+
+
 class StockItem(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str = Field(unique=True)

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% import "_player.html" as player %}
+{% set manager = request.state.role == "manager" %}
+{% block title %}Morning summary, Site Khabar{% endblock %}
+{% block main %}
+<div class="flex flex-wrap items-end justify-between gap-3">
+  <div>
+    <h1 class="text-2xl font-semibold tracking-tight">Morning summary</h1>
+    <p class="mt-1 text-sm text-muted">{{ day.strftime("%A, %d %B %Y") }}</p>
+  </div>
+  {% if manager and day == today %}<form method="post" action="/summary" data-busy="Writing"><button class="button-quiet px-4 py-2 text-sm">{{ "Write it again" if summary else "Write it now" }}</button></form>{% endif %}
+</div>
+{% if days %}
+<div class="mt-5 flex gap-2 overflow-x-auto whitespace-nowrap pb-1">{% for other in days %}<a href="/summary?day={{ other }}" {% if other == day %}aria-current="true"{% endif %} class="chip">{{ "Today" if other == today else other.strftime("%d %b") }}</a>{% endfor %}</div>
+{% endif %}
+{% if summary %}
+<article class="panel mt-5 p-5">
+  <p class="text-lg leading-relaxed">{{ summary.text }}</p>
+  {{ player.player(summary.day, languages) }}
+</article>
+<section class="panel mt-6 p-5" aria-labelledby="facts">
+  <h2 id="facts" class="font-semibold">The facts behind it</h2>
+  <p class="mt-1 text-sm text-muted">Counted from the records, not by the model.</p>
+  <dl class="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
+    {% for key, value in summary.facts.items() if value and key != "oldest_and_dangerous_issues" %}
+    <div class="border-t border-line pt-3"><dt class="text-sm text-muted">{{ key | topic }}</dt><dd class="mt-0.5">{{ value | join(". ") if value is not string and value is not number else value }}</dd></div>
+    {% endfor %}
+  </dl>
+  {% if summary.facts.oldest_and_dangerous_issues %}
+  <h3 class="mt-5 text-sm text-muted">Issues still open</h3>
+  <ul class="mt-1 divide-y divide-line">{% for issue in summary.facts.oldest_and_dangerous_issues %}<li class="flex items-start justify-between gap-3 py-2"><span>{{ issue.issue }}{% if issue.danger %} <span class="tag tag-bad ml-1">Danger</span>{% endif %}</span><span class="shrink-0 text-sm text-muted">{{ "New" if not issue.days_open else "1 day" if issue.days_open == 1 else issue.days_open ~ " days" }}</span></li>{% endfor %}</ul>
+  <a href="/issues" class="mt-2 inline-block text-sm text-helmet underline underline-offset-4">All issues</a>
+  {% endif %}
+</section>
+{% else %}
+<p class="panel mt-5 p-4 text-sm text-muted">{% if day == today %}Today's summary is written after {{ ready_at }} in the morning.{% else %}There is no summary for this day.{% endif %}</p>
+{% endif %}
+{% endblock %}

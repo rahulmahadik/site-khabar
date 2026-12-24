@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     console_password: SecretStr = SecretStr("")
     guest_pin: SecretStr = SecretStr("")
 
+    # Writes the morning summary by itself after six.
+    morning_summary: str = "on"
+
     # Real calls go out only when this is "on" and every id below is set.
     outbound_calls: str = "off"
     sarvam_voice_agents_api_key: SecretStr = SecretStr("")

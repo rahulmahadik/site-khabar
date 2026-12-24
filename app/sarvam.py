@@ -181,8 +181,8 @@ class Sarvam:
             return self._call("document result", self._client.doc_ai.get_results, job_id=job_id)
         return ChallanUnread() if status in ("failed", "rejected") else None
 
-    def speak(self, text: str, language: str) -> list[str]:
-        """Returns base64 WAV clips."""
+    def speak(self, text: str, language: str, codec: str = "wav") -> list[str]:
+        """Returns base64 sound clips."""
         response = self._call(
             "text to speech",
             self._client.text_to_speech.convert,
@@ -191,5 +191,6 @@ class Sarvam:
             model="bulbul:v4-flash",
             speaker=VOICES[language],
             enable_preprocessing=True,
+            output_audio_codec=codec,
         )
         return response.audios

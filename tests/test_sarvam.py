@@ -90,6 +90,7 @@ def test_speak():
     assert body == {
         "text": "ନମସ୍କାର", "language_code": "od-IN", "model": "bulbul:v4-flash",
         "speaker": "subhashree_or_customer", "enable_preprocessing": True,
+        "output_audio_codec": "wav",
     }  # fmt: skip
 
 

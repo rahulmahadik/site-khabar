@@ -77,7 +77,7 @@ class FakeSarvam:
         self._step("challan_result")
         return self.challan
 
-    def speak(self, text, language):
+    def speak(self, text, language, codec="wav"):
         self._step("speak")
         self.spoken = (text, language)
         return ["UklGRg=="]
@@ -119,6 +119,7 @@ def visitor(engine, sarvam, phones):
         console_password=PASSWORD,
         guest_pin=PIN,
         campaign_signing_secret=CAMPAIGN_SECRET,
+        morning_summary="off",
     )
     app = create_app(settings, engine=engine, sarvam=sarvam, outbound=phones)
     app.dependency_overrides[site_now] = lambda: FRIDAY

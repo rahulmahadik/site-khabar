@@ -1,0 +1,190 @@
+"""The morning summary. Code gathers the facts, the model only words them."""
+
+import asyncio
+import json
+import logging
+import re
+from base64 import b64decode, b64encode
+from datetime import date, datetime, timedelta
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
+from sqlmodel import Session, func, select
+
+from app import rules
+from app.attendance import on_leave
+from app.auth import manager_only, signed_in
+from app.deps import Db, Now, Voice, site_now
+from app.models import Attendance, DailyReport, MorningSummary, Report, Worker
+from app.sarvam import Sarvam, SarvamUnavailable
+from app.stock import levels
+from app.templating import templates
+from app.topics import Shape
+
+log = logging.getLogger(__name__)
+router = APIRouter(prefix="/summary", dependencies=[Depends(signed_in)])
+
+READY_AT_HOUR = 6
+MAX_TEXT = 900
+Language = Literal["en-IN", "hi-IN", "bn-IN", "od-IN", "mr-IN"]
+
+INSTRUCTIONS = (
+    "Write the morning summary for the company that owns a construction site, in simple English, "
+    "in at most 110 words, as plain sentences that will be read aloud. Start with anything urgent or "
+    "dangerous. Then who came yesterday, what work was done, what is stuck, low stock, and issues "
+    "still open with their age. Use only the facts given. Write every number as digits exactly as "
+    "given and never add, count or work out a number yourself. Leave out anything that is empty."
+)
+
+
+class SummaryShape(Shape):
+    summary: str
+
+
+def gather(session: Session, today: date) -> dict:
+    """Everything the summary may mention, counted here."""
+    yesterday = today - timedelta(days=1)
+    came = session.exec(select(Attendance).where(Attendance.day == yesterday)).all()
+    records = [
+        report.record
+        for report in session.exec(
+            select(DailyReport).where(
+                DailyReport.day == yesterday, DailyReport.saved_at.is_not(None)
+            )
+        )
+    ]
+    issues = session.exec(
+        select(Report)
+        .where(Report.topic.not_in(("advance", "leave")), Report.status != "closed")
+        .order_by(Report.danger.desc(), Report.created_at)
+    ).all()
+    waiting = session.exec(
+        select(func.count())
+        .select_from(Report)
+        .where(Report.topic.in_(("advance", "leave")), Report.status == "open")
+    ).one()
+    return {
+        "date": f"{yesterday:%d %B}",
+        "workers_who_came": len(came),
+        "workers_on_the_list": session.exec(select(func.count()).select_from(Worker)).one(),
+        "half_days": sum(row.half_days == 1 for row in came),
+        "overtime": rules.hours_text(sum(row.overtime_minutes for row in came)),
+        "work_done": [record["summary_en"] for record in records],
+        "urgent": [record["urgent_en"] for record in records if record["urgent_en"]],
+        "stuck": [reason for record in records for reason in record["blocked_by_en"]],
+        "low_stock": [
+            f"{level['item'].name}, {level['left'] / 1000:.10g} {level['item'].unit} left"
+            for level in levels(session)
+            if level["low"]
+        ],
+        "open_issues": len(issues),
+        "oldest_and_dangerous_issues": [
+            {
+                "issue": issue.summary_en or issue.summary,
+                "danger": issue.danger,
+                "days_open": (today - rules.site_day(issue.created_at)).days,
+            }
+            for issue in issues[:5]
+        ],
+        "requests_waiting_for_an_answer": waiting,
+        "on_leave_today": len(on_leave(session, today)),
+    }
+
+
+def plain_text(facts: dict) -> str:
+    """Used when the model cannot be reached or says a number that is not in the facts."""
+    came, total = facts["workers_who_came"], facts["workers_on_the_list"]
+    sentences = [f"Urgent: {news}" for news in facts["urgent"]]
+    sentences.append(f"On {facts['date']}, {came} of {total} workers came")
+    sentences += facts["work_done"]
+    sentences += [f"Stuck: {reason}" for reason in facts["stuck"]]
+    sentences += [f"Low on stock: {item}" for item in facts["low_stock"]]
+    sentences.append(f"Open issues: {facts['open_issues']}")
+    sentences.append(f"Requests waiting: {facts['requests_waiting_for_an_answer']}")
+    return ". ".join(sentence.strip(" .") for sentence in sentences)[:MAX_TEXT].rstrip() + "."
+
+
+def numbers(text: str) -> set[str]:
+    return set(re.findall(r"\d+(?:\.\d+)?", text.replace(",", "")))
+
+
+def word(sarvam: Sarvam, facts: dict) -> str:
+    given = json.dumps(facts, ensure_ascii=False)
+    try:
+        text = sarvam.extract(INSTRUCTIONS, given, SummaryShape).summary.strip()
+    except SarvamUnavailable:
+        return plain_text(facts)
+    if not text or len(text) > MAX_TEXT or not numbers(text) <= numbers(given):
+        log.warning("The morning summary did not match its facts, so the plain one is used")
+        return plain_text(facts)
+    return text
+
+
+def write(session: Session, sarvam: Sarvam, today: date) -> MorningSummary:
+    facts = gather(session, today)
+    summary = MorningSummary(day=today, facts=facts, text=word(sarvam, facts))
+    summary = session.merge(summary)
+    session.commit()
+    return summary
+
+
+def write_if_missing(engine, sarvam: Sarvam, now: datetime) -> None:
+    with Session(engine) as session:
+        if now.hour >= READY_AT_HOUR and session.get(MorningSummary, now.date()) is None:
+            write(session, sarvam, now.date())
+
+
+async def every_morning(engine, sarvam: Sarvam) -> None:
+    while True:
+        try:
+            await asyncio.to_thread(write_if_missing, engine, sarvam, site_now())
+        except Exception:
+            log.exception("The morning summary could not be written")
+        await asyncio.sleep(300)
+
+
+@router.get("")
+def summary_page(request: Request, session: Db, now: Now, day: date | None = None):
+    day = day or now.date()
+    days = session.exec(select(MorningSummary.day).order_by(MorningSummary.day.desc()).limit(14)).all()
+    page = {
+        "summary": session.get(MorningSummary, day),
+        "day": day,
+        "days": days,
+        "today": now.date(),
+        "ready_at": READY_AT_HOUR,
+    }
+    return templates.TemplateResponse(request, "summary.html", page)
+
+
+@router.post("", dependencies=[Depends(manager_only)])
+def write_now(session: Db, sarvam: Voice, now: Now):
+    write(session, sarvam, now.date())
+    return RedirectResponse("/summary", 303)
+
+
+def find(session: Db, day: date) -> MorningSummary:
+    summary = session.get(MorningSummary, day)
+    if summary is None:
+        raise HTTPException(404, "No summary for this day")
+    return summary
+
+
+@router.get("/{day}/audio.mp3")
+def listen(
+    session: Db,
+    sarvam: Voice,
+    summary: Annotated[MorningSummary, Depends(find)],
+    language: Language = "en-IN",
+):
+    """Spoken once for each language, then kept."""
+    if language not in summary.spoken:
+        text = summary.text
+        if language != "en-IN":
+            text = sarvam.translate(text, "en-IN", language)
+        sound = b"".join(b64decode(clip) for clip in sarvam.speak(text, language, codec="mp3"))
+        summary.spoken = summary.spoken | {language: b64encode(sound).decode()}
+        session.add(summary)
+        session.commit()
+    return Response(b64decode(summary.spoken[language]), media_type="audio/mpeg")

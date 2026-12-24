@@ -98,7 +98,7 @@ def test_signed_nonsense_is_refused(client, raw):
 
 
 def test_hook_stays_closed_without_a_signing_secret(engine, sarvam):
-    app = create_app(Settings(_env_file=None, agent_secret=SECRET), engine=engine, sarvam=sarvam)
+    app = create_app(Settings(_env_file=None, morning_summary="off", agent_secret=SECRET), engine=engine, sarvam=sarvam)
     app.dependency_overrides[site_now] = lambda: FRIDAY
     with TestClient(app) as client:
         assert deliver(client).status_code == 503

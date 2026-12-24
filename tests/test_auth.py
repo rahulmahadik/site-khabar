@@ -77,7 +77,7 @@ def test_only_a_hash_of_the_session_is_stored(client, db):
 
 @pytest.mark.parametrize("settings", [{}, {"console_password": "short", "guest_pin": "123"}])
 def test_short_or_empty_passwords_open_nothing(engine, sarvam, settings):
-    app = create_app(Settings(_env_file=None, **settings), engine=engine, sarvam=sarvam)
+    app = create_app(Settings(_env_file=None, morning_summary="off", **settings), engine=engine, sarvam=sarvam)
     with TestClient(app) as visitor:
         assert "Set CONSOLE_PASSWORD" in visitor.get("/login").text
         for password in ["", *settings.values()]:
