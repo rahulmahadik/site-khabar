@@ -6,21 +6,21 @@
   <h1 class="text-2xl font-semibold tracking-tight">Worker line</h1>
   <p class="mt-1 text-sm text-muted">A browser trial of the worker line. Pick a sample worker, then speak.</p>
   {% if not ready %}
-  <p class="mt-4 rounded-xl border border-helmet/40 bg-helmet/10 px-4 py-3 text-sm text-helmet">Set SARVAM_API_KEY in .env and restart. Calls cannot be understood until then.</p>
+  <p class="mt-4 notice-warn">Set SARVAM_API_KEY in .env and restart. Calls cannot be understood until then.</p>
   {% endif %}
 
   <form id="caller" hx-post="/voice/calls" hx-target="#line" hx-disabled-elt="find button" class="panel mt-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-end">
     <label class="flex-1 text-sm text-muted">Caller
-      <select name="caller" class="mt-1 block w-full rounded-xl border border-line bg-ink px-3 py-3 text-base text-white">
+      <select name="caller" class="field">
         {% for worker in workers %}
         <option value="{{ worker.id }}">{{ worker.name }}, {{ worker.language | language }}, {{ worker.phone | mask }}{% if not worker.verified %} (unverified){% endif %}</option>
         {% endfor %}
         <option value="unknown">Unknown number</option>
       </select>
     </label>
-    <button class="rounded-xl bg-helmet px-6 py-3 font-semibold text-ink hover:brightness-110 disabled:opacity-50"><span class="in-[.htmx-request]:hidden">Start call</span><span class="hidden in-[.htmx-request]:inline">Connecting</span></button>
+    <button class="button"><span class="in-[.htmx-request]:hidden">Start call</span><span class="hidden in-[.htmx-request]:inline">Connecting</span></button>
   </form>
-  <p id="caller-problem" role="alert" hidden class="mt-3 rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">The call did not start. Check the connection and try again.</p>
+  <p id="caller-problem" role="alert" hidden class="mt-3 notice-bad">The call did not start. Check the connection and try again.</p>
 
   <div id="line" class="mt-5"></div>
 </div>

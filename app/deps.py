@@ -7,6 +7,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session
 
 from app.config import SITE_TIMEZONE, Settings
+from app.outbound import Outbound
 from app.sarvam import Sarvam
 
 
@@ -23,6 +24,10 @@ def get_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
+def get_outbound(request: Request) -> Outbound:
+    return request.app.state.outbound
+
+
 def site_now() -> datetime:
     return datetime.now(SITE_TIMEZONE)
 
@@ -30,6 +35,7 @@ def site_now() -> datetime:
 Db = Annotated[Session, Depends(get_session)]
 Voice = Annotated[Sarvam, Depends(get_sarvam)]
 Config = Annotated[Settings, Depends(get_settings)]
+Phones = Annotated[Outbound, Depends(get_outbound)]
 Now = Annotated[datetime, Depends(site_now)]
 Credentials = Annotated[
     HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))

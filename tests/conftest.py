@@ -11,11 +11,13 @@ from app.db import make_engine
 from app.deps import site_now
 from app.main import create_app
 from app.models import Worker
+from app.outbound import CallsNotSent
 from app.sarvam import Heard, SarvamUnavailable
 from app.topics import TOPICS
 
 SECRET = "agent-test"
 SIGNING_SECRET = "whsec_test"
+CAMPAIGN_SECRET = "whsec_campaign"
 PASSWORD = "manager-password"
 PIN = "246810"
 FRIDAY = datetime(2026, 12, 25, 18, 0, tzinfo=SITE_TIMEZONE)
@@ -58,10 +60,31 @@ class FakeSarvam:
         self.said_to_extract = said
         return shape(**self.records.pop(0))
 
+    def translate(self, text, source, target):
+        self._step("translate")
+        return f"[{target}] {text}"
+
     def speak(self, text, language):
         self._step("speak")
         self.spoken = (text, language)
         return ["UklGRg=="]
+
+
+class FakeOutbound:
+    def __init__(self):
+        self.ready = True
+        self.broken = False
+        self.batches = []
+
+    def call(self, name, people):
+        if self.broken:
+            raise CallsNotSent
+        self.batches.append(people)
+
+
+@pytest.fixture
+def phones():
+    return FakeOutbound()
 
 
 @pytest.fixture
@@ -75,15 +98,16 @@ def sarvam():
 
 
 @pytest.fixture
-def visitor(engine, sarvam):
+def visitor(engine, sarvam, phones):
     settings = Settings(
         _env_file=None,
         agent_secret=SECRET,
         webhook_signing_secret=SIGNING_SECRET,
         console_password=PASSWORD,
         guest_pin=PIN,
+        campaign_signing_secret=CAMPAIGN_SECRET,
     )
-    app = create_app(settings, engine=engine, sarvam=sarvam)
+    app = create_app(settings, engine=engine, sarvam=sarvam, outbound=phones)
     app.dependency_overrides[site_now] = lambda: FRIDAY
     with TestClient(app) as client:
         yield client

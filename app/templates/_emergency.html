@@ -1,0 +1,69 @@
+{% set manager = request.state.role == "manager" %}
+{% set badge = {"draft": ("Not sent yet", "wait"), "calling": ("Alert is on", "bad"), "ended": ("Ended", "off"), "cancelled": ("Cancelled", "off")}[emergency.state] %}
+<div class="flex flex-wrap items-start justify-between gap-3">
+  <div class="min-w-0">
+    <span class="tag tag-{{ badge[1] }}">{{ badge[0] }}</span>
+    <h1 class="mt-2 text-2xl font-semibold tracking-tight">{{ emergency.text }}</h1>
+    {% if emergency.started_at %}<p class="mt-1 text-sm text-muted">Started {{ emergency.started_at | when }}{% if emergency.state == "ended" %}, ended {{ emergency.ended_at | when }}{% endif %}</p>{% endif %}
+  </div>
+  {% if manager and emergency.state == "calling" %}
+  <form method="post" action="/emergency/{{ emergency.id }}/end" data-confirm="End this alert? Nobody else will be called.">
+    <button class="button-quiet">End alert</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if emergency.state == "draft" %}
+<section class="panel mt-5 p-4" aria-labelledby="messages">
+  <h2 id="messages" class="font-semibold">What they will hear</h2>
+  <dl class="mt-3 divide-y divide-line">
+    {% for language, text in emergency.texts.items() %}
+    <div class="py-3">
+      <dt class="text-sm text-muted">{{ language | language }}{% if language in emergency.untranslated %} <span class="tag tag-bad ml-1">Not translated</span>{% endif %}</dt>
+      <dd class="mt-1" lang="{{ language | html_lang }}">{{ text }}</dd>
+    </div>
+    {% endfor %}
+  </dl>
+</section>
+{% if not ready %}<p class="notice-warn mt-4">Calling is not set up, so this alert cannot be sent.</p>{% endif %}
+{% if ready and not left %}<p class="notice-warn mt-4">None of these workers can be called. See the reasons below.</p>{% endif %}
+{% if manager %}
+<div class="mt-5 flex flex-col gap-3 sm:flex-row">
+  {% if ready and left %}
+  <form method="post" action="/emergency/{{ emergency.id }}/call" data-busy="Calling">
+    <button class="button-danger w-full">Call {{ left }} {{ "worker" if left == 1 else "workers" }} now</button>
+  </form>
+  {% endif %}
+  <form method="post" action="/emergency/{{ emergency.id }}/end"><button class="button-quiet w-full">Cancel, call no one</button></form>
+</div>
+{% endif %}
+{% else %}
+<dl class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+  {% for label, key, tone in [("Need help", "needs_help", "text-red-300"), ("Not confirmed", "not_confirmed", "text-helmet"), ("Safe", "safe", "text-emerald-300"), ("Not called", "not_called", "text-white")] %}
+  <div class="panel p-4"><dt class="text-sm text-muted">{{ label }}</dt><dd class="mt-1 text-3xl font-semibold {{ tone if count[key] }}">{{ count[key] }}</dd></div>
+  {% endfor %}
+</dl>
+{% if manager and emergency.state == "calling" and left %}
+<form method="post" action="/emergency/{{ emergency.id }}/again" class="mt-5" data-busy="Calling">
+  <button class="button-danger w-full sm:w-auto">Call {{ left }} not confirmed again</button>
+</form>
+{% endif %}
+{% endif %}
+
+<section class="panel mt-5 p-4" aria-labelledby="people">
+  <h2 id="people" class="font-semibold">Workers</h2>
+  <ul class="mt-3 divide-y divide-line">
+    {% for row in rows %}
+    <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
+      <span>{{ row.worker.name }} <span class="ml-1 text-muted">{{ row.worker.language | language }}, {{ row.worker.phone | mask }}</span></span>
+      <span class="flex items-center gap-2">
+        {% if row.tries > 1 %}<span class="text-muted">{{ row.tries }} tries</span>{% endif %}
+        <span class="tag tag-{{ status[row.key][1] }}">{{ status[row.key][0] }}</span>
+      </span>
+    </li>
+    {% else %}
+    <li class="py-3 text-sm text-muted">There are no workers on this site yet.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% if emergency.state in ("ended", "cancelled") %}<a href="/emergency" class="button-quiet mt-5 inline-block">Back to alerts</a>{% endif %}

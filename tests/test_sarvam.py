@@ -103,3 +103,14 @@ def test_failure_never_logs_the_key(caplog):
 def test_empty_key_makes_no_request():
     with pytest.raises(SarvamUnavailable):
         Sarvam("").speak("नमस्ते", "hi-IN")
+
+
+def test_translate():
+    answer = {"request_id": "1", "translated_text": "बाहर आओ", "source_language_code": "en-IN"}
+    sarvam, seen = connect(answer)
+    assert sarvam.translate("Come out", "en-IN", "hi-IN") == "बाहर आओ"
+    assert seen[0].url == "https://api.sarvam.ai/translate"
+    assert json.loads(seen[0].content) == {
+        "input": "Come out", "source_language_code": "en-IN", "target_language_code": "hi-IN",
+        "model": "mayura:v1",
+    }  # fmt: skip

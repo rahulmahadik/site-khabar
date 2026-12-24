@@ -34,6 +34,7 @@ def seed(session: Session) -> None:
                 trade=trade,
                 site_id=site.id,
                 verified=True,
+                agreed_to_calls=True,
                 daily_wage_paise=wage * 100,
                 overtime_hour_paise=overtime * 100,
                 current_work=work,

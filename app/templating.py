@@ -1,12 +1,20 @@
+from datetime import datetime
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
 
 from app import rules
+from app.config import SITE_TIMEZONE
 from app.languages import HTML_LANG, NAMES
+
+
+def when(stored: datetime) -> str:
+    return f"{stored.astimezone(SITE_TIMEZONE):%d %b, %H:%M}"
+
 
 templates = Jinja2Templates(Path(__file__).resolve().parent / "templates")
 templates.env.filters.update(
+    when=when,
     mask=rules.mask_phone,
     rupees=rules.rupees,
     hours=rules.hours_text,

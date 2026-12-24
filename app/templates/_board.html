@@ -3,6 +3,10 @@
 {% if worker %}{{ worker.name }}{% if not worker.verified %} <span class="ml-1 rounded bg-helmet/15 px-1.5 py-0.5 text-xs text-helmet">Unverified</span>{% endif %}{% else %}Unknown number <span class="text-muted">{{ phone | mask }}</span>{% endif %}
 {% endmacro %}
 
+{% if emergency %}
+<a href="/emergency/{{ emergency.id }}" class="notice-bad mb-6 block font-medium">Emergency alert is on. See who is safe</a>
+{% endif %}
+
 {% if alerts %}
 <section class="mb-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-4" aria-labelledby="alerts">
   <h2 id="alerts" class="font-semibold text-red-300">Danger reports</h2>

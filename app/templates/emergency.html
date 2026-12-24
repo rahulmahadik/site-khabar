@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Emergency alert, Site Khabar{% endblock %}
+{% block main %}
+{% if emergency %}
+<p id="emergency-problem" role="alert" hidden class="notice-bad mb-4">Not connected. What you see may be old. Trying again every few seconds.</p>
+<div id="emergency"{% if emergency.state == "calling" %} hx-get="/emergency/{{ emergency.id }}" hx-trigger="every 3s"{% endif %}>{% include "_emergency.html" %}</div>
+{% else %}
+<div class="mx-auto max-w-xl">
+  <h1 class="text-2xl font-semibold tracking-tight">Emergency alert</h1>
+  <p class="mt-1 text-sm text-muted">Write it once. Each worker gets a call in their own language. You see every message before anyone is called.</p>
+  {% if not ready %}<p class="notice-warn mt-4">Calling is not set up, so no one can be called. You can still write an alert and check the messages.</p>{% endif %}
+  {% if request.state.role == "manager" %}
+  <form method="post" action="/emergency" class="panel mt-5 flex flex-col gap-4 p-4" data-busy="Preparing messages">
+    <label class="text-sm text-muted">What should everyone hear?
+      <textarea name="text" required maxlength="300" rows="3" class="field" placeholder="Everyone leave building B now and gather at the main gate."></textarea>
+    </label>
+    <label class="text-sm text-muted">Written in
+      <select name="language" class="field">
+        <option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="bn-IN">Bengali</option><option value="od-IN">Odia</option><option value="mr-IN">Marathi</option>
+      </select>
+    </label>
+    <button class="button">Check the messages</button>
+  </form>
+  {% else %}
+  <p class="panel mt-5 p-4 text-sm text-muted">Only the manager can start an alert.</p>
+  {% endif %}
+
+  <h2 class="mt-8 font-semibold">Past alerts</h2>
+  <ul class="panel mt-3 divide-y divide-line px-4">
+    {% for alert in past %}
+    <li><a href="/emergency/{{ alert.id }}" class="flex items-baseline justify-between gap-4 py-3 text-sm hover:text-helmet"><span>{{ alert.text }}</span><span class="shrink-0 text-muted">{{ alert.started_at | when }}</span></a></li>
+    {% else %}
+    <li class="py-3 text-sm text-muted">No alert has been sent.</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

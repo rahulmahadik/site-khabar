@@ -77,7 +77,7 @@ def claim_turn(session: Session, call: Call, turn_id: str) -> Turn | None:
         raise TurnInProgress
     if turn.done:
         return turn
-    if utc_now().replace(tzinfo=None) - turn.started_at.replace(tzinfo=None) < STALE_TURN:
+    if utc_now() - turn.started_at < STALE_TURN:
         raise TurnInProgress
     turn.started_at = utc_now()
     session.commit()

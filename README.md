@@ -24,7 +24,7 @@ I want speaking to be enough to leave a record, with no form, no app and no menu
 
 ## What works today
 
-This runs in the browser. There is no phone number to call yet, and the app does not call or message anyone.
+This runs in the browser. The phone line is not connected yet, and calling workers is switched off until it is set up.
 
 > **Not tried with real workers yet.** My tests use faked Sarvam calls. I also ran a small check against the real Sarvam service in all four languages, using computer-made speech.
 
@@ -37,6 +37,7 @@ This runs in the browser. There is no phone number to call yet, and the app does
 | **Unknown number** | Asked for a name and site, and marked unverified |
 | **Languages** | Replies in Hindi, Bengali, Odia and Marathi. A new caller speaking any other language gets Hindi |
 | **Console** | One page with danger reports, today's attendance and open requests |
+| **Emergency alert** | The manager writes it once, checks it in every worker's language, then confirms. The console shows who is safe, who needs help and who did not answer, and can call the rest again. Tested with faked calls only |
 | **Login** | A manager password or a guest PIN. Ten wrong tries lock it for ten minutes |
 | **Phone agent server** | Endpoints for a Sarvam Voice Agent to look up a caller, record each topic and close the call. Built to the docs and tested on my machine, not connected to an agent yet |
 
@@ -63,6 +64,7 @@ The models listen, sort and speak. Plain code does the arithmetic, keeps one att
 | Decisions API | `sarvam-prism` | Picks topics, spots danger, judges a yes or no |
 | Sarvam 105B | `sarvam-105b` | Pulls out the details and writes a short summary |
 | Bulbul | `bulbul:v4-flash` | Speaks the reply |
+| Mayura | `mayura:v1` | Puts an emergency alert into each worker's language |
 
 ## How to run
 
@@ -82,9 +84,11 @@ Run the tests, which use faked Sarvam calls:
 uv run pytest
 ```
 
-`CONSOLE_PASSWORD` needs at least 12 characters. `GUEST_PIN` is optional and needs at least 6. Both open the same pages today.
+`CONSOLE_PASSWORD` needs at least 12 characters. `GUEST_PIN` is optional and needs at least 6. Guests see every page but cannot start an alert.
 
 For the phone agent endpoints, also set `AGENT_SECRET` to a long random value of your own, and `WEBHOOK_SIGNING_SECRET` to the one Sarvam shows when you save the webhook. Both `/tools` and `/hooks` stay closed until their secrets are set.
+
+Emergency calls go through a Sarvam Voice Agents campaign. They stay off until `OUTBOUND_CALLS=on` and the Voice Agents key, organisation, workspace and campaign ids are all set. Sample numbers and workers who have not agreed to calls are never dialled.
 
 After changing templates or styles, rebuild the CSS with `npm install` and `npm run css`.
 
@@ -93,7 +97,7 @@ After changing templates or styles, rebuild the CSS with `npm install` and `npm 
 - [ ] Connecting a phone number and agent, so a keypad phone is enough
 - [ ] The supervisor's daily report
 - [ ] The manager's update, with delivery challan photos
-- [ ] The emergency call to every worker
+- [ ] A first real emergency call to test phones
 - [ ] The morning summary
 
 ## Good to know

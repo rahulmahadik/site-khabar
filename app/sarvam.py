@@ -95,6 +95,17 @@ class Sarvam:
             log.warning("Sarvam chat returned an unusable record")
             raise SarvamUnavailable("chat") from None
 
+    def translate(self, text: str, source: str, target: str) -> str:
+        response = self._call(
+            "translate",
+            self._client.text.translate,
+            input=text,
+            source_language_code=source,
+            target_language_code=target,
+            model="mayura:v1",
+        )
+        return response.translated_text
+
     def speak(self, text: str, language: str) -> list[str]:
         """Returns base64 WAV clips."""
         response = self._call(

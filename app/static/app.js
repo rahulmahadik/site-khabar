@@ -10,3 +10,13 @@
     if (event.detail.successful ?? event.detail.xhr.status < 400) toggle(event, false);
   });
 })();
+
+// Forms can ask before sending, and show that they are working.
+document.addEventListener("submit", (event) => {
+  const { confirm: question, busy } = event.target.dataset;
+  if (question && !window.confirm(question)) return event.preventDefault();
+  const button = event.target.querySelector("button");
+  if (!busy || !button) return;
+  button.textContent = busy;
+  button.disabled = true;
+});

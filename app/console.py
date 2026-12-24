@@ -5,7 +5,7 @@ from sqlmodel import Session, select
 
 from app.auth import signed_in
 from app.deps import Db, Now
-from app.models import Alert, Attendance, Call, CallEnd, Report, Worker
+from app.models import Alert, Attendance, Call, CallEnd, Emergency, Report, Worker
 from app.templating import templates
 
 router = APIRouter(dependencies=[Depends(signed_in)])
@@ -26,7 +26,9 @@ def board(session: Session, now: datetime) -> dict:
         .order_by(CallEnd.ended_at.desc())
         .limit(10)
     ).all()
+    emergency = session.exec(select(Emergency).where(Emergency.state == "calling")).first()
     return {
+        "emergency": emergency,
         "calls": calls,
         "workers": workers,
         "attendance": attendance,

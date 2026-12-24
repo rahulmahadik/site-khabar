@@ -4,17 +4,17 @@ from datetime import datetime
 from typing import Any, Literal
 from uuid import NAMESPACE_URL, uuid5
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import rules
+from app import alerting, rules
 from app.conversation import Conversation
 from app.deps import Db, Now, require_secret
-from app.languages import DEFAULT, NAMES, supported
-from app.models import Call, Site, Turn, Worker, utc_now
+from app.languages import DEFAULT, NAMES, say, supported
+from app.models import Call, EmergencyCall, Site, Turn, Worker, utc_now
 from app.topics import SHAPES, DayWord
 
 router = APIRouter(prefix="/tools", dependencies=[Depends(require_secret)])
@@ -75,6 +75,11 @@ class LeaveBody(NoteBody):
 class ConfirmBody(CallBody):
     draft_id: str = Field(min_length=1)
     answer: Literal["yes", "no"]
+
+
+class AlertAnswerBody(BaseModel):
+    emergency_call_id: str
+    answer: Literal["safe", "needs_help"]
 
 
 def find_call(session: Session, body: CallBody) -> Call:
@@ -275,3 +280,13 @@ def confirm(body: ConfirmBody, session: Db, now: Now) -> dict:
     session.add(call)
     session.commit()
     return answer("saved", say, body.draft_id)
+
+
+@router.post("/alert-answer")
+def alert_answer(body: AlertAnswerBody, session: Db) -> dict:
+    """What a worker says during an emergency call."""
+    call = session.get(EmergencyCall, body.emergency_call_id)
+    if call is None:
+        raise HTTPException(404, "No such emergency call")
+    alerting.record_answer(session, call, body.answer)
+    return answer("saved", say(call.language, f"alert_{call.answer}"))

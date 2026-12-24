@@ -27,6 +27,7 @@ class Worker(SQLModel, table=True):
     site_id: int | None = Field(default=None, foreign_key="site.id")
     stated_site: str = ""
     verified: bool = False
+    agreed_to_calls: bool = False
     daily_wage_paise: int = 0
     overtime_hour_paise: int = 0
     current_work: str = ""
@@ -98,6 +99,35 @@ class CallEnd(SQLModel, table=True):
     seconds: int
     ended_at: datetime
     unconfirmed: str = ""
+
+
+class Emergency(SQLModel, table=True):
+    id: str = Field(default_factory=new_id, primary_key=True)
+    text: str
+    texts: dict = Field(sa_column=Column(JSON))
+    untranslated: list = Field(default_factory=list, sa_column=Column(JSON))
+    state: str = "draft"
+    created_at: datetime = Field(default_factory=utc_now)
+    started_at: datetime | None = None
+    ended_at: datetime | None = None
+
+
+class EmergencyCall(SQLModel, table=True):
+    __table_args__ = (UniqueConstraint("emergency_id", "worker_id"),)
+
+    id: str = Field(default_factory=new_id, primary_key=True)
+    emergency_id: str = Field(foreign_key="emergency.id")
+    worker_id: int = Field(foreign_key="worker.id")
+    language: str
+    status: str
+    answer: str = ""
+    batch: str = Field(default="", index=True)
+    sent_at: datetime | None = None
+
+
+class EmergencyAttempt(SQLModel, table=True):
+    id: str = Field(primary_key=True)
+    call_id: str = Field(foreign_key="emergencycall.id", index=True)
 
 
 class LoginSession(SQLModel, table=True):

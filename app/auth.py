@@ -5,7 +5,7 @@ import secrets
 from datetime import datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import SecretStr
 from sqlmodel import Session, delete, select
@@ -50,6 +50,11 @@ def signed_in(request: Request, session: Db, now: Now) -> None:
     if found is None or found.expires_at <= now.timestamp():
         raise SignInNeeded
     request.state.role = found.role
+
+
+def manager_only(request: Request) -> None:
+    if request.state.role != "manager":
+        raise HTTPException(403, "Only the manager can do this")
 
 
 def sign_in_needed(request: Request, _error: SignInNeeded):

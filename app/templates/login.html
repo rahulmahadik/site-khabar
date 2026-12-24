@@ -8,10 +8,10 @@
     <label class="text-sm text-muted">Password or PIN
       <input type="password" name="password" required autofocus autocomplete="current-password"
              {% if problem %}aria-invalid="true" aria-describedby="problem"{% endif %}
-             class="mt-1 block w-full rounded-xl border border-line bg-ink px-3 py-3 text-base text-white aria-[invalid=true]:border-red-500/60">
+             class="field aria-[invalid=true]:border-red-500/60">
     </label>
     {% if problem %}<p id="problem" role="alert" class="text-sm text-red-300">{{ problem }}</p>{% endif %}
-    <button class="rounded-xl bg-helmet px-6 py-3 font-semibold text-ink hover:brightness-110">Sign in</button>
+    <button class="button">Sign in</button>
   </form>
 </div>
 {% endblock %}

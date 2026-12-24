@@ -8,9 +8,10 @@ from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 from starlette.exceptions import HTTPException
 
-from app import auth, console, hooks, tools, voice
+from app import auth, console, emergency, hooks, tools, voice
 from app.config import Settings
 from app.db import make_engine
+from app.outbound import Outbound
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.seed import seed
 from app.templating import templates
@@ -18,7 +19,7 @@ from app.templating import templates
 STATIC = Path(__file__).resolve().parent / "static"
 
 
-def create_app(settings: Settings | None = None, engine=None, sarvam=None) -> FastAPI:
+def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbound=None) -> FastAPI:
     settings = settings or Settings()
 
     @asynccontextmanager
@@ -26,23 +27,27 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None) -> Fa
         app.state.settings = settings
         app.state.engine = engine or make_engine(settings.database_url)
         app.state.sarvam = sarvam or Sarvam(settings.sarvam_api_key.get_secret_value())
+        app.state.outbound = outbound or Outbound(settings)
         with Session(app.state.engine) as session:
             seed(session)
         yield
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, docs_url=None, redoc_url=None)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
-    for module in (auth, console, voice, tools, hooks):
+    for module in (auth, console, voice, emergency, tools, hooks):
         app.include_router(module.router)
 
     app.add_exception_handler(auth.SignInNeeded, auth.sign_in_needed)
 
+    @app.exception_handler(403)
     @app.exception_handler(404)
-    async def not_found(request: Request, error: HTTPException):
+    async def refused(request: Request, error: HTTPException):
         if "text/html" not in request.headers.get("accept", ""):
             return await http_exception_handler(request, error)
         page = {"title": "Page not found", "advice": "The link may be old or mistyped."}
-        return templates.TemplateResponse(request, "error.html", page, status_code=404)
+        if error.status_code == 403:
+            page = {"title": "Only for the manager", "advice": "Sign in with the manager password."}
+        return templates.TemplateResponse(request, "error.html", page, error.status_code)
 
     @app.exception_handler(500)
     def broken(request: Request, _error: Exception):

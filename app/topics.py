@@ -9,7 +9,10 @@ TOPICS = {
     "advance": "asks for money in advance of wages",
     "leave": "asks for leave or says they will not come to work",
     "tools": "needs, or reports broken or missing, tools or safety gear such as a helmet or gloves",
-    "work_update": "tells how much of a task is finished, what was built, or what is blocking the work, not only that they came or worked",
+    "work_update": (
+        "tells how much of a task is finished, what was built, or what is blocking the work, "
+        "not only that they came or worked"
+    ),
     "todays_work": "asks what work they have to do today",
 }
 

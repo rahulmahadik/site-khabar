@@ -16,4 +16,13 @@ class Settings(BaseSettings):
     webhook_signing_secret: SecretStr = SecretStr("")
     console_password: SecretStr = SecretStr("")
     guest_pin: SecretStr = SecretStr("")
+
+    # Real calls go out only when this is "on" and every id below is set.
+    outbound_calls: str = "off"
+    sarvam_voice_agents_api_key: SecretStr = SecretStr("")
+    voice_agents_org_id: str = ""
+    voice_agents_workspace_id: str = ""
+    emergency_campaign_id: str = ""
+    campaign_signing_secret: SecretStr = SecretStr("")
+
     database_url: str = f"sqlite:///{ROOT / 'site_khabar.db'}"
