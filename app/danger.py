@@ -1,0 +1,60 @@
+"""Rings the manager as soon as a danger report comes in."""
+
+from datetime import datetime
+
+from sqlmodel import Session, select, update
+
+from app.config import Settings
+from app.languages import NAMES, say, supported
+from app.models import Alert, Worker
+from app.outbound import CallsNotSent, Outbound
+from app.rules import normal_phone
+from app.sarvam import Sarvam, SarvamUnavailable
+
+
+def call_manager(
+    engine, sarvam: Sarvam, outbound: Outbound, settings: Settings, now: datetime
+) -> None:
+    """Each report rings once. A call that could not be sent is tried again with the next report."""
+    phone = normal_phone(settings.manager_phone)
+    if not outbound.ready or not phone:
+        return
+    with Session(engine) as session:
+        waiting = session.exec(
+            select(Alert).where(Alert.called_at.is_(None), Alert.handled_at.is_(None))
+        ).all()
+        for alert in waiting:
+            claimed = session.exec(
+                update(Alert)
+                .where(Alert.id == alert.id, Alert.called_at.is_(None))
+                .values(called_at=now)
+            )
+            session.commit()
+            if not claimed.rowcount:
+                continue
+            try:
+                outbound.call(f"Danger {alert.id}", [person(session, sarvam, settings, phone, alert)])
+            except CallsNotSent:
+                alert.called_at = None
+                session.add(alert)
+                session.commit()
+
+
+def person(session: Session, sarvam: Sarvam, settings: Settings, phone: str, alert: Alert) -> dict:
+    language = supported(settings.manager_language)
+    worker = session.get(Worker, alert.worker_id) if alert.worker_id else None
+    said = alert.said
+    if worker is None or worker.language != language:
+        try:
+            said = sarvam.translate(said, "auto", language)
+        except SarvamUnavailable:
+            pass
+    return {
+        "user_phone_number": phone,
+        "user_identifier": f"danger-{alert.id}",
+        "app_variables": {"emergency_call_id": ""},
+        "app_overrides": {
+            "initial_language_name": NAMES[language],
+            "initial_bot_message": say(language, "danger_call", said=said.strip(" .।")),
+        },
+    }

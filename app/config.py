@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     agent_secret: SecretStr = SecretStr("")
     webhook_signing_secret: SecretStr = SecretStr("")
     console_password: SecretStr = SecretStr("")
+    supervisor_password: SecretStr = SecretStr("")
     guest_pin: SecretStr = SecretStr("")
 
     # Writes the morning summary by itself after six.
@@ -27,5 +28,8 @@ class Settings(BaseSettings):
     voice_agents_workspace_id: str = ""
     emergency_campaign_id: str = ""
     campaign_signing_secret: SecretStr = SecretStr("")
+    # Rung when a danger report comes in.
+    manager_phone: str = ""
+    manager_language: str = "hi-IN"
 
     database_url: str = f"sqlite:///{ROOT / 'site_khabar.db'}"

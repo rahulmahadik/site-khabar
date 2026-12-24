@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set manager = request.state.role == "manager" %}
+{% set can_edit = request.state.can_edit %}
 {% block title %}Plan, Site Khabar{% endblock %}
 {% block main %}
 <h1 class="text-2xl font-semibold tracking-tight">Plan</h1>
@@ -13,7 +13,7 @@
     <li class="grid gap-2 py-4 sm:grid-cols-[1fr_2fr] sm:gap-4">
       <span><span class="font-medium">{{ worker.name }}</span>{% if worker.id in away %} <span class="tag tag-off">On leave</span>{% endif %}<span class="block text-sm text-muted">{{ worker.trade }}, {{ worker.language | language }}</span></span>
       <span>
-        {% if manager %}<input name="work-{{ worker.id }}" value="{{ line.text if line else '' }}" maxlength="200" aria-label="Work for {{ worker.name }}" placeholder="{{ 'Yesterday: ' ~ before.text if before else 'Brick work, third floor' }}" class="field mt-0">{% else %}{{ line.text if line else "Nothing planned" }}{% endif %}
+        {% if can_edit %}<input name="work-{{ worker.id }}" value="{{ line.text if line else '' }}" maxlength="200" aria-label="Work for {{ worker.name }}" placeholder="{{ 'Yesterday: ' ~ before.text if before else 'Brick work, third floor' }}" class="field mt-0">{% else %}{{ line.text if line else "Nothing planned" }}{% endif %}
         {% if line and line.spoken %}<span class="mt-1 block text-sm text-muted" lang="{{ worker.language | html_lang }}">{{ line.spoken }}</span>{% elif line %}<span class="mt-1 block text-sm text-helmet">Not translated yet. Save again to retry.</span>{% endif %}
       </span>
     </li>
@@ -21,6 +21,6 @@
     <li class="py-3 text-sm text-muted">There are no workers yet.</li>
     {% endfor %}
   </ul>
-  {% if manager and workers %}<button class="button mt-4">Save the plan</button>{% endif %}
+  {% if can_edit and workers %}<button class="button mt-4">Save the plan</button>{% endif %}
 </form>
 {% endblock %}

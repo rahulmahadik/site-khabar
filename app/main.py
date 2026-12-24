@@ -75,7 +75,7 @@ def create_app(settings: Settings | None = None, engine=None, sarvam=None, outbo
             return await http_exception_handler(request, error)
         page = {"title": "Page not found", "advice": "The link may be old or mistyped."}
         if error.status_code == 403:
-            page = {"title": "Only for the manager", "advice": "Sign in with the manager password."}
+            page = {"title": "Not allowed", "advice": f"{error.detail}. Sign in with the right password."}
         return templates.TemplateResponse(request, "error.html", page, error.status_code)
 
     @app.exception_handler(500)

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set manager = request.state.role == "manager" %}
+{% set can_edit = request.state.can_edit %}
 {% block title %}Attendance, Site Khabar{% endblock %}
 {% block main %}
 <div class="flex flex-wrap items-end justify-between gap-4">
@@ -32,7 +32,7 @@
         {% else %}<span class="tag tag-off">Not marked</span>{% endif %}
       </span>
     </div>
-    {% if manager %}
+    {% if can_edit %}
     <details class="mt-2 text-sm">
       <summary class="cursor-pointer text-muted hover:text-white">Change</summary>
       <form method="post" action="/attendance/{{ person.worker.id }}?day={{ day }}&show={{ show }}" class="mt-3 flex flex-wrap items-end gap-3" data-busy="Saving">

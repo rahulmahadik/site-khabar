@@ -32,7 +32,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | --- | --- |
 | **Speak** | Attendance, wages, advance requests, leave, safety, tools and work updates |
 | **Confirm** | Each one is read back, and becomes a record only after a clear yes |
-| **Danger** | Goes on the site console at once. The worker is told to move away and inform the supervisor in person |
+| **Danger** | Goes on the site console at once, and rings the manager when calling is set up. The worker is told to move away and inform the supervisor in person |
 | **Money and leave** | Recorded as requests. The manager approves or refuses, and the worker hears the answer on the next call |
 | **Unknown number** | Asked for a name and site, and marked unverified |
 | **Languages** | Hindi, Bengali, Odia and Marathi. Kannada, Tamil, Telugu and Gujarati are switched on but I have not tried them with real speech. Any other language gets Hindi |
@@ -47,7 +47,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Calls** | What was said in each call, and which records came out of it. Every record links back to its call |
 | **Workers** | Add and edit workers, see the days, overtime and balance for the month, and record money paid |
 | **Changes** | A list of who changed what, which cannot be edited |
-| **Login** | A manager password or a guest PIN. Ten wrong tries lock it for ten minutes |
+| **Login** | The manager decides on money and leave. The supervisor runs the site. A guest can only look. Ten wrong tries lock it for ten minutes |
 | **Phone agent server** | Endpoints for a Sarvam Voice Agent to look up a caller, record each topic and close the call. Built to the docs and tested on my machine, not connected to an agent yet |
 
 ## How it flows
@@ -95,11 +95,11 @@ Run the tests, which use faked Sarvam calls:
 uv run pytest
 ```
 
-`CONSOLE_PASSWORD` needs at least 12 characters. `GUEST_PIN` is optional and needs at least 6. Guests see every page but cannot change anything.
+`CONSOLE_PASSWORD` is for the manager and needs at least 12 characters. `SUPERVISOR_PASSWORD` is the same length and optional. `GUEST_PIN` is optional and needs at least 6.
 
 For the phone agent endpoints, also set `AGENT_SECRET` to a long random value of your own, and `WEBHOOK_SIGNING_SECRET` to the one Sarvam shows when you save the webhook. Both `/tools` and `/hooks` stay closed until their secrets are set.
 
-Emergency calls go through a Sarvam Voice Agents campaign. They stay off until `OUTBOUND_CALLS=on` and the Voice Agents key, organisation, workspace and campaign ids are all set. Sample numbers and workers who have not agreed to calls are never dialled.
+Emergency calls go through a Sarvam Voice Agents campaign. They stay off until `OUTBOUND_CALLS=on` and the Voice Agents key, organisation, workspace and campaign ids are all set. Set `MANAGER_PHONE` too, and danger reports ring the manager. Sample numbers and workers who have not agreed to calls are never dialled.
 
 After changing templates or styles, rebuild the CSS with `npm install` and `npm run css`.
 

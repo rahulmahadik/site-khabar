@@ -9,7 +9,7 @@ from app.config import Settings
 from app.deps import site_now
 from app.main import create_app
 from app.models import LoginSession
-from tests.conftest import FRIDAY, PASSWORD, PIN
+from tests.conftest import FRIDAY, PASSWORD, PIN, SUPERVISOR
 
 
 def login(visitor, password):
@@ -27,7 +27,7 @@ def test_calls_need_a_login(visitor):
     assert (response.status_code, response.headers["HX-Redirect"]) == (401, "/login")
 
 
-@pytest.mark.parametrize("password", [PASSWORD, PIN])
+@pytest.mark.parametrize("password", [PASSWORD, SUPERVISOR, PIN])
 def test_password_and_pin_open_the_console(visitor, password):
     response = login(visitor, password)
     cookie = response.headers["set-cookie"]
@@ -88,3 +88,16 @@ def test_missing_page_is_explained(client):
     page = client.get("/nothing", headers={"Accept": "text/html"})
     assert page.status_code == 404 and "Page not found" in page.text
     assert client.get("/nothing").json() == {"detail": "Not Found"}
+
+
+def test_supervisor_runs_the_site_but_not_the_money(visitor):
+    login(visitor, SUPERVISOR)
+    marked = visitor.post("/attendance/1", data={"half_days": "2", "overtime_minutes": "0"})
+    assert marked.status_code == 200 and "Supervisor" in visitor.get("/changes").text
+    for path in ("/plan", "/stock", "/reports/new", "/emergency"):
+        assert visitor.get(path).status_code == 200
+    for path in ("/workers", "/workers/1/payments", "/workers/pay-day", "/requests/1", "/requests/1/paid"):
+        response = visitor.post(path, data={"decision": "approved"})
+        assert response.status_code == 403, path
+    assert "Approve</button>" not in visitor.get("/requests").text
+    assert "Edit</a>" not in visitor.get("/workers/1").text

@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 from sqlmodel import Session, select
 
 from app.audit import Who, note
-from app.auth import manager_only, signed_in
+from app.auth import signed_in, staff_only
 from app.deps import Db, Now
 from app.export import csv_file
 from app.models import Alert, Report, Worker
@@ -72,7 +72,7 @@ def export(session: Db, topic: Topic = "all"):
     return csv_file(f"issues-{topic}", titles, rows)
 
 
-@router.post("/alerts/{alert_id}", dependencies=[Depends(manager_only)])
+@router.post("/alerts/{alert_id}", dependencies=[Depends(staff_only)])
 def handle_alert(session: Db, now: Now, who: Who, alert_id: int):
     alert = session.get(Alert, alert_id)
     if alert is None:
@@ -85,7 +85,7 @@ def handle_alert(session: Db, now: Now, who: Who, alert_id: int):
     return RedirectResponse("/", 303)
 
 
-@router.post("/{report_id}", dependencies=[Depends(manager_only)])
+@router.post("/{report_id}", dependencies=[Depends(staff_only)])
 def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Status, Form()]):
     report = session.get(Report, report_id)
     if report is None or report.topic not in TOPICS:

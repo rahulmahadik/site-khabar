@@ -1,4 +1,4 @@
-{% set manager = request.state.role == "manager" %}
+{% set can_edit = request.state.can_edit %}
 {% if challan.state == "reading" %}
 <div class="panel mt-5 p-6 text-center" hx-get="/stock/challans/{{ challan.id }}" hx-trigger="every 3s" hx-target="#challan">
   <p class="animate-pulse font-medium" role="status">Reading the challan</p>
@@ -26,7 +26,7 @@
     </li>
     {% endfor %}
   </ol>
-  {% if manager %}
+  {% if can_edit %}
   <div class="flex flex-col gap-3 sm:flex-row"><button class="button">Add to stock</button><button formaction="/stock/challans/{{ challan.id }}/cancel" formnovalidate class="button-quiet">Throw away</button></div>
   {% endif %}
 </form>

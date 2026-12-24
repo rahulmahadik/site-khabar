@@ -90,6 +90,7 @@ class Alert(SQLModel, table=True):
     phone: str
     said: str
     routed_to: str = "manager"
+    called_at: datetime | None = None
     handled_at: datetime | None = None
     created_at: datetime = Field(default_factory=utc_now)
 

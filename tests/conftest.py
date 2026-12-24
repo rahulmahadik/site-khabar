@@ -19,6 +19,7 @@ SECRET = "agent-test"
 SIGNING_SECRET = "whsec_test"
 CAMPAIGN_SECRET = "whsec_campaign"
 PASSWORD = "manager-password"
+SUPERVISOR = "supervisor-password"
 PIN = "246810"
 FRIDAY = datetime(2026, 12, 25, 18, 0, tzinfo=SITE_TIMEZONE)
 
@@ -118,7 +119,9 @@ def visitor(engine, sarvam, phones, monkeypatch):
         agent_secret=SECRET,
         webhook_signing_secret=SIGNING_SECRET,
         console_password=PASSWORD,
+        supervisor_password=SUPERVISOR,
         guest_pin=PIN,
+        manager_phone="+15550109999",
         campaign_signing_secret=CAMPAIGN_SECRET,
         morning_summary="off",
     )

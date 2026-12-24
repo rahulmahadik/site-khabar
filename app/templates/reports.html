@@ -4,7 +4,7 @@
 {% block main %}
 <div class="flex flex-wrap items-center justify-between gap-3">
   <h1 class="text-2xl font-semibold tracking-tight">Daily reports</h1>
-  {% if request.state.role == "manager" %}<a href="/reports/new" class="button">Speak a report</a>{% endif %}
+  {% if request.state.can_edit %}<a href="/reports/new" class="button">Speak a report</a>{% endif %}
 </div>
 <div class="mt-5 flex flex-wrap items-center gap-3">
   <form action="/reports"><input type="date" name="day" value="{{ day or '' }}" aria-label="Day" class="field mt-0 py-2" onchange="this.form.submit()"></form>

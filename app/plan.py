@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 
 from app.attendance import on_leave
 from app.audit import Who, note
-from app.auth import manager_only, signed_in
+from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
 from app.forms import Given
 from app.models import PlanLine, Worker
@@ -46,7 +46,7 @@ def plan_page(request: Request, session: Db, now: Now, day: date | None = None):
     return templates.TemplateResponse(request, "plan.html", page)
 
 
-@router.post("", dependencies=[Depends(manager_only)])
+@router.post("", dependencies=[Depends(staff_only)])
 def save(session: Db, sarvam: Voice, now: Now, who: Who, given: Given, day: date | None = None):
     """Only lines that changed are translated again."""
     day = day or now.date()

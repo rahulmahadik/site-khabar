@@ -8,7 +8,7 @@ from sqlmodel import Session, select
 
 from app import rules
 from app.audit import Who, note
-from app.auth import manager_only, signed_in
+from app.auth import signed_in, staff_only
 from app.deps import Db, Now
 from app.export import csv_file
 from app.forms import ConsoleForm, Given, check
@@ -80,7 +80,7 @@ def attendance_page(request: Request, session: Db, now: Now, day: Day, show: Sho
     return templates.TemplateResponse(request, "attendance.html", page)
 
 
-@router.post("/{worker_id}", dependencies=[Depends(manager_only)])
+@router.post("/{worker_id}", dependencies=[Depends(staff_only)])
 def mark(
     session: Db,
     now: Now,

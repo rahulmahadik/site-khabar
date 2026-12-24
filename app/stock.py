@@ -11,7 +11,7 @@ from pydantic import Field, field_validator
 from sqlmodel import Session, func, select, update
 
 from app.audit import Who, note
-from app.auth import manager_only, signed_in
+from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
 from app.forms import ConsoleForm, Given, check
 from app.models import Challan, StockItem, StockUpdate
@@ -92,7 +92,7 @@ def stock_page(request: Request, session: Db):
     return show(request, session)
 
 
-@router.post("/items", dependencies=[Depends(manager_only)])
+@router.post("/items", dependencies=[Depends(staff_only)])
 def add_item(request: Request, session: Db, who: Who, given: Given):
     form, problems = check(ItemForm, given)
     if form and find_item(session, form.name):
@@ -105,7 +105,7 @@ def add_item(request: Request, session: Db, who: Who, given: Given):
     return RedirectResponse("/stock", 303)
 
 
-@router.post("/items/{item_id}", dependencies=[Depends(manager_only)])
+@router.post("/items/{item_id}", dependencies=[Depends(staff_only)])
 def move(request: Request, session: Db, who: Who, item_id: int, given: Given):
     item = session.get(StockItem, item_id)
     if item is None:
@@ -124,7 +124,7 @@ def move(request: Request, session: Db, who: Who, item_id: int, given: Given):
     return RedirectResponse("/stock", 303)
 
 
-@router.post("/challans", dependencies=[Depends(manager_only)])
+@router.post("/challans", dependencies=[Depends(staff_only)])
 def upload(request: Request, session: Db, sarvam: Voice, photo: UploadFile):
     content = photo.file.read(MAX_PHOTO_BYTES + 1)
     kind = next((kind for start, kind in KINDS.items() if content.startswith(start)), None)
@@ -192,7 +192,7 @@ def challan_page(request: Request, session: Db, sarvam: Voice, challan: Found):
     return templates.TemplateResponse(request, template, {"challan": challan, "names": names, "problems": {}})
 
 
-@router.post("/challans/{challan_id}/cancel", dependencies=[Depends(manager_only)])
+@router.post("/challans/{challan_id}/cancel", dependencies=[Depends(staff_only)])
 def cancel(session: Db, challan: Found):
     if challan.state != "saved":
         challan.state = "cancelled"
@@ -231,7 +231,7 @@ def as_day(given: str) -> date | None:
         return None
 
 
-@router.post("/challans/{challan_id}", dependencies=[Depends(manager_only)])
+@router.post("/challans/{challan_id}", dependencies=[Depends(staff_only)])
 def save_challan(request: Request, session: Db, now: Now, who: Who, challan: Found, given: Given):
     lines, problems = read_lines(given)
     supplier = str(given.get("supplier", "")).strip()[:80]

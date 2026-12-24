@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 
 from app.auth import signed_in
 from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
-from app.deps import Db, Now, Voice
+from app.deps import Db, Now, Voice, ring_after
 from app.models import Call, Turn, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.templating import templates
@@ -73,7 +73,7 @@ def begin_call(request: Request, session: Db, sarvam: Voice, caller: Annotated[s
     )
 
 
-@router.post("/calls/{call_id}/turns")
+@router.post("/calls/{call_id}/turns", dependencies=[Depends(ring_after)])
 def add_turn(
     request: Request,
     session: Db,

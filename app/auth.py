@@ -1,4 +1,4 @@
-"""Sign in to the console: a password for the manager, a PIN for guests."""
+"""Sign in to the console as the manager, the supervisor or a guest who can only look."""
 
 import hashlib
 import secrets
@@ -39,6 +39,8 @@ def matches(given: str, expected: SecretStr, shortest: int) -> bool:
 def role_for(settings: Settings, given: str) -> str | None:
     if matches(given, settings.console_password, MIN_PASSWORD):
         return "manager"
+    if matches(given, settings.supervisor_password, MIN_PASSWORD):
+        return "supervisor"
     if matches(given, settings.guest_pin, MIN_PIN):
         return "guest"
     return None
@@ -50,11 +52,18 @@ def signed_in(request: Request, session: Db, now: Now) -> None:
     if found is None or found.expires_at <= now.timestamp():
         raise SignInNeeded
     request.state.role = found.role
+    request.state.is_manager = found.role == "manager"
+    request.state.can_edit = found.role in ("manager", "supervisor")
 
 
 def manager_only(request: Request) -> None:
-    if request.state.role != "manager":
+    if not request.state.is_manager:
         raise HTTPException(403, "Only the manager can do this")
+
+
+def staff_only(request: Request) -> None:
+    if not request.state.can_edit:
+        raise HTTPException(403, "Guests can only look")
 
 
 def sign_in_needed(request: Request, _error: SignInNeeded):

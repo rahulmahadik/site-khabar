@@ -23,8 +23,8 @@
     <li class="py-3 first:pt-0 last:pb-0">
       <p class="text-sm">{{ who(alert.worker_id, alert.phone) }}</p>
       <div class="mt-1 flex flex-wrap items-center justify-between gap-3">
-        <p class="text-base text-white">{{ alert.said }}</p>
-        {% if request.state.role == "manager" %}<form method="post" action="/issues/alerts/{{ alert.id }}"><button class="button-quiet px-4 py-2 text-sm">Mark as handled</button></form>{% endif %}
+        <p class="text-base text-white">{{ alert.said }}<span class="mt-0.5 block text-sm text-red-300">{% if alert.called_at %}Call to the manager placed {{ alert.called_at | when }}{% else %}Nobody has been called{% endif %}</span></p>
+        {% if request.state.can_edit %}<form method="post" action="/issues/alerts/{{ alert.id }}"><button class="button-quiet px-4 py-2 text-sm">Mark as handled</button></form>{% endif %}
       </div>
     </li>
     {% endfor %}

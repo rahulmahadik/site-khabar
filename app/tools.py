@@ -12,7 +12,7 @@ from sqlmodel import Session, select
 
 from app import alerting, rules
 from app.conversation import Conversation, decisions_text
-from app.deps import Db, Now, require_secret
+from app.deps import Db, Now, require_secret, ring_after
 from app.languages import DEFAULT, NAMES, say, supported
 from app.models import Call, EmergencyCall, Site, Turn, Worker, utc_now
 from app.topics import SHAPES, DayWord
@@ -226,7 +226,7 @@ def leave(body: LeaveBody, session: Db, now: Now) -> dict:
     return prepare(session, now, "leave", body)
 
 
-@router.post("/safety")
+@router.post("/safety", dependencies=[Depends(ring_after)])
 def safety(body: SafetyBody, session: Db, now: Now) -> dict:
     call = find_call(session, body)
     if body.danger:

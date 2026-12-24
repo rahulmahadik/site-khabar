@@ -9,7 +9,7 @@
   <h1 class="text-2xl font-semibold tracking-tight">Emergency alert</h1>
   <p class="mt-1 text-sm text-muted">Write it once. Each worker gets a call in their own language. You see every message before anyone is called.</p>
   {% if not ready %}<p class="notice-warn mt-4">Calling is not set up, so no one can be called. You can still write an alert and check the messages.</p>{% endif %}
-  {% if request.state.role == "manager" %}
+  {% if request.state.can_edit %}
   <form method="post" action="/emergency" class="panel mt-5 flex flex-col gap-4 p-4" data-busy="Preparing messages">
     <label class="text-sm text-muted">What should everyone hear?
       <textarea name="text" required maxlength="300" rows="3" class="field" placeholder="Everyone leave building B now and gather at the main gate."></textarea>
@@ -22,7 +22,7 @@
     <button class="button">Check the messages</button>
   </form>
   {% else %}
-  <p class="panel mt-5 p-4 text-sm text-muted">Only the manager can start an alert.</p>
+  <p class="panel mt-5 p-4 text-sm text-muted">Guests can only look. The manager or the supervisor can start an alert.</p>
   {% endif %}
 
   <h2 class="mt-8 font-semibold">Past alerts</h2>

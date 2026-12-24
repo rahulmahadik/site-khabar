@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_player.html" as player %}
-{% set manager = request.state.role == "manager" %}
+{% set can_edit = request.state.can_edit %}
 {% block title %}Morning summary, Site Khabar{% endblock %}
 {% block main %}
 <div class="flex flex-wrap items-end justify-between gap-3">
@@ -8,7 +8,7 @@
     <h1 class="text-2xl font-semibold tracking-tight">Morning summary</h1>
     <p class="mt-1 text-sm text-muted">{{ day.strftime("%A, %d %B %Y") }}</p>
   </div>
-  {% if manager and day == today %}<form method="post" action="/summary" data-busy="Writing"><button class="button-quiet px-4 py-2 text-sm">{{ "Write it again" if summary else "Write it now" }}</button></form>{% endif %}
+  {% if can_edit and day == today %}<form method="post" action="/summary" data-busy="Writing"><button class="button-quiet px-4 py-2 text-sm">{{ "Write it again" if summary else "Write it now" }}</button></form>{% endif %}
 </div>
 {% if days %}
 <div class="mt-5 flex gap-2 overflow-x-auto whitespace-nowrap pb-1">{% for other in days %}<a href="/summary?day={{ other }}" {% if other == day %}aria-current="true"{% endif %} class="chip">{{ "Today" if other == today else other.strftime("%d %b") }}</a>{% endfor %}</div>

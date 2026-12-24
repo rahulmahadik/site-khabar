@@ -9,7 +9,7 @@ from fastapi.responses import RedirectResponse
 from sqlmodel import func, select
 
 from app.audit import Who, note
-from app.auth import manager_only, signed_in
+from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
 from app.export import csv_file
 from app.languages import NAMES, say, supported
@@ -46,12 +46,12 @@ def reports_page(request: Request, session: Db, day: date | None = None):
     return templates.TemplateResponse(request, "reports.html", page)
 
 
-@router.get("/new", dependencies=[Depends(manager_only)])
+@router.get("/new", dependencies=[Depends(staff_only)])
 def new_report(request: Request, sarvam: Voice):
     return templates.TemplateResponse(request, "report_new.html", {"ready": sarvam.ready})
 
 
-@router.post("/drafts", dependencies=[Depends(manager_only)])
+@router.post("/drafts", dependencies=[Depends(staff_only)])
 def hear(
     request: Request,
     session: Db,
@@ -85,7 +85,7 @@ def hear(
     return templates.TemplateResponse(request, "_report_draft.html", page)
 
 
-@router.post("/{report_id}", dependencies=[Depends(manager_only)])
+@router.post("/{report_id}", dependencies=[Depends(staff_only)])
 def save(session: Db, now: Now, who: Who, report: Found):
     if report.saved_at is None:
         report.saved_at = now

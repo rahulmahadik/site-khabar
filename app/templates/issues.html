@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set manager = request.state.role == "manager" %}
+{% set can_edit = request.state.can_edit %}
 {% block title %}Issues, Site Khabar{% endblock %}
 {% block main %}
 <div class="flex flex-wrap items-end justify-between gap-4">
@@ -27,7 +27,7 @@
     <p>{{ report.summary_en or report.summary }}</p>
     {% if report.item %}<p class="text-sm"><span class="text-muted">Needed:</span> {{ report.item }}{% if report.item_count %}, {{ report.item_count }}{% endif %}</p>{% endif %}
     <p class="text-sm text-muted"><a href="/workers/{{ worker.id }}" class="hover:text-helmet">{{ worker.name }}</a>, {{ report.created_at | when }}, {% if report.call_id %}<a href="/calls/{{ report.call_id }}" class="underline underline-offset-2 hover:text-helmet">{{ report.source | source | lower }}</a>{% else %}{{ report.source | source | lower }}{% endif %}</p>
-    {% if manager %}
+    {% if can_edit %}
     <div class="mt-auto flex gap-3">
       {% for status, label, style in {"open": [("in_progress", "Start", "button-quiet"), ("closed", "Close", "button")], "in_progress": [("open", "Back to open", "button-quiet"), ("closed", "Close", "button")], "closed": [("open", "Open again", "button-quiet")]}[show] %}
       <form method="post" action="/issues/{{ report.id }}" class="flex-1"><input type="hidden" name="status" value="{{ status }}"><button class="{{ style }} w-full">{{ label }}</button></form>

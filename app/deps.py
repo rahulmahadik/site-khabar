@@ -2,11 +2,12 @@ from datetime import datetime
 from hmac import compare_digest
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request
+from fastapi import BackgroundTasks, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session
 
 from app.config import SITE_TIMEZONE, Settings
+from app.danger import call_manager
 from app.outbound import Outbound
 from app.sarvam import Sarvam
 
@@ -49,3 +50,9 @@ def require_secret(settings: Config, credentials: Credentials) -> None:
     given = credentials.credentials if credentials else ""
     if not compare_digest(given.encode(), secret.encode()):
         raise HTTPException(401, "Wrong or missing secret", {"WWW-Authenticate": "Bearer"})
+
+
+def ring_after(request: Request, background: BackgroundTasks, now: Now) -> None:
+    """Rings the manager once the reply has gone out, so the worker never waits for it."""
+    state = request.app.state
+    background.add_task(call_manager, state.engine, state.sarvam, state.outbound, state.settings, now)

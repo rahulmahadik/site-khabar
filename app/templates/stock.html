@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% import "_form.html" as form %}
-{% set manager = request.state.role == "manager" %}
+{% set can_edit = request.state.can_edit %}
 {% block title %}Stock, Site Khabar{% endblock %}
 {% block main %}
 <h1 class="text-2xl font-semibold tracking-tight">Stock</h1>
 <p class="mt-1 text-sm text-muted">What is left on site. A photo of the delivery challan can fill it in.</p>
 
-{% if manager %}
+{% if can_edit %}
 <form method="post" action="/stock/challans" enctype="multipart/form-data" class="panel mt-5 flex flex-col gap-3 p-4 sm:flex-row sm:items-end" data-busy="Sending the photo">
   <label class="flex-1 text-sm text-muted">Photo of a delivery challan
     <input type="file" name="photo" required accept="image/jpeg,image/png,application/pdf" class="field file:mr-3 file:rounded-lg file:border-0 file:bg-line file:px-3 file:py-1 file:text-white">
@@ -24,7 +24,7 @@
     <div class="flex items-start justify-between gap-3"><h2 class="font-medium">{{ item.name }}</h2>{% if level.low %}<span class="tag tag-bad">Low</span>{% endif %}</div>
     <p class="mt-1 text-2xl font-semibold">{{ level.left | quantity }} <span class="text-sm font-normal text-muted">{{ item.unit }}</span></p>
     {% if item.low_at %}<p class="text-sm text-muted">Low at {{ item.low_at | quantity }}</p>{% endif %}
-    {% if manager %}
+    {% if can_edit %}
     <details class="mt-3 text-sm" {% if moving == item.id %}open{% endif %}>
       <summary class="cursor-pointer text-muted hover:text-white">Record a change</summary>
       <form method="post" action="/stock/items/{{ item.id }}" class="mt-3 grid grid-cols-2 gap-3" data-busy="Saving">
@@ -37,7 +37,7 @@
     {% endif %}
   </li>
   {% else %}
-  <li class="panel p-4 text-sm text-muted sm:col-span-2 lg:col-span-3">Nothing in stock yet.{% if manager %} Add a material below, or read a delivery challan.{% endif %}</li>
+  <li class="panel p-4 text-sm text-muted sm:col-span-2 lg:col-span-3">Nothing in stock yet.{% if can_edit %} Add a material below, or read a delivery challan.{% endif %}</li>
   {% endfor %}
 </ul>
 
@@ -52,7 +52,7 @@
       {% endfor %}
     </ul>
   </section>
-  {% if manager %}
+  {% if can_edit %}
   <form method="post" action="/stock/items" class="panel grid gap-4 p-4 sm:grid-cols-2" data-busy="Saving">
     <h2 class="font-semibold sm:col-span-2">Add a material</h2>
     {{ form.text("name", "Material", given, problems, hint="Cement", required=true, maxlength=60) }}

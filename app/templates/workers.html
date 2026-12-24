@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_form.html" as form %}
-{% set manager = request.state.role == "manager" %}
+{% set manager = request.state.is_manager %}
 {% block title %}Workers, Site Khabar{% endblock %}
 {% block main %}
 <div class="flex items-center justify-between gap-4">

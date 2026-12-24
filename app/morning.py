@@ -14,7 +14,7 @@ from sqlmodel import Session, func, select
 
 from app import rules
 from app.attendance import on_leave
-from app.auth import manager_only, signed_in
+from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice, site_now
 from app.languages import VOICES
 from app.models import Attendance, DailyReport, MorningSummary, Report, Worker
@@ -158,7 +158,7 @@ def summary_page(request: Request, session: Db, now: Now, day: date | None = Non
     return templates.TemplateResponse(request, "summary.html", page)
 
 
-@router.post("", dependencies=[Depends(manager_only)])
+@router.post("", dependencies=[Depends(staff_only)])
 def write_now(session: Db, sarvam: Voice, now: Now):
     write(session, sarvam, now.date())
     return RedirectResponse("/summary", 303)
