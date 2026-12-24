@@ -18,6 +18,11 @@
       {% if show != "open" %}<span class="tag tag-{{ 'good' if show == 'approved' else 'off' }}">{{ show | capitalize }}</span>{% endif %}
     </div>
     <p class="text-sm text-slate-300">{{ report.summary_en or report.summary }}</p>
+    {% if show == "approved" and report.topic == "advance" %}
+    {% if report.paid_at %}<p class="text-sm text-emerald-300">Paid {{ report.paid_at | when }}</p>
+    {% elif manager %}<form method="post" action="/requests/{{ report.id }}/paid" class="mt-auto"><button class="button w-full">Mark as paid</button></form>
+    {% else %}<p class="text-sm text-helmet">Not paid yet</p>{% endif %}
+    {% endif %}
     {% if manager and show == "open" %}
     <div class="mt-auto flex gap-3">
       {% for decision, label, style in [("approved", "Approve", "button"), ("refused", "Refuse", "button-quiet")] %}

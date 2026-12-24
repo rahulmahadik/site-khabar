@@ -148,21 +148,20 @@ def test_leave_dates_are_worked_out_in_code(call, db):
     assert (report.routed_to, report.status) == ("manager", "open")
 
 
-def test_wages_come_from_recorded_days(call, db):
-    worker = db.exec(select(Worker).where(Worker.name == "Ramesh Yadav")).one()
+def test_wages_count_unpaid_months_too(call, db):
     db.add_all(
         [
-            Attendance(worker_id=worker.id, day=date(2026, 12, 1), half_days=2, overtime_minutes=90),
-            Attendance(worker_id=worker.id, day=date(2026, 12, 2), half_days=1),
-            Attendance(worker_id=worker.id, day=date(2026, 11, 30), half_days=2),
-            Payment(worker_id=worker.id, day=date(2026, 12, 3), amount_paise=50_000),
+            Attendance(worker_id=1, day=date(2026, 12, 1), half_days=2, overtime_minutes=90, earned_paise=98_000),
+            Attendance(worker_id=1, day=date(2026, 12, 2), half_days=1, earned_paise=40_000),
+            Attendance(worker_id=1, day=date(2026, 11, 30), half_days=2, earned_paise=80_000),
+            Payment(worker_id=1, day=date(2026, 12, 3), amount_paise=50_000),
         ]
     )
     db.commit()
     phone = call()
     reply = phone.speak("मेरे कितने पैसे बने", topic="wages")
     assert "1.5 दिन" in reply
-    assert "कमाई 1380 रुपये" in reply and "बाकी 880 रुपये" in reply
+    assert "इस महीने की कमाई 1380 रुपये" in reply and "कुल बाकी 1680 रुपये" in reply
     assert "अगली तनख़्वाह 7 जनवरी को है" in reply
     phone.yes()
     assert rows(db, Report)[0].topic == "wages"

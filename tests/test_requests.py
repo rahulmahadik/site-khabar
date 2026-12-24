@@ -1,7 +1,7 @@
 import pytest
 from sqlmodel import select
 
-from app.models import Report
+from app.models import Payment, Report
 from tests.conftest import PIN, SECRET
 
 BEARER = {"Authorization": f"Bearer {SECRET}"}
@@ -81,3 +81,15 @@ def test_wrong_decisions_are_refused(client, ask):
     client.post("/login", data={"password": PIN})
     assert decide(client, report, "approved").status_code == 403
     assert "Approve</button>" not in client.get("/requests").text
+
+
+def test_approved_advance_is_paid_once(client, ask, db):
+    report = ask("advance", amount_rupees=2000)
+    client.post(f"/requests/{report.id}/paid")
+    assert db.exec(select(Payment)).all() == []
+    decide(client, report, "approved")
+    for _ in range(2):
+        page = client.post(f"/requests/{report.id}/paid").text
+    assert "Paid 25 Dec" in page
+    assert [payment.amount_paise for payment in db.exec(select(Payment))] == [200_000]
+    assert "-₹2,000" in client.get("/workers/1").text

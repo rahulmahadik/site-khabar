@@ -348,8 +348,7 @@ class Conversation:
             {"summary": said},
             {
                 "Days this month": rules.days_text(wages["half_days"]),
-                "Earned": rules.money(wages["earned_paise"]),
-                "Paid": rules.money(wages["paid_paise"]),
+                "Earned this month": rules.money(wages["earned_paise"]),
                 "Balance": rules.money(wages["balance_paise"]),
             },
         )
@@ -358,7 +357,6 @@ class Conversation:
             days=rules.days_text(wages["half_days"]),
             overtime=say_overtime(self.call.language, wages["overtime_minutes"]),
             earned=rules.rupees(wages["earned_paise"]),
-            paid=rules.rupees(wages["paid_paise"]),
             balance=rules.rupees(wages["balance_paise"]),
             pay_day=self.pay_day(),
         )

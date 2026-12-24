@@ -107,6 +107,8 @@ def save(request: Request, session: Session, who: str, given, worker: Worker | N
     worker = worker or Worker(name="", phone="", site_id=session.exec(select(Site.id)).first())
     fill(worker, form)
     session.add(worker)
+    if not adding:
+        rules.price_unpriced_days(session, worker)
     note(session, who, f"{'Added' if adding else 'Edited'} worker {form.name}")
     try:
         session.commit()

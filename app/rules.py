@@ -116,32 +116,44 @@ def check_advance(rupees: int) -> int:
     return rupees
 
 
+def day_pay(worker: Worker, half_days: int, overtime_minutes: int) -> int:
+    """One day's pay at today's rates, rounded half up to a whole paisa."""
+    pay = half_days * worker.daily_wage_paise * 30 + overtime_minutes * worker.overtime_hour_paise
+    return (pay + 30) // 60
+
+
 def work_out_wages(session: Session, worker: Worker, today: date) -> dict:
-    month = today.replace(day=1)
-    half_days, minutes = session.exec(
+    """Days are for this month. The balance is everything earned so far less everything paid."""
+    this_month = Attendance.day >= today.replace(day=1), Attendance.day <= today
+    half_days, minutes, earned = session.exec(
         select(
             func.coalesce(func.sum(Attendance.half_days), 0),
             func.coalesce(func.sum(Attendance.overtime_minutes), 0),
-        ).where(
-            Attendance.worker_id == worker.id, Attendance.day >= month, Attendance.day <= today
+            func.coalesce(func.sum(Attendance.earned_paise), 0),
+        ).where(Attendance.worker_id == worker.id, *this_month)
+    ).one()
+    ever_earned = session.exec(
+        select(func.coalesce(func.sum(Attendance.earned_paise), 0)).where(
+            Attendance.worker_id == worker.id
         )
     ).one()
-    paid = session.exec(
-        select(func.coalesce(func.sum(Payment.amount_paise), 0)).where(
-            Payment.worker_id == worker.id, Payment.day >= month, Payment.day <= today
-        )
+    ever_paid = session.exec(
+        select(func.coalesce(func.sum(Payment.amount_paise), 0)).where(Payment.worker_id == worker.id)
     ).one()
-    # Round half up to a whole paisa.
-    earned = (
-        half_days * worker.daily_wage_paise * 30 + minutes * worker.overtime_hour_paise + 30
-    ) // 60
     return {
         "half_days": half_days,
         "overtime_minutes": minutes,
         "earned_paise": earned,
-        "paid_paise": paid,
-        "balance_paise": earned - paid,
+        "balance_paise": ever_earned - ever_paid,
     }
+
+
+def price_unpriced_days(session: Session, worker: Worker) -> None:
+    """Fills in pay for days reported before the worker had a wage. Other days keep their old rate."""
+    unpriced = select(Attendance).where(Attendance.worker_id == worker.id, Attendance.earned_paise == 0)
+    for row in session.exec(unpriced):
+        row.earned_paise = day_pay(worker, row.half_days, row.overtime_minutes)
+        session.add(row)
 
 
 def rupees(paise: int) -> str:
@@ -214,6 +226,7 @@ def save_draft(session: Session, worker: Worker, call: Call, now: datetime) -> N
         values = {
             "half_days": fields["half_days"],
             "overtime_minutes": fields["overtime_minutes"],
+            "earned_paise": day_pay(worker, fields["half_days"], fields["overtime_minutes"]),
             "source": call.source,
             "call_id": call.id,
             "updated_at": now,

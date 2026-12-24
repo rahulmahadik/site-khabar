@@ -117,5 +117,5 @@ After changing templates or styles, rebuild the CSS with `npm install` and `npm 
 ## Good to know
 
 - The eight workers, their wages and work, and the site are made up. Their phone numbers are not valid Indian numbers.
-- Wages come from recorded attendance and payments for the current month only.
+- Each day keeps the wage it was worked at, so a new wage never changes old days.
 - What a caller says is kept in a local SQLite file, including anything they did not confirm. The audio is not kept.

@@ -10,7 +10,7 @@ from app import rules
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
-from app.models import Report, Worker
+from app.models import Payment, Report, Worker
 from app.templating import templates
 
 router = APIRouter(prefix="/requests", dependencies=[Depends(signed_in)])
@@ -32,6 +32,28 @@ def requests_page(request: Request, session: Db, show: Show = "open"):
     ]
     page = {"requests": [pair for pair in found if pair[0].status == show], "chips": chips, "show": show}
     return templates.TemplateResponse(request, "requests.html", page)
+
+
+@router.post("/{report_id}/paid", dependencies=[Depends(manager_only)])
+def pay(session: Db, now: Now, who: Who, report_id: int):
+    """An approved advance is counted against the balance once, when the money is handed over."""
+    paid = session.exec(
+        update(Report)
+        .where(
+            Report.id == report_id,
+            Report.topic == "advance",
+            Report.status == "approved",
+            Report.paid_at.is_(None),
+        )
+        .values(paid_at=now)
+    )
+    if paid.rowcount:
+        report = session.get(Report, report_id)
+        worker = session.get(Worker, report.worker_id)
+        session.add(Payment(worker_id=worker.id, day=now.date(), amount_paise=report.amount_paise))
+        note(session, who, f"Paid {worker.name}'s {describe(report)}")
+    session.commit()
+    return RedirectResponse("/requests?show=approved", 303)
 
 
 def describe(report: Report) -> str:

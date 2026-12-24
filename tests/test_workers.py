@@ -89,3 +89,18 @@ def test_pay_day(client):
     assert client.post("/workers/pay-day", data={"pay_day": "32"}).status_code == 422
     assert "Not set" in client.post("/workers/pay-day", data={"pay_day": "0"}).text
     assert "Set pay day to 20 of each month" in client.get("/changes").text
+
+
+def test_a_new_wage_does_not_change_days_already_worked(client, db):
+    client.post("/attendance/1?day=2026-12-24", data={"half_days": "2", "overtime_minutes": "0"})
+    client.post("/workers/1", data=NEW | {"phone": "", "daily_wage": "1000"})
+    client.post("/attendance/1", data={"half_days": "2", "overtime_minutes": "0"})
+    assert "₹1,800" in client.get("/workers/1").text
+
+
+def test_first_wage_prices_the_days_before_it(client, db):
+    client.post("/workers", data=NEW | {"daily_wage": "0", "overtime_hour": "0"})
+    asha = find(db, "Asha")
+    client.post(f"/attendance/{asha.id}", data={"half_days": "2", "overtime_minutes": "30"})
+    client.post(f"/workers/{asha.id}", data=NEW | {"phone": ""})
+    assert "₹750" in client.get(f"/workers/{asha.id}").text

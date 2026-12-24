@@ -46,6 +46,7 @@ class Attendance(SQLModel, table=True):
     day: date
     half_days: int
     overtime_minutes: int = 0
+    earned_paise: int = 0
     source: str = "browser"
     call_id: str | None = Field(default=None, index=True)
     updated_at: datetime = Field(default_factory=utc_now)
@@ -78,6 +79,7 @@ class Report(SQLModel, table=True):
     call_id: str | None = Field(default=None, index=True)
     decided_at: datetime | None = None
     told_in_call: str = ""
+    paid_at: datetime | None = None
     created_at: datetime = Field(default_factory=utc_now)
 
 
