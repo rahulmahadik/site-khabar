@@ -8,6 +8,7 @@ from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
 from app.languages import VOICES, from_dictate
+from app.topics import WORDS
 
 log = logging.getLogger(__name__)
 
@@ -92,8 +93,9 @@ class Sarvam:
             self._client.speech_to_text.transcribe,
             file=("speech", audio, mime),
             model="saaras:v4",
-            mode="transcribe",
+            mode="codemix",
             language_code=language,
+            keyterms=WORDS["key_terms"],
         )
         return Heard(response.transcript.strip(), response.language_code)
 

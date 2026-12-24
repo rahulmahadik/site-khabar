@@ -1,0 +1,52 @@
+# Everything that ties the app to one kind of team.
+place = "construction site"
+
+# Words Saaras should listen for. At most 50, each up to 64 characters.
+key_terms = [
+  "attendance", "overtime", "advance", "supervisor", "muster roll", "half day",
+  "helmet", "gloves", "safety belt", "safety shoes", "scaffolding", "ladder", "railing",
+  "cement", "sand", "bricks", "concrete", "TMT", "steel bar", "tile", "plaster", "putty",
+  "shuttering", "centering", "slab", "column", "beam", "plinth", "lintel",
+  "drill machine", "cutter", "mixer", "crane", "hoist", "wiring", "pipe",
+  "mason", "helper", "bar bender", "carpenter", "electrician", "plumber", "painter",
+]
+
+[topics.safety]
+means = "reports something unsafe, an injury, an accident or a hazard"
+label = "Safety"
+goes_to = "supervisor"
+
+[topics.attendance]
+means = "reports being present, or how much they worked today: full day, half day or overtime"
+label = "Attendance"
+goes_to = "supervisor"
+
+[topics.wages]
+means = "asks about wages, dues, or pay not yet received"
+label = "Wages"
+goes_to = "manager"
+
+[topics.advance]
+means = "asks for money in advance of wages"
+label = "Advance"
+goes_to = "manager"
+
+[topics.leave]
+means = "asks for leave or says they will not come to work"
+label = "Leave"
+goes_to = "manager"
+
+[topics.tools]
+means = "needs, or reports broken or missing, tools or safety gear such as a helmet or gloves"
+label = "Tools and gear"
+goes_to = "supervisor"
+
+[topics.work_update]
+means = "tells how much of a task is finished, what was built, or what is blocking the work, not only that they came or worked"
+label = "Work"
+goes_to = "supervisor"
+
+[topics.todays_work]
+means = "asks what work they have to do today"
+label = "Today's work"
+goes_to = "supervisor"

@@ -248,7 +248,7 @@ def test_unknown_number_is_asked_then_saved_as_unverified(call, db, sarvam):
 
 def test_unsupported_language_falls_back_to_hindi(call, sarvam):
     phone = call("unknown")
-    phone.speak("நான்", {"name": "", "site": ""}, language="ta-IN")
+    phone.speak("میں", {"name": "", "site": ""}, language="ur-IN")
     assert sarvam.spoken[1] == "hi-IN"
 
 
@@ -311,3 +311,11 @@ def test_a_turn_still_being_handled_is_refused(call, db):
     db.add(Turn(id=turn_id, call_id=phone.path.split("/")[3]))
     db.commit()
     assert phone.send(turn_id).status_code == 409
+
+
+@pytest.mark.parametrize(
+    ("language", "word"), [("kn-IN", "ಹೆಸರು"), ("ta-IN", "பெயர்"), ("te-IN", "పేరు"), ("gu-IN", "નામ")]
+)
+def test_new_callers_are_answered_in_four_more_languages(call, sarvam, language, word):
+    reply = call("unknown").speak("...", {"name": "A", "site": "B"}, language=language)
+    assert word in reply and sarvam.spoken[1] == language

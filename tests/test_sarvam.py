@@ -29,7 +29,7 @@ def test_transcribe():
     assert (heard.text, heard.language) == ("नमस्ते", "hi-IN")
     assert seen[0].url == "https://api.sarvam.ai/speech-to-text"
     assert seen[0].headers["api-subscription-key"] == "test-key"
-    for part in (b"saaras:v4", b"transcribe", b"unknown", b"audio/webm", b"sound"):
+    for part in (b"saaras:v4", b"codemix", b'["attendance", "overtime"', b"unknown", b"audio/webm", b"sound"):
         assert part in seen[0].content
 
 

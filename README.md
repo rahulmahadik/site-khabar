@@ -35,12 +35,12 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 | **Danger** | Goes on the site console at once. The worker is told to move away and inform the supervisor in person |
 | **Money and leave** | Recorded as requests. The manager approves or refuses, and the worker hears the answer on the next call |
 | **Unknown number** | Asked for a name and site, and marked unverified |
-| **Languages** | Replies in Hindi, Bengali, Odia and Marathi. A new caller speaking any other language gets Hindi |
+| **Languages** | Hindi, Bengali, Odia and Marathi. Kannada, Tamil, Telugu and Gujarati are switched on but I have not tried them with real speech. Any other language gets Hindi |
 | **Today** | One page with danger reports, attendance, open items and recent phone calls |
 | **Emergency alert** | The manager writes it once, checks it in every worker's language, then confirms. The console shows who is safe, who needs help and who did not answer, and can call the rest again. Tested with faked calls only |
 | **Plan** | The task and place for each worker today and tomorrow, written once in English. Workers hear it in their own language |
 | **Issues** | Safety, tools, work and wage reports stay listed until someone closes them, with filters and a CSV download |
-| **Morning summary** | Written after six each morning from yesterday's records: who came, what moved, what is stuck, low stock and open issues. It can be heard in five languages. Code counts every number, and a text with any other number is thrown away |
+| **Morning summary** | Written after six each morning from yesterday's records: who came, what moved, what is stuck, low stock and open issues. It can be heard in English and every worker language. Code counts every number, and a text with any other number is thrown away |
 | **Daily report** | The supervisor speaks for under half a minute. It becomes work done, people and blockers, is read back, and is saved after a check. The page points out when the head count differs from attendance |
 | **Stock** | What is left of each material and what is running low. A photo of a delivery challan is read into a list, and goes into stock only after the manager checks it |
 | **Attendance register** | Any day, who is present or not marked, manual changes, and a CSV download |
@@ -101,6 +101,11 @@ For the phone agent endpoints, also set `AGENT_SECRET` to a long random value of
 Emergency calls go through a Sarvam Voice Agents campaign. They stay off until `OUTBOUND_CALLS=on` and the Voice Agents key, organisation, workspace and campaign ids are all set. Sample numbers and workers who have not agreed to calls are never dialled.
 
 After changing templates or styles, rebuild the CSS with `npm install` and `npm run css`.
+
+## Change the words
+
+- Each language is one file in `app/words/languages`. Adding a file adds a language, if Bulbul can speak it.
+- `app/words/construction.toml` holds what ties the app to a building site: the topics, who each one goes to, and the words to listen for.
 
 ## What comes next
 

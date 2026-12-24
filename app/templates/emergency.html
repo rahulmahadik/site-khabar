@@ -16,7 +16,7 @@
     </label>
     <label class="text-sm text-muted">Written in
       <select name="language" class="field">
-        <option value="en-IN">English</option><option value="hi-IN">Hindi</option><option value="bn-IN">Bengali</option><option value="od-IN">Odia</option><option value="mr-IN">Marathi</option>
+        <option value="en-IN">English</option>{% for code, name in languages.items() %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
       </select>
     </label>
     <button class="button">Check the messages</button>

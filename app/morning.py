@@ -6,7 +6,7 @@ import logging
 import re
 from base64 import b64decode, b64encode
 from datetime import date, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
@@ -16,21 +16,21 @@ from app import rules
 from app.attendance import on_leave
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now, Voice, site_now
+from app.languages import VOICES
 from app.models import Attendance, DailyReport, MorningSummary, Report, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.stock import levels
 from app.templating import templates
-from app.topics import Shape
+from app.topics import WORDS, Shape
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/summary", dependencies=[Depends(signed_in)])
 
 READY_AT_HOUR = 6
 MAX_TEXT = 900
-Language = Literal["en-IN", "hi-IN", "bn-IN", "od-IN", "mr-IN"]
 
 INSTRUCTIONS = (
-    "Write the morning summary for the company that owns a construction site, in simple English, "
+    f"Write the morning summary for the company that owns a {WORDS['place']}, in simple English, "
     "in at most 110 words, as plain sentences that will be read aloud. Start with anything urgent or "
     "dangerous. Then who came yesterday, what work was done, what is stuck, low stock, and issues "
     "still open with their age. Use only the facts given. Write every number as digits exactly as "
@@ -176,9 +176,11 @@ def listen(
     session: Db,
     sarvam: Voice,
     summary: Annotated[MorningSummary, Depends(find)],
-    language: Language = "en-IN",
+    language: str = "en-IN",
 ):
     """Spoken once for each language, then kept."""
+    if language not in VOICES:
+        raise HTTPException(404, "No such language")
     if language not in summary.spoken:
         text = summary.text
         if language != "en-IN":

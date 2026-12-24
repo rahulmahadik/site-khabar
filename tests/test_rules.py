@@ -6,10 +6,10 @@ import pytest
 from sqlmodel import Session, select
 
 from app import rules
-from app.languages import DEFAULT, MESSAGES, MONTHS, VOICES, say_overtime
+from app.languages import DEFAULT, LANGUAGES, say_overtime
 from app.models import Worker
 from app.seed import WORKERS, seed
-from app.topics import AttendanceShape, LeaveShape
+from app.topics import SHAPES, WORDS, AttendanceShape, LeaveShape
 
 FRIDAY = date(2026, 12, 25)
 
@@ -110,11 +110,20 @@ def test_seed_is_eight_workers_once(engine):
 
 
 def test_every_language_is_complete():
-    assert MESSAGES.keys() == MONTHS.keys() == VOICES.keys() - {"en-IN"}
-    for language, messages in MESSAGES.items():
-        assert messages.keys() == MESSAGES[DEFAULT].keys()
-        assert len(MONTHS[language].split()) == 12
-        assert say_overtime(language, 90)
+    assert len(LANGUAGES) == 8
+    expected = LANGUAGES[DEFAULT]["say"]
+    for code, language in LANGUAGES.items():
+        assert language["say"].keys() == expected.keys(), code
+        for key, line in language["say"].items():
+            assert set(re.findall(r"{(\w+)}", line)) == set(re.findall(r"{(\w+)}", expected[key])), (code, key)
+        assert len(language["months"].split()) == 12
+        assert say_overtime(code, 90)
+
+
+def test_words_file_covers_every_topic():
+    assert SHAPES.keys() | {"wages", "todays_work"} == WORDS["topics"].keys()
+    assert len(WORDS["key_terms"]) <= 50
+    assert all(len(term) <= 64 for term in WORDS["key_terms"])
 
 
 def test_outside_links_open_in_a_new_tab():

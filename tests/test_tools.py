@@ -56,7 +56,7 @@ def test_known_caller_is_found_by_number(tool, phone):
 
 def test_unknown_caller_keeps_the_agents_language(tool):
     assert tool("caller", phone="+910000099999", language_name="Odia")["language"] == "od-IN"
-    other = tool("caller", phone="+910000099999", language_name="Tamil", interaction="2")
+    other = tool("caller", phone="+910000099999", language_name="Punjabi", interaction="2")
     assert (other["known"], other["language"]) == (False, "hi-IN")
 
 

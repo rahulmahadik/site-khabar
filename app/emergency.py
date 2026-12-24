@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -8,6 +8,7 @@ from sqlmodel import Session, func, select
 from app import alerting
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now, Phones, Voice
+from app.languages import VOICES
 from app.models import Emergency, EmergencyAttempt, EmergencyCall
 from app.templating import templates
 
@@ -106,8 +107,10 @@ def write(
     session: Db,
     sarvam: Voice,
     text: Annotated[str, Form(min_length=1, max_length=300)],
-    language: Annotated[Literal["en-IN", "hi-IN", "bn-IN", "od-IN", "mr-IN"], Form()],
+    language: Annotated[str, Form()],
 ):
+    if language not in VOICES:
+        raise HTTPException(422, "Choose a language from the list")
     emergency = alerting.latest(session) or alerting.write_draft(session, sarvam, text, language)
     return back_to(emergency)
 

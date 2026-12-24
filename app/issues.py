@@ -13,10 +13,11 @@ from app.export import csv_file
 from app.models import Alert, Report, Worker
 from app.rules import site_day
 from app.templating import templates
+from app.topics import LABELS
 
 router = APIRouter(prefix="/issues", dependencies=[Depends(signed_in)])
 
-TOPICS = {"safety": "Safety", "tools": "Tools and gear", "work_update": "Work", "wages": "Wages"}
+TOPICS = {topic: LABELS[topic] for topic in ("safety", "tools", "work_update", "wages")}
 STATUSES = {"open": "Open", "in_progress": "In progress", "closed": "Closed"}
 
 Topic = Literal["all", "safety", "tools", "work_update", "wages"]
