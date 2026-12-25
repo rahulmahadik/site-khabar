@@ -12,6 +12,7 @@ from app.languages import (
     DEFAULT,
     NAMES,
     hello,
+    language_of,
     names_a_danger,
     say,
     say_date,
@@ -34,7 +35,6 @@ from app.models import (
     utc_now,
 )
 from app.notices import news_for
-from app.reading import language_of
 from app.sarvam import Heard, Sarvam, SarvamUnavailable
 from app.spoken_numbers import digit_runs, one_by_one, spoken_id
 from app.topics import ISSUES, PAY, SHAPES, TOPICS, WHO, IdentityShape, instructions

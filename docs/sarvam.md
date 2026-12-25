@@ -7,12 +7,12 @@ Every call to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.py). Calling 
 | Voice Agents, incoming calls | A Sarvam Voice Agent | The phone line | It hears, speaks and holds the call. It calls the app's endpoints for every decision. See [Connect a phone agent](phone-agent.md) |
 | Saaras, speech to text | `saaras:v4` | Every turn on the browser line | Workers mix languages in one sentence. A list of site words, such as shuttering and TMT, helps it hear them |
 | Decisions API | `sarvam-prism` | Topics, danger, yes or no, joining repeat reports | It returns a score, so the app can ask again when it is not sure |
-| Chat | `sarvam-105b` | Filling in each record, the daily report, wording the morning summary | It follows a strict JSON form |
+| Chat | `sarvam-105b` | Filling in each record, the daily report, wording the morning summary, and a worker's own words in the reader's language | It follows a strict JSON form, and keeps to what was said: "someone could fall" does not become "someone fell" |
 | Dictate | Default model | The supervisor's daily report and spoken announcements | It gives finished text, with numbers as digits |
 | Token Factory, open models | `gemma4` | The same work as `sarvam-105b`, only when that model fails or is resting | The line keeps filling in records. The same request and the same checks in code apply |
 | Voice cloning, beta | Default model | An announcement in the voice of the manager or supervisor who recorded it | Workers hear a voice they know, in their own language. Off until someone reads a consent sentence |
 | Bulbul, text to speech | `bulbul:v4-flash` | Every reply on the browser line, and the spoken morning summary | One voice for each language |
-| Mayura, translate | `mayura:v1` | Plans, announcements, emergency alerts, the summary in other languages, workers' words for the reader | Staff speak or write once |
+| Mayura, translate | `mayura:v1` | Plans, announcements, emergency alerts, the summary in other languages. The backup for workers' words | Staff speak or write once |
 | Document AI | Extract | Delivery challans | It gives a confidence for each field, so unsure ones are marked |
 
 ## Built, not tried for real yet

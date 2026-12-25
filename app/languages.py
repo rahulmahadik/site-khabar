@@ -1,13 +1,21 @@
 """Every language is one file in words/languages. Adding a file adds the language."""
 
 import tomllib
+from collections import Counter
 from datetime import date, datetime
 from pathlib import Path
+from unicodedata import name as letter_name
 
 from app.config import SITE_TIMEZONE
 from app.topics import WORDS
 
-DEFAULT = "hi-IN"
+DEFAULT = HINDI = "hi-IN"
+ENGLISH = "en-IN"
+SCRIPTS = {
+    "LATIN": ENGLISH, "DEVANAGARI": HINDI, "BENGALI": "bn-IN", "GUJARATI": "gu-IN", "ORIYA": "od-IN",
+    "TAMIL": "ta-IN", "TELUGU": "te-IN", "KANNADA": "kn-IN",
+    "GURMUKHI": "pa-IN", "MALAYALAM": "ml-IN",
+}
 FILES = Path(__file__).resolve().parent / "words" / "languages"
 LANGUAGES = {file.stem: tomllib.loads(file.read_text("utf-8")) for file in sorted(FILES.glob("*.toml"))}
 
@@ -19,6 +27,15 @@ def names_a_danger(said: str) -> bool:
     """A plain word check in every language at once, for when Sarvam cannot sort a sentence."""
     words = [*WORDS["danger_words"], *(word for language in LANGUAGES.values() for word in language["danger_words"])]
     return any(word in said.lower() for word in words)
+
+
+def language_of(text: str, spoken: str = "") -> str:
+    """Told from the letters. English words inside a Hindi sentence do not make it English."""
+    scripts = Counter(letter_name(letter, "").split(" ")[0] for letter in text if letter.isalpha())
+    del scripts["LATIN"]
+    script = scripts.most_common(1)[0][0] if scripts else "LATIN"
+    # Marathi and Hindi share their letters.
+    return spoken if script == "DEVANAGARI" and spoken == "mr-IN" else SCRIPTS.get(script, ENGLISH)
 
 
 def from_dictate(code: str | None) -> str | None:

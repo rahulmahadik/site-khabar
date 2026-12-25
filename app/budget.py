@@ -119,6 +119,10 @@ class Metered:
         self._pay(len(text) * FOR_A_LETTER)
         return self._sarvam.translate(text, source, target)
 
+    def retell(self, *given) -> str:
+        self._pay(FILLING)
+        return self._sarvam.retell(*given)
+
     def read_challan(self, *given) -> str:
         self._pay(READING_A_PHOTO)
         return self._sarvam.read_challan(*given)

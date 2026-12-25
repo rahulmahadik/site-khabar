@@ -4,26 +4,18 @@ A translation is made once, after the page that needed it was sent, and kept. Un
 shows what there is.
 """
 
-from collections import Counter
 from hashlib import sha256
 from time import monotonic
 from typing import NamedTuple
-from unicodedata import name
 
 from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, delete
 
 from app.hindi import phrase
-from app.languages import LANGUAGES
+from app.languages import ENGLISH, LANGUAGES, language_of
 from app.models import Report, Translation, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
 
-ENGLISH, HINDI = "en-IN", "hi-IN"
-SCRIPTS = {
-    "LATIN": ENGLISH, "DEVANAGARI": HINDI, "BENGALI": "bn-IN", "GUJARATI": "gu-IN", "ORIYA": "od-IN",
-    "TAMIL": "ta-IN", "TELUGU": "te-IN", "KANNADA": "kn-IN",
-    "GURMUKHI": "pa-IN", "MALAYALAM": "ml-IN",
-}
 # The most the translation model takes at once.
 MAX_LENGTH = 1000
 MAX_AT_ONCE = 20
@@ -41,15 +33,6 @@ class Words(NamedTuple):
     @property
     def key(self) -> str:
         return sha256((self.original or self.first).encode()).hexdigest()[:12]
-
-
-def language_of(text: str, spoken: str = "") -> str:
-    """Told from the letters. English words inside a Hindi sentence do not make it English."""
-    scripts = Counter(name(letter, "").split(" ")[0] for letter in text if letter.isalpha())
-    del scripts["LATIN"]
-    script = scripts.most_common(1)[0][0] if scripts else "LATIN"
-    # Marathi and Hindi share their letters.
-    return spoken if script == "DEVANAGARI" and spoken == "mr-IN" else SCRIPTS.get(script, ENGLISH)
 
 
 def html(code: str) -> str:
@@ -99,7 +82,7 @@ def translate_missing(engine, sarvam: Sarvam, tried: dict, missing: dict[str, st
     tried.update({(said, language): now for said in wanted})
     for said in wanted:
         try:
-            text = sarvam.translate(said, missing[said], language).strip()
+            text = sarvam.retell(said, missing[said], language).strip()
         except SarvamUnavailable:
             return
         if text:

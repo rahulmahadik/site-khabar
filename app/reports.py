@@ -13,9 +13,8 @@ from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
 from app.export import csv_file
 from app.forms import Typed, read_recording
-from app.languages import NAMES, say, supported
+from app.languages import NAMES, language_of, say, supported
 from app.models import Attendance, DailyReport, Report, Worker
-from app.reading import language_of
 from app.rules import site_day
 from app.sarvam import Heard
 from app.templating import templates

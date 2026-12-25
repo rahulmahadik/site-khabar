@@ -118,6 +118,29 @@ def test_translate():
     }
 
 
+@pytest.mark.parametrize(
+    ("main", "told"),
+    [
+        ("The railing is loose", "The railing is loose"), ("", "from Mayura"), ("रेलिंग ढीली है", "from Mayura"),
+        (500, "from Mayura"),
+    ],
+)
+def test_a_workers_words_are_translated_whole_or_by_mayura(monkeypatch, main, told):
+    monkeypatch.setattr("app.sarvam.RETRY_AFTER", 0)
+
+    def server(request):
+        if request.url.path == "/translate":
+            answer = {"request_id": "1", "translated_text": "from Mayura", "source_language_code": "hi-IN"}
+            return httpx.Response(200, json=answer)
+        if main == 500:
+            return httpx.Response(500, json={})
+        assert "English" in json.loads(request.content)["messages"][1]["content"]
+        return httpx.Response(200, json=chat_answer(json.dumps({"translation": main})))
+
+    sarvam = Sarvam("test-key", httpx_client=httpx.Client(transport=httpx.MockTransport(server)))
+    assert sarvam.retell("रेलिंग ढीली है", "hi-IN", "en-IN") == told
+
+
 TIMES = {"created_at": "2026-12-25T00:00:00Z", "updated_at": "2026-12-25T00:00:05Z"}
 
 

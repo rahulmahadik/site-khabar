@@ -20,9 +20,8 @@ from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
 from app.forms import ConsoleForm, Given, Typed, check, read_recording
-from app.languages import NAMES, VOICES
+from app.languages import NAMES, VOICES, language_of
 from app.models import Call, Notice, NoticeHeard, OwnVoice, Worker, new_id, utc_now
-from app.reading import language_of
 from app.sarvam import Heard, Sarvam, SarvamUnavailable
 from app.templating import templates
 

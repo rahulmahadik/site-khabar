@@ -46,7 +46,7 @@ def person(session: Session, sarvam: Sarvam, settings: Settings, phone: str, ale
     said = alert.said
     if worker is None or worker.language != language:
         try:
-            said = sarvam.translate(said, "auto", language)
+            said = sarvam.retell(said, "auto", language)
         except SarvamUnavailable:
             pass
     return {

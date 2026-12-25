@@ -92,6 +92,9 @@ class FakeSarvam:
         self._step("translate")
         return f"[{target}] {text}"
 
+    def retell(self, said, source, target):
+        return self.translate(said, source, target)
+
     def read_challan(self, content, kind):
         self._step("read_challan")
         return "job-1"

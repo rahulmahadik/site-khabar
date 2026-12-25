@@ -94,3 +94,7 @@ class WithSamples:
     def translate(self, text: str, source: str, target: str) -> str:
         ready = READY.get(plain(text), {})
         return ready[target] if target in ready else self._sarvam.translate(text, source, target)
+
+    def retell(self, said: str, source: str, target: str) -> str:
+        ready = READY.get(plain(said), {})
+        return ready[target] if target in ready else self._sarvam.retell(said, source, target)

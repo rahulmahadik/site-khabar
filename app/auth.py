@@ -13,9 +13,10 @@ from sqlmodel import Session, delete, select
 from app import sites
 from app.config import Settings
 from app.deps import Config, Db, Now
+from app.languages import ENGLISH, HINDI
 from app.models import LoginFailure, LoginSession, Supervisor
 from app.passwords import is_password, same_name
-from app.reading import ENGLISH, HINDI, Reader
+from app.reading import Reader
 from app.templating import LANGUAGE_COOKIE, templates
 
 router = APIRouter()

@@ -2,8 +2,9 @@ import pytest
 from sqlmodel import select
 
 from app import reading
+from app.languages import language_of
 from app.models import Alert, Report, Translation
-from app.reading import Reader, language_of
+from app.reading import Reader
 from tests.conftest import BEARER
 from tests.test_worker_line import rows
 
