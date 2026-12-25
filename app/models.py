@@ -60,6 +60,7 @@ class Attendance(SQLModel, table=True):
     source: str = "browser"
     call_id: str | None = Field(default=None, index=True)
     reported_by: int | None = Field(default=None, foreign_key="worker.id")
+    edited_by: str = ""
     updated_at: datetime = Field(default_factory=utc_now)
 
 
@@ -92,6 +93,7 @@ class Report(SQLModel, table=True):
     reported_by: int | None = Field(default=None, foreign_key="worker.id")
     unproven_phone: str = ""
     decided_at: datetime | None = None
+    decided_by: str = ""
     told_in_call: str = ""
     paid_at: datetime | None = None
     compared: bool = False
@@ -114,6 +116,7 @@ class Review(SQLModel, table=True):
     status: str = "waiting"
     created_at: datetime = Field(default_factory=utc_now)
     decided_at: datetime | None = None
+    decided_by: str = ""
 
 
 class Alert(SQLModel, table=True):

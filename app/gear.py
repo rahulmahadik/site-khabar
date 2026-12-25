@@ -113,7 +113,7 @@ def give(request: Request, session: Db, now: Now, who: Who, given: Given):
         met = session.exec(
             update(Report)
             .where(Report.id == form.report_id, Report.worker_id == worker.id, Report.topic == "tools")
-            .values(status="closed", decided_at=now)
+            .values(status="closed", decided_at=now, decided_by=who)
         )
         if met.rowcount:
             keep_the_others_open(session, form.report_id)

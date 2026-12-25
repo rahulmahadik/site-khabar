@@ -239,3 +239,14 @@ def test_an_older_database_gets_the_new_columns(tmp_path):
         assert session.exec(select(Worker)).one().agreed_to_calls is False
         session.add(Worker(name="New", phone="+15550100001"))
         session.commit()
+
+
+def test_changes_show_who_started_and_ended_an_alert(client, alert):
+    press(client, alert, "call")
+    press(client, alert, "call")
+    press(client, alert, "again")
+    press(client, alert, "end")
+    changes = client.get("/changes").text
+    for what in ("Started the emergency alert", "Called again for the emergency alert", "Ended the emergency alert"):
+        assert changes.count(f"{what}: Leave building B now.") == 1
+    assert changes.count("Manager</span></td>") == 3

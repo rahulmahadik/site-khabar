@@ -6,6 +6,7 @@ from fastapi.responses import RedirectResponse
 from sqlmodel import Session, func, select
 
 from app import alerting
+from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Phones, Voice
 from app.languages import VOICES
@@ -116,21 +117,22 @@ def write(
 
 
 @router.post("/{emergency_id}/call", dependencies=[Depends(staff_only)])
-def call(session: Db, outbound: Phones, now: Now, emergency: Found):
+def call(session: Db, outbound: Phones, now: Now, who: Who, emergency: Found):
     if not outbound.ready:
         raise HTTPException(409, "Calling is not set up")
-    alerting.start(session, outbound, emergency, now)
+    alerting.start(session, outbound, emergency, now, who)
     return back_to(emergency)
 
 
 @router.post("/{emergency_id}/again", dependencies=[Depends(staff_only)])
-def call_again(session: Db, outbound: Phones, now: Now, emergency: Found):
+def call_again(session: Db, outbound: Phones, now: Now, who: Who, emergency: Found):
     if emergency.state == "calling":
+        note(session, who, f"Called again for the emergency alert: {emergency.text}")
         alerting.call_everyone_left(session, outbound, emergency, now)
     return back_to(emergency)
 
 
 @router.post("/{emergency_id}/end", dependencies=[Depends(staff_only)])
-def end(session: Db, now: Now, emergency: Found):
-    alerting.close(session, emergency, now)
+def end(session: Db, now: Now, who: Who, emergency: Found):
+    alerting.close(session, emergency, now, who)
     return RedirectResponse("/emergency", 303)

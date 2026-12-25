@@ -7,7 +7,7 @@ from sqlmodel import Session, func, select
 
 from app import rules
 from app.languages import NAMES, say
-from app.models import Emergency, EmergencyAttempt, EmergencyCall, Worker, new_id
+from app.models import Change, Emergency, EmergencyAttempt, EmergencyCall, Worker, new_id
 from app.outbound import CallsNotSent, Outbound
 from app.sarvam import Sarvam, SarvamUnavailable
 
@@ -133,23 +133,26 @@ def spoken_alert(emergency: Emergency, language: str) -> str:
     return say(language, "alert_call", alert=emergency.texts[language].strip(" .।"))
 
 
-def start(session: Session, outbound: Outbound, emergency: Emergency, now: datetime) -> None:
+def start(session: Session, outbound: Outbound, emergency: Emergency, now: datetime, who: str) -> None:
     started = session.exec(
         update(Emergency)
         .where(Emergency.id == emergency.id, Emergency.state == "draft")
         .values(state="calling", started_at=now)
     )
+    if started.rowcount:
+        session.add(Change(who=who, what=f"Started the emergency alert: {emergency.text}"))
     session.commit()
     if started.rowcount:
         call_everyone_left(session, outbound, emergency, now)
 
 
-def close(session: Session, emergency: Emergency, now: datetime) -> None:
+def close(session: Session, emergency: Emergency, now: datetime, who: str) -> None:
     if emergency.state not in ("draft", "calling"):
         return
     emergency.state = "cancelled" if emergency.state == "draft" else "ended"
     emergency.ended_at = now
     session.add(emergency)
+    session.add(Change(who=who, what=f"{emergency.state.capitalize()} the emergency alert: {emergency.text}"))
     session.commit()
 
 

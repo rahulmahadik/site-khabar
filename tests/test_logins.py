@@ -6,8 +6,19 @@ from sqlmodel import Session, select, text
 
 from app.db import make_engine
 from app.deps import site_now
-from app.models import Change, LoginFailure, LoginSession, Site, Supervisor, Worker
+from app.models import (
+    Attendance,
+    Change,
+    LoginFailure,
+    LoginSession,
+    Report,
+    Review,
+    Site,
+    Supervisor,
+    Worker,
+)
 from tests.conftest import FRIDAY, PASSWORD, PIN, SUPERVISOR, sign_in_as
+from tests.test_worker_line import FULL
 
 PAGE = "/settings/supervisors"
 
@@ -43,7 +54,7 @@ def test_a_supervisor_signs_in_by_name_and_is_named_in_changes(client, give):
     assert sign_in(client, "  meera   NAIR ", password) == 303
     assert "Meera Nair, supervisor" in client.get("/").text
     client.post("/attendance/1", data={"half_days": "2", "overtime_minutes": "0"})
-    assert "Meera Nair, supervisor</span>" in client.get("/changes").text
+    assert "Meera Nair, supervisor</span></td>" in client.get("/changes").text
     assert client.post("/requests/1", data={"decision": "approved"}).status_code == 403
 
 
@@ -210,3 +221,45 @@ def test_an_older_database_gets_the_logins(tmp_path):
         assert session.get(LoginSession, "x").supervisor_id is None
         assert session.exec(select(LoginFailure)).one().name == ""
         assert session.exec(select(Supervisor)).all() == []
+
+
+def test_every_decision_shows_the_name_of_the_person(client, give, db):
+    db.add_all(
+        [
+            Report(draft_id="a", topic="advance", worker_id=1, routed_to="manager", said="x", amount_paise=200_000),
+            Report(draft_id="b", topic="safety", worker_id=1, routed_to="manager", said="x", summary_en="Railing"),
+            Review(draft_id="c", topic="safety", draft={"fields": {"summary_en": "Wire"}}, phone="1", source="phone"),
+        ]
+    )
+    db.commit()
+    client.app.state.settings.manager_name = "Anita Rao"
+    client.post("/requests/1", data={"decision": "approved"})
+    assert "Approved by Anita Rao, manager" in client.get("/requests?show=approved").text
+    sign_in(client, "Meera Nair", give())
+    client.post("/review/1", data={"decision": "refused"})
+    assert "Refused by Meera Nair, supervisor" in client.get("/review?show=refused").text
+    client.post("/issues/2", data={"status": "in_progress"})
+    assert "Started by Meera Nair, supervisor" in client.get("/issues?show=in_progress").text
+    client.post("/issues/2", data={"status": "closed"})
+    assert "Closed by Meera Nair, supervisor" in client.get("/issues?show=closed").text
+    client.post("/attendance/2", data={"half_days": "1", "overtime_minutes": "0"})
+    assert "In the console, by Meera Nair, supervisor" in client.get("/attendance/2/edit").text
+
+
+def test_decisions_from_before_names_stay_as_they_were(client, db):
+    db.add(Report(draft_id="a", topic="material", worker_id=1, routed_to="manager", said="x", item="Sand", status="approved", decided_at=FRIDAY))
+    db.add(Change(who="Supervisor", what="An old change"))
+    db.commit()
+    assert "Approved by" not in client.get("/requests?show=approved").text
+    assert "Supervisor</span></td>" in client.get("/changes").text
+
+
+def test_a_worker_who_speaks_again_replaces_the_name(client, call, db):
+    client.post("/attendance/1", data={"half_days": "1", "overtime_minutes": "0"})
+    assert db.exec(select(Attendance)).one().edited_by == "Manager"
+    phone = call()
+    phone.speak("आज पूरा दिन", FULL, topic="attendance")
+    phone.yes()
+    db.expire_all()
+    row = db.exec(select(Attendance)).one()
+    assert (row.half_days, row.edited_by) == (2, "")

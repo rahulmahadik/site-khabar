@@ -148,6 +148,7 @@ def mark(
         row.half_days, row.overtime_minutes = half_days, form.overtime_minutes
         row.earned_paise = rules.day_pay(worker, half_days, form.overtime_minutes)
         row.source, row.call_id, row.reported_by, row.updated_at = "console", None, None, now
+        row.edited_by = who
         session.add(row)
         overtime = rules.hours_text(row.overtime_minutes).lower()
         what = f"{rules.day_text(half_days).lower()}, overtime {overtime}"

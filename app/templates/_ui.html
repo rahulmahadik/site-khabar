@@ -18,3 +18,5 @@
 {% endmacro %}
 
 {% macro standing(worker) %}{% if worker.left_on %}<span class="tag {{ tone['off'] }}">Left {{ worker.left_on.strftime("%d %b %Y") }}</span>{% else %}<span class="tag {{ tone['good' if worker.verified else 'wait'] }}">{{ "Checked" if worker.verified else "Unverified" }}</span>{% endif %}{% endmacro %}
+
+{% macro by(word, who) %}{% if who %}<span class="block text-xs text-muted">{{ word }} by {{ who }}</span>{% endif %}{% endmacro %}

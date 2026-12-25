@@ -164,7 +164,7 @@ def decide(
     claimed = session.exec(
         update(Review)
         .where(Review.id == review_id, Review.status == "waiting")
-        .values(status=decision, decided_at=now)
+        .values(status=decision, decided_at=now, decided_by=who)
     )
     if claimed.rowcount:
         what = describe(review)

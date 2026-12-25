@@ -98,12 +98,12 @@ def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Stat
         worker = session.get(Worker, report.worker_id)
         label = f"{TOPICS[report.topic].lower()} issue from {worker.label}"
         note(session, who, f"Moved {label} to {STATUSES[status].lower()}")
-        report.status, report.decided_at, report.told_in_call = status, now, ""
+        report.status, report.decided_at, report.decided_by, report.told_in_call = status, now, who, ""
         session.add(report)
         session.exec(
             update(Report)
             .where(Report.same_as == report.id)
-            .values(status=status, decided_at=now, told_in_call="")
+            .values(status=status, decided_at=now, decided_by=who, told_in_call="")
         )
         session.commit()
     return RedirectResponse("/issues", 303)

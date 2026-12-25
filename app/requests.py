@@ -71,7 +71,7 @@ def decide(
     decided = session.exec(
         update(Report)
         .where(Report.id == report_id, Report.status == "open")
-        .values(status=decision, decided_at=now)
+        .values(status=decision, decided_at=now, decided_by=who)
     )
     if decided.rowcount:
         worker = session.get(Worker, report.worker_id)

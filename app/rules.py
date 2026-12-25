@@ -266,6 +266,7 @@ def save_attendance(session: Session, worker: Worker, fields: dict, origin: Orig
         "source": origin.source,
         "call_id": origin.call_id,
         "reported_by": origin.reporter_id,
+        "edited_by": "",
         "updated_at": now,
     }
     session.exec(
