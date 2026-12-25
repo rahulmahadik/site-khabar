@@ -12,6 +12,7 @@ Every field may arrive as text, such as `"true"` or `"2.0"`, or be empty or miss
 | `/tools/identity` | For a phone that is not known. Takes a name and site, or an employee ID, and reads the name back |
 | `/tools/pin` | Checks a worker's PIN on another phone, if the site uses PINs |
 | `/tools/message` | Keeps the caller's words when it cannot tell who they are |
+| `/tools/request` | Anything in the caller's own words, in one field called `words`. The app sorts it, also when it holds several things |
 | `/tools/attendance` | Today's attendance and overtime |
 | `/tools/times` | When the worker came and left, as they say it |
 | `/tools/transport` | The ride to or from the site: picked up, waiting, missed, late or dropped |
@@ -28,7 +29,9 @@ Each topic answers with a `status` and a `say` text in the caller's language. Th
 
 A worker is found by their phone number, with or without the plus sign. If an extra +91 or 0 stands in front of a foreign number, the worker is still found when exactly one fits. If two could fit, the caller has to say their ID.
 
-`/tools/caller` sends a `draft_id` when the greeting reads back a report left half done in an earlier call. `/tools/confirm` sends the same thing as `next_draft_id`.
+`/tools/request` asks Sarvam's models, so it gives itself 8.5 seconds in all, and tries the backup model within that time. The same words sent again get the same answer. It never saves anything by itself, and a yes in the words is asked for again.
+
+`/tools/caller` sends a `draft_id` when the greeting reads back a report left half done in an earlier call. `/tools/confirm` sends the next thing to answer as `next_draft_id`, such as the second of two things said at once.
 
 Two webhooks also need the bearer secret, and a signature no older than five minutes in `Sarvam-Timestamp` and `Sarvam-Signature`:
 

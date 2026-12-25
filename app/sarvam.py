@@ -2,6 +2,8 @@ import json
 import logging
 import time
 from base64 import b64decode
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 
 import httpx
@@ -22,6 +24,31 @@ PATIENT = 30
 RETRY_AFTER = 0.5
 # These say that the request was wrong, not that the service is down.
 OUR_MISTAKE = (400, 404, 413, 422)
+# With less time than this left, a request is not worth sending.
+TOO_LATE = 0.3
+# The main model gets this much of the time that is left, so the backup still has a chance.
+FOR_THE_MAIN_MODEL = 0.6
+ANSWER_BY: ContextVar[float | None] = ContextVar("answer_by", default=None)
+
+
+@contextmanager
+def within(seconds: float):
+    """Everything asked of Sarvam in here has to fit into this time together."""
+    before = ANSWER_BY.set(time.monotonic() + seconds)
+    try:
+        yield
+    finally:
+        ANSWER_BY.reset(before)
+
+
+def time_left() -> float | None:
+    by = ANSWER_BY.get()
+    return None if by is None else by - time.monotonic()
+
+
+def in_time(seconds: float, share: float = 1) -> float:
+    left = time_left()
+    return seconds if left is None else min(seconds, left * share)
 
 
 class SarvamUnavailable(Exception):
@@ -100,14 +127,17 @@ class Sarvam:
             api_subscription_key=api_key or "not-set", httpx_client=httpx_client
         )
 
-    def _call(self, name, method, seconds: int = QUICK, **arguments):
+    def _call(self, name, method, seconds: float = QUICK, **arguments):
         if not self.ready:
             raise SarvamUnavailable("SARVAM_API_KEY is empty")
         if self._health.is_resting(name):
             raise SarvamUnavailable(name)
         # The SDK can wait a minute before it tries again, so the one retry is made here.
-        options = {"timeout_in_seconds": seconds, "max_retries": 0}
         for last_try in (False, True):
+            allowed = in_time(seconds)
+            if allowed < TOO_LATE:
+                raise SarvamUnavailable(name)
+            options = {"timeout_in_seconds": allowed, "max_retries": 0}
             try:
                 answer = method(**arguments, request_options=options)
                 self._health.worked(name)
@@ -166,14 +196,14 @@ class Sarvam:
     def extract[T: BaseModel](self, instructions: str, said: str, shape: type[T], seconds: int = QUICK) -> T:
         """Fills in the form with Sarvam 105B, or with an open model on Token Factory if that fails."""
         try:
-            return self._fill("chat", "sarvam-105b", instructions, said, shape, seconds)
+            return self._fill("chat", "sarvam-105b", instructions, said, shape, in_time(seconds, FOR_THE_MAIN_MODEL))
         except SarvamUnavailable:
             if not self.ready:
                 raise
             return self._fill(BACKUP, "gemma4", instructions, said, shape, seconds)
 
     def _fill[T: BaseModel](
-        self, name: str, model: str, instructions: str, said: str, shape: type[T], seconds: int
+        self, name: str, model: str, instructions: str, said: str, shape: type[T], seconds: float
     ) -> T:
         # Without the schema in the prompt the model often leaves fields empty.
         schema = plain_schema(shape)

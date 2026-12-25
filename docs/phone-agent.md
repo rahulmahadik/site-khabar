@@ -21,7 +21,9 @@ Workers can phone in through a [Sarvam Voice Agent](https://docs.sarvam.ai/voice
 - The app running at an HTTPS address that Sarvam can reach, with `AGENT_SECRET` set in `.env`. See [Setup](setup.md).
 - A Sarvam account with Voice Agents and an Indian phone number, rented from Sarvam or your own.
 
-**Start small.** These six tools are enough for a first line: `find_caller`, `settle_identity`, `record_attendance`, `record_safety`, `confirm` and `leave_message`. They cover who is calling, attendance with overtime, danger, the yes, and a message from someone unknown. Until you add the others, leave their lines out of the instructions and tell the agent to send other questions to the supervisor.
+**Eight tools do everything.** `find_caller`, `settle_identity`, `check_pin`, `leave_message`, `record_attendance`, `record_safety`, `other_request` and `confirm`. The agent passes the caller's own words to `other_request`, and the app sorts them the same way as on the browser line: times, the ride, wages, an advance, leave, material, tools, work updates, today's task, cancelling, and several things in one sentence. Without PINs you can leave out `check_pin`.
+
+**Or one tool for each kind of report.** The other ten tools below do the same with fields that the agent fills. They need no model on the app's side, so they are a little quicker and also work when Sarvam's models are down. You can use both.
 
 ## Good to know first
 
@@ -100,33 +102,23 @@ DANGER COMES FIRST
 If anyone is hurt, or something could hurt someone now, call record_safety with danger true at once, even if the caller is not registered and even in the middle of something else.
 
 CHOOSING A TOOL
-For record_attendance and record_times, day is today when they do not name another day.
-- Came to work today or yesterday, full day, half day or overtime: record_attendance
-- What time they came or left, or that they are coming or leaving now: record_times
-- The vehicle to or from the site, picked up, waiting, missed, late or dropped: record_transport
-- Wants to take back something they reported today: cancel_report
-- Money owed, pay day: ask_wages
-- Wants money early: request_advance
-- Wants leave or will not come: request_leave
-- Something unsafe: record_safety
-- Needs cement, sand, bricks, steel or other material: request_material
-- Needs or has broken tools, helmet, gloves: request_equipment
-- Tells how the work is going or what is stuck: record_work_update
-- Asks what to do today: todays_work
-- Says today's task is finished: record_work_update with finished_task true
+- Someone is hurt or something is unsafe: record_safety
+- Only that they came to work today or yesterday, full day, half day or overtime: record_attendance. day is today when they do not name another day.
+- Everything else, and more than one thing in one sentence: other_request, with their complete words. It covers times, the vehicle, wages, advance, leave, material, tools, work updates, today's task and taking back a report.
+Pass on words exactly as the caller said them, in their language. Do not shorten, translate or correct them. Never send the same thing with two tools. If other_request asks for a detail, send the caller's answer with other_request again.
 
 SPEAKING FOR SOMEONE ELSE
-A worker may report for a coworker who has no phone. Set for_another_worker to true and put the coworker's employee ID in for_employee_id. If they do not know the ID, the tool will ask for it.
+A worker may report for a coworker who has no phone. Use other_request with the caller's words, with the coworker's ID in them if they said it. If the ID is missing, the tool will ask for it.
 
 EVERY TOOL REPLY HAS status AND say
 Always speak the text in say exactly as it is, except when the caller has switched language as described under LANGUAGE. Do not change its numbers or dates.
 - status confirm: say contains a yes or no question. Wait for the answer. Then call confirm with the same draft_id and answer yes or no.
-- status ask: something is missing. Ask it, then call the same tool again with every detail you have so far.
+- status ask: something is missing. Ask it, then call the same tool again. record_attendance needs every detail you have so far, other_request only the caller's new words.
 - status message: the caller could not be recognised. Listen to their message and call leave_message.
 - status pin: ask for the PIN with say, listen, and call check_pin with the digits. Never repeat the digits. Keep what the caller already told you for after it.
 - status identified: you now know who is calling. Speak say and go straight on with what they already told you, as described under FIRST. If next_draft_id is not empty, settle that question first.
 - status saved, done or not_saved: speak it and carry on.
-- status failed: speak it. Nothing is known to be saved. If say asks to hear it again, listen and call the same tool one more time with every detail. If the status is failed again, speak it and do not try a third time.
+- status failed: speak it. Nothing is known to be saved. If say asks to hear it again, listen and call the same tool one more time with everything they said. If the status is failed again, speak it and do not try a third time.
 - If next_draft_id is not empty, say ended with another report that needs a yes or no. Wait, then call confirm with next_draft_id.
 
 WHEN THE SITE SYSTEM DOES NOT ANSWER
@@ -138,8 +130,8 @@ This is when a tool gives no reply, takes too long or fails without a say. Nothi
 
 RULES
 - Call confirm with yes only after a clear yes. A sound like hmm is not a yes. If unsure, ask again.
-- If the worker corrects a detail, also after a no, such as "no, half day", call the first tool again with ALL the details, the corrected one and the ones that stay. Do not call confirm.
-- To change something saved earlier today, call the same tool again with the new details. It reads back the old and the new.
+- If the worker corrects a detail, also after a no, such as "no, half day", do not call confirm. Call the same tool again: record_attendance with ALL the details, other_request with the words they just said.
+- To change something saved earlier today, call the same tool with what they say now. It reads back the old and the new.
 - An employee ID is 4 digits. Pass on every digit in order, zeros too. Never read it as a number like one thousand and one.
 - Never say anything about pay, advances, leave or plans that is not in say.
 - Never say that money or leave is approved. Never say that something is saved unless the status is saved.
@@ -147,9 +139,29 @@ RULES
 - When the worker has nothing more to say, thank them and end the call.
 ```
 
+### With one tool for each kind of report
+
+If you connect the other tools as well, put these lines in place of the third one under CHOOSING A TOOL, and the last one in place of the text under SPEAKING FOR SOMEONE ELSE.
+
+```text
+- What time they came or left, or that they are coming or leaving now: record_times
+- The vehicle to or from the site, picked up, waiting, missed, late or dropped: record_transport
+- Wants to take back something they reported today: cancel_report
+- Money owed, pay day: ask_wages
+- Wants money early: request_advance
+- Wants leave or will not come: request_leave
+- Needs cement, sand, bricks, steel or other material: request_material
+- Needs or has broken tools, helmet, gloves: request_equipment
+- Tells how the work is going or what is stuck: record_work_update
+- Asks what to do today: todays_work
+- Says today's task is finished: record_work_update with finished_task true
+
+A worker may report for a coworker who has no phone. Set for_another_worker to true and put the coworker's employee ID in for_employee_id. If they do not know the ID, the tool will ask for it.
+```
+
 ## 6. Tools
 
-There are 17. They all share these settings:
+There are 18. They all share these settings:
 
 | Setting | Value |
 | --- | --- |
@@ -246,7 +258,19 @@ Use when the caller says they came to work today or yesterday, a full or half da
 
 Also takes the two fields for [another worker](#for-another-worker).
 
-### 6. `record_times`
+### 6. `other_request`
+
+`POST /tools/request`
+
+Use for everything except plain attendance and danger, and whenever the caller says more than one thing. Pass on their complete words. The app sorts them.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `words` | text | Everything the caller just said, complete and in their own language and script. Not shortened, not translated, not corrected |
+
+A danger in the words goes on the console at once, like with `record_safety`. If the agent sends the same thing with two tools, it is saved once.
+
+### 7. `record_times`
 
 `POST /tools/times`
 
@@ -262,7 +286,7 @@ Use when the caller says what time they came or left, or that they are arriving 
 
 Also takes the two fields for [another worker](#for-another-worker).
 
-### 7. `record_transport`
+### 8. `record_transport`
 
 `POST /tools/transport`
 
@@ -277,7 +301,7 @@ Use when the caller talks about the vehicle to or from the site: picked up, wait
 
 Also takes the two fields for [another worker](#for-another-worker).
 
-### 8. `cancel_report`
+### 9. `cancel_report`
 
 `POST /tools/cancel`
 
@@ -287,7 +311,7 @@ Use when the caller wants to take back something they reported or asked for toda
 | --- | --- | --- |
 | `what` | text, one of: `not_said`, `attendance`, `times`, `transport`, `advance`, `leave`, `material`, `equipment`, `work_update`, `safety`, `wages` | What they want to take back. equipment is a tool or safety gear |
 
-### 9. `ask_wages`
+### 10. `ask_wages`
 
 `POST /tools/wages`
 
@@ -300,7 +324,7 @@ Use when the caller asks about wages, money owed or pay day.
 
 Also takes the two fields for [another worker](#for-another-worker).
 
-### 10. `request_advance`
+### 11. `request_advance`
 
 `POST /tools/advance`
 
@@ -314,7 +338,7 @@ Use when the caller asks for money before pay day.
 
 Also takes the two fields for [another worker](#for-another-worker).
 
-### 11. `request_leave`
+### 12. `request_leave`
 
 `POST /tools/leave`
 
@@ -334,7 +358,7 @@ Use when the caller asks for leave or says they will not come on some day.
 
 Also takes the two fields for [another worker](#for-another-worker).
 
-### 12. `record_safety`
+### 13. `record_safety`
 
 `POST /tools/safety`
 
@@ -348,7 +372,7 @@ Use at once when someone is hurt, or something is unsafe or could hurt someone, 
 
 Also takes the two fields for [another worker](#for-another-worker).
 
-### 13. `request_material`
+### 14. `request_material`
 
 `POST /tools/material`
 
@@ -366,7 +390,7 @@ Use when the caller needs building material such as cement, sand, bricks or stee
 
 Also takes the two fields for [another worker](#for-another-worker).
 
-### 14. `request_equipment`
+### 15. `request_equipment`
 
 `POST /tools/equipment`
 
@@ -382,7 +406,7 @@ Use when the caller needs a tool or safety gear, or theirs is broken.
 
 Also takes the two fields for [another worker](#for-another-worker).
 
-### 15. `record_work_update`
+### 16. `record_work_update`
 
 `POST /tools/work-update`
 
@@ -397,7 +421,7 @@ Use when the caller tells how the work is going, what is stuck, or that today's 
 
 Also takes the two fields for [another worker](#for-another-worker).
 
-### 16. `todays_work`
+### 17. `todays_work`
 
 `POST /tools/todays-work`
 
@@ -405,7 +429,7 @@ Use when the caller asks what their work is today.
 
 No fields of its own.
 
-### 17. `confirm`
+### 18. `confirm`
 
 `POST /tools/confirm`
 

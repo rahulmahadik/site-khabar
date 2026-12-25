@@ -58,5 +58,5 @@ def keep_words(session: Session, call_id: str, phone: str, said: str, english: s
         "about": None, "fields": {"summary": said, "summary_en": english, "missed": True},
     }
     if names_a_danger(f"{said} {english}"):
-        records.raise_alert(session, draft["id"], phone, worker.id if worker else None, said)
+        records.raise_alert(session, draft["id"], call_id, phone, worker.id if worker else None, said)
     records.hold_for_review(session, worker, draft, records.Origin("phone", call_id, phone), at)

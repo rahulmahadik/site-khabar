@@ -96,7 +96,9 @@ def without_repeats(parts: list[PartShape]) -> list[PartShape]:
     for part in sorted(parts, key=lambda part: len(part.words)):
         inside = [other for other in kept if other.words in part.words]
         for other in inside:
-            if {part.topic, other.topic} <= set(ISSUES) and part.words != other.words:
+            # "Cancel the advance" without the advance would not say what to cancel.
+            whole = part.topic == "cancel" or {part.topic, other.topic} <= set(ISSUES)
+            if whole and part.words != other.words:
                 kept.remove(other)
             else:
                 part.words = part.words.replace(other.words, "", 1).strip(TRIMMED)

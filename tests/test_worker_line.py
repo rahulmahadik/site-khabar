@@ -5,6 +5,7 @@ import pytest
 from sqlmodel import select
 
 from app.models import Alert, Attendance, Payment, Report, Review, Turn, Worker
+from app.topics import in_order
 from tests.conftest import person
 
 FULL = {"day": "today", "part": "full", "overtime_said": True, "overtime_hours": 2, "overtime_minutes": 30}
@@ -78,7 +79,7 @@ def test_correction_is_read_back_again(call, db, sarvam):
     phone.speak("आधा दिन", HALF, topic="attendance")
     reply = phone.speak("नहीं, पूरा दिन और ढाई घंटे", FULL, answer={"change": 0.9})
     assert "पूरा दिन" in reply
-    assert sarvam.said_to_extract == "आधा दिन\nनहीं, पूरा दिन और ढाई घंटे"
+    assert sarvam.said_to_extract == in_order(["आधा दिन", "नहीं, पूरा दिन और ढाई घंटे"])
     assert rows(db, Attendance) == []
     phone.yes()
     assert rows(db, Attendance)[0].half_days == 2

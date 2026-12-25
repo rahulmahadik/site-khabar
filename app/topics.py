@@ -150,7 +150,8 @@ SUMMARY = (
 
 CLOCK = (
     "A time is written as they said it on a 12 hour clock, such as 8:30, and is an empty string if not said. "
-    "साढ़े आठ is 8:30, सवा आठ is 8:15 and पौने आठ is 7:45, and the same in other languages. Its part is the part "
+    "साढ़े means half past, सवा a quarter past and पौने a quarter before the hour they name: साढ़े नौ is 9:30, "
+    "सवा नौ is 9:15, पौने नौ is 8:45 and पौने आठ is 7:45, and the same in other languages. Its part is the part "
     "of the day they said, or not_said. Never work a time out from another one. "
 )
 
@@ -197,6 +198,15 @@ HINTS = {
     "company must do today and why, else an empty string. summary is two or three short sentences in "
     "{language} covering the work, the people and what is stuck. summary_en is the same in English.",
 }
+
+
+# Without this the model often keeps the first of two times or amounts.
+LATER = "After hearing it read back they said: "
+
+
+def in_order(said: list[str]) -> str:
+    first, *later = said
+    return "\n".join([first, *(LATER + words for words in later)])
 
 
 def instructions(topic: str, language: str) -> str:

@@ -27,6 +27,7 @@ from app.models import (
     DayTimes,
     PlanLine,
     Report,
+    Review,
     Ride,
     Site,
     Turn,
@@ -35,9 +36,10 @@ from app.models import (
     utc_now,
 )
 from app.notices import news_for
+from app.repeats import same_problem, text_of
 from app.sarvam import Heard, Sarvam, SarvamUnavailable
 from app.spoken_numbers import digit_runs, one_by_one, spoken_id
-from app.topics import ISSUES, PAY, SHAPES, TOPICS, WHO, IdentityShape, instructions
+from app.topics import ISSUES, PAY, SHAPES, TOPICS, WHO, IdentityShape, in_order, instructions
 
 SURE = 0.9
 LIKELY = 0.6
@@ -97,6 +99,27 @@ CANCEL_QUESTION = {
     "type": "noul",
     "instructions": "Does the worker want to cancel instead of answering the question?",
 }
+
+
+def topic_questions() -> dict:
+    questions = {
+        topic: {"type": "noul", "instructions": f"Is this true of the worker: {meaning}?"}
+        for topic, meaning in TOPICS.items()
+    }
+    questions["finished"] = {
+        "type": "noul",
+        "instructions": "Is the worker saying they have nothing more to say, or goodbye?",
+    }
+    return questions | {"for_other": FOR_OTHER_QUESTION}
+
+
+def as_waiting(draft: dict) -> dict:
+    words = "\n".join(draft["said"])
+    return {"topic": draft["topic"], "said": words, "danger": draft["danger"], "about": draft["about"]}
+
+
+def without_wording(fields: dict) -> dict:
+    return {key: value for key, value in fields.items() if key not in ("summary", "summary_en", "spoken")}
 
 
 class TurnInProgress(Exception):
@@ -217,14 +240,22 @@ def take_turn(
         session.commit()
         return turn
     except Exception:
-        session.rollback()
-        abandoned = session.get(Turn, turn_id)
-        if heard and (names_a_danger(heard.text) or was_alerted(session, turn_id)):
-            return keep_only_the_danger(session, call, abandoned, heard.text, now)
-        if abandoned and not abandoned.done:
-            session.delete(abandoned)
-            session.commit()
+        saved = after_a_failure(session, call, turn_id, heard.text if heard else "", now)
+        if saved:
+            return saved
         raise
+
+
+def after_a_failure(session: Session, call: Call, turn_id: str, said: str, now: datetime) -> Turn | None:
+    """Keeps a danger that was heard. Without one, the turn is free to be tried again."""
+    session.rollback()
+    abandoned = session.get(Turn, turn_id)
+    if said and (names_a_danger(said) or was_alerted(session, turn_id)):
+        return keep_only_the_danger(session, call, abandoned, said, now)
+    if abandoned and not abandoned.done:
+        session.delete(abandoned)
+        session.commit()
+    return None
 
 
 def was_alerted(session: Session, turn_id: str) -> bool:
@@ -254,6 +285,8 @@ class Conversation:
         self.now = now
         self.today = now.date()
         self.refused = ""
+        self.told_danger = False
+        self.not_sorted = None
         self.worker = session.get(Worker, call.worker_id) if call.worker_id else None
 
     @property
@@ -337,8 +370,7 @@ class Conversation:
             if not self.still_makes_sense(draft, days):
                 continue
             if draft == old.draft:
-                if self.call.source == "browser":
-                    self.call.waiting = [item for item in old.waiting if not days or item["topic"] not in OF_ONE_DAY]
+                self.call.waiting = [item for item in old.waiting if not days or item["topic"] not in OF_ONE_DAY]
                 old.state, old.draft, old.waiting = "ended", None, []
             else:
                 old.given_up = [other for other in old.given_up if other != draft]
@@ -379,9 +411,52 @@ class Conversation:
             state["phone_line_asked"] = asked
         answers = self.sarvam.decide(state, {"danger": DANGER_QUESTION, **questions})
         if answers["danger"] >= DANGER_LIKELY and not self.settles_known_danger(answers):
-            self.alert()
-            self.keep_danger()
+            self.hear_danger()
         return answers
+
+    def ask_or_guess(self, questions: dict, asked: str = "") -> dict | None:
+        """Nothing if the model that sorts cannot be reached. A danger word is heard even then."""
+        try:
+            return self.ask(questions, asked)
+        except SarvamUnavailable as error:
+            self.not_sorted = error
+            if names_a_danger(self.turn.said) and not self.turn.alerted:
+                self.hear_danger()
+            return None
+
+    def hear_danger(self) -> None:
+        if not self.told_before(self.turn.said):
+            self.alert()
+        elif self.has_safety_report():
+            return
+        self.keep_danger()
+
+    def told_before(self, words: str) -> bool:
+        """The phone agent can pass on one danger twice, with two tools. The console then keeps one alert."""
+        if self.call.source != "phone":
+            return False
+        mine = select(Alert).where(
+            Alert.call_id == self.call.id, Alert.turn_id != self.turn.id, Alert.handled_at.is_(None)
+        )
+        alerts = self.session.exec(mine).all()
+        if not alerts:
+            return False
+        same = next((alert for alert in alerts if parts_of.is_within(words, alert.said)), None)
+        if same is None:
+            found = same_problem(self.sarvam, words, {str(alert.id): alert.said for alert in alerts})
+            same = next((alert for alert in alerts if str(alert.id) == found), None)
+            if same:
+                same.said = f"{same.said} / {words}"
+                self.session.add(same)
+        return same is not None
+
+    def has_safety_report(self) -> bool:
+        """Whether a danger told earlier in this call is already saved or waits for a yes."""
+        drafts = [self.call.draft or {}, *self.call.waiting]
+        if any(item.get("topic") == "safety" and item["said"] != self.turn.said for item in drafts):
+            return True
+        saved = select(Report.id).where(Report.call_id == self.call.id, Report.topic == "safety")
+        return self.session.exec(saved).first() is not None
 
     @property
     def phone_owner_id(self) -> int | None:
@@ -390,7 +465,7 @@ class Conversation:
         return self.worker.id if known else None
 
     def alert(self) -> None:
-        records.raise_alert(self.session, self.turn.id, self.call.phone, self.phone_owner_id, self.turn.said)
+        records.raise_alert(self.session, self.turn.id, self.call.id, self.call.phone, self.phone_owner_id, self.turn.said)
         self.turn.alerted = True
 
     def settles_known_danger(self, answers: dict) -> bool:
@@ -409,7 +484,7 @@ class Conversation:
     def hear_safety_first(self) -> None:
         """A safety report is accepted at once, whoever is calling."""
         answers = self.ask({"safety": SAFETY_QUESTION})
-        if answers["safety"] >= LIKELY and not self.turn.alerted:
+        if answers["safety"] >= LIKELY and not self.turn.alerted and not self.told_before(self.turn.said):
             self.alert()
 
     def hear_identity(self) -> str:
@@ -567,30 +642,30 @@ class Conversation:
         self.call.waiting = [item for item in self.call.waiting if item["about"] != "ask"]
 
     def hear_whose(self) -> str:
-        answers = self.ask({"cancel": CANCEL_QUESTION}, self.last_reply())
+        answers = self.ask({"cancel": CANCEL_QUESTION}, self.call.draft["read_back"])
         if answers["cancel"] >= SURE:
+            self.refused = "dropped"
             self.forget_the_other()
             return f"{self.say('dropped')} {self.next_topic()}"
         return self.find_whose([*self.call.draft["said"], self.turn.said])
 
     def hear_topics(self) -> str:
-        questions = {
-            topic: {"type": "noul", "instructions": f"Is this true of the worker: {meaning}?"}
-            for topic, meaning in TOPICS.items()
-        }
-        questions["finished"] = {
-            "type": "noul",
-            "instructions": "Is the worker saying they have nothing more to say, or goodbye?",
-        }
-        questions["for_other"] = FOR_OTHER_QUESTION
-        answers = self.ask(questions)
-        found = sorted((topic for topic in TOPICS if answers[topic] >= LIKELY), key=lambda topic: -answers[topic])
-        if found or answers["finished"] < SURE:
-            self.take_parts(found, answers["for_other"] >= LIKELY, sure=[topic for topic in found if answers[topic] >= SURE])
+        questions = topic_questions()
+        answers = self.ask_or_guess(questions)
+        if answers is None:
+            # Splitting names the topics too, and it has a backup model.
+            answers = dict.fromkeys(questions, 0.0)
+            self.take_parts([])
+        else:
+            self.take_found(answers)
         if not self.call.waiting:
             if answers["finished"] >= SURE:
-                self.call.state = "ended"
+                # The phone agent hangs up by itself, and the caller may still think of something.
+                self.call.state = "listening" if self.call.source == "phone" else "ended"
                 return self.say("goodbye")
+            if self.told_danger:
+                return self.next_topic()
+            self.refused = "unclear"
             self.call.misses += 1
             if self.call.misses < MAX_MISSES:
                 return self.say("unclear")
@@ -599,11 +674,24 @@ class Conversation:
         self.call.misses = 0
         return self.next_topic()
 
+    def take_found(self, answers: dict, asked: dict | None = None) -> list[str]:
+        found = sorted((topic for topic in TOPICS if answers[topic] >= LIKELY), key=lambda topic: -answers[topic])
+        if found or answers["finished"] < SURE:
+            sure = [topic for topic in found if answers[topic] >= SURE]
+            self.take_parts(found, answers["for_other"] >= LIKELY, asked, sure)
+        return found
+
     def take_parts(
-        self, found: list[str], for_other: bool = False, asked: dict | None = None, sure: list[str] = ()
-    ) -> None:
-        """Puts each thing that was said in line, with only its own words. Danger comes first."""
+        self,
+        found: list[str],
+        for_other: bool = False,
+        asked: dict | None = None,
+        sure: list[str] = (),
+    ) -> list[str]:
+        """Puts each thing that was said in line, with only its own words. Danger comes first. Returns the topics."""
         parts = parts_of.split(self.sarvam, self.turn.said, found)
+        if parts is None and self.not_sorted and not self.turn.alerted:
+            raise self.not_sorted
         if parts is None or (found and not any(part.topic in TOPICS for part in parts)):
             parts = parts_of.without_split(self.turn.said, found or [parts_of.NOT_CLEAR])
         missing = parts_of.missing_from(parts, sure)
@@ -611,6 +699,7 @@ class Conversation:
             # Better read back from the whole sentence than passed over in silence.
             parts = [part for part in parts if part.topic != parts_of.NOT_CLEAR]
             parts += [parts_of.PartShape(words=self.turn.said, topic=topic, for_other=False) for topic in missing]
+        heard = [part.topic for part in parts]
         if asked:
             parts = [part for part in parts if not self.is_answered(part, asked)]
         if (self.turn.alerted or "safety" in found) and parts and all(part.topic != "safety" for part in parts):
@@ -632,6 +721,7 @@ class Conversation:
         self.call.waiting = [*self.call.waiting, *new]
         if any(item["about"] == "ask" for item in new):
             self.is_told_whose([self.turn.said])
+        return heard
 
     def most_dangerous(self, parts: list):
         """The danger was heard in the whole sentence. This finds the part that it is in."""
@@ -642,16 +732,20 @@ class Conversation:
 
     def alert_about(self, dangers: list[str]) -> None:
         """The whole sentence may already be on the console. Now it holds only the words about the danger."""
-        if not self.turn.alerted:
-            self.alert()
-        records.narrow_alert(self.session, self.turn.id, ", ".join(dangers))
+        new = [words for words in dangers if not self.told_before(words)]
+        if new:
+            if not self.turn.alerted:
+                self.alert()
+            records.narrow_alert(self.session, self.turn.id, ", ".join(new))
+        self.told_danger = len(new) < len(dangers)
         whole = {"topic": "safety", "said": self.turn.said, "danger": True, "about": None}
         others = [item for item in self.call.waiting if item != whole]
-        self.call.waiting = [*(whole | {"said": words} for words in dangers), *others]
+        kept = new if self.has_safety_report() else dangers
+        self.call.waiting = [*(whole | {"said": words} for words in kept), *others]
 
     def is_answered(self, part, asked: dict) -> bool:
         """The words with a yes or a no can repeat what was just read back."""
-        same = part.topic == asked["topic"] and part.topic not in ISSUES
+        same = part.topic == asked["topic"] and part.topic not in (*ISSUES, "material")
         return same or parts_of.is_within(part.words, f"{asked['read_back']} {' '.join(asked['said'])}")
 
     def hear_more(self) -> None:
@@ -663,8 +757,7 @@ class Conversation:
         unclear = [item["said"] for item in self.call.waiting if item["topic"] == parts_of.NOT_CLEAR]
         if unclear and len(unclear) == len(self.call.waiting):
             self.clear()
-            self.call.waiting = []
-            return self.say("left_out", said=", ".join(words.strip(" .।") for words in unclear)[:300])
+            return self.leave_out()
         if not self.call.waiting:
             self.clear()
             return self.say("anything_else")
@@ -676,6 +769,12 @@ class Conversation:
         self.call.misses = 0
         return self.fill(first["topic"], [first["said"]], new_id(), first["danger"], first["about"])
 
+    def leave_out(self) -> str:
+        """Asks to hear again what is still in line, so nothing is dropped in silence."""
+        words = [item["said"].strip(" .।") for item in self.call.waiting]
+        self.call.waiting, self.refused = [], "unclear"
+        return self.say("left_out", said=", ".join(words)[:300])
+
     def fill(self, topic: str, said: list[str], draft_id: str, danger: bool, about: int | None) -> str:
         if topic == "todays_work":
             self.call.draft = {"topic": topic, "about": about}
@@ -683,7 +782,7 @@ class Conversation:
         shape = None
         if topic in SHAPES:
             shape = self.sarvam.extract(
-                instructions(topic, self.language_name()), "\n".join(said), SHAPES[topic]
+                instructions(topic, self.language_name()), in_order(said), SHAPES[topic]
             )
         return self.fill_shape(topic, shape, said, draft_id, danger, about)
 
@@ -692,12 +791,17 @@ class Conversation:
     ) -> str:
         """Works out the record and reads it back, or asks for what is missing."""
         self.call.draft = {
-            "id": draft_id, "topic": topic, "said": said, "danger": danger, "about": about, "fields": {}
+            "id": draft_id, "topic": topic, "said": said, "danger": danger, "about": about, "fields": {},
+            # The caller's own words, so a model can read them again.
+            "heard": self.sarvam is not None,
         }
         try:
             if question:
                 raise rules.Missing(question)
-            return getattr(self, f"fill_{topic}", self.fill_note)(shape)
+            text = getattr(self, f"fill_{topic}", self.fill_note)(shape)
+            if self.told_in_this_call():
+                raise rules.NotAllowed("already_saved")
+            return text
         except rules.Missing as missing:
             self.call.misses += 1
             if self.call.misses >= MAX_MISSES:
@@ -707,6 +811,38 @@ class Conversation:
         except rules.NotAllowed as refused:
             self.refused = refused.reason
             return f"{refused.words or self.say(refused.reason)} {self.next_topic()}"
+
+    def told_in_this_call(self) -> bool:
+        """The phone agent can pass on the same thing with two tools, and it is only saved once."""
+        draft = self.call.draft
+        if self.call.source != "phone" or self.sarvam is None or draft["topic"] in ("wages", "cancel", "message"):
+            return False
+        about = draft["about"] or self.worker.id
+        of_call = self.call.id, draft["topic"], about
+        held = self.session.exec(
+            select(Review).where(
+                Review.call_id == of_call[0],
+                Review.topic == of_call[1],
+                Review.worker_id == of_call[2],
+                Review.status == "waiting",
+            )
+        ).all()
+        if draft["topic"] not in ISSUES:
+            return any(without_wording(review.draft["fields"]) == without_wording(draft["fields"]) for review in held)
+        saved = self.session.exec(
+            select(Report).where(
+                Report.call_id == of_call[0],
+                Report.topic == of_call[1],
+                Report.worker_id == of_call[2],
+                Report.status.in_(records.LIVE),
+            )
+        ).all()
+        known = [review.draft["fields"] for review in held] + [{"summary": text_of(report)} for report in saved]
+        if not known:
+            return False
+        told = {str(at): fields.get("summary_en") or fields["summary"] for at, fields in enumerate(known)}
+        new = draft["fields"]["summary_en"] or draft["fields"]["summary"]
+        return new in told.values() or same_problem(self.sarvam, new, told) is not None
 
     def todays_work(self) -> str:
         if not (self.may_hear_private or self.gave_pin):
@@ -1035,9 +1171,17 @@ class Conversation:
         return self.read_back("confirm_note", summary=summary[:600])
 
     def hear_missing_detail(self) -> str:
-        answers = self.ask({"cancel": CANCEL_QUESTION}, self.last_reply())
+        draft = self.call.draft
+        answers = self.ask({**topic_questions(), "cancel": CANCEL_QUESTION}, draft["read_back"])
         if answers["cancel"] >= SURE:
             return self.drop()
+        # An answer to "what shall I cancel?" names a topic without being about it.
+        new = [topic for topic in TOPICS if answers[topic] >= SURE and topic != "cancel"]
+        if new and draft["topic"] not in ("cancel", "message") and answers[draft["topic"]] < LIKELY:
+            open_question = as_waiting(draft)
+            self.take_found(answers, asked=draft)
+            self.call.waiting = [*self.call.waiting, open_question]
+            return self.next_topic()
         return self.refill()
 
     def hear_confirmation(self) -> str:
@@ -1059,6 +1203,77 @@ class Conversation:
         # "Yes, that is right" can mean the saved record is right, so the whole question is asked again.
         return self.call.draft["read_back"] if cancelling else self.say("yes_or_no")
 
+    def hear_words(self) -> str:
+        """Words the phone agent passes on, whatever they are about. Nothing is saved here: the agent brings the yes."""
+        self.call.silences = 0
+        if self.worker is None or self.call.state == "ended":
+            text = self.hear_stranger()
+        else:
+            before = self.call.state
+            handler = {
+                "confirming": self.hear_beside,
+                "clarifying": self.hear_missing_detail,
+                "whose": self.hear_whose,
+                "message": self.hear_message,
+            }
+            text = handler.get(before, self.hear_topics)()
+            if before == "pin" and self.call.state == "listening":
+                self.call.state = "pin"
+                text = f"{text} {self.say('ask_pin')}"
+        return f"{self.say('danger')} {text}" if self.turn.alerted else text
+
+    def hear_stranger(self) -> str:
+        """Before the caller is known, only a danger is taken."""
+        try:
+            self.hear_safety_first()
+        except SarvamUnavailable:
+            if names_a_danger(self.turn.said) and not self.turn.alerted:
+                self.hear_danger()
+        if self.call.state == "ended":
+            self.refused = "dropped"
+            return self.say("dropped")
+        if self.call.state == "confirming":
+            return self.call.draft["read_back"]
+        return self.say("ask_message") if self.call.state == "message" else ask_who(self.session, self.call)
+
+    def hear_beside(self) -> str:
+        """Something said while a question is still open: a correction, the same thing again, or something new."""
+        draft = self.call.draft
+        cancelling = draft["topic"] == "cancel"
+        questions = topic_questions() | {"answer": CANCEL_REPLY_QUESTION if cancelling else REPLY_QUESTION}
+        answers = self.ask_or_guess(questions, draft["read_back"])
+        if answers is None:
+            found, corrected = self.take_parts([], asked=draft), True
+        else:
+            found = self.take_found(answers, asked=draft)
+            corrected = answers["answer"]["change"] >= MAY_BE_A_CHANGE
+        if corrected and (draft["topic"] in found or not any(topic in found for topic in TOPICS)):
+            if draft["topic"] not in ISSUES:
+                self.call.waiting = [item for item in self.call.waiting if item["topic"] != draft["topic"]]
+            return self.refill()
+        if draft["topic"] == "wages" and self.call.waiting:
+            # The answer about wages has been heard. Only the offer to note the question is still open.
+            return self.next_topic()
+        return self.call.draft["read_back"]
+
+    @property
+    def outcome(self) -> str:
+        """What the phone agent does after the reply."""
+        waiting_for = {
+            "confirming": "confirm",
+            "clarifying": "ask",
+            "whose": "ask",
+            "identity": "ask",
+            "pin": "pin",
+            # A known worker who was not understood gives the whole report with the same tool.
+            "message": "ask" if self.worker else "message",
+        }
+        if self.call.state in waiting_for:
+            return waiting_for[self.call.state]
+        if not self.refused:
+            return "done"
+        return {"already_saved": "saved", "unclear": "ask"}.get(self.refused, "not_saved")
+
     def refill(self) -> str:
         draft = self.call.draft
         said = [*draft["said"], self.turn.said]
@@ -1076,6 +1291,8 @@ class Conversation:
         origin = records.Origin(self.call.source, self.call.id, self.call.phone, reporter_id, self.gave_pin)
         if draft["topic"] == "message":
             records.hold_for_review(self.session, self.worker, draft, origin, self.now)
+            if self.worker and self.call.source == "phone":
+                return self.keep_then(self.say("saved_review"), self.next_topic)
             self.call.state, self.call.draft = "ended", None
             return f"{self.say('saved_review')} {self.say('goodbye')}"
         # A day that has passed changes pay, so a person looks at it first.
@@ -1101,21 +1318,44 @@ class Conversation:
             return f"{done} {go_on()}"
         except SarvamUnavailable:
             self.session.rollback()
-            return f"{done} {self.say('anything_else')}"
+            # The phone agent can only pass on what it hears again.
+            return f"{done} {self.leave_out() if self.call.source == 'phone' else self.say('anything_else')}"
 
     def drop(self) -> str:
+        self.refused = "dropped"
         if self.call.draft["topic"] in WHO:
             self.call.state, self.call.draft = "identity", None
             return ask_who(self.session, self.call)
-        if self.call.draft["topic"] == "message":
+        if self.call.draft["topic"] == "message" and not (self.worker and self.call.source == "phone"):
             self.call.state, self.call.draft = "ended", None
             return f"{self.say('dropped')} {self.say('goodbye')}"
         return f"{self.say('dropped')} {self.next_topic()}"
+
+    def drop_on_the_phone(self) -> str:
+        """After a no, what waits in line comes next."""
+        if not self.call.waiting or self.call.draft["topic"] in (*WHO, "message"):
+            return self.drop()
+        try:
+            return self.drop()
+        except SarvamUnavailable:
+            self.session.rollback()
+            self.clear()
+            return f"{self.say('dropped')} {self.leave_out()}"
+
+    def put_back(self, draft: dict) -> None:
+        """Another tool has started on something else, so what was read back is asked again after it."""
+        self.call.waiting = [as_waiting(draft), *self.call.waiting]
+
+    def is_the_same(self, draft: dict) -> bool:
+        new = self.call.draft or {}
+        alike = all(new.get(key) == draft[key] for key in ("topic", "about"))
+        return alike and without_wording(new["fields"]) == without_wording(draft["fields"])
 
     def give_up(self) -> str:
         if self.call.draft["topic"] in (*WHO, "message"):
             self.call.misses = 0
             return self.drop()
+        self.refused = "gave_up"
         self.call.given_up = [*self.call.given_up, self.call.draft]
         return f"{self.say('gave_up')} {self.next_topic()}"
 
@@ -1143,14 +1383,6 @@ class Conversation:
 
     def clear(self) -> None:
         self.call.state, self.call.draft, self.call.misses = "listening", None, 0
-
-    def last_reply(self) -> str:
-        previous = self.session.exec(
-            select(Turn)
-            .where(Turn.call_id == self.call.id, Turn.done)
-            .order_by(Turn.started_at.desc())
-        ).first()
-        return previous.reply if previous else ""
 
     def language_name(self) -> str:
         return NAMES[self.call.language]

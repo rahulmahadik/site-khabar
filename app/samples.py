@@ -5,7 +5,7 @@ from pathlib import Path
 
 from app.languages import DEFAULT
 from app.parts import SMALL_TALK, PartsShape
-from app.topics import TOPICS
+from app.topics import LATER, TOPICS
 
 WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/samples.toml").read_text("utf-8"))
 SAYINGS = {saying["key"]: saying for saying in WORDS["say"]}
@@ -84,7 +84,7 @@ class WithSamples:
             return shape(**split(said))
         if plain(said) == plain(REPORT["said"]):
             return shape(**REPORT["record"])
-        words = said.splitlines()[-1] if said else ""
+        words = said.splitlines()[-1].removeprefix(LATER) if said else ""
         saying = BY_WORDS.get(plain(words))
         given = saying and saying["record"] | {"summary": words, "summary_en": saying["english"]}
         if given and shape.model_fields.keys() <= given.keys():

@@ -30,12 +30,13 @@ Record = Attendance | DayTimes | Ride | Report
 LIVE = ("open", "in_progress", "noted", "approved")
 
 
-def raise_alert(session: Session, turn_id: str, phone: str, worker_id: int | None, said: str):
+def raise_alert(session: Session, turn_id: str, call_id: str, phone: str, worker_id: int | None, said: str):
     """Goes on the console before the worker confirms anything."""
     session.exec(
         insert(Alert)
         .values(
             turn_id=turn_id,
+            call_id=call_id,
             phone=phone,
             worker_id=worker_id,
             said=said,

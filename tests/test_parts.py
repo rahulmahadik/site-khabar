@@ -2,7 +2,7 @@ import pytest
 
 from app.languages import LANGUAGES
 from app.models import Alert, Attendance, Report
-from app.parts import NOT_CLEAR, SMALL_TALK, PartsShape, split
+from app.parts import NOT_CLEAR, SMALL_TALK, PartShape, PartsShape, split, without_repeats
 from app.sarvam import SarvamUnavailable
 from tests.test_worker_line import ADVANCE, HALF, TOOLS, rows
 
@@ -203,3 +203,11 @@ def test_the_fuller_of_two_splits_counts():
     model = Hasty(("attendance", HALF_DAY), ("safety", LADDER))
     model.later = [("safety", said)]
     assert [part.topic for part in split(model, said, ["safety", "attendance"])] == ["attendance", "safety"]
+
+
+def test_what_to_cancel_stays_with_the_word_cancel():
+    parts = [PartShape(words=words, topic=topic, for_other=False) for topic, words in
+             [("advance", "एडवांस"), ("cancel", "एडवांस रद्द कर दो"), ("leave", "कल छुट्टी चाहिए")]]
+    assert [(part.topic, part.words) for part in without_repeats(parts)] == [
+        ("cancel", "एडवांस रद्द कर दो"), ("leave", "कल छुट्टी चाहिए"),
+    ]

@@ -50,15 +50,20 @@ def first_report(session: Session, sarvam: Sarvam, report: Report, now: datetime
     ).all()
     if not known:
         return None
+    same = same_problem(sarvam, text_of(report), {str(other.id): text_of(other) for other in known})
+    return next((other for other in known if str(other.id) == same), None)
+
+
+def same_problem(sarvam: Sarvam, new: str, known: dict[str, str]) -> str | None:
+    """The key of the earlier report about the same problem. If the model cannot be reached, it counts as a new one."""
     question = {
         "type": "choice",
         "instructions": "Which earlier report is about the very same problem at the same place?",
-        "criteria": {str(other.id): text_of(other) for other in known}
-        | {"none": "None of them. It is a different problem, a different place, or not clear"},
+        "criteria": known | {"none": "None of them. It is a different problem, a different place, or not clear"},
     }
     try:
-        answer = sarvam.decide({"new_report": text_of(report)}, {"same": question})["same"]
+        answer = sarvam.decide({"new_report": new}, {"same": question})["same"]
     except SarvamUnavailable:
         return None
     best = max(answer, key=answer.get)
-    return next((other for other in known if str(other.id) == best and answer[best] >= SAME), None)
+    return best if best in known and answer[best] >= SAME else None

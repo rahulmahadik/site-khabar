@@ -11,7 +11,6 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import BeforeValidator, model_validator
 from sqlalchemy import text as sql
-from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
@@ -30,11 +29,13 @@ from app.agent_input import (
     text,
 )
 from app.conversation import Conversation, ask_who, greet, open_call
-from app.deps import Db, Now, follow_up, require_secret, site_now
+from app.deps import Db, Now, Voice, follow_up, require_secret, site_now
 from app.health import ONE_CALL, PHONE
 from app.languages import DEFAULT, NAMES, hello, say
-from app.models import Call, EmergencyCall, Site, Turn, Worker, new_id, utc_now
+from app.models import Call, EmergencyCall, Site, Turn, Worker, new_id
+from app.own_words import hear
 from app.phones import caller_phone
+from app.sarvam import Sarvam, SarvamUnavailable, within
 from app.spoken_numbers import digit_runs
 from app.topics import SHAPES, WHO, DayWord, IdentityShape, PartOfDay
 
@@ -43,6 +44,10 @@ log = logging.getLogger(__name__)
 CODES = {name.lower(): code for code, name in NAMES.items()}
 # The longest a call can be set to last.
 LONGEST_CALL = timedelta(hours=1)
+# The agent waits ten seconds, and the answer still has to travel.
+ANSWER_WITHIN = 8.5
+# A danger goes on the console first and is compared later, so this is short.
+COMPARE_WITHIN = 3
 # How each field is asked for again. The others use one general line.
 QUESTIONS = {
     "for_employee_id": "ask_other_id",
@@ -100,6 +105,9 @@ class AlwaysAnswers(APIRoute):
                 response = await handle(request)
             except HTTPException:
                 raise
+            except SarvamUnavailable:
+                # The app itself is fine, so the phone tools are not counted as broken.
+                return JSONResponse(after_failure(request, await fields_of(request), health.failed(this_call) > 1))
             except Exception:
                 log.exception("%s failed", request.url.path)
                 health.failed(PHONE)
@@ -128,6 +136,11 @@ class CallBody(AgentBody):
     def question(self) -> str:
         """What to ask again, if a field was not clear."""
         return next((QUESTIONS.get(name, "say_again") for name in type(self).model_fields if name in self.unclear), "")
+
+
+class RequestBody(CallBody):
+    # Complete, as the caller said them, in their own language.
+    words: short(1500) = ""
 
 
 class IdentityBody(CallBody):
@@ -376,8 +389,8 @@ def cancelled_in(session: Session, call: Call) -> int:
     return sum(turn.record is not None and turn.record["topic"] == "cancel" for turn in turns)
 
 
-def talk(session: Session, call: Call, now: datetime) -> Conversation:
-    return Conversation(session, None, call, Turn(id="", call_id=call.id), now)
+def talk(session: Session, call: Call, now: datetime, sarvam: Sarvam | None = None) -> Conversation:
+    return Conversation(session, sarvam, call, Turn(id="", call_id=call.id), now)
 
 
 def who_is_it(session: Session, call: Call, conversation: Conversation) -> dict:
@@ -387,10 +400,13 @@ def who_is_it(session: Session, call: Call, conversation: Conversation) -> dict:
     return answer("ask", ask_who(session, call))
 
 
-def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger: bool = False) -> dict:
+def prepare(
+    session: Session, sarvam: Sarvam, now: datetime, topic: str, body: CallBody, danger: bool = False
+) -> dict:
     """Reads a request back. Nothing is saved until /tools/confirm."""
     call = find_call(session, body, now)
-    conversation = talk(session, call, now)
+    # A model is only needed for words that other_request has left in line.
+    conversation = talk(session, call, now, sarvam if call.waiting else None)
     if call.worker_id is None:
         return who_is_it(session, call, conversation)
     about = None
@@ -427,11 +443,18 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
         shape = SHAPES[topic](**{key: details[key] for key in SHAPES[topic].model_fields})
     if call.draft and call.draft["topic"] != topic:
         call.misses = 0
-    say = conversation.fill_shape(topic, shape, [said], draft_id, danger, about, question)
+    heard = call.draft if call.state == "confirming" and call.draft.get("heard") else None
+    if heard and heard["topic"] != topic:
+        conversation.put_back(heard)
+        heard = None
+    with within(ANSWER_WITHIN):
+        say = conversation.fill_shape(topic, shape, [said], draft_id, danger, about, question)
+    if heard and conversation.is_the_same(heard):
+        call.draft = heard
     session.add(call)
     session.commit()
     if call.state == "confirming":
-        return answer("confirm", say, draft_id)
+        return answer("confirm", say, call.draft["id"])
     if conversation.refused == "already_saved":
         return answer("saved", say)
     return answer("ask" if call.state == "clarifying" else "not_saved", say)
@@ -460,14 +483,15 @@ def settle_identity(body: Annotated[IdentityBody, sent(IdentityBody)], session: 
 
 
 @router.post("/pin")
-def check_pin(body: Annotated[PinBody, sent(PinBody)], session: Db, now: Now) -> dict:
+def check_pin(body: Annotated[PinBody, sent(PinBody)], session: Db, sarvam: Voice, now: Now) -> dict:
     """Checks the PIN of a caller on another phone. It never settles pay."""
     call = find_call(session, body, now)
-    conversation = talk(session, call, now)
+    conversation = talk(session, call, now, sarvam)
     if call.state != "pin":
         return answer("done", conversation.say("anything_else"))
     given = "".join(digit_runs(body.pin))
-    say = conversation.check_pin(given) if len(given) == pins.LENGTH else conversation.say("ask_pin")
+    with within(ANSWER_WITHIN):
+        say = conversation.check_pin(given) if len(given) == pins.LENGTH else conversation.say("ask_pin")
     session.add(call)
     session.commit()
     return answer("pin" if call.state == "pin" else "identified", say, next_draft_id=waiting_for_yes(call))
@@ -494,46 +518,60 @@ def message(body: Annotated[NoteBody, sent(NoteBody)], session: Db, now: Now) ->
 
 
 @router.post("/attendance")
-def attendance(body: Annotated[AttendanceBody, sent(AttendanceBody)], session: Db, now: Now) -> dict:
-    return prepare(session, now, "attendance", body)
+def attendance(body: Annotated[AttendanceBody, sent(AttendanceBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    return prepare(session, sarvam, now, "attendance", body)
 
 
 @router.post("/times")
-def times(body: Annotated[TimesBody, sent(TimesBody)], session: Db, now: Now) -> dict:
+def times(body: Annotated[TimesBody, sent(TimesBody)], session: Db, sarvam: Voice, now: Now) -> dict:
     """When the worker came and left, as they say it. Code works out the rest."""
-    return prepare(session, now, "times", body)
+    return prepare(session, sarvam, now, "times", body)
 
 
 @router.post("/transport")
-def transport(body: Annotated[TransportBody, sent(TransportBody)], session: Db, now: Now) -> dict:
-    return prepare(session, now, "transport", body)
+def transport(body: Annotated[TransportBody, sent(TransportBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    return prepare(session, sarvam, now, "transport", body)
 
 
 @router.post("/wages")
-def wages(body: Annotated[NoteBody, sent(NoteBody)], session: Db, now: Now) -> dict:
-    return prepare(session, now, "wages", body)
+def wages(body: Annotated[NoteBody, sent(NoteBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    return prepare(session, sarvam, now, "wages", body)
 
 
 @router.post("/advance")
-def advance(body: Annotated[AdvanceBody, sent(AdvanceBody)], session: Db, now: Now) -> dict:
-    return prepare(session, now, "advance", body)
+def advance(body: Annotated[AdvanceBody, sent(AdvanceBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    return prepare(session, sarvam, now, "advance", body)
 
 
 @router.post("/leave")
-def leave(body: Annotated[LeaveBody, sent(LeaveBody)], session: Db, now: Now) -> dict:
-    return prepare(session, now, "leave", body)
+def leave(body: Annotated[LeaveBody, sent(LeaveBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    return prepare(session, sarvam, now, "leave", body)
+
+
+def heard_by_request(session: Session, call: Call) -> bool:
+    return session.exec(select(Turn.id).where(Turn.call_id == call.id, Turn.alerted, Turn.status != "")).first() is not None
 
 
 @router.post("/safety", dependencies=[Depends(follow_up)])
-def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, now: Now) -> dict:
+def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: Voice, now: Now) -> dict:
     call = find_call(session, body, now)
     unknown = call.worker_id is None
     if body.danger or unknown:
         said = body.summary or body.summary_en or "Danger, no details given"
         alert_id = draft_id_for(call, "danger", {"said": said})
-        records.raise_alert(session, alert_id, call.phone, talk(session, call, now).phone_owner_id, said)
+        conversation = Conversation(session, sarvam, call, Turn(id=alert_id, call_id=call.id), now)
+        with within(COMPARE_WITHIN):
+            told = heard_by_request(session, call) and conversation.told_before(said)
+        if told:
+            session.commit()
+            if call.state == "confirming" and call.draft["topic"] == "safety":
+                return answer("confirm", f"{conversation.say('danger')} {call.draft['read_back']}", call.draft["id"])
+            if conversation.has_safety_report():
+                return answer("saved", f"{conversation.say('danger')} {conversation.say('already_saved')}")
+        else:
+            records.raise_alert(session, alert_id, call.id, call.phone, conversation.phone_owner_id, said)
     try:
-        result = prepare(session, now, "safety", body, body.danger)
+        result = prepare(session, sarvam, now, "safety", body, body.danger)
     except Exception:
         if not (body.danger or unknown):
             raise
@@ -547,26 +585,26 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, now: Now)
 
 
 @router.post("/equipment")
-def equipment(body: Annotated[EquipmentBody, sent(EquipmentBody)], session: Db, now: Now) -> dict:
-    return prepare(session, now, "tools", body)
+def equipment(body: Annotated[EquipmentBody, sent(EquipmentBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    return prepare(session, sarvam, now, "tools", body)
 
 
 @router.post("/material")
-def material(body: Annotated[MaterialBody, sent(MaterialBody)], session: Db, now: Now) -> dict:
-    return prepare(session, now, "material", body)
+def material(body: Annotated[MaterialBody, sent(MaterialBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    return prepare(session, sarvam, now, "material", body)
 
 
 @router.post("/work-update")
-def work_update(body: Annotated[WorkUpdateBody, sent(WorkUpdateBody)], session: Db, now: Now) -> dict:
-    return prepare(session, now, "work_update", body)
+def work_update(body: Annotated[WorkUpdateBody, sent(WorkUpdateBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    return prepare(session, sarvam, now, "work_update", body)
 
 
 @router.post("/cancel")
-def cancel(body: Annotated[CancelBody, sent(CancelBody)], session: Db, now: Now) -> dict:
+def cancel(body: Annotated[CancelBody, sent(CancelBody)], session: Db, sarvam: Voice, now: Now) -> dict:
     """Takes back something the caller reported today. What is settled already goes to a supervisor."""
     if body.what == "equipment":
         body.what = "tools"
-    return prepare(session, now, "cancel", body)
+    return prepare(session, sarvam, now, "cancel", body)
 
 
 @router.post("/todays-work")
@@ -578,14 +616,26 @@ def todays_work(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now
     return answer("done", conversation.todays_work())
 
 
+@router.post("/request", dependencies=[Depends(follow_up)])
+def request(body: Annotated[RequestBody, sent(RequestBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    """Takes anything a caller says in their own words and sorts it like the browser line does."""
+    call = find_call(session, body, now)
+    if not body.words:
+        return answer("ask", say(call.language, "say_again"), waiting_for_yes(call))
+    with within(ANSWER_WITHIN):
+        turn = hear(session, sarvam, call, body.words, now)
+    return answer(turn.status, turn.reply, waiting_for_yes(call))
+
+
 @router.post("/confirm", dependencies=[Depends(follow_up)])
-def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, now: Now) -> dict:
+def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam: Voice, now: Now) -> dict:
     """Saves the read-back draft after a yes. Sending it again repeats the first answer."""
     call = find_call(session, body, now)
-    conversation = talk(session, call, now)
     saved = session.get(Turn, body.draft_id)
     if saved and saved.call_id == call.id:
         return answer(after_yes(call, saved.record["topic"]), saved.reply, body.draft_id, waiting_for_yes(call))
+    turn = Turn(id=body.draft_id, call_id=call.id, done=True)
+    conversation = Conversation(session, sarvam, call, turn, now)
     waiting = waiting_for_yes(call)
     if waiting and (not body.draft_id or (body.draft_id == waiting and not body.answer)):
         # Without a clear answer to a known question, the question is asked again.
@@ -594,29 +644,27 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, now: N
     if not waiting or body.draft_id != waiting:
         return answer("not_saved", conversation.say("dropped"))
     if body.answer == "no":
-        say = conversation.drop()
+        with within(ANSWER_WITHIN):
+            reply = conversation.drop_on_the_phone()
         session.add(call)
         session.commit()
-        return answer("not_saved", say)
+        return answer("not_saved", reply, next_draft_id=waiting_for_yes(call))
     record = {"topic": call.draft["topic"], "shown": call.draft.get("shown", {})}
-    say = conversation.save()
-    session.exec(
-        insert(Turn)
-        .values(
-            id=body.draft_id,
-            call_id=call.id,
-            said="",
-            reply=say,
-            record=record,
-            alerted=False,
-            done=True,
-            started_at=utc_now(),
-        )
-        .on_conflict_do_nothing(index_elements=["id"])
-    )
-    session.add(call)
+    turn.record = record
+    session.add(turn)
+    try:
+        session.flush()
+    except IntegrityError:
+        # The same yes came twice at once, and the other one has saved it.
+        session.rollback()
+        saved = session.get(Turn, body.draft_id)
+        return answer(after_yes(call, saved.record["topic"]), saved.reply, body.draft_id, waiting_for_yes(call))
+    with within(ANSWER_WITHIN), session.no_autoflush:
+        reply = conversation.save()
+    turn.reply, turn.record = reply, record
+    session.add_all([call, turn])
     session.commit()
-    return answer(after_yes(call, record["topic"]), say, body.draft_id, waiting_for_yes(call))
+    return answer(after_yes(call, record["topic"]), reply, body.draft_id, waiting_for_yes(call))
 
 
 @router.post("/alert-answer")

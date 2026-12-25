@@ -13,7 +13,7 @@ from tests.conftest import BEARER
 
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 GUIDE = (DOCS / "phone-agent.md").read_text("utf-8")
-INSTRUCTIONS = GUIDE.partition("```text\n")[2].partition("```")[0]
+INSTRUCTIONS, FOR_MORE_TOOLS = re.findall(r"```text\n(.*?)```", GUIDE, re.S)
 SECTIONS = {
     path: (name, text)
     for name, path, text in re.findall(r"### \d+\. `(\w+)`\n\n`POST (/tools/[\w-]+)`(.*?)(?=\n### )", GUIDE, re.S)
@@ -54,8 +54,12 @@ def test_what_the_first_tool_saves_is_in_its_reply(client):
 
 def test_the_instructions_name_every_tool_without_a_prefix():
     names = {name for name, _ in SECTIONS.values()} - {"find_caller"}
-    assert [name for name in names if not re.search(rf"\b{name}\b", INSTRUCTIONS)] == []
-    assert "tool:" not in INSTRUCTIONS
+    needed = {name for name in names if re.search(rf"\b{name}\b", INSTRUCTIONS)}
+    assert needed == {
+        "settle_identity", "check_pin", "leave_message", "record_attendance", "record_safety", "other_request", "confirm",
+    }
+    assert [name for name in names - needed if not re.search(rf"\b{name}\b", FOR_MORE_TOOLS)] == []
+    assert "tool:" not in INSTRUCTIONS + FOR_MORE_TOOLS
     assert all(name in GUIDE for name in NAMES.values())
 
 

@@ -9,6 +9,7 @@ from sqlmodel import select
 from app.deps import site_now
 from app.languages import LANGUAGES, names_a_danger, say
 from app.models import Alert, Attendance, Call, Report, Review
+from app.topics import in_order
 from tests.conftest import FRIDAY, PASSWORD, person, sign_in_as
 from tests.test_hooks import deliver
 from tests.test_worker_line import ADVANCE, FULL, HALF, NOTE, ONLY_OVERTIME
@@ -48,7 +49,7 @@ def test_a_missing_detail_is_asked_for_again(call, db):
     phone = call()
     assert AGAIN in phone.greeting and "आधा दिन?" in phone.greeting
     phone.speak("पूरा", {**FULL, "overtime_hours": 1, "overtime_minutes": 0})
-    assert phone.sarvam.said_to_extract == "एक घंटा ओवरटाइम\nपूरा"
+    assert phone.sarvam.said_to_extract == in_order(["एक घंटा ओवरटाइम", "पूरा"])
     phone.yes()
     assert rows(db, Attendance)[0].overtime_minutes == 60
 

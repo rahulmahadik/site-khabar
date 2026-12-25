@@ -167,6 +167,7 @@ class Review(SQLModel, table=True):
 class Alert(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     turn_id: str = Field(unique=True)
+    call_id: str = ""
     worker_id: int | None = Field(default=None, foreign_key="worker.id")
     phone: str
     said: str
@@ -384,6 +385,8 @@ class Turn(SQLModel, table=True):
     record: dict | None = Field(default=None, sa_column=Column(JSON))
     alerted: bool = False
     done: bool = False
+    # What the phone agent was told to do next, so a repeated request gets the same answer.
+    status: str = ""
     started_at: datetime = Field(default_factory=utc_now)
 
 
