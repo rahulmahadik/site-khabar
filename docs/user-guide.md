@@ -89,6 +89,8 @@ Workers fill this in by speaking. Choose a day to correct it. A worker can still
 
 Below the week, **Transport and times** shows what workers told about their ride and when they came and left on the chosen day. The small print says when they told it. Choose a day in the week to correct the times. Times never change the day, the overtime or the pay. If someone should be paid less or more for a day, change the day itself.
 
+![Who came late, left early or missed the vehicle](images/times.webp)
+
 Rides that are late, missed or still awaited show on **Today** until the worker says something newer.
 
 ### Plan the work

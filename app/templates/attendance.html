@@ -82,7 +82,7 @@
         {% for key, label, gap in [("came", "Came at", "late"), ("left", "Left at", "early")] %}
         <td data-label="{{ label }}"><span class="max-md:text-right">{% if line.times and line.times[key] is not none %}<span class="font-semibold">{{ line.times[key] | clock }}</span>{% if gap in line.found %}<span class="tag tag-wait ml-2">{{ line.found[gap] | hours }} {{ gap }}</span>{% endif %}<span class="block text-xs text-muted">Told {{ line.times[key ~ "_told_at"] | when }}</span>{% else %}<span class="text-muted">Not told</span>{% endif %}</span></td>
         {% endfor %}
-        <td data-label="On site">{{ line.found.on_site | hours if "on_site" in line.found else "" }}</td>
+        <td data-label="On site">{% if "on_site" in line.found %}{{ line.found.on_site | hours }}{% else %}<span class="text-muted">Not known</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
