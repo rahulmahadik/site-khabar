@@ -43,7 +43,7 @@ def site(tmp_path, service, clock, monkeypatch):
 
 
 def stranger(site, address="203.0.113.1"):
-    client = TestClient(site, headers={"CF-Connecting-IP": address})
+    client = TestClient(site, client=(address, 50000))
     assert client.post("/demo").status_code == 200
     return client
 
@@ -129,7 +129,7 @@ def test_one_address_cannot_take_everything(site, monkeypatch):
 
 def test_one_home_with_many_addresses_counts_as_one(site):
     def address(given):
-        scope = {"type": "http", "headers": [(b"cf-connecting-ip", given.encode())], "client": None}
+        scope = {"type": "http", "headers": [], "client": (given, 1)}
         return site.address_of(public_demo.Request(scope))
 
     assert address("2001:db8:1:2::1") == address("2001:db8:1:2:ffff::9") != address("2001:db8:1:3::1")

@@ -111,6 +111,7 @@ If the app does not know the number, it asks for an employee ID before anything 
 | `app/missed.py`, `app/call_log.py` | Calls that came while the app was off, kept for a check |
 | `app/reading.py` | A worker's words in the reader's language, with the original |
 | `app/live.py`, `app/waiting.py` | What renews by itself, and what is waiting for someone |
+| `app/daily_copy.py` | A copy of the records for each of the last seven days |
 | `app/undo.py` | Taking back the last step |
 | `app/search.py` | Search over everything the reader may see |
 | `app/hindi.py` | Puts a finished console page into Hindi |

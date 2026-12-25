@@ -47,6 +47,7 @@ Fill in `.env` before starting. Then open http://localhost:8000 and sign in. The
 | `OUTBOUND_TEST_NUMBERS` | Trying the calls safely | While it is filled in, no other number is ever called |
 | `MANAGER_PHONE` | Ringing the manager about a danger | With + and the country code. Needs calling to be set up |
 | `SITE_TIMEZONE` | The clock for days, times and greetings | A name such as `Asia/Kolkata`, which is used if this is empty. All sites share it |
+| `BACKUP_FOLDER` | A copy of the records each day | The last seven are kept. See [Back up](#back-up) |
 | `FETCH_MISSED_CALLS`, `VOICE_AGENTS_APP_ID` | Fetching calls that came while the app was off | Off unless the first is `on`. See [below](#calls-while-the-app-was-off) |
 
 The **Settings** page shows which of these are switched on, never their values.
@@ -111,6 +112,29 @@ macOS keeps background programs out of Documents, Desktop and Downloads, so put 
 
 Run one copy of the app for one database.
 
+## With Docker
+
+`compose.yaml` runs the phone line app and the [public demo](#a-demo-for-strangers) on any machine with Docker Compose. Fill in `.env` first, then:
+
+```sh
+docker compose up -d --build
+docker compose ps
+```
+
+| | Phone line app | Public demo |
+| --- | --- | --- |
+| Address on the machine | `http://127.0.0.1:8020` | `http://127.0.0.1:8030` |
+| Settings | Everything in `.env` | Only `DEMO_SARVAM_API_KEY` and the clock |
+| Kept | Records, and a copy for each of the last seven days | Only what it spent today |
+| Most memory | 1 GB | 1.5 GB |
+
+- They share no network, no records and no settings. Neither runs as root or can change its own files.
+- Both start again by themselves after a crash or a restart, as long as Docker starts with the machine.
+- They listen on the machine itself only. Put a program in front that gives an HTTPS address and passes on the visitor's address in `X-Forwarded-For`. Give each its own address or port, not a path.
+- Write passwords and secrets in `.env` with letters and numbers only. Docker gives `$` a meaning of its own.
+- To update, get the new code and run the first command again.
+- The machine needs at least two processors.
+
 ## Watch it
 
 `/health` needs no sign in and says nothing about the site. It answers 200 when reports can be saved, and 503 when they cannot. No answer means the app or its address is down. Let a monitoring service ask your HTTPS address every minute and message you, because a console that is off cannot warn anyone.
@@ -134,7 +158,16 @@ Without any of this, look at the call log in Sarvam after the app was off.
 
 ## Back up
 
-Stop the app and copy `site_khabar.db`. A database made by an older version is brought up to date when the app starts, so copy it before updating. One file suits a few sites, not a large company.
+Set `BACKUP_FOLDER` to a folder that exists, and the app puts a copy of the records there each day and keeps the last seven. Copy them to another machine too, because a broken disk takes both. With Docker this is on, and this brings back a day:
+
+```sh
+docker compose stop phone
+docker compose run --rm --no-deps phone sh -c \
+  'rm -f /data/site_khabar.db-journal && cp /backups/site-khabar-<YYYY-MM-DD>.db /data/site_khabar.db'
+docker compose start phone
+```
+
+Without that setting, stop the app and copy `site_khabar.db`. A database made by an older version is brought up to date when the app starts, so copy it before updating. One file suits a few sites, not a large company.
 
 ## Tests
 

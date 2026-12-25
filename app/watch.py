@@ -10,6 +10,7 @@ from sqlmodel import Session
 
 from app.alerting import place_calls
 from app.call_log import fetch_missed
+from app.daily_copy import keep_copy
 from app.danger import call_manager
 from app.missed import ALIVE_EVERY, note_alive
 from app.models import utc_now
@@ -53,6 +54,7 @@ def look(state, rounds: int) -> None:
         fetch_missed(state.engine, state.call_log, state.health, now)
     if rounds % TIDY_EVERY == 0:
         remove_old(state.engine, now)
+        keep_copy(state.engine, state.settings.backup_folder, site_day(now))
 
 
 async def keep_watch(state) -> None:

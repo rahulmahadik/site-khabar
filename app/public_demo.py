@@ -7,6 +7,7 @@ It has no phone line, no passwords and no way to call out. See docs/setup.md.
 import asyncio
 import copy
 import hashlib
+import os
 import secrets
 import sys
 import tempfile
@@ -132,7 +133,7 @@ class PublicDemo:
 
     def address_of(self, request: Request) -> str:
         """Kept only as a mark that means nothing elsewhere. One home often has many IPv6 addresses."""
-        given = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
+        given = request.client.host if request.client else ""
         with suppress(ValueError):
             if ip_address(given).version == 6:
                 given = str(ip_network(f"{given}/64", strict=False))
@@ -240,7 +241,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory() as folder:
         print(f"The public demo is on http://localhost:{PORT}. Stop it with Ctrl+C.")
         options = {"log_level": "warning", "limit_concurrency": 200, "server_header": False}
-        uvicorn.run(PublicDemo(Path(folder), spent), host="127.0.0.1", port=PORT, **options)
+        uvicorn.run(PublicDemo(Path(folder), spent), host=os.environ.get("HOST", "127.0.0.1"), port=PORT, **options)
 
 
 if __name__ == "__main__":

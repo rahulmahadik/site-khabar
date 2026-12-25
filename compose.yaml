@@ -1,0 +1,68 @@
+# The phone line and the public demo, side by side. They share no network, records or settings.
+# Both listen on this machine only. See docs/setup.md for the HTTPS address in front of them.
+name: site-khabar
+
+x-careful: &careful
+  build: .
+  image: site-khabar:${VERSION:-latest}
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  cpus: 2
+  logging:
+    driver: json-file
+    options: {max-size: 10m, max-file: "3"}
+
+x-look: &look
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 30s
+
+# The HTTPS program on this machine reaches a container through Docker's own network.
+x-in-front: &in-front "127.0.0.1,172.16.0.0/12,192.168.0.0/16"
+
+services:
+  phone:
+    <<: *careful
+    mem_limit: 1g
+    env_file: .env
+    environment:
+      DATABASE_URL: sqlite:////data/site_khabar.db
+      BACKUP_FOLDER: /backups
+      FORWARDED_ALLOW_IPS: *in-front
+    ports: ["127.0.0.1:8020:8000"]
+    networks: [phone]
+    volumes: [records:/data, backups:/backups]
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    healthcheck:
+      <<: *look
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+
+  demo:
+    <<: *careful
+    mem_limit: 1536m
+    command: [python, -m, app.public_demo, /data/spent.json]
+    environment:
+      HOST: 0.0.0.0
+      SARVAM_API_KEY: ${DEMO_SARVAM_API_KEY:-}
+      SITE_TIMEZONE: ${SITE_TIMEZONE:-}
+      FORWARDED_ALLOW_IPS: *in-front
+    ports: ["127.0.0.1:8030:8030"]
+    networks: [demo]
+    volumes: [spent:/data]
+    tmpfs: ["/tmp:size=512m,mode=1777"]
+    healthcheck:
+      <<: *look
+      test: [CMD, python, -c, "from urllib.request import urlopen; urlopen('http://127.0.0.1:8030/health', timeout=4)"]
+
+networks:
+  phone:
+  demo:
+
+volumes:
+  records:
+  backups:
+  spent:

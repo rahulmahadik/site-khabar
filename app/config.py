@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     site_timezone: str = "Asia/Kolkata"
 
     database_url: str = f"sqlite:///{ROOT / 'site_khabar.db'}"
+    # A copy of the records is kept here for each of the last seven days. Off while this is empty.
+    backup_folder: str = ""
 
 
 SITE_TIMEZONE = ZoneInfo(Settings().site_timezone or "Asia/Kolkata")
