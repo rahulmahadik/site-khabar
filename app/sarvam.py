@@ -1,6 +1,7 @@
 import json
 import logging
 import time
+from base64 import b64decode
 from dataclasses import dataclass, field
 
 import httpx
@@ -8,7 +9,7 @@ from pydantic import BaseModel, ValidationError
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
-from app.health import BACKUP, Health
+from app.health import BACKUP, OWN_VOICE, Health
 from app.languages import VOICES, from_dictate
 from app.topics import WORDS
 
@@ -222,6 +223,20 @@ class Sarvam:
         if status in ("completed", "partially_completed"):
             return self._call("document result", self._client.doc_ai.get_results, job_id=job_id)
         return ChallanUnread() if status in ("failed", "rejected") else None
+
+    def speak_as(self, sample: bytes, text: str, language: str) -> bytes:
+        """Speaks in the voice of the sample. Sarvam checks the result, and no voice is saved there."""
+        response = self._call(
+            OWN_VOICE,
+            self._client.voice_cloning.convert,
+            seconds=PATIENT,
+            ref_audio=("sample.wav", sample, "audio/wav"),
+            text=text,
+            language_code=language,
+            output_audio_codec="mp3",
+            enable_qc=True,
+        )
+        return b64decode(response.audio_b64)
 
     def speak(self, text: str, language: str, codec: str = "wav") -> list[str]:
         """Returns base64 sound clips."""

@@ -293,6 +293,16 @@ class Notice(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utc_now)
 
 
+class OwnVoice(SQLModel, table=True):
+    """An announcement in someone's own voice. Deleted when it stops playing. The sample is never stored."""
+
+    notice_id: int = Field(foreign_key="notice.id", primary_key=True)
+    language: str = Field(primary_key=True)
+    sound: bytes
+    who: str
+    agreed_at: datetime
+
+
 class NoticeHeard(SQLModel, table=True):
     notice_id: int = Field(foreign_key="notice.id", primary_key=True)
     worker_id: int = Field(foreign_key="worker.id", primary_key=True)

@@ -133,6 +133,8 @@ Open **Announcements**, then **New announcement**. Speak for up to 28 seconds in
 
 Each worker hears it once, in their own language, at the start of their next call. Nobody is called for it. **Who has heard it** lists the names. A message for chosen workers is told only on their own phone, and guests do not see it.
 
+**In your own voice.** After it is announced, choose **Use my own voice** under the announcement, tap the button and read the sentence on the page, with its code. It is off unless you do this, and only for your own voice. You need your own login for it. The recording is used once and not kept by this app. Listen to each language on the same page, and choose **Delete this voice** to go back to the usual one. It is deleted by itself when the announcement stops. Workers hear it on the browser line. On the phone line they hear the usual voice.
+
 ### Issues, stock and gear
 
 ![Two issues, one reported by two workers](images/issues.webp)

@@ -158,7 +158,7 @@
     if (ended && clock) clock.dataset.stopped = "yes";
     status(ended ? "ended" : "limit" in reply.dataset ? "limit" : clips.length ? "ready" : "silent");
     if (form().elements.words) form().elements.words.value = "";
-    if (clips.length) play(clips.map((clip) => `data:audio/wav;base64,${clip}`));
+    if (clips.length) play(clips.map((clip) => `data:audio/${clip.startsWith("UklG") ? "wav" : "mpeg"};base64,${clip}`));
     else playReady(reply.dataset.noVoice);
     keepReady(reply);
   });

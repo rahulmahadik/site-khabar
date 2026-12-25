@@ -19,7 +19,17 @@
       {% for worker, at in row.heard %}<li class="flex items-center justify-between gap-3 py-2"><span class="font-medium">{{ worker.label }}</span><span class="text-muted">{{ at | when }}</span></li>{% endfor %}
       {% for worker in row.waiting %}<li class="flex items-center justify-between gap-3 py-2"><span>{{ worker.label }}</span><span class="text-muted">Not yet</span></li>{% endfor %}
     </ul></details>
-    {% if live and can_edit %}<form method="post" action="/announcements/{{ notice.id }}/stop" class="mt-3"><button class="button-quiet py-2">Stop playing</button></form>{% endif %}
+    {% if row.voices and can_edit %}
+    <div class="mt-3 rounded-lg border border-line p-4">
+      <p class="text-sm font-semibold">Spoken in the voice of {{ row.voices[0][1] }}</p>
+      {% for code, _who in row.voices %}<div class="mt-3 text-xs text-muted"><p>{{ code | language }}</p><audio controls preload="none" src="/announcements/{{ notice.id }}/voice/{{ code }}.mp3" class="mt-1 h-10 w-full"></audio></div>{% endfor %}
+      <p class="mt-3 text-sm text-muted">Workers hear it on the browser line. The phone line and any other language use the usual voice.</p>
+      <form method="post" action="/announcements/{{ notice.id }}/voice/delete" class="mt-3"><button class="button-quiet py-2">Delete this voice</button></form>
+    </div>{% endif %}
+    {% if live and can_edit %}<div class="mt-3 flex flex-wrap gap-3">
+      <form method="post" action="/announcements/{{ notice.id }}/stop"><button class="button-quiet py-2">Stop playing</button></form>
+      {% if request.state.own_login and not row.voices and not request.app.state.visitor %}<a href="/announcements/{{ notice.id }}/voice" class="button-quiet py-2">{{ icon("mic") }}Use my own voice</a>{% endif %}
+    </div>{% endif %}
   </article>
   {% else %}<div class="panel">{{ ui.empty("megaphone", "No announcements yet", "Good for a change of timing, a holiday or a safety reminder.") }}</div>{% endfor %}
 </div>

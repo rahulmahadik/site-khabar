@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Your own voice, Site Khabar{% endblock %}
+{% block scripts %}<script src="{{ asset('own_voice.js') }}" defer></script>{% endblock %}
+{% block main %}
+<div class="mx-auto max-w-2xl">
+  {{ ui.header("Your own voice", "Workers can hear this announcement in your voice, in their language.") }}
+  {% if not ready %}<p class="notice-warn mb-4">Set SARVAM_API_KEY in .env and restart. Until then nothing can be heard or spoken.</p>{% endif %}
+  {% if problem %}<p role="alert" class="notice-bad mb-4">{{ problem }}</p>{% endif %}
+  <section class="panel p-5">
+    <h2 class="text-sm text-muted">The announcement</h2>
+    <p class="mt-1 text-lg font-semibold" lang="{{ 'en' if notice.language == 'en-IN' else notice.language | html_lang }}">{{ notice.text }}</p>
+    <h2 class="mt-6 text-sm text-muted">Read this aloud, only if you agree</h2>
+    <p id="consent" class="mt-1 rounded-lg border border-line bg-canvas p-4 text-lg" lang="{{ 'en' if sentence_language == 'en-IN' else 'hi' }}">{{ sentence }}</p>
+    <form id="own-voice" method="post" enctype="multipart/form-data" class="mt-5 flex flex-col items-center gap-3">
+      <input type="file" name="audio" class="hidden" tabindex="-1" aria-hidden="true">
+      <button type="button" data-record aria-label="Record" aria-describedby="consent" class="grid size-20 cursor-pointer place-items-center rounded-full bg-amber text-3xl text-slate-900 shadow-pop transition hover:brightness-105 active:scale-95 disabled:cursor-default disabled:opacity-40">{{ icon("mic") }}</button>
+      <p data-status role="status" class="min-h-5 text-center text-sm text-muted">Tap to record</p>
+      <ul hidden>{% for key, words in [("ready", "Tap to record"), ("allow", "Allow the microphone to speak"), ("listening", "Listening. Tap to stop"), ("working", "Making it in your voice. This can take half a minute")] %}<li data-say-{{ key }}>{{ words }}</li>{% endfor %}</ul>
+    </form>
+    <ul class="mt-6 grid list-disc gap-1.5 border-t border-line pt-5 pl-5 text-sm text-soft">
+      <li>Only read it for yourself. Never use the voice of someone else.</li>
+      <li>The recording goes to Sarvam to check the sentence and to make this announcement. This app does not store it.</li>
+      <li>Only the finished announcement is kept. It is deleted when the announcement stops, or when you delete it.</li>
+      <li>Where your voice cannot be made, workers hear the usual voice.</li>
+    </ul>
+  </section>
+  <a href="/announcements" class="button-quiet mt-5">Back to announcements</a>
+</div>
+{% endblock %}

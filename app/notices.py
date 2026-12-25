@@ -12,7 +12,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field, field_validator
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 from starlette.datastructures import FormData
 
 from app import rules
@@ -21,7 +21,7 @@ from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
 from app.forms import ConsoleForm, Given, Typed, check, read_recording
 from app.languages import NAMES, VOICES
-from app.models import Call, Notice, NoticeHeard, Worker, new_id, utc_now
+from app.models import Call, Notice, NoticeHeard, OwnVoice, Worker, new_id, utc_now
 from app.reading import language_of
 from app.sarvam import Heard, Sarvam, SarvamUnavailable
 from app.templating import templates
@@ -87,13 +87,16 @@ def with_listeners(session: Session, notices: list[Notice]) -> list[dict]:
     ):
         heard.setdefault(row.notice_id, []).append((worker, row.at))
     workers = session.exec(rules.working().order_by(Worker.name)).all()
+    voices = {}
+    for notice_id, language, who in session.exec(select(OwnVoice.notice_id, OwnVoice.language, OwnVoice.who)):
+        voices.setdefault(notice_id, []).append((language, who))
     found = []
     for notice in notices:
         told = heard.get(notice.id, [])
         done = {worker.id for worker, _at in told}
         meant = [worker for worker in workers if not notice.worker_ids or worker.id in notice.worker_ids]
         waiting = [worker for worker in meant if worker.id not in done]
-        found.append({"notice": notice, "heard": told, "waiting": waiting})
+        found.append({"notice": notice, "heard": told, "waiting": waiting, "voices": voices.get(notice.id, [])})
     return found
 
 
@@ -231,6 +234,7 @@ def stop(session: Db, now: Now, who: Who, notice: Annotated[Notice, Depends(find
     if notice.last_day >= now.date():
         notice.last_day = now.date() - timedelta(days=1)
         session.add(notice)
+        session.exec(delete(OwnVoice).where(OwnVoice.notice_id == notice.id))
         note(session, who, f"Stopped the announcement: {notice.text}")
         session.commit()
     return RedirectResponse("/announcements", 303)

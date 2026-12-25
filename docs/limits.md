@@ -12,6 +12,7 @@
 - **A native reader.** The spoken lines and the Hindi console have not been checked by native speakers of each language.
 - **The new greetings and the lines for a system that is down, on a real call.** They are tested with the app only.
 - **Fetching missed calls from Sarvam.** It is built from the docs, tested with faked answers, and switched off.
+- **Copying a real person's voice.** I tried the own voice only with a computer-made voice.
 - **Safari.** I test in Chrome.
 
 ## How it works today
@@ -39,6 +40,8 @@
 - Supervisors can have their own login. The manager and the guest each have one shared password, and supervisors cannot change their own password.
 - The shared `SUPERVISOR_PASSWORD` still works if it is set. What is done with it shows as "Supervisor", and turning off one person's login does not change it.
 - Records made before a person had their own login show the role and not the name.
+- An announcement in your own voice plays on the browser line. The phone agent speaks for itself, so by phone workers hear the usual voice.
+- The consent for an own voice is a check of the words and of a code that changes. It cannot prove whose voice it is, so it is only for people with their own login, and the change log keeps who agreed.
 - An announcement counts as heard when it plays at the start of a call. The line cannot tell if the worker was listening.
 - What workers said is translated for the reader by a model, so the original always stays below it. Until the translation arrives, or if Sarvam cannot be reached, only the original shows. Material names, plans and announcements stay as staff wrote them.
 - Undo shows for 20 seconds and only to the person who did it. It is lost if the app restarts, and refused if someone changed the record since.

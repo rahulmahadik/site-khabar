@@ -11,6 +11,7 @@ OLD_AFTER_SECONDS = 600
 PHONE = "phone tools"
 ONE_CALL = "call "
 BACKUP = "backup chat"
+OWN_VOICE = "own voice"
 
 
 class Health:
@@ -42,7 +43,7 @@ class Health:
         recent = {name: times for name, (times, at) in self._failures.items() if now - at < OLD_AFTER_SECONDS}
         if PHONE in recent:
             return "phone"
-        broken = [name for name, times in recent.items() if times >= STOP_AFTER and not name.startswith(ONE_CALL)]
+        broken = [name for name, times in recent.items() if times >= STOP_AFTER and not name.startswith((ONE_CALL, OWN_VOICE))]
         if broken == ["chat"]:
             return "backup"
         return "sarvam" if broken else ""

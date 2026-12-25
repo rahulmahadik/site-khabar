@@ -74,6 +74,7 @@ def signed_in(request: Request, session: Db, settings: Config, now: Now) -> None
     request.state.role = found.role
     request.state.who = full_name(settings, found.role, person)
     request.state.is_manager = found.role == "manager"
+    request.state.own_login = request.state.is_manager or person is not None
     request.state.can_edit = found.role in ("manager", "supervisor")
     allowed = person.site_id if person else None
     request.state.sites = [site for site in sites.all_sites(session) if allowed in (None, site.id)]

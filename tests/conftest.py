@@ -39,6 +39,8 @@ class FakeSarvam:
         self.fail_on = set()
         self.challan = None
         self.same = None
+        self.samples = []
+        self.cannot_copy = set()
 
     def _step(self, name):
         self.calls.append(name)
@@ -102,6 +104,13 @@ class FakeSarvam:
         self._step("speak")
         self.spoken = (text, language)
         return ["UklGRg=="]
+
+    def speak_as(self, sample, text, language):
+        self._step("speak_as")
+        self.samples.append(sample)
+        if language in self.cannot_copy:
+            raise SarvamUnavailable("own voice")
+        return b"ID3" + text.encode()
 
 
 class FakeOutbound:

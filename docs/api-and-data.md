@@ -70,6 +70,7 @@ Everything is in one SQLite file.
 | `planline`, `dailyreport`, `morningsummary` | Plans, daily reports and summaries |
 | `stockitem`, `stockupdate`, `challan` | Materials, every change, and deliveries read from photos |
 | `gearissue`, `notice`, `noticeheard` | Gear given out, announcements with their translations, who they are for and who heard them |
+| `ownvoice` | Announcements in someone's own voice, with who agreed and when. Only while the announcement plays |
 | `emergency`, `emergencycall`, `emergencyattempt` | Alerts and the result of each call |
 | `translation` | A worker's words in the reader's language, so each is translated once |
 | `change` | Who changed what |

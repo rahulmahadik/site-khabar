@@ -14,8 +14,10 @@ def make_engine(url: str, **options):
     engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": WAIT_FOR_LOCK}, **options)
 
     @event.listens_for(engine, "connect")
-    def enable_foreign_keys(connection, _record):
+    def set_up(connection, _record):
         connection.execute("PRAGMA foreign_keys=ON")
+        # What is deleted is also wiped from the file.
+        connection.execute("PRAGMA secure_delete=ON")
 
     SQLModel.metadata.create_all(engine)
     match_columns(engine)

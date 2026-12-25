@@ -15,6 +15,7 @@ from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
 from app.forms import Typed, read_recording
 from app.models import Call, Turn, Worker
+from app.own_voice import speak_with_own_voice
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.sites import any_site
 from app.templating import templates
@@ -32,6 +33,13 @@ def unused_phone(session: Session) -> str:
 def speak(sarvam: Sarvam, text: str, language: str) -> list[str]:
     try:
         return sarvam.speak(text, language)
+    except SarvamUnavailable:
+        return []
+
+
+def speak_on_the_line(session: Session, sarvam: Sarvam, text: str, language: str) -> list[str]:
+    try:
+        return speak_with_own_voice(session, sarvam, text, language)
     except SarvamUnavailable:
         return []
 
@@ -77,7 +85,7 @@ def begin_call(request: Request, session: Db, sarvam: Voice, now: Now, caller: A
             "call": call,
             "worker": worker,
             "greeting": greeting,
-            "clips": speak(sarvam, greeting, call.language),
+            "clips": speak_on_the_line(session, sarvam, greeting, call.language),
         },
     )
 
@@ -110,7 +118,7 @@ def add_turn(
         {
             "call": call,
             "turn": turn,
-            "clips": speak(sarvam, turn.reply, call.language),
+            "clips": speak_on_the_line(session, sarvam, turn.reply, call.language),
             "saved": saved_records(session, request.state.reader, call.id, call.language),
         },
     )

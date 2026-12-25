@@ -16,6 +16,7 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 - That text, to sort it, fill in records and join repeat reports.
 - Replies to be spoken. A reply can hold the worker's name, and their wages if they asked.
 - Plans, announcements, alerts and summaries, to be translated or spoken.
+- For an announcement in someone's own voice: one short recording of the consent sentence, to check the words and to copy the voice. The app does not store it and saves no voice at Sarvam. The finished announcement is deleted when it stops or when someone deletes it.
 - What workers said, to be translated for whoever reads the console.
 - Photos of delivery challans.
 - For emergency calls, when they are switched on: phone numbers and the message.

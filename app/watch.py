@@ -11,6 +11,8 @@ from sqlmodel import Session
 from app.call_log import fetch_missed
 from app.missed import ALIVE_EVERY, note_alive
 from app.models import utc_now
+from app.own_voice import delete_finished
+from app.rules import site_day
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -40,6 +42,7 @@ def look(state, rounds: int) -> None:
     now = utc_now()
     with Session(state.engine) as session:
         note_alive(session, state.health, now)
+        delete_finished(session, site_day(now))
     if rounds % LOOK_EVERY == 0:
         fetch_missed(state.engine, state.call_log, state.health, now)
 
