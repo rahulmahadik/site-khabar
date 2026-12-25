@@ -83,10 +83,14 @@ def decisions_text(session: Session, call: Call, today: date) -> str:
     return "".join(spoken)
 
 
+def ask_who(session: Session, call: Call) -> str:
+    shared = identity.with_phone(session, call.phone)
+    return say(call.language, "ask_id_shared" if shared else "ask_identity")
+
+
 def greet(session: Session, call: Call, worker: Worker | None, today: date) -> str:
     if worker is None:
-        shared = identity.with_phone(session, call.phone)
-        return say(call.language, "ask_id_shared" if shared else "ask_identity")
+        return ask_who(session, call)
     news = decisions_text(session, call, today) if worker.phone == call.phone else ""
     news += news_for(session, call, worker, today)
     return say(call.language, "greeting", name=worker.name, news=news)
@@ -221,9 +225,13 @@ class Conversation:
             self.keep_danger()
         return answers
 
+    @property
+    def phone_owner_id(self) -> int | None:
+        """An alert names a worker only when the call comes from their own phone."""
+        return self.worker.id if self.worker and self.worker.phone == self.call.phone else None
+
     def alert(self) -> None:
-        proven_id = self.worker.id if self.worker and self.worker.phone == self.call.phone else None
-        rules.raise_alert(self.session, self.turn.id, self.call.phone, proven_id, self.turn.said)
+        rules.raise_alert(self.session, self.turn.id, self.call.phone, self.phone_owner_id, self.turn.said)
         self.turn.alerted = True
 
     def settles_known_danger(self, answers: dict) -> bool:
@@ -264,13 +272,13 @@ class Conversation:
         )
         if match.kind == "found":
             worker = match.worker
-            self.call.draft = {"id": new_id(), "topic": "person", "said": said, "danger": False}
+            self.start_draft("person", said)
             self.set_fields(
                 {"worker_id": worker.id}, {"Name": worker.name, "Employee ID": str(worker.number)}
             )
             return self.read_back("confirm_person", name=worker.name, number=worker.number)
         if match.kind == "new":
-            self.call.draft = {"id": new_id(), "topic": "identity", "said": said, "danger": False}
+            self.start_draft("identity", said)
             self.set_fields({"name": name, "site": site}, {"Name": name, "Site": site})
             return self.read_back("confirm_identity", name=name, site=site)
         question = {
@@ -286,8 +294,7 @@ class Conversation:
             return self.say("ask_message")
         self.call.state = "identity"
         # Only the site is missing here, so what was said stays. Otherwise start clean.
-        keep = said if match.kind == "which_site" else []
-        self.call.draft = {"id": new_id(), "topic": "identity", "said": keep, "danger": False}
+        self.start_draft("identity", said if match.kind == "which_site" else [])
         return self.say(question)
 
     def save_person(self) -> str:
@@ -338,16 +345,19 @@ class Conversation:
             return self.next_topic()
         self.call.misses += 1
         if self.call.misses >= MAX_MISSES:
-            self.call.waiting = [item for item in self.call.waiting if item["about"] != "ask"]
+            self.forget_the_other()
             return f"{self.say('gave_up')} {self.next_topic()}"
-        self.call.draft = {"id": new_id(), "topic": "whose", "said": said, "danger": False}
+        self.start_draft("whose", said)
         self.call.state = "whose"
         return self.say("ask_other_id")
+
+    def forget_the_other(self) -> None:
+        self.call.waiting = [item for item in self.call.waiting if item["about"] != "ask"]
 
     def hear_whose(self) -> str:
         answers = self.ask({"cancel": CANCEL_QUESTION}, self.last_reply())
         if answers["cancel"] >= SURE:
-            self.call.waiting = [item for item in self.call.waiting if item["about"] != "ask"]
+            self.forget_the_other()
             return f"{self.say('dropped')} {self.next_topic()}"
         return self.find_whose([*self.call.draft["said"], self.turn.said])
 
@@ -630,8 +640,7 @@ class Conversation:
     def drop(self) -> str:
         if self.call.draft["topic"] in WHO:
             self.call.state, self.call.draft = "identity", None
-            shared = identity.with_phone(self.session, self.call.phone)
-            return self.say("ask_id_shared" if shared else "ask_identity")
+            return ask_who(self.session, self.call)
         if self.call.draft["topic"] == "message":
             self.call.state, self.call.draft = "ended", None
             return f"{self.say('dropped')} {self.say('goodbye')}"
@@ -642,6 +651,9 @@ class Conversation:
             self.call.misses = 0
             return self.drop()
         return f"{self.say('gave_up')} {self.next_topic()}"
+
+    def start_draft(self, topic: str, said: list[str]) -> None:
+        self.call.draft = {"id": new_id(), "topic": topic, "said": said, "danger": False}
 
     def set_fields(self, fields: dict, shown: dict) -> None:
         self.call.draft = {**self.call.draft, "fields": fields, "shown": shown}

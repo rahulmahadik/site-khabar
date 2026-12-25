@@ -8,10 +8,11 @@ from fastapi.responses import RedirectResponse
 from sqlmodel import Session, func, select, update
 
 from app import rules
+from app.attendance import on_leave
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, follow_up
-from app.models import Report, Review, Worker
+from app.models import Review, Worker
 from app.templating import templates
 from app.topics import LABELS
 
@@ -63,16 +64,7 @@ def attendance_flags(session: Session, review: Review) -> list[str]:
         flags.append(
             "Already on the register" if same else f"The register says {rules.day_text(row.half_days).lower()}"
         )
-    on_leave = session.exec(
-        select(Report.id).where(
-            Report.worker_id == review.worker_id,
-            Report.topic == "leave",
-            Report.status == "approved",
-            Report.leave_from <= day,
-            Report.leave_to >= day,
-        )
-    ).first()
-    if on_leave:
+    if review.worker_id in on_leave(session, day):
         flags.append("On approved leave that day")
     others = session.exec(
         select(Review).where(

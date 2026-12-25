@@ -294,9 +294,7 @@ def safety(body: SafetyBody, session: Db, now: Now) -> dict:
     if body.danger or unknown:
         said = body.summary or body.summary_en or "Danger, no details given"
         alert_id = draft_id_for(call, "danger", {"said": said})
-        worker = talk(session, call, now).worker
-        proven_id = worker.id if worker and worker.phone == call.phone else None
-        rules.raise_alert(session, alert_id, call.phone, proven_id, said)
+        rules.raise_alert(session, alert_id, call.phone, talk(session, call, now).phone_owner_id, said)
     result = prepare(session, now, "safety", body, body.danger)
     if body.danger or unknown:
         result["say"] = f"{talk(session, call, now).say('danger')} {result['say']}"

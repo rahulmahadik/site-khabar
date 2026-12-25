@@ -1,13 +1,12 @@
 """Pages made to be printed or saved as PDF: the week on site, and one incident."""
 
 from datetime import date, timedelta
-from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, func, select
 
 from app import rules
-from app.attendance import week_of, week_register
+from app.attendance import Day, week_of, week_register
 from app.auth import signed_in
 from app.deps import Db, Now
 from app.models import Alert, DailyReport, Payment, Report, Turn, Worker
@@ -18,10 +17,6 @@ from app.templating import templates
 from app.topics import LABELS, NEED_ANSWER
 
 router = APIRouter(prefix="/print", dependencies=[Depends(signed_in)])
-
-
-def chosen_day(now: Now, day: date | None = None) -> date:
-    return min(day or now.date(), now.date())
 
 
 def week_facts(session: Session, day: date, today: date) -> dict:
@@ -75,7 +70,7 @@ def week_facts(session: Session, day: date, today: date) -> dict:
 
 
 @router.get("/week")
-def week_page(request: Request, session: Db, now: Now, day: Annotated[date, Depends(chosen_day)]):
+def week_page(request: Request, session: Db, now: Now, day: Day):
     page = week_facts(session, day, now.date())
     page |= {
         "today": now.date(),
