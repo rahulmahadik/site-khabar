@@ -258,24 +258,28 @@ class Origin:
     reporter_id: int | None = None
 
 
+def save_attendance(session: Session, worker: Worker, fields: dict, origin: Origin, now: datetime) -> None:
+    values = {
+        "half_days": fields["half_days"],
+        "overtime_minutes": fields["overtime_minutes"],
+        "earned_paise": day_pay(worker, fields["half_days"], fields["overtime_minutes"]),
+        "source": origin.source,
+        "call_id": origin.call_id,
+        "reported_by": origin.reporter_id,
+        "updated_at": now,
+    }
+    session.exec(
+        insert(Attendance)
+        .values(worker_id=worker.id, day=date.fromisoformat(fields["day"]), **values)
+        .on_conflict_do_update(index_elements=["worker_id", "day"], set_=values)
+    )
+
+
 def save_record(session: Session, worker: Worker, draft: dict, origin: Origin, now: datetime) -> None:
     """Saves a confirmed draft once. From here on it counts."""
     topic, fields = draft["topic"], draft["fields"]
     if topic == "attendance":
-        values = {
-            "half_days": fields["half_days"],
-            "overtime_minutes": fields["overtime_minutes"],
-            "earned_paise": day_pay(worker, fields["half_days"], fields["overtime_minutes"]),
-            "source": origin.source,
-            "call_id": origin.call_id,
-            "reported_by": origin.reporter_id,
-            "updated_at": now,
-        }
-        session.exec(
-            insert(Attendance)
-            .values(worker_id=worker.id, day=date.fromisoformat(fields["day"]), **values)
-            .on_conflict_do_update(index_elements=["worker_id", "day"], set_=values)
-        )
+        save_attendance(session, worker, fields, origin, now)
         return
 
     routed_to = "manager" if draft["danger"] else ROUTES[topic]

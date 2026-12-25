@@ -45,6 +45,34 @@ from app.sarvam import Sarvam, SarvamUnavailable
 from app.seed import seed
 from app.templating import STATIC, templates
 
+ROUTED = (
+    auth,
+    console,
+    morning,
+    plan,
+    attendance,
+    review,
+    requests,
+    issues,
+    reports,
+    stock,
+    gear,
+    notices,
+    search,
+    printing,
+    settings_page,
+    help,
+    workers,
+    leaving,
+    wages,
+    calls,
+    emergency,
+    audit,
+    voice,
+    tools,
+    hooks,
+)
+
 HEADERS = {
     "X-Frame-Options": "DENY",
     "X-Content-Type-Options": "nosniff",
@@ -65,41 +93,7 @@ async def add_safety_headers(request: Request, call_next):
     return response
 
 
-def create_app(
-    settings: Settings | None = None, engine=None, sarvam=None, outbound=None, demo: bool = False
-) -> FastAPI:
-    settings = settings or Settings()
-
-    @asynccontextmanager
-    async def lifespan(app: FastAPI):
-        app.state.settings = settings
-        app.state.engine = engine or make_engine(settings.database_url)
-        app.state.sarvam = sarvam or Sarvam(settings.sarvam_api_key.get_secret_value())
-        app.state.outbound = outbound or Outbound(settings)
-        with Session(app.state.engine) as session:
-            seed(session, site_now().date())
-            identity.give_numbers(session)
-        if settings.morning_summary != "on":
-            yield
-            return
-        mornings = asyncio.create_task(morning.every_morning(app.state.engine, app.state.sarvam))
-        yield
-        mornings.cancel()
-        with suppress(asyncio.CancelledError):
-            await mornings
-
-    app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None)
-    app.state.demo = demo
-    app.middleware("http")(add_safety_headers)
-    app.mount("/static", StaticFiles(directory=STATIC), name="static")
-    pages = (
-        auth, console, morning, plan, attendance, review, requests, issues, reports, stock, gear, notices, search, printing, settings_page, help, workers, leaving, wages, calls, emergency, audit, voice,
-    )
-    for module in (*pages, tools, hooks):
-        app.include_router(module.router)
-
-    app.add_exception_handler(auth.SignInNeeded, auth.sign_in_needed)
-
+def add_error_pages(app: FastAPI) -> None:
     @app.exception_handler(403)
     @app.exception_handler(404)
     @app.exception_handler(409)
@@ -130,6 +124,40 @@ def create_app(
     def sarvam_unavailable(_request: Request, _error: SarvamUnavailable):
         return PlainTextResponse("The voice service did not answer", status_code=503)
 
+
+def create_app(
+    settings: Settings | None = None, engine=None, sarvam=None, outbound=None, demo: bool = False
+) -> FastAPI:
+    settings = settings or Settings()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.settings = settings
+        app.state.engine = engine or make_engine(settings.database_url)
+        app.state.sarvam = sarvam or Sarvam(settings.sarvam_api_key.get_secret_value())
+        app.state.outbound = outbound or Outbound(settings)
+        with Session(app.state.engine) as session:
+            seed(session, site_now().date())
+            identity.give_numbers(session)
+        if settings.morning_summary != "on":
+            yield
+            return
+        mornings = asyncio.create_task(morning.every_morning(app.state.engine, app.state.sarvam))
+        yield
+        mornings.cancel()
+        with suppress(asyncio.CancelledError):
+            await mornings
+
+    app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None)
+    app.state.demo = demo
+    app.middleware("http")(add_safety_headers)
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+    for module in ROUTED:
+        app.include_router(module.router)
+
+    app.add_exception_handler(auth.SignInNeeded, auth.sign_in_needed)
+
+    add_error_pages(app)
     return app
 
 

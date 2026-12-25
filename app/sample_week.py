@@ -4,7 +4,7 @@ Run it with: uv run python -m app.sample_week
 """
 
 import sys
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from sqlmodel import Session, select
 
@@ -45,14 +45,11 @@ ISSUES = [
 ]
 
 
-def fill(session: Session, now: datetime) -> None:
-    today = now.date()
-    sites.work_in(session, session.exec(select(Site.id)).first())
-    workers = {worker.id: worker for worker in session.exec(select(Worker))}
+def at(today: date, days_ago: int, hour: int) -> datetime:
+    return datetime.combine(today - timedelta(days=days_ago), time(hour), SITE_TIMEZONE)
 
-    def at(days_ago: int, hour: int) -> datetime:
-        return datetime.combine(today - timedelta(days=days_ago), time(hour), SITE_TIMEZONE)
 
+def add_attendance(session: Session, today: date, workers: dict[int, Worker]) -> None:
     for days_ago, marks in zip(range(len(DAYS) - 1, -1, -1), DAYS, strict=True):
         for worker_id, mark in enumerate(marks, 1):
             if mark == "-":
@@ -65,21 +62,25 @@ def fill(session: Session, now: datetime) -> None:
                     half_days=half_days,
                     overtime_minutes=overtime,
                     earned_paise=rules.day_pay(workers[worker_id], half_days, overtime),
-                    updated_at=at(days_ago, 9),
+                    updated_at=at(today, days_ago, 9),
                 )
             )
 
+
+def add_stock(session: Session, today: date) -> None:
     for name, unit, low_at, received, used in STOCK:
         item = StockItem(name=name, unit=unit, low_at=int(low_at * 1000))
         session.add(item)
         session.flush()
         for change, days_ago in [(received, 5), (-used, 1)]:
             moved = int(change * 1000)
-            session.add(StockUpdate(item_id=item.id, change=moved, source="console", at=at(days_ago, 11)))
+            session.add(StockUpdate(item_id=item.id, change=moved, source="console", at=at(today, days_ago, 11)))
 
+
+def add_issues(session: Session, today: date, workers: dict[int, Worker]) -> None:
     first = None
     session.add_all(
-        Alert(turn_id=f"railing-{who}", worker_id=who, phone=workers[who].phone, said=said, created_at=at(ago, 10))
+        Alert(turn_id=f"railing-{who}", worker_id=who, phone=workers[who].phone, said=said, created_at=at(today, ago, 10))
         for who, ago, _topic, danger, _item, _count, _english, said in ISSUES
         if danger and who != 1
     )
@@ -89,11 +90,11 @@ def fill(session: Session, now: datetime) -> None:
             worker_id=worker_id,
             language=workers[worker_id].language,
             state="ended",
-            created_at=at(days_ago, 10),
+            created_at=at(today, days_ago, 10),
         )
         session.add(call)
         session.flush()
-        session.add(Turn(id=call.id, call_id=call.id, said=said, done=True, started_at=at(days_ago, 10)))
+        session.add(Turn(id=call.id, call_id=call.id, said=said, done=True, started_at=at(today, days_ago, 10)))
         report = Report(
             draft_id=call.id,
             worker_id=worker_id,
@@ -109,14 +110,16 @@ def fill(session: Session, now: datetime) -> None:
             call_id=call.id,
             compared=True,
             same_as=first if topic == "safety" else None,
-            created_at=at(days_ago, 10),
+            created_at=at(today, days_ago, 10),
         )
         session.add(report)
         session.flush()
         first = first or report.id
 
+
+def add_requests(session: Session, today: date) -> None:
     advance = {"topic": "advance", "routed_to": "manager", "said": "घर भेजना है", "compared": True}
-    advance["created_at"] = at(1, 13)
+    advance["created_at"] = at(today, 1, 13)
     session.add(Report(**advance, draft_id="week-1", worker_id=2, amount_paise=200_000, summary_en="To send home"))
     session.add(
         Report(
@@ -129,14 +132,19 @@ def fill(session: Session, now: datetime) -> None:
             summary_en="Going to the village",
             leave_from=today + timedelta(days=1),
             leave_to=today + timedelta(days=3),
-            created_at=at(2, 12),
-            decided_at=at(1, 17),
+            created_at=at(today, 2, 12),
+            decided_at=at(today, 1, 17),
             compared=True,
         )
     )
+
+
+def add_gear(session: Session, today: date) -> None:
     for worker_id, item in [(1, "Helmet"), (1, "Safety shoes"), (2, "Helmet"), (3, "Helmet"), (4, "Safety shoes")]:
         session.add(GearIssue(worker_id=worker_id, item=item, given_on=today - timedelta(days=5)))
-    # Three things waiting for someone to check who sent them.
+
+
+def add_reviews(session: Session, today: date, workers: dict[int, Worker]) -> None:
     yesterday = (today - timedelta(days=1)).isoformat()
     half_day = {"day": yesterday, "half_days": 1, "overtime_minutes": 0}
     for number, (topic, worker_id, reporter_id, phone, fields) in enumerate(
@@ -156,10 +164,12 @@ def fill(session: Session, now: datetime) -> None:
                 reporter_id=reporter_id,
                 phone=phone,
                 source="browser",
-                created_at=at(1, 19),
+                created_at=at(today, 1, 19),
             )
         )
-    session.add(Payment(worker_id=1, day=today - timedelta(days=2), amount_paise=150_000))
+
+
+def add_daily_report(session: Session, today: date) -> None:
     session.add(
         DailyReport(
             id="week",
@@ -176,9 +186,23 @@ def fill(session: Session, now: datetime) -> None:
                 "blocked_by_en": ["Cement is running low"],
                 "urgent_en": "",
             },
-            saved_at=at(1, 18),
+            saved_at=at(today, 1, 18),
         )
     )
+
+
+def fill(session: Session, now: datetime) -> None:
+    today = now.date()
+    sites.work_in(session, session.exec(select(Site.id)).first())
+    workers = {worker.id: worker for worker in session.exec(select(Worker))}
+    add_attendance(session, today, workers)
+    add_stock(session, today)
+    add_issues(session, today, workers)
+    add_requests(session, today)
+    add_gear(session, today)
+    add_reviews(session, today, workers)
+    add_daily_report(session, today)
+    session.add(Payment(worker_id=1, day=today - timedelta(days=2), amount_paise=150_000))
     session.flush()
     facts = morning.gather(session, today)
     session.add(MorningSummary(day=today, facts=facts, text=morning.plain_text(facts)))

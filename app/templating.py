@@ -33,23 +33,6 @@ class Pages(Jinja2Templates):
         return response
 
 
-templates = Pages(Path(__file__).resolve().parent / "templates")
-templates.env.filters.update(
-    when=when,
-    quantity=lambda thousandths: f"{thousandths / 1000:,.10g}",
-    site_day=rules.site_day,
-    day_text=rules.day_text,
-    source=rules.SOURCES.get,
-    days=rules.days_text,
-    mask=rules.mask_phone,
-    money=rules.money,
-    hours=rules.hours_text,
-    topic=lambda topic: topic.replace("_", " ").capitalize(),
-    language=lambda code: NAMES.get(code, "Hindi"),
-    html_lang=lambda code: LANGUAGES[supported(code)]["html"],
-)
-
-templates.env.globals["languages"] = NAMES
 MENU = [
     (
         "Overview",
@@ -123,12 +106,35 @@ def initials(name: str) -> str:
     return "".join(word[0] for word in (words[0], words[-1])[: len(words)]).upper()
 
 
-templates.env.filters["initials"] = initials
 # Written out in full so the stylesheet build finds every name.
 TONES = {"good": "tag-good", "wait": "tag-wait", "bad": "tag-bad", "off": "tag-off"}
-templates.env.filters["request"] = rules.describe_request
+
+templates = Pages(Path(__file__).resolve().parent / "templates")
+templates.env.filters.update(
+    when=when,
+    quantity=lambda thousandths: f"{thousandths / 1000:,.10g}",
+    site_day=rules.site_day,
+    day_text=rules.day_text,
+    source=rules.SOURCES.get,
+    days=rules.days_text,
+    mask=rules.mask_phone,
+    money=rules.money,
+    hours=rules.hours_text,
+    topic=lambda topic: topic.replace("_", " ").capitalize(),
+    language=lambda code: NAMES.get(code, "Hindi"),
+    request=rules.describe_request,
+    initials=initials,
+    html_lang=lambda code: LANGUAGES[supported(code)]["html"],
+)
 templates.env.globals.update(
+    languages=NAMES,
     need_answer=NEED_ANSWER,
     tour_step=step_at,
-        tone=TONES, menu=MENU, closed_to_guests=CLOSED_TO_GUESTS, tabs=TABS, is_here=is_here, asset=asset, icon=icon
+    tone=TONES,
+    menu=MENU,
+    closed_to_guests=CLOSED_TO_GUESTS,
+    tabs=TABS,
+    is_here=is_here,
+    asset=asset,
+    icon=icon,
 )
