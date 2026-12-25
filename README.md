@@ -21,6 +21,22 @@ Solo entry · Stop Procrastinating track
 
 </div>
 
+[![Watch the film, 75 seconds](docs/images/film.webp)](docs/film.mp4)
+
+*One evening on a made-up site, with made-up people. The product's own lines are its real voice, and the narrator and the worker are computer voices.*
+
+## Try the demo
+
+You need [uv](https://docs.astral.sh/uv/). This starts a made-up site with a week of records, in its own database that is thrown away when you stop it. It has no password and never calls anyone.
+
+```sh
+uv run python -m app.demo
+```
+
+Open http://localhost:8010, choose **Open the demo** and follow the twelve steps. To speak on the worker line as well, put a Sarvam API key in `.env` first. Everything else works without one.
+
+**For the judges:** the number of my real phone line is in my submission.
+
 ## The problem
 
 When a worker only tells someone about a day's work, a leave or a danger, it can be forgotten.<br>
@@ -48,7 +64,24 @@ One example, from the first call to a finished task. Ramesh needs an advance.
 | 6. Act | He says yes. The request is saved and waits for the manager, who approves it | **Decisions API** makes sure the yes is clear. Code saves it |
 | 7. Follow up | His next call begins with the answer. The manager pays him and marks it as paid, and it comes off what he is owed | Code keeps the answer. **Bulbul** says it |
 
-Plain code does the arithmetic and never saves the same report twice. In the console, **Dictate** writes down the supervisor's speech, **Mayura** translates and **Document AI** reads delivery challans. [Which model does what, and why](docs/sarvam.md).
+Plain code does the arithmetic and never saves the same report twice.
+
+### Each Sarvam product and its job
+
+| Sarvam product | Its job here | Code |
+| --- | --- | --- |
+| Voice Agent | Answers the phone line and uses the app as its tools | [`tools.py`](app/tools.py) |
+| Saaras | Hears the worker on the browser line | [`conversation.py`](app/conversation.py) |
+| Decisions API | Scores the topic, the danger and the yes, and joins repeat reports | [`conversation.py`](app/conversation.py), [`repeats.py`](app/repeats.py) |
+| Sarvam 105B | Splits a sentence into separate reports, fills in each one, and puts the worker's words into the reader's language | [`parts.py`](app/parts.py), [`reading.py`](app/reading.py) |
+| Token Factory | An open model takes over when Sarvam 105B fails, with the same checks in code | [`sarvam.py`](app/sarvam.py) |
+| Bulbul | Speaks every reply, and the morning summary | [`voice.py`](app/voice.py), [`morning.py`](app/morning.py) |
+| Voice cloning, beta | Speaks an announcement in the manager's own voice, after a spoken consent | [`own_voice.py`](app/own_voice.py) |
+| Dictate | Writes down the supervisor's daily report and announcements | [`reports.py`](app/reports.py), [`notices.py`](app/notices.py) |
+| Mayura | Translates plans, announcements and emergency alerts | [`plan.py`](app/plan.py), [`notices.py`](app/notices.py), [`alerting.py`](app/alerting.py) |
+| Document AI | Reads a photo of a delivery challan | [`stock.py`](app/stock.py) |
+
+[Why each one, and what happens when it fails](docs/sarvam.md).
 
 ### On the phone
 
@@ -89,27 +122,18 @@ If the app does not answer during a call, the worker is told that nothing is sav
 
 I have tried it with real calls in Hindi and Marathi. To connect your own agent, follow the [phone agent guide](docs/phone-agent.md).
 
-## Try the demo
-
-You need [uv](https://docs.astral.sh/uv/). This starts a made-up site with a week of records, in its own database that is thrown away when you stop it. It has no password and never calls anyone.
-
-```sh
-uv run python -m app.demo
-```
-
-Open http://localhost:8010, choose **Open the demo** and follow the twelve steps. To speak on the worker line as well, put a Sarvam API key in `.env` first. Everything else works without one.
-
 ## What works today
 
 > **Tested with a real phone call.** I registered myself as a worker and called the line from my own phone. It knew me and greeted me in Marathi. It took a full day with 2 hours of overtime, and a loose railing on the third floor. It read both back and saved both after my yes, and the danger showed on the Today page with its English translation.
 >
-> More than 1,300 automated tests use faked Sarvam calls, and I checked the browser line against the real Sarvam service in four languages with computer-made speech. See [known limits](docs/limits.md).
+> More than 1,500 automated tests use faked Sarvam calls, and I checked the browser line against the real Sarvam service in four languages with computer-made speech. See [known limits](docs/limits.md).
 
 **For the worker**
 
 In the browser. The table above shows what the phone line can do.
 
-- **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in ten Indian languages.
+- **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in ten Indian languages: Hindi, Bengali, Marathi, Odia, Gujarati, Tamil, Telugu, Kannada, Punjabi and Malayalam. Native speakers have not checked the spoken lines yet.
+- **Say two things at once.** "Half a day today, and the ladder is broken" becomes two reports, the danger first.
 - **Change your mind.** "No, half day" is read back again, and a report from today can be changed or cancelled by voice. What is already approved or paid goes to a person first.
 - **Nothing half done is lost.** If the call drops, the line offers the report again on the next call.
 - **Danger goes first.** It is on the console before the yes. The worker is told to move away and tell the supervisor in person.
@@ -123,7 +147,7 @@ In the browser. The table above shows what the phone line can do.
 - **To check** holds what came from another phone or a new caller, and what was told a day late. It counts only after a person approves it.
 - **Attendance, wages and payslips**, worked out by code from what was confirmed, with CSV downloads.
 - **Transport and times:** who is still waiting for the vehicle, who missed it, and who came late or left early. It never changes pay.
-- **Announcements** spoken once by the manager or supervisor, checked in every language, then heard by each worker on their next call. The page shows who has heard them.
+- **Announcements** spoken once by the manager or supervisor, checked in every language, then heard by each worker on their next call. The page shows who has heard them. Managers and supervisors can have one spoken in their own voice, if they record their consent. It is off until then and can be deleted.
 - **Requests, issues, stock, safety gear and plans.** Repeat reports of one problem become one issue. A photo of a delivery challan fills the stock list.
 - **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.
 - **Weekly and incident reports** to print.
@@ -133,7 +157,7 @@ In the browser. The table above shows what the phone line can do.
 - **Search as you type** from any page with `/` or Ctrl+K, and a menu that folds away and counts what waits.
 - **New dangers show on every page** within seconds, and handling, approving or refusing can be undone for a short time.
 - **Phones from any country.** A worker's number can be Indian or foreign, and the line still knows them.
-- **A clear message when something is down.** The console says what still works, and takes the message away by itself.
+- **A clear message when something is down.** The console says what still works, or that a backup model is in use, and takes the message away by itself.
 - **Several sites**, and the whole console in Hindi or English. A worker's words show in the reader's language first, with the original below.
 
 ## Run your own site
