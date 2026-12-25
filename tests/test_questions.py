@@ -57,7 +57,7 @@ def test_an_unknown_caller_can_ask_on_the_browser_line_too(stranger, sarvam):
 
 def test_a_cry_for_help_is_a_danger_and_not_a_question(tell, tool, db):
     answer = tell("मदद करो, आग लगी है", phone=OTHER_PHONE, danger=0.95, **HELP)
-    assert answer["say"].startswith("ख़तरे की ख़बर") and say("hi-IN", "help_unknown") not in answer["say"]
+    assert answer["say"].startswith(say("hi-IN", "danger_to_check")) and say("hi-IN", "help_unknown") not in answer["say"]
 
 
 def test_help_does_not_push_out_a_report_that_waits_for_a_yes(tell, yes, db):

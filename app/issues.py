@@ -9,6 +9,7 @@ from sqlmodel import Session, select, update
 from app import undo
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
+from app.callers import given_by, with_giver
 from app.deps import Db, Now
 from app.export import csv_file
 from app.models import Alert, Report, Worker
@@ -29,11 +30,11 @@ def find_issues(session: Session, topic: Topic):
     topics = list(TOPICS) if topic == "all" else [topic]
     query = (
         select(Report, Worker)
-        .join(Worker, Worker.id == Report.worker_id)
+        .outerjoin(Worker, Worker.id == Report.worker_id)
         .where(Report.topic.in_(topics), Report.status.not_in(("noted", "cancelled")))
         .order_by(Report.danger.desc(), Report.id.desc())
     )
-    return session.exec(query).all()
+    return with_giver(session.exec(query))
 
 
 @router.get("")
@@ -101,7 +102,7 @@ def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Stat
     if report is None or report.topic not in TOPICS or report.status not in STATUSES:
         raise HTTPException(404, "No such issue")
     if report.status != status:
-        worker = session.get(Worker, report.worker_id)
+        worker = given_by(report, session.get(Worker, report.worker_id) if report.worker_id else None)
         label = f"{TOPICS[report.topic].lower()} issue from {worker.label}"
         note(session, who, f"Moved {label} to {STATUSES[status].lower()}")
         report.status, report.decided_at, report.decided_by, report.told_in_call = status, now, who, ""

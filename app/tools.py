@@ -565,9 +565,9 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
         if told:
             session.commit()
             if call.state == "confirming" and call.draft["topic"] == "safety":
-                return answer("confirm", f"{conversation.say('danger')} {call.draft['read_back']}", call.draft["id"])
+                return answer("confirm", f"{conversation.danger_heard()} {call.draft['read_back']}", call.draft["id"])
             if conversation.has_safety_report():
-                return answer("saved", f"{conversation.say('danger')} {conversation.say('already_saved')}")
+                return answer("saved", f"{conversation.danger_heard()} {conversation.say('already_saved')}")
         else:
             records.raise_alert(session, alert_id, call.id, call.phone, conversation.phone_owner_id, said)
     try:
@@ -578,9 +578,9 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
         # The danger itself is on the console by now, and that is what counts.
         log.exception("The report after a danger failed")
         session.rollback()
-        return answer("done", talk(session, call, now).say("danger"))
+        return answer("done", talk(session, call, now).danger_heard())
     if body.danger or unknown:
-        result["say"] = f"{talk(session, call, now).say('danger')} {result['say']}"
+        result["say"] = f"{talk(session, call, now).danger_heard()} {result['say']}"
     return result
 
 

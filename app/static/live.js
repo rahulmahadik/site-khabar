@@ -48,7 +48,7 @@
     const panel = event.detail.target;
     if (!("refreshes" in panel.dataset)) return;
     const answer = event.detail.xhr.responseText;
-    const choosing = [...panel.querySelectorAll("select")].some((select) => select.value || select === document.activeElement);
+    const choosing = [...panel.querySelectorAll("select, input:not([type=hidden])")].some((field) => field.value || field === document.activeElement);
     if (choosing || last.get(panel) === answer) return (event.detail.shouldSwap = false);
     last.set(panel, answer);
     const focused = panel.contains(document.activeElement) ? document.activeElement : null;

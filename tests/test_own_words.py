@@ -8,6 +8,7 @@ from sqlmodel import select
 
 from app import own_words
 from app import sarvam as client_of
+from app.languages import say
 from app.models import Alert, Attendance, Call, DayTimes, Report, Review, Ride, Turn, Worker
 from app.sarvam import SarvamUnavailable
 from tests.conftest import BEARER, OTHER_PHONE, RAMESH
@@ -239,9 +240,9 @@ def test_an_unknown_caller_is_asked_who_they_are(tell, sarvam, db):
 def test_a_danger_from_an_unknown_caller_is_kept_and_asked_about_once(tool, tell, sarvam, yes, db):
     words = "चौथी मंज़िल पर तार खुला है"
     first = tell(words, phone=OTHER_PHONE, danger=0.9, safety=0.9)
-    assert first["say"].startswith("ख़तरे की ख़बर") and "कर्मचारी आईडी" in first["say"]
+    assert first["say"].startswith(say("hi-IN", "danger_to_check")) and "कर्मचारी आईडी" in first["say"]
     [alert] = rows(db, Alert)
-    assert alert.worker_id is None
+    assert (alert.worker_id, alert.state) == (None, "to_confirm")
     sarvam.records = [WIRE]
     named = known(tool)
     assert named["status"] == "identified" and "तार खुला" in named["say"] and named["next_draft_id"]
@@ -249,6 +250,8 @@ def test_a_danger_from_an_unknown_caller_is_kept_and_asked_about_once(tool, tell
     assert again["draft_id"] == named["next_draft_id"]
     yes(again, phone=OTHER_PHONE)
     assert len(rows(db, Alert)) == len(rows(db, Report)) == 1
+    db.expire_all()
+    assert rows(db, Alert)[0].state == "live"
 
 
 def test_another_phone_is_told_nothing_private_and_waits_for_a_check(tool, tell, yes, db):

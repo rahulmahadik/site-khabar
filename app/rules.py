@@ -188,8 +188,8 @@ def money(paise: int) -> str:
 
 
 def working(*columns):
-    """Workers who have not left the site."""
-    return select(*(columns or (Worker,))).where(Worker.left_on.is_(None))
+    """Approved workers who have not left the site."""
+    return select(*(columns or (Worker,))).where(Worker.verified, Worker.left_on.is_(None))
 
 
 def site_day(moment: datetime) -> date:

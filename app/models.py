@@ -120,7 +120,10 @@ class Payment(SQLModel, table=True):
 class Report(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     draft_id: str = Field(unique=True)
-    worker_id: int = Field(foreign_key="worker.id", index=True)
+    # Nobody on the list, if someone from outside reported it. Then the site is kept here.
+    worker_id: int | None = Field(default=None, foreign_key="worker.id", index=True)
+    from_outside: str = ""
+    site_id: int | None = Field(default=None, foreign_key="site.id")
     topic: str
     routed_to: str
     status: str = "open"
@@ -174,6 +177,13 @@ class Alert(SQLModel, table=True):
     worker_id: int | None = Field(default=None, foreign_key="worker.id")
     phone: str
     said: str
+    # A danger told by someone who is not an approved worker waits as "to_confirm".
+    state: str = "live"
+    # Who the caller said they are, on a phone that is not theirs.
+    claimed_by: int | None = Field(default=None, foreign_key="worker.id")
+    reason: str = ""
+    decided_by: str = ""
+    live_at: datetime | None = None
     routed_to: str = "manager"
     called_at: datetime | None = None
     handled_at: datetime | None = None

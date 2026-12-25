@@ -140,7 +140,7 @@ def test_safety_is_accepted_at_once_from_anyone(as_ramesh, db, client):
     [report] = rows(db, Report)
     assert (report.worker_id, report.unproven_phone) == (1, OTHER_PHONE)
     assert rows(db, Review) == []
-    assert "Caller not confirmed" in client.get("/issues").text
+    assert "From another phone, please confirm" in client.get("/issues").text
 
 
 def test_safety_before_the_name_is_known_goes_on_the_console(stranger, db):
@@ -155,7 +155,7 @@ def test_new_worker_waits_until_checked(stranger, db, client):
     stranger.speak("आधा दिन", HALF, topic="attendance")
     stranger.yes()
     assert rows(db, Attendance) == []
-    assert "New worker, not checked yet" in client.get("/review").text
+    assert "Waiting for approval as a worker" in client.get("/review").text
 
 
 def test_reporting_for_a_coworker_is_recorded_as_such(call, db, client):

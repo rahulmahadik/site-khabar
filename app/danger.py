@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta
 
-from sqlmodel import Session, select, update
+from sqlmodel import Session, func, select, update
 
 from app.config import Settings
 from app.languages import NAMES, say, supported
@@ -25,7 +25,8 @@ def call_manager(
     with Session(engine) as session:
         waiting = session.exec(
             select(Alert).where(
-                Alert.called_at.is_(None), Alert.handled_at.is_(None), Alert.created_at >= now - RING_WITHIN
+                Alert.state == "live", Alert.called_at.is_(None), Alert.handled_at.is_(None),
+                func.coalesce(Alert.live_at, Alert.created_at) >= now - RING_WITHIN,
             )
         ).all()
         for alert in waiting:
@@ -49,7 +50,8 @@ def call_manager(
 
 def person(session: Session, sarvam: Sarvam, settings: Settings, phone: str, alert: Alert) -> dict:
     language = supported(settings.manager_language)
-    worker = session.get(Worker, alert.worker_id) if alert.worker_id else None
+    told_by = alert.worker_id or alert.claimed_by
+    worker = session.get(Worker, told_by) if told_by else None
     said = alert.said
     if worker is None or worker.language != language:
         try:

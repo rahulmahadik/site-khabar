@@ -18,7 +18,7 @@ Every field may arrive as text, such as `"true"` or `"2.0"`, or be empty or miss
 | `/tools/transport` | The ride to or from the site: picked up, waiting, missed, late or dropped |
 | `/tools/wages` | What is earned and still to pay, only for the worker's own phone |
 | `/tools/advance`, `/tools/leave`, `/tools/material` | Requests for the manager |
-| `/tools/safety` | A safety report. A danger is recorded before the yes |
+| `/tools/safety` | A safety report. A danger is recorded before the yes. If the caller is not an approved worker, a person has to confirm it |
 | `/tools/equipment`, `/tools/work-update` | Tools and gear, and how the work is going |
 | `/tools/todays-work` | The worker's task for today |
 | `/tools/cancel` | Takes back something the caller reported today |
@@ -68,7 +68,7 @@ Everything is in one SQLite file.
 | `ride` | Everything told about the ride to and from the site |
 | `report` | Everything reported or asked for, with its status and the worker's words |
 | `review` | Reports waiting for someone to check who sent them |
-| `alert` | Danger reports |
+| `alert` | Danger reports, live or waiting to be confirmed |
 | `call`, `turn`, `callend` | Each call, what was said and answered, and how it ended |
 | `planline`, `dailyreport`, `morningsummary` | Plans, daily reports and summaries |
 | `stockitem`, `stockupdate`, `challan` | Materials, every change, and deliveries read from photos |

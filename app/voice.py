@@ -8,7 +8,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlmodel import Session, select
 
-from app import rules
 from app.auth import signed_in, staff_only
 from app.calls import saved_records
 from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
@@ -16,6 +15,7 @@ from app.deps import Db, Now, Voice, follow_up
 from app.forms import Typed, read_parts
 from app.models import Call, Turn, Worker
 from app.own_voice import speak_with_own_voice
+from app.records import waits_to_be_confirmed
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.sites import any_site
 from app.templating import templates
@@ -46,7 +46,7 @@ def speak_on_the_line(session: Session, sarvam: Sarvam, text: str, language: str
 
 @router.get("")
 def voice_page(request: Request, session: Db, sarvam: Voice):
-    workers = session.exec(rules.working().order_by(Worker.id)).all()
+    workers = session.exec(select(Worker).where(Worker.left_on.is_(None)).order_by(Worker.id)).all()
     phones = Counter(worker.phone for worker in workers)
     shared = {phone for phone, owners in phones.items() if owners > 1}
     return templates.TemplateResponse(
@@ -118,6 +118,7 @@ def add_turn(
         {
             "call": call,
             "turn": turn,
+            "to_confirm": waits_to_be_confirmed(session, call.id),
             "clips": speak_on_the_line(session, sarvam, turn.reply, call.language),
             "saved": saved_records(session, request.state.reader, call.id, call.language),
         },

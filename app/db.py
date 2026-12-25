@@ -60,13 +60,15 @@ def keys_of(table) -> set[frozenset[str]]:
 
 
 def match_keys(engine) -> None:
-    """SQLite cannot change a key, so a table with an old one is copied into a new one."""
+    """SQLite cannot change a key or make a column optional, so such a table is copied into a new one."""
     present = inspect(engine)
     for table in SQLModel.metadata.sorted_tables:
         name = table.name
         old = [present.get_pk_constraint(name)["constrained_columns"]]
         old += [rule["column_names"] for rule in present.get_unique_constraints(name)]
-        if {frozenset(columns) for columns in old} == keys_of(table):
+        optional = {column["name"] for column in present.get_columns(name) if column["nullable"]}
+        same_keys = {frozenset(columns) for columns in old} == keys_of(table)
+        if same_keys and optional >= {column.name for column in table.columns if column.nullable}:
             continue
         create = str(CreateTable(table).compile(engine)).replace(f"TABLE {name} ", f"TABLE new_{name} ", 1)
         columns = ", ".join(table.columns.keys())

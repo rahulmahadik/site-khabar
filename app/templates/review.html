@@ -3,10 +3,29 @@
 {% set can_edit = request.state.can_edit %}
 {% block title %}To check, Site Khabar{% endblock %}
 {% block main %}
-{{ ui.header("To check", "Reports from a phone that is not the worker's own, from someone new, about yesterday, about something already approved or paid, or that the line could not sort. They do not count until you approve them. Safety reports never wait here.") }}
+{{ ui.header("To check", "Reports from a phone that is not the worker's own, from someone new, about yesterday, about something already approved or paid, or that the line could not sort. They do not count until you approve them. A danger from someone who is not an approved worker is at the top.") }}
 <p id="reviews-problem" role="alert" hidden class="notice-bad mb-4">Not connected. What you see may be old. Trying again every few seconds.</p>
 <div id="reviews" data-refreshes hx-get="/review?show={{ show }}" hx-select="#reviews > *" hx-trigger="every 5s">
 <div class="mb-4 flex flex-wrap gap-2">{% for key, label, count in chips %}<a href="/review?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}</div>
+{% if dangers %}
+<section id="dangers" class="mb-5 scroll-mt-6 overflow-hidden rounded-xl border border-amber/60 bg-surface shadow-card" aria-labelledby="dangers-title">
+  <div class="border-b border-line bg-accent-soft px-5 py-3"><h2 id="dangers-title" class="flex items-center gap-2 font-semibold text-accent">{{ icon("triangle-alert") }}Danger to confirm</h2><p class="mt-0.5 text-sm text-soft">Not from an approved worker, so nobody has been called and there is no alarm. Look at the place, then decide.</p></div>
+  <ul class="divide-y divide-line">
+    {% for row in dangers %}
+    <li class="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
+      <div class="min-w-0 flex-1 basis-64">{% for said in row.words %}<div class="{{ 'mt-2' if not loop.first }}">{{ ui.words(said, "font-semibold") }}</div>{% endfor %}{% if row.more %}<p class="mt-1 text-sm text-muted">and {{ row.more }} more</p>{% endif %}
+        <p class="mt-1 text-sm text-muted">{% if row.worker %}<span>{{ row.worker.label }}</span>, <span>{{ "waiting for approval" if not row.worker.verified else "from another phone" }}</span>{% else %}<span>Unknown caller, please confirm</span>{% endif %}, {{ row.alert.phone | mask }}, {{ row.alert.created_at | when }}{% if row.times > 1 %}, <span>told {{ row.times }} times</span>{% endif %}{% if row.alert.call_id and can_edit %}, <a href="/calls/{{ row.alert.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}</p></div>
+      {% if can_edit %}
+      <div class="flex w-full flex-col gap-2 sm:w-64">
+        <form method="post" action="/review/dangers/{{ row.alert.id }}"><button name="decision" value="real" class="button-danger w-full">Confirm danger</button></form>
+        <details class="text-sm"><summary class="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-line font-semibold">Not real</summary>
+          <form method="post" action="/review/dangers/{{ row.alert.id }}" class="mt-2 grid gap-2"><input name="reason" required maxlength="200" aria-label="Why it is not real" placeholder="Why it is not real" class="field mt-0"><button name="decision" value="not_real" class="button-quiet">Close it</button></form></details>
+      </div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 <div class="panel overflow-hidden">
   {% if rows %}
   <table class="data">
@@ -28,7 +47,7 @@
             {% if review.topic == "message" %}
             <select name="topic" aria-label="What is it about?" class="field mt-0 py-2 text-sm"><option value="">About what?</option>{% for key, label in topics %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
             {% endif %}
-            <span class="flex gap-2"><button name="decision" value="approved" class="button flex-1 py-2">Approve</button><button name="decision" value="refused" class="button-quiet flex-1 py-2">Refuse</button></span>
+            <span class="flex gap-2">{% if row.worker and not row.worker.verified and not row.worker.left_on %}<a href="/workers/{{ row.worker.id }}" class="button flex-1 py-2 text-center">Approve the worker first</a>{% else %}<button name="decision" value="approved" class="button flex-1 py-2">Approve</button>{% endif %}<button name="decision" value="refused" class="button-quiet flex-1 py-2">Refuse</button></span>
           </form>
         </td>
         {% endif %}

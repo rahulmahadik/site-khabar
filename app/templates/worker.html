@@ -9,6 +9,7 @@
   {{ ui.avatar(worker.name, "size-14 text-xl") }}
   <div class="min-w-0 flex-1 basis-60"><h1 class="text-2xl font-semibold tracking-tight">{{ worker.name }}</h1><p class="text-sm text-muted">{{ "ID " ~ worker.number if worker.number else "No ID yet" }}, {{ worker.trade or "no trade yet" }}, {{ worker.language | language }}</p></div>
   {{ ui.standing(worker) }}
+  {% if manager and not worker.verified and not worker.left_on %}<form method="post" action="/workers/{{ worker.id }}/approve"><button class="button">Approve</button></form><form method="post" action="/workers/{{ worker.id }}/refuse"><button class="button-quiet">Refuse</button></form>{% endif %}
   {% if shows_money %}<a href="/wages/{{ worker.id }}" class="button-quiet">{{ icon("wallet") }}Payslip</a>{% endif %}
   {% if manager %}<a href="/workers/{{ worker.id }}/edit" class="button-quiet">{{ icon("pencil") }}Edit</a>{% endif %}
 </div>

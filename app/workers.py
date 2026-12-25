@@ -5,15 +5,30 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from pydantic import Field, field_validator
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session, select
+from sqlmodel import Session, select, update
 
 from app import history, identity, pins, rules
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
+from app.callers import is_approved, waits_for_approval
 from app.deps import Db, Now
 from app.forms import ConsoleForm, Given, check
 from app.languages import NAMES
-from app.models import Payment, Worker
+from app.models import (
+    Alert,
+    Attendance,
+    Call,
+    DayTimes,
+    EmergencyCall,
+    GearIssue,
+    NoticeHeard,
+    Payment,
+    PlanLine,
+    Report,
+    Review,
+    Ride,
+    Worker,
+)
 from app.phones import NOT_FULL, other_country, typed_phone
 from app.sites import this_site
 from app.templating import templates
@@ -21,6 +36,8 @@ from app.templating import templates
 router = APIRouter(prefix="/workers", dependencies=[Depends(signed_in)])
 
 MAX_RUPEES = 1_000_000
+# These can name someone who called and was then refused.
+NAMED_IN = (Alert.worker_id, Alert.claimed_by, Call.worker_id, Review.worker_id, Review.reporter_id)
 
 
 class WorkerForm(ConsoleForm):
@@ -67,18 +84,19 @@ def find(session: Db, worker_id: int) -> Worker:
 
 
 Found = Annotated[Worker, Depends(find)]
-Show = Literal["here", "left"]
+Show = Literal["here", "new", "left"]
 
 
 def show_all(request: Request, session: Session, now: datetime, show: Show):
     everyone = session.exec(select(Worker).order_by(Worker.name)).all()
     groups = {
-        "here": [worker for worker in everyone if worker.left_on is None],
+        "here": [worker for worker in everyone if is_approved(worker)],
+        "new": [worker for worker in everyone if waits_for_approval(worker)],
         "left": [worker for worker in everyone if worker.left_on],
     }
     page = {
         "workers": groups[show],
-        "chips": [("here", "On site", len(groups["here"])), ("left", "Left", len(groups["left"]))],
+        "chips": [("here", "On site", len(groups["here"])), ("new", "Waiting for approval", len(groups["new"])), ("left", "Left", len(groups["left"]))],
         "show": show,
         "totals": rules.month_totals(session, now.date()),
     }
@@ -178,7 +196,7 @@ def everyone(request: Request, session: Db, now: Now, show: Show = "here"):
 
 @router.get("/new", dependencies=[Depends(manager_only)])
 def new_worker(request: Request, session: Db):
-    return show_form(request, session, {"language": "hi-IN", "agreed_to_calls": False})
+    return show_form(request, session, {"language": "hi-IN", "verified": True})
 
 
 @router.post("", dependencies=[Depends(manager_only)])
@@ -210,6 +228,45 @@ def edit_worker(request: Request, session: Db, worker: Found):
 @router.post("/{worker_id}", dependencies=[Depends(manager_only)])
 def change_worker(request: Request, session: Db, who: Who, worker: Found, given: Given):
     return save(request, session, who, given, worker)
+
+
+@router.post("/{worker_id}/approve", dependencies=[Depends(manager_only)])
+def approve(session: Db, who: Who, worker: Found):
+    """Someone who registered by voice. From now on what they tell counts at once."""
+    if not waits_for_approval(worker):
+        return RedirectResponse(f"/workers/{worker.id}", 303)
+    worker.verified = True
+    worker.site_id = worker.site_id or this_site(session).id
+    worker.number = worker.number or identity.next_number(session, worker.site_id)
+    session.add(worker)
+    note(session, who, f"Approved the new worker {worker.label}")
+    session.commit()
+    return RedirectResponse(f"/workers/{worker.id}/edit", 303)
+
+
+@router.post("/{worker_id}/refuse", dependencies=[Depends(manager_only)])
+def refuse(session: Db, now: Now, who: Who, worker: Found):
+    """Takes them off the list. What they told is refused as well, but a danger still waits to be looked at."""
+    if not waits_for_approval(worker):
+        return RedirectResponse(f"/workers/{worker.id}", 303)
+    waiting = update(Review).where(Review.worker_id == worker.id, Review.status == "waiting")
+    session.exec(waiting.values(status="refused", decided_at=now, decided_by=who))
+    note(session, who, f"Refused the new worker {worker.label}")
+    if has_records(session, worker):
+        worker.left_on = now.date()
+        session.add(worker)
+    else:
+        for column in NAMED_IN:
+            session.exec(update(column.class_).where(column == worker.id).values({column.key: None}))
+        session.delete(worker)
+    session.commit()
+    return RedirectResponse("/workers?show=new", 303)
+
+
+def has_records(session: Session, worker: Worker) -> bool:
+    kept = (Attendance.worker_id, DayTimes.worker_id, Payment.worker_id, PlanLine.worker_id, Report.worker_id, Ride.worker_id,
+            GearIssue.worker_id, EmergencyCall.worker_id, NoticeHeard.worker_id)
+    return any(session.exec(select(column).where(column == worker.id)).first() for column in kept)
 
 
 @router.post("/{worker_id}/payments", dependencies=[Depends(manager_only)])

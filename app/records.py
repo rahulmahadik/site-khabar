@@ -7,10 +7,12 @@ from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, and_, or_, select, update
 
 from app import hours, rules
+from app.callers import is_trusted
 from app.config import SITE_TIMEZONE
 from app.models import (
     Alert,
     Attendance,
+    Call,
     Change,
     DayTimes,
     Payment,
@@ -31,7 +33,12 @@ LIVE = ("open", "in_progress", "noted", "approved")
 
 
 def raise_alert(session: Session, turn_id: str, call_id: str, phone: str, worker_id: int | None, said: str):
-    """Goes on the console before the worker confirms anything."""
+    """Goes on the console before the worker confirms anything. From someone who is not an approved worker it waits
+    until a person has confirmed it."""
+    call = session.get(Call, call_id)
+    claimed_by = call.worker_id if call and not worker_id else None
+    trusted = is_trusted(session, phone, worker_id or claimed_by)
+    now = utc_now()
     session.exec(
         insert(Alert)
         .values(
@@ -39,13 +46,23 @@ def raise_alert(session: Session, turn_id: str, call_id: str, phone: str, worker
             call_id=call_id,
             phone=phone,
             worker_id=worker_id,
+            claimed_by=claimed_by,
             said=said,
+            state="live" if trusted else "to_confirm",
+            reason="",
+            decided_by="",
+            live_at=now if trusted else None,
             routed_to="manager",
-            created_at=utc_now(),
+            created_at=now,
         )
         .on_conflict_do_nothing(index_elements=["turn_id"])
     )
     session.commit()
+
+
+def waits_to_be_confirmed(session: Session, call_id: str) -> bool:
+    waiting = select(Alert.id).where(Alert.call_id == call_id, Alert.state == "to_confirm")
+    return session.exec(waiting).first() is not None
 
 
 def narrow_alert(session: Session, turn_id: str, said: str) -> None:

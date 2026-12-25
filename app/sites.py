@@ -3,7 +3,7 @@
 Phone calls use a session without a site, because the worker decides which site it is.
 """
 
-from sqlalchemy import event, false, or_
+from sqlalchemy import and_, event, false, func, or_
 from sqlalchemy.orm import with_loader_criteria
 from sqlmodel import Session, select
 
@@ -31,9 +31,9 @@ from app.models import (
 from app.topics import MONEY
 
 OF_A_SITE = (Challan, Change, DailyReport, Emergency, MorningSummary, Notice, StockItem)
-OF_A_WORKER = (Attendance, DayTimes, GearIssue, Payment, PlanLine, Report, Ride)
+OF_A_WORKER = (Attendance, DayTimes, GearIssue, Payment, PlanLine, Ride)
 # A caller nobody knows yet belongs to no site, so every site sees what they said.
-OF_ANY_CALLER = (Alert, Call, Review)
+OF_ANY_CALLER = (Call, Review)
 
 
 def work_in(session: Session, site_id: int) -> None:
@@ -69,6 +69,11 @@ def only_this_site(state) -> None:
     rules += [(kind, kind.site_id == site_id) for kind in OF_A_SITE]
     rules += [(kind, kind.worker_id.in_(here)) for kind in OF_A_WORKER]
     rules += [(kind, or_(kind.worker_id.is_(None), kind.worker_id.in_(here))) for kind in OF_ANY_CALLER]
+    from_outside = and_(Report.worker_id.is_(None), Report.site_id == site_id)
+    rules.append((Report, or_(Report.worker_id.in_(here), from_outside)))
+    # Who someone says they are is enough to show a danger on the right site.
+    told_by = func.coalesce(Alert.worker_id, Alert.claimed_by)
+    rules.append((Alert, or_(told_by.is_(None), told_by.in_(here))))
     if state.session.info.get("no_money"):
         # What was said or written freely can name an amount, so it is left out whole.
         rules += [(kind, false()) for kind in (Payment, Call, Change, MorningSummary)]

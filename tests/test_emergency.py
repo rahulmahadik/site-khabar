@@ -21,7 +21,7 @@ def crew(db):
     for number, (name, language, agreed) in enumerate(
         [("Asha", "hi-IN", True), ("Bimal", "bn-IN", True), ("Chandan", "od-IN", False)]
     ):
-        db.add(Worker(name=name, language=language, agreed_to_calls=agreed, phone=f"+1555010{number:04d}"))
+        db.add(Worker(name=name, language=language, agreed_to_calls=agreed, verified=True, phone=f"+1555010{number:04d}"))
     db.commit()
 
 
@@ -243,7 +243,7 @@ def test_an_older_database_gets_the_new_columns(tmp_path):
     url = f"sqlite:///{tmp_path / 'old.db'}"
     engine = make_engine(url)
     with Session(engine) as session:
-        session.add(Worker(name="Old", phone="+15550100000", agreed_to_calls=True))
+        session.add(Worker(name="Old", phone="+15550100000", agreed_to_calls=True, verified=True))
         session.commit()
     with engine.begin() as connection:
         connection.execute(text("ALTER TABLE worker DROP COLUMN agreed_to_calls"))

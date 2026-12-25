@@ -1,6 +1,6 @@
 {% set lang = call.language | html_lang %}
 {% if turn.said %}<p class="bubble self-end bg-amber font-medium text-slate-900" lang="{{ lang }}">{{ turn.said }}</p>{% endif %}
-{% if turn.alerted %}<p class="flex items-center gap-2 rounded-xl bg-alarm px-4 py-2.5 text-sm font-semibold text-white animate-enter">{{ icon("triangle-alert") }}Danger report recorded on the console</p>{% endif %}
+{% if turn.alerted %}<p class="flex items-center gap-2 rounded-xl {{ "bg-amber text-slate-900" if to_confirm else "bg-alarm text-white" }} px-4 py-2.5 text-sm font-semibold animate-enter">{{ icon("triangle-alert") }}{{ "Danger passed on, someone at the site will check it" if to_confirm else "Danger report recorded on the console" }}</p>{% endif %}
 <p class="bubble self-start bg-white/10" lang="{{ lang }}" data-clips='{{ clips | tojson }}' data-try-again="{{ clip_address(call.language, 'try_again') }}" data-no-voice="{{ clip_address(call.language, 'no_voice') }}" {% if call.state == "ended" %}data-ended{% endif %}>{{ turn.reply }}</p>
 {% include "_record.html" %}
 {% include "_samples.html" %}

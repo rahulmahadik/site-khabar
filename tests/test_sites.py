@@ -115,7 +115,7 @@ def test_adding_a_site_opens_it(client):
     assert 'value="Banyan Court"' in page and "Added the site Banyan Court" in client.get("/changes").text
     assert "Ramesh" not in client.get("/workers").text
     wages = {"daily_wage": "500", "overtime_hour": "80"}
-    client.post("/workers", data={"name": "Meena", "phone": "+15550100009", "language": "hi-IN"} | wages)
+    client.post("/workers", data={"name": "Meena", "phone": "+15550100009", "language": "hi-IN", "verified": "true"} | wages)
     assert "ID 1001" in client.get("/workers").text
     assert client.post("/settings/sites", data={"new_name": "banyan court"}).status_code == 422
 

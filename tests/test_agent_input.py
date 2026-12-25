@@ -145,8 +145,8 @@ def test_a_clear_no_is_not_danger(tool, db, danger):
 
 @pytest.mark.parametrize("body", [{}, b"", b"not json", b"[]", b"null", b"\xff", b"[" * 5000])
 def test_danger_is_recorded_from_an_empty_request(raw, db, body):
-    assert raw("safety", body)["say"].startswith(say("hi-IN", "danger"))
-    assert [row.said for row in rows(db, Alert)] == ["Danger, no details given"]
+    assert raw("safety", body)["say"].startswith(say("hi-IN", "danger_to_check"))
+    assert [(row.said, row.state) for row in rows(db, Alert)] == [("Danger, no details given", "to_confirm")]
 
 
 @pytest.mark.parametrize(

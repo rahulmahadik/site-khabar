@@ -21,7 +21,7 @@ def test_the_menu_counts_what_waits(client, db):
     add(db, 5, "advance", amount_paise=100)
     db.add(Review(draft_id="6", topic="attendance", draft={}, phone="+910000000001", source="phone"))
     db.commit()
-    assert counts(client.get("/help").text) == {"/review": "1", "/requests": "2", "/issues": "1", "more": "3"}
+    assert counts(client.get("/help").text) == {"/review": "1", "/workers": "0", "/requests": "2", "/issues": "1", "more": "3"}
     sign_in_as(client, PIN)
     assert counts(client.get("/help").text)["/requests"] == "1"
 

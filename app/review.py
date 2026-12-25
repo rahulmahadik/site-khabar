@@ -7,10 +7,11 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, func, select, update
 
-from app import hours, records, rules, undo
+from app import hours, records, rules, to_confirm, undo
 from app.attendance import on_leave
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
+from app.callers import waits_for_approval
 from app.deps import Db, Now, follow_up
 from app.models import DayTimes, Review, Ride, Worker
 from app.reading import Words
@@ -120,8 +121,8 @@ def flags_for(session: Session, review: Review, worker: Worker | None) -> list[s
         flags.append("Has left the site")
     if review.topic == "message" and not missed:
         flags.append("The line could not tell what it is about")
-    if not worker.verified:
-        flags.append("New worker, not checked yet")
+    if waits_for_approval(worker):
+        flags.append("Waiting for approval as a worker")
     settled = records.already_settled(session, records.target(session, worker, review.topic, review.draft["fields"]))
     if settled:
         flags.append(settled)
@@ -165,7 +166,8 @@ def review_page(request: Request, session: Db, show: Show = "waiting"):
         "rows": rows,
         "chips": [(key, label, sum(review.status == key for review in found)) for key, label in names],
         "show": show,
-        "workers": list(workers.values()),
+        "workers": [worker for worker in workers.values() if not waits_for_approval(worker)],
+        "dangers": to_confirm.rows(request, session) if show == "waiting" else [],
         "topics": [(topic, LABELS[topic]) for topic in MESSAGE_TOPICS],
     }
     return templates.TemplateResponse(request, "review.html", page)
@@ -189,6 +191,8 @@ def decide(
     worker = session.get(Worker, worker_id if unknown else review.worker_id) if worker_id or not unknown else None
     if decision == "approved" and (worker is None or (unsorted and topic is None)):
         raise HTTPException(422, "Choose the worker and what it is about")
+    if decision == "approved" and waits_for_approval(worker):
+        raise HTTPException(409, "Approve the worker first, under Workers")
     step = undo.Step(session)
     step.watch((Review, Review.id == review_id))
     claimed = session.exec(

@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta
 
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from app.models import Report, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
@@ -33,12 +33,16 @@ def join_repeats(engine, sarvam: Sarvam, now: datetime) -> None:
                 session.commit()
 
 
+def site_of(session: Session, report: Report) -> int | None:
+    return session.get(Worker, report.worker_id).site_id if report.worker_id else report.site_id
+
+
 def first_report(session: Session, sarvam: Sarvam, report: Report, now: datetime) -> Report | None:
     known = session.exec(
         select(Report)
-        .join(Worker, Worker.id == Report.worker_id)
+        .outerjoin(Worker, Worker.id == Report.worker_id)
         .where(
-            Worker.site_id == session.get(Worker, report.worker_id).site_id,
+            func.coalesce(Worker.site_id, Report.site_id) == site_of(session, report),
             Report.id < report.id,
             Report.topic == report.topic,
             Report.status.in_(("open", "in_progress")),

@@ -370,7 +370,8 @@ def test_danger_from_an_unknown_number_is_not_held_up(call, db):
     reply = phone.speak("हाँ", NOTE, answer={"yes": 0.97})
     assert "आपने बताया" in reply
     phone.yes()
-    assert rows(db, Report)[0].danger
+    assert [alert.state for alert in rows(db, Alert)] == ["to_confirm"]
+    assert rows(db, Report) == rows(db, Review) == []
 
 
 def test_a_turn_still_being_handled_is_refused(call, db):

@@ -7,6 +7,7 @@ from sqlmodel import Session, col, or_, select
 
 from app import rules
 from app.auth import signed_in
+from app.callers import with_giver
 from app.deps import Db
 from app.hindi import phrase
 from app.models import Call, GearIssue, Report, StockItem, Turn, Worker
@@ -71,7 +72,7 @@ def reports(session: Session, reader: Reader, words: str, asked: bool) -> list[d
     is_request = Report.topic.in_(NEED_ANSWER)
     found = session.exec(
         select(Report, Worker)
-        .join(Worker, Worker.id == Report.worker_id)
+        .outerjoin(Worker, Worker.id == Report.worker_id)
         .where(
             is_request if asked else ~is_request,
             or_(
@@ -90,7 +91,7 @@ def reports(session: Session, reader: Reader, words: str, asked: bool) -> list[d
             "path": report_page(report),
             "icon": "inbox" if asked else "triangle-alert" if report.danger else "file-text",
         }
-        for report, worker in found
+        for report, worker in with_giver(found)
     ]
 
 

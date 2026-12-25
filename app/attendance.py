@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from pydantic import Field
-from sqlmodel import Session, or_, select
+from sqlmodel import Session, and_, or_, select
 
 from app import hours, rules
 from app.audit import Who, note
@@ -73,7 +73,7 @@ def week_register(session: Session, week: list[date], today: date) -> list[dict]
         for row in session.exec(select(Attendance).where(Attendance.day.in_(week)))
     }
     away = leave_days(session, week)
-    here = or_(Worker.left_on.is_(None), Worker.left_on >= week[0])
+    here = or_(and_(Worker.verified, Worker.left_on.is_(None)), Worker.left_on >= week[0])
     people = []
     for worker in session.exec(select(Worker).where(here).order_by(Worker.name)):
         cells = []

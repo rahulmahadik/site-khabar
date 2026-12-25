@@ -6,7 +6,8 @@
 {% call ui.header("Workers", chips[0][2] ~ " on this site") %}
 {% if manager %}<a href="/workers/new" class="button">{{ icon("plus") }}Add worker</a>{% endif %}
 {% endcall %}
-{% if chips[1][2] %}<div class="mb-4 flex gap-2">{% for key, label, count in chips %}<a href="/workers?show={{ key }}" {% if key == show %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}</div>{% endif %}
+{% if chips[1][2] or chips[2][2] or show != "here" %}<div class="mb-4 flex gap-2">{% for key, label, count in chips %}<a href="/workers?show={{ key }}" {% if key == show %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}</div>{% endif %}
+{% if show == "new" and workers %}<p class="notice-warn mb-4">They registered by voice. What they tell waits under To check and counts nowhere until you approve them.</p>{% endif %}
 <div class="panel overflow-hidden">
   {% if workers %}
   <table class="data">
@@ -20,11 +21,11 @@
         <td data-label="Language">{{ person.language | language }}</td>
         <td data-label="Days this month">{{ owed[0] | days }}</td>
         {% if request.state.can_edit %}<td data-label="Still to pay" class="font-semibold">{{ owed[1] | money }}</td>{% endif %}
-        <td data-label="Status">{{ ui.standing(person) }}</td>
+        <td data-label="Status">{% if show == "new" and manager %}<span class="flex gap-2"><form method="post" action="/workers/{{ person.id }}/approve"><button class="button min-h-11 py-2">Approve</button></form><form method="post" action="/workers/{{ person.id }}/refuse"><button class="button-quiet min-h-11 py-2">Refuse</button></form></span>{% else %}{{ ui.standing(person) }}{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
-  {% else %}{{ ui.empty("users", "Nobody has left.") if show == "left" else ui.empty("users", "No workers yet", "Add the first one, or let them call and give their name.") }}{% endif %}
+  {% else %}{{ ui.empty("users", "Nobody has left.") if show == "left" else ui.empty("users", "Nobody is waiting for approval.") if show == "new" else ui.empty("users", "No workers yet", "Add the first one, or let them call and give their name.") }}{% endif %}
 </div>
 {% endblock %}

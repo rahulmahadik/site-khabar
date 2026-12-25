@@ -7,8 +7,8 @@
     <span class="mt-0.5 text-xl">{{ icon("triangle-alert") }}</span>
     <div class="min-w-0 flex-1">
       <p class="text-sm font-semibold">New danger report</p>
-      <div class="mt-1 text-lg font-semibold">{{ ui.words(request.state.reader.read(alert.said, spoken=worker.language if worker else ""), "", "text-sm") }}</div>
-      <p class="mt-1 text-sm">{{ worker.label if worker else "Unknown number " ~ (alert.phone | mask) }}</p>
+      <div class="mt-1 text-lg font-semibold">{{ ui.words(request.state.reader.read(alert.said, spoken=(worker or claimed).language if worker or claimed else ""), "", "text-sm") }}</div>
+      <p class="mt-1 text-sm">{% if alert.decided_by %}Confirmed by {{ alert.decided_by }}{% else %}{{ ui.told_by(alert, worker, claimed) }}{% endif %}</p>
       <a href="/#alerts" data-seen class="button-base mt-3 bg-white py-2 text-slate-900 hover:bg-slate-100">See it on Today</a>
     </div>
     <button type="button" data-seen aria-label="Close" class="-mt-1 -mr-1 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-xl hover:bg-white/15">{{ icon("x") }}</button>

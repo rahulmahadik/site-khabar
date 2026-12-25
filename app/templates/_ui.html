@@ -17,7 +17,10 @@
 </div>
 {% endmacro %}
 
-{% macro standing(worker) %}{% if worker.left_on %}<span class="tag {{ tone['off'] }}">Left {{ worker.left_on.strftime("%d %b %Y") }}</span>{% else %}<span class="tag {{ tone['good' if worker.verified else 'wait'] }}">{{ "Checked" if worker.verified else "Unverified" }}</span>{% endif %}{% endmacro %}
+{% macro standing(worker) %}{% if worker.left_on %}<span class="tag {{ tone['off'] }}">Left {{ worker.left_on.strftime("%d %b %Y") }}</span>{% else %}<span class="tag {{ tone['good' if worker.verified else 'wait'] }}">{{ "Approved" if worker.verified else "Waiting for approval" }}</span>{% endif %}{% endmacro %}
+
+{# Who told of a danger, and how sure that is. #}
+{% macro told_by(alert, worker, claimed) %}{% if worker %}{{ worker.label }}{% elif claimed %}{{ claimed.label }}, <strong class="font-semibold">from another phone, please confirm</strong>{% else %}<strong class="font-semibold">Unknown caller, please confirm</strong>, {{ alert.phone | mask }}{% endif %}{% endmacro %}
 
 {% macro people(workers, most=100) %}{% for worker in workers[:most] %}<span>{{ worker.label }}</span>{{ "; " if not loop.last }}{% endfor %}{% if workers | length > most %} <span>and {{ (workers | length) - most }} more</span>{% endif %}{% endmacro %}
 

@@ -3,6 +3,7 @@
 {% if emergency %}
 <a href="/emergency/{{ emergency.id }}" class="mb-5 flex items-center gap-3 rounded-xl bg-alarm px-4 py-3.5 font-semibold text-white shadow-card">{{ icon("siren") }}<span class="flex-1">Emergency alert is on. See who is safe</span>{{ icon("chevron-right") }}</a>
 {% endif %}
+{% if to_confirm %}<a href="/review#dangers" class="notice-warn mb-5 flex items-center gap-3 font-medium">{{ icon("triangle-alert") }}<span class="flex-1">{{ to_confirm }} {{ "danger report" if to_confirm == 1 else "danger reports" }} to confirm, not from an approved worker</span>{{ icon("chevron-right") }}</a>{% endif %}
 {% if to_check %}<a href="/review" class="notice-warn mb-5 flex items-center gap-3 font-medium">{{ icon("shield-check") }}<span class="flex-1">{{ to_check }} {{ "report needs" if to_check == 1 else "reports need" }} someone to check who sent {{ "it" if to_check == 1 else "them" }}</span>{{ icon("chevron-right") }}</a>{% endif %}
 {% for news in urgent %}<a href="/reports" class="notice-bad mb-5 block"><strong>Urgent today:</strong> {{ ui.words(reader.line(news)) }}</a>{% endfor %}
 
@@ -11,11 +12,11 @@
   <h2 id="alerts" class="flex items-center gap-2 bg-danger-soft px-5 py-3 font-semibold text-danger">{{ icon("triangle-alert") }}Danger reports</h2>
   <ul class="divide-y divide-line">
     {% for alert in alerts %}
-    {% set worker = workers.get(alert.worker_id) %}
+    {% set worker, claimed = workers.get(alert.worker_id), workers.get(alert.claimed_by) %}
     <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div class="min-w-0 flex-1 basis-64">
-        {{ ui.words(reader.read(alert.said, spoken=worker.language if worker else ""), "font-semibold") }}
-        <p class="mt-0.5 text-sm text-muted">{{ worker.label if worker else "Unknown number " ~ (alert.phone | mask) }}. {% if alert.called_at %}Call to the manager placed {{ alert.called_at | when }}{% else %}Nobody has been called{% endif %}</p>
+        {{ ui.words(reader.read(alert.said, spoken=(worker or claimed).language if worker or claimed else ""), "font-semibold") }}
+        <p class="mt-0.5 text-sm text-muted">{% if alert.decided_by %}<span>{{ (worker or claimed).label if worker or claimed else "Unknown caller" }}</span>, <span>confirmed by {{ alert.decided_by }}</span>{% else %}{{ ui.told_by(alert, worker, claimed) }}{% endif %}. {% if alert.called_at %}Call to the manager placed {{ alert.called_at | when }}{% else %}Nobody has been called{% endif %}</p>
       </div>
       {% if request.state.can_edit %}<form method="post" action="/issues/alerts/{{ alert.id }}"><button class="button-quiet">Mark as handled</button></form>{% endif %}
     </li>
@@ -95,7 +96,7 @@
       <h2 id="needs" class="border-b border-line px-5 py-4 font-semibold">Needs someone to act</h2>
       <ul class="divide-y divide-line">
         {% for report in reports[:6] %}
-        {% set worker = workers[report.worker_id] %}
+        {% set worker = given_by(report, workers.get(report.worker_id)) %}
         <li><a href="{{ '/requests' if report.topic in need_answer else '/issues' }}" class="flex items-center gap-3 px-5 py-3.5 transition hover:bg-fill/50">
           {{ ui.avatar(worker.name) }}
           <span class="min-w-0 flex-1">{% if report.topic in need_answer %}<span class="block font-medium">{{ report | request }}</span>{% else %}{{ ui.words(reader.report(report, worker), "font-medium") }}{% endif %}<span class="block text-xs text-muted">{{ worker.label }}, {{ report.created_at | when }}</span></span>

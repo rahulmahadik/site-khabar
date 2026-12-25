@@ -25,7 +25,7 @@ What a worker said shows in the language you read, with their own words below it
 
 ![The Today page with a danger report, four counts and a chart](images/today.webp)
 
-From top to bottom: danger reports, reports that need checking, today's counts, and what is waiting for someone. Before the day is over, a count is compared with yesterday only as "so far".
+From top to bottom: dangers, reports that need checking, today's counts, and what is waiting for someone. Before the day is over, a count is compared with yesterday only as "so far".
 
 **Today** and **To check** renew themselves every few seconds. A new danger also shows an alert at the top of whichever page is open, with a sound. Under **Settings** you can turn the sound off, or allow a notification that shows over other windows. Both need a page of the console open in a browser. When you have dealt with a danger, choose **Mark as handled**. After that, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake. It is refused if someone changed the record since.
 
@@ -51,7 +51,7 @@ To record money you paid, open the worker under **Workers** and use **Record a p
 
 ### Add people and sites
 
-Add workers under **Workers**, or let them register by calling. A worker who registered by voice is marked as unverified until you check the name and number and tick the box.
+Add workers under **Workers**, or let them register by calling. A worker who registered by voice is **Waiting for approval**. Until the manager chooses **Approve**, everything they tell goes to **To check** and counts nowhere. **Refuse** takes them off the list.
 
 **Phone numbers can be from any country.** Type +, then the country code, then the number. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the line knows who is calling, and the language you choose is the one it speaks with them.
 
@@ -99,7 +99,9 @@ It is written after six each morning from yesterday's records. Read it, or hear 
 
 ![Reports from phones that do not belong to the worker](images/review.webp)
 
-A report lands under **To check** when it came from a phone that is not the worker's own, when one worker reported for another, when the caller is new, or when a worker tells yesterday's attendance or times a day late. The labels say what to look at, such as "The register says full day". Nothing here counts until you approve it. Safety reports never wait here.
+A report lands under **To check** when it came from a phone that is not the worker's own, when one worker reported for another, when the caller is new, or when a worker tells yesterday's attendance or times a day late. The labels say what to look at, such as "The register says full day". Nothing here counts until you approve it.
+
+**Danger to confirm** is at the top of this page. A danger from someone who is not an approved worker starts no alarm and no call. It waits here, with a yellow line on **Today**. Go and look, or send someone. **Confirm danger** then makes it a real danger with the alarm, the call to the manager and an open issue. **Not real** closes it with your reason. What one phone number said is one item, however many times it called.
 
 "The app was not answering during this call" means that these are only the worker's words. Ask the worker, then fill it in yourself.
 

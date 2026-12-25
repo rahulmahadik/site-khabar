@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta
 from sqlmodel import Session, func, select
 
 from app import rules
+from app.callers import with_giver
 from app.models import Attendance, Change, Report, Worker
 from app.reading import Reader
 from app.topics import LABELS, NEED_ANSWER
@@ -119,11 +120,11 @@ def feed(session: Session, reader: Reader, link_calls: bool) -> list[dict]:
     items = []
     reported = session.exec(
         select(Report, Worker)
-        .join(Worker, Worker.id == Report.worker_id)
+        .outerjoin(Worker, Worker.id == Report.worker_id)
         .order_by(Report.created_at.desc())
         .limit(FEED_LENGTH)
     )
-    for report, worker in reported:
+    for report, worker in with_giver(reported):
         items.append(
             {
                 "at": report.created_at,

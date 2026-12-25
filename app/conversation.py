@@ -8,7 +8,7 @@ from uuid import NAMESPACE_URL, uuid5
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import hours, identity, own_records, pins, records, rules
+from app import callers, hours, identity, own_records, pins, records, rules
 from app import parts as parts_of
 from app.languages import (
     DEFAULT,
@@ -295,7 +295,7 @@ def keep_only_the_danger(session: Session, call: Call, turn: Turn, said: str, no
     conversation = Conversation(session, None, call, turn, now)
     conversation.alert()
     conversation.keep_danger()
-    turn.reply, turn.done = conversation.say("danger"), True
+    turn.reply, turn.done = conversation.danger_heard(), True
     session.add_all([call, turn])
     session.commit()
     return turn
@@ -351,6 +351,11 @@ class Conversation:
     def say(self, key: str, **values) -> str:
         return say(self.call.language, key, **values)
 
+    def danger_heard(self) -> str:
+        """Nobody is told that the site knows of a danger that a person still has to confirm."""
+        trusted = callers.is_trusted(self.session, self.call.phone, self.call.worker_id)
+        return self.say("danger" if trusted else "danger_to_check")
+
     def reply(self) -> str:
         if not self.turn.said:
             return self.hear_silence()
@@ -365,7 +370,7 @@ class Conversation:
             "confirming": self.hear_confirmation,
         }[self.call.state]
         text = handler()
-        return f"{self.say('danger')} {text}" if self.turn.alerted else text
+        return f"{self.danger_heard()} {text}" if self.turn.alerted else text
 
     def hear_silence(self) -> str:
         """After a few silences the call ends, and what was half done waits for the next one."""
@@ -579,6 +584,7 @@ class Conversation:
         """The caller has said yes to a name and ID. That names them, but proves nothing."""
         self.worker = self.session.get(Worker, self.call.draft["fields"]["worker_id"])
         self.call.worker_id = self.worker.id
+        callers.now_known(self.session, self.call)
         if self.call.source == "phone" and not self.call.switched_language:
             self.call.language = supported(self.worker.language)
         self.clear()
@@ -1370,7 +1376,7 @@ class Conversation:
             if before == "pin" and self.call.state == "listening":
                 self.call.state = "pin"
                 text = f"{text} {self.say('ask_pin')}"
-        return f"{self.say('danger')} {text}" if self.turn.alerted else text
+        return f"{self.danger_heard()} {text}" if self.turn.alerted else text
 
     def hear_stranger(self) -> str:
         """Before the caller is known, only a danger is taken, and what the line can do is told."""
@@ -1454,10 +1460,12 @@ class Conversation:
         late = draft["fields"].get("late", False)
         old = records.target(self.session, subject, draft["topic"], draft["fields"])
         settled = records.already_settled(self.session, old)
-        if (self.is_proven(draft["topic"]) and not late and not settled) or draft["topic"] == "safety":
+        trusted = callers.is_trusted(self.session, self.call.phone, self.call.worker_id)
+        if (self.is_proven(draft["topic"]) and not late and not settled) or (draft["topic"] == "safety" and trusted):
             records.save_record(self.session, subject, draft, origin, self.now)
             return self.keep_then(self.say("cancelled" if draft["topic"] == "cancel" else "saved"), self.next_topic)
-        records.hold_for_review(self.session, subject, draft, origin, self.now)
+        if not (draft["danger"] and records.waits_to_be_confirmed(self.session, self.call.id)):
+            records.hold_for_review(self.session, subject, draft, origin, self.now)
         return self.keep_then(self.say("saved_review"), self.next_topic)
 
     def keep_then(self, done: str, go_on) -> str:

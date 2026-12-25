@@ -35,6 +35,7 @@ from app import (
     search,
     settings_page,
     stock,
+    to_confirm,
     tools,
     undo,
     voice,
@@ -84,6 +85,7 @@ ROUTED = (
     audit,
     voice,
     tools,
+    to_confirm,
     hooks,
     watch,
 )

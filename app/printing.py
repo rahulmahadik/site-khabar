@@ -3,11 +3,12 @@
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlmodel import Session, func, select
+from sqlmodel import Session, func, or_, select
 
 from app import rules
 from app.attendance import Day, week_of, week_register
 from app.auth import signed_in
+from app.callers import given_by, with_giver
 from app.deps import Db, Now
 from app.models import Alert, DailyReport, Payment, Report, Turn, Worker
 from app.morning import without_repeats, work_lines
@@ -34,10 +35,11 @@ def week_facts(session: Session, day: date, today: date) -> dict:
     ).all()
     reports = session.exec(
         select(Report, Worker)
-        .join(Worker, Worker.id == Report.worker_id)
+        .outerjoin(Worker, Worker.id == Report.worker_id)
         .where(Report.same_as.is_(None))
         .order_by(Report.created_at)
-    ).all()
+    )
+    reports = with_giver(reports)
     issues = [
         pair for pair in reports if pair[0].topic not in NEED_ANSWER and pair[0].status not in ("noted", "cancelled")
     ]
@@ -89,17 +91,17 @@ def incident_page(request: Request, session: Db, now: Now, report_id: int):
         raise HTTPException(404, "No such incident")
     also = session.exec(
         select(Report, Worker)
-        .join(Worker, Worker.id == Report.worker_id)
+        .outerjoin(Worker, Worker.id == Report.worker_id)
         .where(Report.same_as == report.id)
         .order_by(Report.id)
-    ).all()
+    )
     turns = select(Turn.id).where(Turn.call_id == report.call_id)
-    alert = session.exec(select(Alert).where(Alert.turn_id.in_(turns))).first() if report.call_id else None
+    alert = session.exec(select(Alert).where(or_(Alert.turn_id.in_(turns), Alert.call_id == report.call_id), Alert.state == "live")).first() if report.call_id else None
     page = {
         "report": report,
-        "worker": session.get(Worker, report.worker_id),
+        "worker": given_by(report, session.get(Worker, report.worker_id) if report.worker_id else None),
         "told_by": session.get(Worker, report.reported_by) if report.reported_by else None,
-        "also": also,
+        "also": with_giver(also),
         "alert": alert,
         "today": now.date(),
         "site": this_site(session),
