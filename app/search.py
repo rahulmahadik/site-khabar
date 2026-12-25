@@ -23,7 +23,7 @@ def like(column, words: str):
 
 
 def find_all(session: Session, words: str) -> list[tuple[str, list[dict]]]:
-    digits = "".join(character for character in words if character.isdigit())
+    digits = rules.digits_in(words)
     by_number = [Worker.number == int(digits)] if digits and len(digits) <= 6 else []
     by_phone = [col(Worker.phone).endswith(digits)] if len(digits) >= 4 else []
     people = session.exec(

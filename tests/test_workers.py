@@ -98,3 +98,8 @@ def test_first_wage_prices_the_days_before_it(client, db):
     client.post(f"/attendance/{asha.id}", data={"half_days": "2", "overtime_minutes": "30"})
     client.post(f"/workers/{asha.id}", data=NEW | {"phone": ""})
     assert "₹750" in client.get(f"/workers/{asha.id}").text
+
+
+def test_a_phone_number_can_be_typed_in_hindi_digits(client, db):
+    client.post("/workers", data=NEW | {"phone": "००००० ०००४२"})
+    assert find(db, "Asha").phone == "+910000000042"

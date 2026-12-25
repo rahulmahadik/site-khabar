@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from sqlmodel import Session, func, select
 
 from app.models import Site, Worker
+from app.rules import digits_in
 
 FIRST_NUMBER = 101
 
@@ -26,7 +27,7 @@ def with_phone(session: Session, phone: str) -> list[Worker]:
 
 def with_number(session: Session, spoken: str, site: str = "") -> list[Worker]:
     """Everyone with this employee ID. The same ID can exist on two sites."""
-    digits = "".join(character for character in spoken if character.isdigit())
+    digits = digits_in(spoken)
     if not digits or len(digits) > 9:
         return []
     found = list(session.exec(select(Worker).where(Worker.number == int(digits))))

@@ -37,9 +37,14 @@ class NotAllowed(Exception):
         self.reason = reason
 
 
+def digits_in(text: str) -> str:
+    """Digits of any script, such as १०१, come back as 0 to 9."""
+    return "".join(str(int(character)) for character in text if character.isdecimal())
+
+
 def normal_phone(phone: str) -> str:
     """Returns +countrycode and number, or nothing if it is not a phone number."""
-    digits = "".join(character for character in phone if character.isdigit())
+    digits = digits_in(phone)
     if not phone.strip().startswith("+"):
         digits = digits.removeprefix("0") if len(digits) == 11 else digits
         digits = f"91{digits}" if len(digits) == 10 else digits
