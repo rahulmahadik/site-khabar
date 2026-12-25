@@ -7,8 +7,22 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Every test file is in exactly one part: those with a real browser, and two halves of the others.
+        part: [browser, odd, even]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --locked
-      - run: uv run pytest -q
+      - name: Run the tests of this part
+        run: |
+          browser=$(grep -l "chrome" tests/test_*.py)
+          case ${{ matrix.part }} in
+            browser) files=$browser ;;
+            odd) files=$(grep -L "chrome" tests/test_*.py | awk 'NR % 2 == 1') ;;
+            even) files=$(grep -L "chrome" tests/test_*.py | awk 'NR % 2 == 0') ;;
+          esac
+          # The databases of the tests are in memory, and not on the slower disk.
+          uv run --with pytest-xdist==3.9.0 pytest -q -n 4 --basetemp=/dev/shm/tests $files

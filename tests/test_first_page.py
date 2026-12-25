@@ -48,7 +48,7 @@ def test_a_tap_works_before_the_scripts_are_there_or_without_them(chrome, addres
     page.route("**/voice.js*", lambda route: route.abort())
     page.goto("/try")
     page.get_by_role("button", name="A danger", exact=True).click()
-    expect(page.locator("#log")).to_contain_text("Danger report recorded on the console")
+    expect(page.locator("#log")).to_contain_text("being checked with the worker")
     page.get_by_role("button", name="Yes", exact=True).click()
     expect(page.locator("#record")).to_contain_text("An electric wire is lying open")
     context.close()
@@ -63,7 +63,7 @@ def test_two_taps_from_the_first_page_to_a_saved_record(page):
     assert page.evaluate(SMALL) == []
     page.get_by_role("link", name="Speak or type as a worker").click()
     page.get_by_role("button", name="A danger", exact=True).click()
-    expect(page.locator("#log")).to_contain_text("Danger report recorded on the console")
+    expect(page.locator("#log")).to_contain_text("being checked with the worker")
     page.get_by_label("Type instead of speaking").fill("हाँ")
     page.get_by_label("Send", exact=True).click()
     expect(page.locator("#record")).to_contain_text("An electric wire is lying open")
@@ -74,13 +74,24 @@ def test_two_taps_from_the_first_page_to_a_saved_record(page):
     expect(page.locator("#main")).to_contain_text("An electric wire is lying open")
 
 
+# A font that is wider than most, as some Linux and older Android phones have.
+WIDE = "Verdana, 'DejaVu Sans'"
+
+
+@pytest.mark.parametrize("font", ["system-ui", WIDE], ids=["own", "wide"])
 @pytest.mark.parametrize("size", [(1280, 600), (1024, 600), (700, 600), (390, 664), (360, 640), (320, 568)])
 @pytest.mark.parametrize("choice", ["Speak or type as a worker", "See the manager's screen"])
-def test_the_first_press_opens_what_was_chosen(chrome, address, size, choice):  # noqa: F811
+def test_the_first_press_opens_what_was_chosen(chrome, address, size, choice, font):  # noqa: F811
     """Both choices are in sight at once and stay in place while the fonts are still on their way."""
-    context = chrome.new_context(viewport={"width": size[0], "height": size[1]}, base_url=address)
+    context = chrome.new_context(viewport={"width": size[0], "height": size[1]}, base_url=address, service_workers="block")
     page = context.new_page()
     held = []
+
+    def with_font(route):
+        answer = route.fetch()
+        route.fulfill(response=answer, body=re.sub(r"ui-sans-serif, ?system-ui", font, answer.text()))
+
+    page.route("**/app.css*", with_font)
     page.route("**/fonts/*", lambda route: held.append(route))
     page.goto("/", wait_until="commit")
     link = page.get_by_role("link", name=choice)
@@ -93,6 +104,10 @@ def test_the_first_press_opens_what_was_chosen(chrome, address, size, choice):  
     page.unroute("**/fonts/*")
     page.wait_for_timeout(300)
     assert link.bounding_box() == before
+    # Letters of any width in the language button leave the rest in its place.
+    page.evaluate("document.querySelector('header form span').textContent += ' wide wide wide wide'")
+    assert link.bounding_box() == before
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.mouse.click(before["x"] + before["width"] / 2, before["y"] + before["height"] / 2)
     page.wait_for_url(re.compile("/(try|today)$"))
     context.close()
