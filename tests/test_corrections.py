@@ -132,6 +132,15 @@ def test_words_about_a_cancelled_thing_are_not_saved_as_new(call, db):
     assert "और कुछ बताना है?" in phone.yes()
 
 
+def test_an_unclear_answer_hears_the_whole_cancel_question_again(call, db):
+    phone = call()
+    tell(phone, ADVANCE, "advance")
+    take_back(phone, "advance")
+    assert "रद्द कर दूँ?" in phone.speak("हाँ सही है", answer={"yes": 0.8, "no": 0.15})
+    assert rows(db, Report)[0].status == "open"
+    assert "रद्द हो गया" in phone.yes()
+
+
 def test_nothing_from_before_today_or_from_someone_else_can_be_cancelled(call, db):
     old = {"worker_id": 1, "routed_to": "manager", "said": "x", "topic": "advance", "amount_paise": 100}
     db.add(Report(**old, draft_id="1", created_at=FRIDAY.replace(day=24)))

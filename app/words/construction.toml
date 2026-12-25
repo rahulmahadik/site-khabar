@@ -49,7 +49,7 @@ goes_to = "manager"
 needs_answer = true
 
 [topics.leave]
-means = "asks for leave or says they will not come to work"
+means = "asks for leave for some day, or says they will be absent"
 label = "Leave"
 goes_to = "manager"
 needs_answer = true

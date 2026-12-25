@@ -54,6 +54,17 @@ REPLY_QUESTION = {
         "unclear": "Only a filler sound such as hmm or uh, a question, or no clear answer",
     },
 }
+# A yes here means take it away, which the question above can hear as a no.
+CANCEL_REPLY_QUESTION = {
+    "type": "choice",
+    "instructions": "The worker was asked whether to cancel something already saved. What did the worker answer?",
+    "criteria": {
+        "yes": "Agrees, says that it is right, or says to cancel it",
+        "no": "Wants to keep what is saved, or says not to cancel it",
+        "change": "Wants a different thing cancelled, or gives a corrected detail",
+        "unclear": REPLY_QUESTION["criteria"]["unclear"],
+    },
+}
 
 
 SAFETY_QUESTION = {"type": "noul", "instructions": f"Is this true of the caller: {TOPICS['safety']}?"}
@@ -928,7 +939,9 @@ class Conversation:
         return self.refill()
 
     def hear_confirmation(self) -> str:
-        answers = self.ask({"answer": REPLY_QUESTION}, self.call.draft["read_back"])
+        cancelling = self.call.draft["topic"] == "cancel"
+        question = CANCEL_REPLY_QUESTION if cancelling else REPLY_QUESTION
+        answers = self.ask({"answer": question}, self.call.draft["read_back"])
         answer = answers["answer"]
         if answer["yes"] >= SURE:
             return self.save()
@@ -939,7 +952,8 @@ class Conversation:
         self.call.misses += 1
         if self.call.misses >= MAX_MISSES:
             return self.give_up()
-        return self.say("yes_or_no")
+        # "Yes, that is right" can mean the saved record is right, so the whole question is asked again.
+        return self.call.draft["read_back"] if cancelling else self.say("yes_or_no")
 
     def refill(self) -> str:
         draft = self.call.draft
