@@ -100,3 +100,11 @@ def test_week_grid_adds_up_each_worker_and_day(client):
 
 def test_missing_worker_cannot_be_opened(client):
     assert client.get("/attendance/999/edit").status_code == 404
+
+
+def test_a_corrected_day_no_longer_names_who_told_it(client, db):
+    db.add(Attendance(worker_id=1, day=date(2026, 12, 24), half_days=1, source="phone", reported_by=2))
+    db.commit()
+    assert "told by Sunita Devi" in client.get("/attendance/1/edit?day=2026-12-24").text
+    client.post("/attendance/1?day=2026-12-24", data=FULL)
+    assert "told by" not in client.get("/attendance/1/edit?day=2026-12-24").text
