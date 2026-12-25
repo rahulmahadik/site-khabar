@@ -6,7 +6,7 @@ Everything that works today. [Known limits](limits.md) says what is not tried ye
 
 All of this works in the browser. By phone, attendance with overtime and danger have been tried with real calls. Times, the ride, wages, advance, leave, material, tools, work updates, today's task, cancelling and visitors are connected, not tried with a real call yet. PINs are built, not connected.
 
-- **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in ten Indian languages: Hindi, Bengali, Marathi, Odia, Gujarati, Tamil, Telugu, Kannada, Punjabi and Malayalam. Native speakers have not checked the spoken lines yet.
+- **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in ten Indian languages: Hindi, Bengali, Marathi, Odia, Gujarati, Tamil, Telugu, Kannada, Punjabi and Malayalam, and in English. Native speakers have not checked the spoken lines yet.
 - **Say two things at once.** "Half a day today, and the ladder is broken" becomes two reports, the danger first.
 - **Change your mind.** "No, half day" is read back again, and a report from today can be changed or cancelled by voice. What is already approved or paid goes to a person first.
 - **Nothing half done is lost.** If the call drops, the line offers the report again on the next call.
@@ -43,7 +43,7 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 
 - **With real phone calls**, in Hindi and Marathi. I registered myself as a worker and called from my own phone. It knew me and greeted me in Marathi. It took a full day with 2 hours of overtime, and a loose railing on the third floor. It read both back and saved both after my yes, and the danger showed on the Today page with its English translation.
 - **More than 1,800 automated tests** use faked Sarvam calls.
-- **The browser line in all ten languages** against the real Sarvam service, with computer-made speech. [How well it works](how-well-it-works.md) has the counts.
+- **The browser line in ten Indian languages** against the real Sarvam service, with computer-made speech. [How well it works](how-well-it-works.md) has the counts.
 - **The browser pages** at phone and tablet screen sizes, in a browser on a computer. Not on real phones yet.
 
 ## What comes next

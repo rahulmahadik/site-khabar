@@ -107,7 +107,7 @@ My own small check in ten languages, on 25 December 2026. The speech is made by 
 ## What works today
 
 - **Tested with a real phone call.** I registered myself as a worker and called from my own phone. The line greeted me in Marathi, took a full day with 2 hours of overtime and a loose railing on the third floor, read both back and saved them after my yes. I have tried real calls in Hindi and Marathi.
-- **Ten Indian languages**, two things in one sentence, and changing your mind by voice.
+- **Ten Indian languages and English**, two things in one sentence, and changing your mind by voice.
 - **Danger first.** From an approved worker it shows on every open console page within seconds, before the yes. From anyone else it waits at the top until a person confirms it.
 - **To check** holds what came from another phone or a new caller until a person approves it.
 - **Attendance, wages and payslips**, worked out by code from what was confirmed.

@@ -8,9 +8,9 @@
   </header>
   <main class="mx-auto w-full max-w-5xl flex-1 px-5 pt-2 pb-10 sm:px-8 sm:pt-4 lg:pt-8">
     <h1 class="max-w-3xl text-2xl font-semibold tracking-tight sm:text-5xl sm:leading-[1.1]">Workers speak. The building site gets a clear record.</h1>
-    <p class="mt-3 max-w-2xl text-slate-300 sm:mt-4 sm:text-lg">Site Khabar is a voice AI agent. It listens in ten Indian languages, reads back what it understood, and saves it only after a clear yes.</p>
+    <p class="mt-3 max-w-2xl text-slate-300 sm:mt-4 sm:text-lg">Site Khabar is a voice AI agent. It listens in ten Indian languages and English, reads back what it understood, and saves it only after a clear yes.</p>
     <p class="mt-3 font-semibold text-amber sm:mt-5 sm:text-lg">No sign up. Made-up people. Try it now.</p>
-    {% if request.state.copy_is_gone %}<p role="status" class="mt-3 rounded-xl bg-white/10 px-4 py-2.5 text-sm">Your earlier copy was deleted after its quiet hours. A new one starts with your choice.</p>{% endif %}
+    {% if request.state.copy_is_gone %}<p role="status" class="mt-3 rounded-xl bg-white/10 px-4 py-2.5 text-sm">Your earlier copy is gone. A new one starts with your choice.</p>{% endif %}
     {% if request.app.state.last_page %}<div class="mt-3 flex flex-wrap gap-1 sm:mt-5 sm:gap-3">
       <a href="{{ request.app.state.last_page }}" data-opening="Opening" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/40 px-3 font-semibold sm:px-4 transition hover:bg-white/10"><span data-label>Continue where you were</span><span class="max-sm:hidden">{{ icon("chevron-right") }}</span></a>
       {% if request.app.state.visitor %}<form method="post" action="/logout" data-busy="Opening"><button class="min-h-11 cursor-pointer rounded-lg px-3 font-medium text-slate-300 underline underline-offset-4 transition hover:text-white">Start fresh</button></form>{% endif %}

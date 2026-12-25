@@ -15,6 +15,10 @@ Every call to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.py). Calling 
 | Mayura, translate | `mayura:v1` | Plans, announcements, emergency alerts, the summary in other languages. The backup for workers' words | Staff speak or write once | [`plan.py`](../app/plan.py), [`notices.py`](../app/notices.py), [`alerting.py`](../app/alerting.py) |
 | Document AI | Extract | Delivery challans | It gives a confidence for each field, so unsure ones are marked | [`stock.py`](../app/stock.py) |
 
+## Languages
+
+The line speaks ten Indian languages and English. Sarvam can hear 12 more, but Bulbul has no voice for them, so the line could not read anything back in them. They are left out.
+
 ## Built, not tried for real yet
 
 - **Voice Agents, calls out.** Used for [emergency calls](emergency-calls.md) and for ringing the manager, one call at a time through the instant outbound API. Tested with faked calls only.

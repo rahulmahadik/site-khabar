@@ -28,6 +28,7 @@ ONE_ZERO_ZERO_SEVEN = {
     "te-IN": "ఒకటి సున్నా సున్నా ఏడు",
     "pa-IN": "ਇੱਕ ਸਿਫ਼ਰ ਸਿਫ਼ਰ ਸੱਤ",
     "ml-IN": "ഒന്ന് പൂജ്യം പൂജ്യം ഏഴ്",
+    "en-IN": "one zero zero seven",
 }
 
 

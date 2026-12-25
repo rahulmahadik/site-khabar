@@ -20,6 +20,7 @@ from app.languages import (
     say_date,
     say_overtime,
     say_time,
+    spoken_now,
     supported,
 )
 from app.models import (
@@ -285,7 +286,7 @@ def take_turn(
             more = sarvam.transcribe(audio, mime, known)
             heard = heard.then(more) if heard else more
         if not call.worker_id and heard.text:
-            call.language = supported(heard.language)
+            call.language = spoken_now(heard.language, heard.text, call.language)
         turn.said = heard.text
         # Nothing may be half written while a model is thinking, or every other call has to wait.
         with session.no_autoflush:

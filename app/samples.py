@@ -8,7 +8,7 @@ from app.parts import SMALL_TALK, PartsShape
 from app.topics import LATER, TOPICS
 
 WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/samples.toml").read_text("utf-8"))
-SAYINGS = {saying["key"]: saying for saying in WORDS["say"]}
+SAYINGS = {saying["key"]: saying | {"words": saying["words"] | {"en-IN": saying["english"]}} for saying in WORDS["say"]}
 REPORT, ANNOUNCEMENT, CHALLAN = WORDS["report"], WORDS["announcement"], WORDS["challan"]
 REPLIES = ("yes", "no", "done", "identity")
 NEWS = [key for key, saying in SAYINGS.items() if key not in REPLIES and "label" in saying]
@@ -23,7 +23,7 @@ BY_WORDS = {plain(words): saying for saying in SAYINGS.values() for words in [*s
 READY = {
     plain(text): texts
     for texts in [
-        *(saying["words"] | {"en-IN": saying["english"]} for saying in SAYINGS.values()),
+        *(saying["words"] for saying in SAYINGS.values()),
         ANNOUNCEMENT,
         {DEFAULT: REPORT["record"]["summary"], "en-IN": REPORT["record"]["summary_en"]},
     ]

@@ -48,10 +48,10 @@ def test_a_known_worker_is_greeted_and_answered_in_their_language(tool, speaks, 
 
 
 def test_the_names_are_the_ones_sarvam_uses():
-    assert set(NAMES.values()) == {"Hindi", "Bengali", "Gujarati", "Kannada", "Marathi", "Odia", "Tamil", "Telugu", "Punjabi", "Malayalam"}
+    assert set(NAMES.values()) == {"Hindi", "Bengali", "Gujarati", "Kannada", "Marathi", "Odia", "Tamil", "Telugu", "Punjabi", "Malayalam", "English"}
 
 
-@pytest.mark.parametrize("sent", ["Hindi", "", "null", "English", "Marathi", " marathi "])
+@pytest.mark.parametrize("sent", ["Hindi", "", "null", "French", "Marathi", " marathi "])
 def test_the_workers_language_stays_without_a_switch(tool, speaks, sent):
     speaks("mr-IN")
     tool("caller")
@@ -62,7 +62,7 @@ def test_the_replies_follow_a_caller_who_switches(tool, speaks):
     speaks("mr-IN")
     tool("caller")
     assert is_day(tool("attendance", "Tamil", **DAY), "ta-IN")
-    assert is_day(tool("attendance", "English", **DAY), "ta-IN")
+    assert is_day(tool("attendance", "English", **DAY), "en-IN")
     assert is_day(tool("attendance", "Hindi", **DAY), "hi-IN")
 
 

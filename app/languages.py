@@ -20,7 +20,7 @@ FILES = Path(__file__).resolve().parent / "words" / "languages"
 LANGUAGES = {file.stem: tomllib.loads(file.read_text("utf-8")) for file in sorted(FILES.glob("*.toml"))}
 
 NAMES = {code: language["name"] for code, language in LANGUAGES.items()}
-VOICES = {code: language["voice"] for code, language in LANGUAGES.items()} | {"en-IN": "simran_en_customer"}
+VOICES = {code: language["voice"] for code, language in LANGUAGES.items()}
 
 
 def names_a_danger(said: str) -> bool:
@@ -41,6 +41,12 @@ def language_of(text: str, spoken: str = "") -> str:
 def from_dictate(code: str | None) -> str | None:
     """Dictate calls Odia or-IN. Every other Sarvam product used here calls it od-IN."""
     return "od-IN" if code == "or-IN" else code
+
+
+def spoken_now(code: str | None, words: str, before: str) -> str:
+    """A word or two of English, such as ok, is heard in every language and changes nothing."""
+    is_a_word = code == ENGLISH and len(words.split()) < 3
+    return before if is_a_word else supported(code)
 
 
 def supported(code: str | None) -> str:
@@ -73,10 +79,9 @@ def say_time(language: str, minutes: int) -> str:
 def say_overtime(language: str, minutes: int) -> str:
     if not minutes:
         return say(language, "no_overtime")
-    hours, rest = divmod(minutes, 60)
     parts = []
-    if hours:
-        parts.append(say(language, "hours", n=hours))
-    if rest:
-        parts.append(say(language, "minutes", n=rest))
+    for key, count in zip(("hours", "minutes"), divmod(minutes, 60), strict=True):
+        if count:
+            one = language == ENGLISH and count == 1
+            parts.append(say(language, key, n=count).removesuffix("s" if one else ""))
     return say(language, "overtime", time=" ".join(parts))

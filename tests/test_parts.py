@@ -11,6 +11,7 @@ BROKEN = {"summary": LADDER, "summary_en": "The ladder on the second floor is br
 SAFETY_AND_WORK = {"danger": 0.5, "safety": 0.95, "tools": 0.95, "work_update": 0.93, "attendance": 0.77}
 # Half a day of work, and a broken ladder.
 BOTH = {
+    "en-IN": ("I worked half a day today", "the ladder on the second floor is broken"),
     "hi-IN": (HALF_DAY, LADDER),
     "bn-IN": ("আজ আধা দিন কাজ করেছি", "দোতলার মই ভাঙা"),
     "gu-IN": ("આજે અડધો દિવસ કામ કર્યું", "બીજા માળની સીડી તૂટેલી છે"),

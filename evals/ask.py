@@ -26,7 +26,7 @@ from app.conversation import DANGER_QUESTION, REPLY_QUESTION, start_call, take_t
 from app.db import make_engine
 from app.deps import site_now
 from app.health import BACKUP
-from app.languages import ENGLISH, LANGUAGES, NAMES, say, say_overtime
+from app.languages import ENGLISH, NAMES, say, say_overtime
 from app.models import Alert, Attendance, Report, Site, Worker
 from app.sarvam import PATIENT, RETELL, Retold, Sarvam, SarvamUnavailable
 from app.topics import SHAPES, instructions
@@ -260,7 +260,7 @@ def main() -> None:
         answers = asker.everything(given.set)
     except TooDear as problem:
         sys.exit(f"{problem}. Nothing was kept but the recordings.")
-    kept = {"date": str(site_now().date()), "rupees": round(asker.meter.spent, 2), "languages": len(LANGUAGES), "answers": answers}
+    kept = {"date": str(site_now().date()), "rupees": round(asker.meter.spent, 2), "languages": len({one["language"] for one in SENTENCES[given.set]}), "answers": answers}
     (ANSWERS / f"{given.set}.json").write_text(json.dumps(kept, ensure_ascii=False, indent=1) + "\n", "utf-8")
     print(f"{len(answers)} answers kept, about {asker.meter.spent:.2f} rupees")
 

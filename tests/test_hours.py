@@ -134,7 +134,7 @@ def test_without_site_hours_nothing_is_late():
 def test_every_part_of_the_day_sounds_different(code):
     spoken = {say_time(code, hour * 60 + 5) for hour in (8, 13, 17, 22)}
     assert len(spoken) == 4 and all(":05" in text for text in spoken)
-    assert say_time(code, 8 * 60).endswith(" 8") and " 12:30" in say_time(code, 24 * 60 + 30)
+    assert "8" in say_time(code, 8 * 60).split() and "12:30" in say_time(code, 24 * 60 + 30).split()
 
 
 def test_times_are_read_back_and_kept_apart_from_the_time_of_the_call(day_shift, call, db, client):

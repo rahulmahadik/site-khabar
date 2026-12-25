@@ -16,7 +16,7 @@ from app.blocking import everyone_blocked
 from app.config import Settings
 from app.deps import Config, Db, Phones, Voice
 from app.forms import ConsoleForm, Given, check
-from app.languages import HINDI, NAMES
+from app.languages import ENGLISH, HINDI, NAMES
 from app.models import Change, Site
 from app.phones import UnclearPhone, is_full, spaced, typed_phone
 from app.sites import this_site
@@ -81,7 +81,7 @@ def show(request: Request, session: Session, settings, sarvam, outbound, status=
             "line_number": spaced(site.line_number),
             "language": "bn-IN",
             "is_open": bool(site.feedback_code),
-            "languages": [(code, name) for code, name in NAMES.items() if code != HINDI],
+            "languages": [(code, name) for code, name in NAMES.items() if code not in (HINDI, ENGLISH)],
         },
         "problems": {},
         "parts": set_up(settings, sarvam.ready, outbound.ready, request.app.state.call_log.ready),
@@ -155,7 +155,7 @@ class PosterForm(ConsoleForm):
     @field_validator("language")
     @classmethod
     def third_language(cls, language: str) -> str:
-        if language not in NAMES or language == HINDI:
+        if language not in NAMES or language in (HINDI, ENGLISH):
             raise ValueError("Choose one from the list.")
         return language
 

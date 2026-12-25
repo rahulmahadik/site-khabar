@@ -113,7 +113,8 @@ def today_at(request: Request) -> str:
 def remember_page(request: Request, status: int) -> None:
     """The page someone in the demo looks at, so that the start page can lead back to it."""
     is_page = request.method == "GET" and status == 200 and "HX-Request" not in request.headers
-    if is_page and request.app.state.demo and getattr(request.state, "role", ""):
+    has_a_place = request.app.state.demo and request.app.state.last_page is not None
+    if is_page and has_a_place and getattr(request.state, "role", ""):
         request.app.state.last_page = request.url.path + (f"?{request.url.query}" if request.url.query else "")
 
 

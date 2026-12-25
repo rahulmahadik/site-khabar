@@ -136,7 +136,7 @@ def poster(request: Request, session: Db, language: str = "bn-IN"):
     code = DEMO if demo else site.feedback_code
     if not code:
         return RedirectResponse("/settings#poster", 303)
-    third = language if language in LANGUAGES and language != HINDI else "bn-IN"
+    third = language if language in LANGUAGES and language not in (HINDI, ENGLISH) else "bn-IN"
     address = str(request.url_for("feedback_page", code=code))
     page = {
         "site": site,

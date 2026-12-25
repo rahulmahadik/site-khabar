@@ -153,7 +153,8 @@ class PublicDemo:
                 "health": self.health,
                 "demo": True,
                 "door": visitor == "door",
-                "last_page": "",
+                # Nobody has a place of their own in the copy that everyone sees.
+                "last_page": None if visitor == "door" else "",
                 "tried": {},
                 "undo": {},
                 "feedback_from": self.site.state.feedback_from,

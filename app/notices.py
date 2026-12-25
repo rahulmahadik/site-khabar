@@ -118,7 +118,7 @@ def show_draft(
         "given": {},
         "problems": {},
         "ready": sarvam.ready,
-        "voices": {"en-IN": "English"} | NAMES,
+        "voices": NAMES,
         "workers": session.exec(rules.working().order_by(Worker.name)).all(),
         "today": today,
         "furthest": today + timedelta(days=MAX_DAYS - 1),

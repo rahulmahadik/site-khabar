@@ -137,7 +137,9 @@ def test_a_copy_that_is_gone_leads_back_to_the_first_page(site):
         assert "live demo" in client.get(path).text, path
         client.cookies.set(COOKIE, "gone", domain="testserver.local")
     assert client.get("/live", headers=HTMX).headers["hx-redirect"] == "/"
-    assert "Your earlier copy was deleted" in client.get("/").text
+    page = client.get("/").text
+    assert "Your earlier copy is gone" in page
+    assert "Continue where you were" not in page and "Start fresh" not in page
     assert COOKIE not in client.cookies and not site.copies
 
 
@@ -171,6 +173,16 @@ def test_the_main_address_is_always_the_start_page(site):
     client.get("/board", headers=HTMX)
     assert '<a href="/try" data-opening' in client.get("/").text
     assert "Pink paint" in client.get("/stock").text
+
+
+def test_a_first_visit_has_nothing_to_continue(site):
+    ask = no_cookies(site)
+    ask("/wages")
+    site.new_copies.most = 0
+    ask("/today")
+    for client in (TestClient(site), TestClient(site, cookies={COOKIE: "gone"})):
+        page = client.get("/").text
+        assert "Continue where you were" not in page and "Start fresh" not in page
 
 
 def test_every_page_leads_to_the_start_page(site):
