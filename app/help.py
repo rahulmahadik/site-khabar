@@ -8,9 +8,11 @@ router = APIRouter(prefix="/help", dependencies=[Depends(signed_in)])
 HELP = [
     ("Workers call", "mic", [
         ("What can a worker say?", "Attendance, overtime, when they came or left, the ride to the site, wages, an advance, leave, material, a danger, a broken tool, or how the work is going. In their own language, in any order."),
+        ("Can they call from a phone?", "Yes, once a Sarvam Voice Agent with a phone number is connected. The setup guide shows how. Without one, they speak in the browser under Worker line."),
+        ("Which phone numbers can I add?", "From any country. Type + and the country code first, such as +91 or +65. A 10 digit number without it is taken as Indian."),
         ("When is it saved?", "Only after it is read back and the worker says a clear yes. A danger goes on the Today page at once, even before the yes."),
         ("What if the call drops?", "What was not confirmed is offered again on the worker's next call from the same phone. A danger is already on the Today page."),
-        ("What if the line does not know the caller?", "It asks for the employee ID and reads back the name. If it still cannot tell, it keeps a message under To check."),
+        ("What if the line does not know the caller?", "It asks for the employee ID, or for the name and site of someone new, and reads it back. If it still cannot tell, it keeps a message under To check."),
     ]),
     ("Every day", "calendar-check", [
         ("Start with Today", "Danger first, then reports to check, then issues and requests that need someone."),
