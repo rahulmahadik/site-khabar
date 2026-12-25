@@ -7,7 +7,9 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 - The words of each call as text, including things the worker did not confirm. **The audio is not kept.**
 - Names, phone numbers, employee IDs, wages, attendance, payments, requests and reports.
 - It all sits in one SQLite file on the machine that runs the app. The file is not encrypted, so protect the machine and its backups.
-- Nothing is deleted by itself unless the manager chooses a time under **Settings**, from 3 months to 2 years. Then old calls with their words, checked reports, closed issues, summaries and old announcements are deleted for good. Attendance, wages, payments, stock, the change log and anything still open stay. Backups keep what they had. When a worker has left, the manager can remove their name, phone and words from their profile. Days, wages and payments stay without a name. A daily report or summary that mentions them has to be dealt with by hand.
+- Nothing is deleted by itself unless the manager chooses a time under **Settings**, from 3 months to 2 years. Then old calls with their words, checked reports, closed issues, closed visitor entries, summaries and old announcements are deleted for good. Attendance, wages, payments, stock, the change log and anything still open stay. Backups keep what they had. When a worker has left, the manager can remove their name, phone and words from their profile. Days, wages and payments stay without a name. A daily report or summary that mentions them has to be dealt with by hand.
+
+**People from outside**, such as a driver, a supplier, a neighbour or a client: their name or company, their phone number, what it was about, their words, and a mark if they gave one. If the manager has chosen a time under **Settings**, closed entries older than that are deleted. Without a time they stay. The manager can delete one at any moment, and the words of that call go with it. An issue made from it stays until it is removed as an issue.
 
 ## What is sent to Sarvam
 
@@ -29,6 +31,8 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 | Look at wages, payments, advances, calls, changes and the morning summary | No | Yes | Yes |
 | Use the worker line | No | Yes | Yes |
 | Attendance, plan, issues, stock, gear, announcements, daily report | No | Yes | Yes |
+| Look at what visitors told, close it or make it an issue | No | Yes | Yes |
+| Delete what a visitor told | No | No | Yes |
 | Approve reports under To check | No | Yes | Yes |
 | Send an emergency alert | No | Yes | Yes |
 | Approve money, leave and material | No | No | Yes |
@@ -43,6 +47,7 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 - Only an approved worker makes records and alarms at once. A name or an ID is a claim.
 - **A caller's number can be faked.** Knowing the number is a help and not proof, so look at the change log and talk to people when something seems wrong.
 - A danger is always taken, from anyone. From a worker's own phone, or from someone who gave a worker's ID, it shows at once, and the second kind is marked "from another phone, please confirm". From anyone else a person has to confirm it before the alarm starts.
+- People from outside need no ID. They hear nothing about workers, money or the site, and what they tell changes no other record by itself.
 - Numbers from any country are kept in one form, with + and the country code. If a number could belong to two workers, the line asks for an ID.
 - A site can turn on 4 digit worker PINs. They are off by default. The right PIN on another phone is enough for reports about work, tools and material. Attendance, wages and advances still wait for a check, and money is still not told.
 - Three wrong tries lock a PIN for 30 minutes, counted over all calls. The PIN is compared by code and kept as a salted hash. Four digits are easy to guess for someone who has the database file, so do not reuse a bank PIN.

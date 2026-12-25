@@ -19,6 +19,7 @@ from app.models import Challan, StockItem, StockUpdate
 from app.samples import CHALLAN
 from app.sarvam import SarvamUnavailable
 from app.templating import templates
+from app.visits import deliveries
 
 router = APIRouter(prefix="/stock", dependencies=[Depends(signed_in)])
 
@@ -85,7 +86,7 @@ def show(request: Request, session: Session, status: int = 200, **more):
     waiting = session.exec(
         select(Challan).where(Challan.state.in_(("reading", "ready"))).order_by(Challan.created_at)
     ).all()
-    page = {"levels": levels(session), "recent": recent, "waiting": waiting, "given": {}, "problems": {}}
+    page = {"levels": levels(session), "recent": recent, "waiting": waiting, "deliveries": deliveries(session), "given": {}, "problems": {}}
     return templates.TemplateResponse(request, "stock.html", page | more, status_code=status)
 
 

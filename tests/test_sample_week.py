@@ -12,6 +12,7 @@ def test_sample_week_fills_every_page(client, db):
         "/requests": "₹2,000 advance",
         "/issues": "Also reported by</span> <span>Imran Ali, ID 1003",
         "/review": "The register says full day",
+        "/visitors": "had to wait an hour at the gate",
         "/stock": ">Low</span>",
         "/gear": "5 without",
         "/calls": "Ganesh Pawar",

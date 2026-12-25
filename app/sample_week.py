@@ -33,6 +33,7 @@ from app.models import (
     Supervisor,
     Translation,
     Turn,
+    Visit,
     Worker,
 )
 from app.seed import seed
@@ -79,12 +80,21 @@ NOTICES = [
 ]
 HEARD_BY = (6, 8)
 
+# days ago, language, name, English name, about, rating, to follow up, what was said, English
+VISITS = [
+    (2, "bn-IN", "সুমিত্রা", "Sumitra", "feedback", 5, False, "কাজ খুব ভালো হয়েছে", "The work is very good"),
+    (1, "ta-IN", "லட்சுமி", "Lakshmi", "complaint", None, True, "ராத்திரி முழுக்க மிஷின் சத்தம், தூங்க முடியல", "The machine is loud all night, I cannot sleep"),
+    (0, "hi-IN", "राजू ट्रांसपोर्ट", "Raju Transport", "delivery", 3, False, "रेत का ट्रक उतारा, गेट पर एक घंटा रुकना पड़ा", "Unloaded a truck of sand, had to wait an hour at the gate"),
+]
+
 # What the words above are in Hindi, as the translation would have put it.
 IN_HINDI = {
     "ଦୁଇଟି ହେଲମେଟ୍ ଦରକାର": "दो हेलमेट चाहिए",
     "दुसऱ्या मजल्याची पाण्याची लाइन पूर्ण झाली": "दूसरी मंज़िल की पानी की लाइन पूरी हो गई",
     "The second floor water line is finished": "दूसरी मंज़िल की पानी की लाइन पूरी हो गई",
     "ওষুধের জন্য": "दवा के लिए",
+    "কাজ খুব ভালো হয়েছে": "काम बहुत अच्छा हुआ है",
+    "ராத்திரி முழுக்க மிஷின் சத்தம், தூங்க முடியல": "रात भर मशीन की आवाज़, नींद नहीं आती",
     "The railing on the third floor is broken": "तीसरी मंज़िल की रेलिंग टूटी है",
     "Third floor railing has come off": "तीसरी मंज़िल की रेलिंग निकल गई है",
     "Needs two helmets": "दो हेलमेट चाहिए",
@@ -257,6 +267,17 @@ def add_reviews(session: Session, today: date, workers: dict[int, Worker]) -> No
         )
 
 
+def add_visits(session: Session, today: date) -> None:
+    for number, (days_ago, language, name, name_en, about, rating, follow_up, said, english) in enumerate(VISITS):
+        session.add(
+            Visit(
+                draft_id=f"visit-{number}", site_id=sites.this_site(session).id, name=name, name_en=name_en, about=about,
+                rating=rating, follow_up=follow_up, said=said, summary=said, summary_en=english, language=language,
+                phone=f"+91000010009{number}", created_at=at(today, days_ago, 8),
+            )
+        )
+
+
 def add_notices(session: Session, today: date) -> None:
     for number, (text, worker_ids, texts) in enumerate(NOTICES):
         notice = Notice(
@@ -335,6 +356,7 @@ def fill(session: Session, now: datetime) -> None:
     add_requests(session, today)
     add_gear(session, today)
     add_reviews(session, today, workers)
+    add_visits(session, today)
     add_notices(session, today)
     add_translations(session)
     add_daily_report(session, today)

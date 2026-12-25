@@ -23,6 +23,7 @@ from app.models import (
     Ride,
     Site,
     Turn,
+    Visit,
 )
 from app.reading import forget
 
@@ -64,8 +65,11 @@ def remove_from_site(session: Session, before: datetime, with_unknown: bool) -> 
     calls = ids(Call, Call.created_at < before, known(Call))
     reports = finished_reports(session, before)
     alerts = ids(Alert, Alert.created_at < before, Alert.handled_at.is_not(None), known(Alert))
-    forget(session, words_of(session, calls, reports, alerts))
+    visits = ids(Visit, Visit.created_at < before, Visit.status == "closed", or_(Visit.site_id.is_not(None), with_unknown))
+    calls = [call_id for call_id in calls if call_id not in set(open_visits(session))]
+    forget(session, words_of(session, calls, reports, alerts, visits))
 
+    drop(Visit, Visit.id, visits)
     drop(Turn, Turn.call_id, calls)
     drop(CallEnd, CallEnd.call_id, calls)
     drop(Call, Call.id, calls)
@@ -99,9 +103,16 @@ def finished_reports(session: Session, before: datetime) -> list[int]:
     return [report_id for report_id in found if all(later in found for later, first in joined.items() if first == report_id)]
 
 
-def words_of(session: Session, calls: list, reports: list, alerts: list) -> set[str]:
+def open_visits(session: Session):
+    """The calls of visitors who still wait for something."""
+    return session.exec(select(Visit.call_id).where(Visit.status == "open", Visit.call_id.is_not(None)))
+
+
+def words_of(session: Session, calls: list, reports: list, alerts: list, visits: list) -> set[str]:
     turns = session.exec(select(Turn.said, Turn.reply).where(Turn.call_id.in_(calls))).all()
     told = session.exec(select(Report.summary, Report.summary_en).where(Report.id.in_(reports))).all()
+    told += session.exec(select(Visit.said, Visit.summary).where(Visit.id.in_(visits))).all()
+    told += session.exec(select(Visit.summary_en, Visit.name).where(Visit.id.in_(visits))).all()
     transcripts = session.exec(select(CallEnd.transcript).where(CallEnd.call_id.in_(calls))).all()
     warnings = session.exec(select(Alert.said).where(Alert.id.in_(alerts))).all()
     lines = {line["text"] for transcript in transcripts for line in transcript}

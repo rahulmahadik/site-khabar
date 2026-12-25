@@ -26,6 +26,7 @@ from app.models import (
     Ride,
     Site,
     StockItem,
+    Visit,
     Worker,
 )
 from app.topics import MONEY
@@ -69,6 +70,7 @@ def only_this_site(state) -> None:
     rules += [(kind, kind.site_id == site_id) for kind in OF_A_SITE]
     rules += [(kind, kind.worker_id.in_(here)) for kind in OF_A_WORKER]
     rules += [(kind, or_(kind.worker_id.is_(None), kind.worker_id.in_(here))) for kind in OF_ANY_CALLER]
+    rules.append((Visit, or_(Visit.site_id.is_(None), Visit.site_id == site_id)))
     from_outside = and_(Report.worker_id.is_(None), Report.site_id == site_id)
     rules.append((Report, or_(Report.worker_id.in_(here), from_outside)))
     # Who someone says they are is enough to show a danger on the right site.

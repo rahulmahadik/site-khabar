@@ -12,14 +12,14 @@ from app.auth import manager_only, signed_in
 from app.callers import is_approved, is_blocked
 from app.deps import Db
 from app.identity import with_phone
-from app.models import Alert, Blocked, Call, Review
+from app.models import Alert, Blocked, Call, Review, Visit
 from app.rules import mask_phone
 from app.templating import templates
 
 router = APIRouter(prefix="/blocked", dependencies=[Depends(signed_in), Depends(manager_only)])
 
-SEEN_IN = {"call": Call, "report": Review, "danger": Alert}
-SeenIn = Literal["call", "report", "danger"]
+SEEN_IN = {"call": Call, "report": Review, "danger": Alert, "visit": Visit}
+SeenIn = Literal["call", "report", "danger", "visit"]
 
 
 def phone_in(session: Session, seen_in: str, record_id: str) -> str:

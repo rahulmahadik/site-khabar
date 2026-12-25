@@ -111,6 +111,14 @@ A number that belongs to no approved worker can call 10 times a day. After that 
 
 "The app was not answering during this call" means that these are only the worker's words. Ask the worker, then fill it in yourself.
 
+### Visitors
+
+![What a driver, a neighbour and a client told](images/visitors.webp)
+
+A delivery driver, a supplier, a neighbour or a client can use the same line without an ID. It asks for their name or company and what they want to say. A mark from 1 to 5 is up to them. It reads this back and keeps it after a yes.
+
+**Visitors** shows it with their own words and the translation. Complaints and marks of 1 or 2 start under **To follow up**. **Make it an issue** and **Note the delivery** are one tap each, and nothing else changes attendance, wages, stock or issues. A noted delivery is listed on the **Stock** page as a reminder, so add the material there yourself. The manager can delete an entry with its words.
+
 ### Attendance
 
 ![The week, one row for each worker](images/attendance.webp)

@@ -7,7 +7,7 @@ from sqlmodel import Session, func, select, update
 
 from app.config import SITE_TIMEZONE
 from app.identity import with_phone
-from app.models import Alert, Blocked, Call, Report, Review, Site, Worker, utc_now
+from app.models import Alert, Blocked, Call, Report, Review, Site, Visit, Worker, utc_now
 from app.rules import site_day
 
 UNKNOWN = "Unknown caller"
@@ -53,7 +53,9 @@ def held_back(session: Session, call: Call) -> str:
         Call.phone == call.phone, Call.source == "phone", Call.created_at >= midnight, Call.created_at <= call.created_at
     )
     reports = select(func.count()).select_from(Review).where(Review.phone == call.phone, Review.created_at >= midnight)
-    too_many = session.exec(calls).one() > most or session.exec(reports).one() >= most
+    visits = select(func.count()).select_from(Visit).where(Visit.phone == call.phone, Visit.created_at >= midnight)
+    told = session.exec(reports).one() + session.exec(visits).one()
+    too_many = session.exec(calls).one() > most or told >= most
     return "too_many_calls" if too_many else ""
 
 

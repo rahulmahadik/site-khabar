@@ -112,6 +112,14 @@ class TimesShape(Shape):
     left_part: PartOfDay
 
 
+class VisitShape(NoteShape):
+    name: str
+    name_en: str
+    site: str
+    about: Literal["not_said", "delivery", "feedback", "complaint", "other"]
+    rating: int
+
+
 class CancelShape(Shape):
     what: Literal[
         "not_said", "attendance", "times", "transport", "advance", "leave", "material", "tools", "work_update",
@@ -177,6 +185,13 @@ CLOCK = (
 )
 
 HINTS = {
+    "visit": "The caller is from outside, such as a driver, a supplier, a neighbour, a client or a visitor. name is their own "
+    "name or the name of their company, in {language} script, and name_en is the same in English letters. site is the "
+    "construction site they name. Use an empty string for anything not said. about is delivery if they brought or will bring "
+    "something, complaint if they are unhappy about something, feedback if they say how the visit or the work was, other "
+    "for anything else they came for, and not_said if they have only said who they are. rating is the mark they give out of "
+    "5, or 0 if they give none. Never make up a rating from how they sound. summary is empty if they have not said what "
+    "happened, what they brought or what they want. " + SUMMARY,
     "identity": "name is the caller's own name and site is the construction site they name, both in "
     "{language} script. name_en is the same name in English letters. employee_id is the employee ID "
     "they say, as digits only, such as 1001. Use an empty string for anything not said.",

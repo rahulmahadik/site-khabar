@@ -65,6 +65,33 @@ class Worker(SQLModel, table=True):
         return f"{self.name}, ID {self.number}" if self.number else f"{self.name}, no ID yet"
 
 
+class Visit(SQLModel, table=True):
+    """What someone from outside told about a delivery or a visit. It changes no other record by itself."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    draft_id: str = Field(unique=True)
+    # Not known if there are several sites and they named none.
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    name: str
+    name_en: str = ""
+    about: str = "other"
+    said: str
+    summary: str
+    summary_en: str = ""
+    rating: int | None = None
+    language: str = "hi-IN"
+    phone: str = ""
+    source: str = "phone"
+    call_id: str | None = Field(default=None, foreign_key="call.id", index=True)
+    status: str = "open"
+    follow_up: bool = False
+    delivery_noted_at: datetime | None = None
+    report_id: int | None = Field(default=None, foreign_key="report.id")
+    decided_by: str = ""
+    decided_at: datetime | None = None
+    created_at: datetime = Field(default_factory=utc_now)
+
+
 class Attendance(SQLModel, table=True):
     __table_args__ = (
         UniqueConstraint("worker_id", "day"),

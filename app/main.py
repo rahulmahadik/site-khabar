@@ -39,6 +39,7 @@ from app import (
     to_confirm,
     tools,
     undo,
+    visits,
     voice,
     wages,
     watch,
@@ -88,6 +89,7 @@ ROUTED = (
     voice,
     tools,
     to_confirm,
+    visits,
     hooks,
     watch,
 )
