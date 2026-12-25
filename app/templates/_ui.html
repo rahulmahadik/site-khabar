@@ -22,6 +22,9 @@
 {# Who told of a danger, and how sure that is. #}
 {% macro told_by(alert, worker, claimed) %}{% if worker %}{{ worker.label }}{% elif claimed %}{{ claimed.label }}, <strong class="font-semibold">from another phone, please confirm</strong>{% else %}<strong class="font-semibold">Unknown caller, please confirm</strong>, {{ alert.phone | mask }}{% endif %}{% endmacro %}
 
+{# Leads to a page that asks before a number is blocked. #}
+{% macro block(seen_in, record, phone) %}{% if request.state.is_manager and phone.startswith("+") %}<a href="/blocked/new?seen_in={{ seen_in }}&record={{ record | urlencode }}" class="link inline-block py-1">block this number</a>{% endif %}{% endmacro %}
+
 {% macro people(workers, most=100) %}{% for worker in workers[:most] %}<span>{{ worker.label }}</span>{{ "; " if not loop.last }}{% endfor %}{% if workers | length > most %} <span>and {{ (workers | length) - most }} more</span>{% endif %}{% endmacro %}
 
 {% macro by(word, who) %}{% if who %}<span class="block text-xs text-muted">{{ word }} by {{ who }}</span>{% endif %}{% endmacro %}

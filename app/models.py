@@ -24,6 +24,17 @@ class Site(SQLModel, table=True):
     break_minutes: int = 0
     # 0 keeps them for ever.
     keep_months: int = 0
+    # How often a number that belongs to no approved worker may call or report in a day.
+    unknown_calls: int = 10
+
+
+class Blocked(SQLModel, table=True):
+    """A phone number the manager has blocked. It holds for every site, because they share one line."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    phone: str = Field(unique=True)
+    blocked_by: str
+    created_at: datetime = Field(default_factory=utc_now)
 
 
 class Worker(SQLModel, table=True):

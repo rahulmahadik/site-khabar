@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Block a number, Site Khabar{% endblock %}
+{% block main %}
+{{ ui.header("Block a number") }}
+<div class="panel max-w-xl p-5">
+  <p class="text-lg font-semibold">{{ phone | mask }}</p>
+  {% if already %}<p class="mt-2">This number is already blocked.</p><a href="/settings#blocked" class="button-quiet mt-4">See blocked numbers</a>
+  {% else %}
+  <p class="mt-2 text-sm text-soft">The caller hears one short line, and nothing they say is saved. A danger is still taken and waits under To check. You can unblock the number under Settings.</p>
+  <p class="mt-2 text-sm text-soft">A caller's number can be faked, so this keeps out a nuisance and is not a lock.</p>
+  <form method="post" action="/blocked" class="mt-4 grid gap-4">
+    <input type="hidden" name="seen_in" value="{{ seen_in }}"><input type="hidden" name="record" value="{{ record }}">
+    {% if owners %}<div class="notice-warn"><p class="font-semibold">This is the own number of <span>{{ ui.people(owners) }}</span></p><label class="mt-2 flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input type="checkbox" name="is_a_worker" value="true" required class="size-5 accent-full">Block it anyway. They cannot report from this phone any more</label></div>{% endif %}
+    <button class="button-danger justify-self-start">Block this number</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

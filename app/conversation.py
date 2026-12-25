@@ -185,6 +185,9 @@ def ask_who(session: Session, call: Call) -> str:
 
 def greet(session: Session, call: Call, worker: Worker | None, now: datetime) -> str:
     """The hello and the welcome come once, before any news."""
+    held = callers.held_back(session, call)
+    if held:
+        return say(call.language, held)
     if worker is None:
         return f"{hello(call.language, now)} {ask_who(session, call)}"
     today = now.date()
@@ -360,6 +363,8 @@ class Conversation:
         if not self.turn.said:
             return self.hear_silence()
         self.call.silences = 0
+        if self.held:
+            return self.hear_held_back()
         handler = {
             "identity": self.hear_identity,
             "message": self.hear_message,
@@ -371,6 +376,25 @@ class Conversation:
         }[self.call.state]
         text = handler()
         return f"{self.danger_heard()} {text}" if self.turn.alerted else text
+
+    @cached_property
+    def held(self) -> str:
+        return callers.held_back(self.session, self.call)
+
+    def hear_held_back(self) -> str:
+        """Only a danger is taken from a blocked number or one that calls too often. Other words are not kept."""
+        self.refused = self.held
+        try:
+            answers = self.sarvam.decide({"worker_said": self.turn.said}, {"danger": DANGER_QUESTION})
+            dangerous = answers["danger"] >= DANGER_LIKELY
+        except SarvamUnavailable:
+            dangerous = False
+        if dangerous or names_a_danger(self.turn.said):
+            if not self.told_before(self.turn.said):
+                self.alert()
+            return self.danger_heard()
+        self.turn.said = ""
+        return self.say(self.held)
 
     def hear_silence(self) -> str:
         """After a few silences the call ends, and what was half done waits for the next one."""
@@ -1362,6 +1386,8 @@ class Conversation:
     def hear_words(self) -> str:
         """Words the phone agent passes on, whatever they are about. Nothing is saved here: the agent brings the yes."""
         self.call.silences = 0
+        if self.held:
+            return self.hear_held_back()
         if self.worker is None or self.call.state == "ended":
             text = self.hear_stranger()
         else:
@@ -1420,6 +1446,8 @@ class Conversation:
     @property
     def outcome(self) -> str:
         """What the phone agent does after the reply."""
+        if self.held:
+            return "done"
         waiting_for = {
             "confirming": "confirm",
             "clarifying": "ask",

@@ -103,6 +103,12 @@ A report lands under **To check** when it came from a phone that is not the work
 
 **Danger to confirm** is at the top of this page. A danger from someone who is not an approved worker starts no alarm and no call. It waits here, with a yellow line on **Today**. Go and look, or send someone. **Confirm danger** then makes it a real danger with the alarm, the call to the manager and an open issue. **Not real** closes it with your reason. What one phone number said is one item, however many times it called.
 
+### Stop a number that is a nuisance
+
+The manager can choose **block this number** on a call, or next to a report or a danger under **To check**. The caller then hears one short line, and nothing else they say is saved. A danger is still taken and waits to be confirmed. If it is a worker's own number, the page asks again first. A hidden number cannot be blocked. **Settings** lists the blocked numbers and has **Unblock**. Both steps are written under **Changes**.
+
+A number that belongs to no approved worker can call 10 times a day. After that the line asks the caller to speak to the supervisor. Change this under **Settings**. If you have more than one site, the highest limit counts, because the line does not know yet which site a new caller means.
+
 "The app was not answering during this call" means that these are only the worker's words. Ask the worker, then fill it in yourself.
 
 ### Attendance

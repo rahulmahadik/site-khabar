@@ -46,7 +46,9 @@ def was_out(session: Session, health: Health, began: datetime, ended: datetime) 
     return session.exec(overlap).first() is not None
 
 
-def keep_words(session: Session, call_id: str, phone: str, said: str, english: str, at: datetime) -> None:
+def keep_words(
+    session: Session, call_id: str, phone: str, said: str, english: str, at: datetime, only_danger: bool = False
+) -> None:
     """Once for each call, however often its transcript arrives. A danger in it also goes on the console."""
     if not (said or english):
         return
@@ -59,4 +61,5 @@ def keep_words(session: Session, call_id: str, phone: str, said: str, english: s
     }
     if names_a_danger(f"{said} {english}"):
         records.raise_alert(session, draft["id"], call_id, phone, worker.id if worker else None, said)
-    records.hold_for_review(session, worker, draft, records.Origin("phone", call_id, phone), at)
+    if not only_danger:
+        records.hold_for_review(session, worker, draft, records.Origin("phone", call_id, phone), at)

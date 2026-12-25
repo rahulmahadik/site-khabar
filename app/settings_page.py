@@ -11,6 +11,7 @@ from sqlmodel import Session
 from app import hours, old_records
 from app.audit import Who, note
 from app.auth import manager_only, show_site, signed_in
+from app.blocking import everyone_blocked
 from app.config import Settings
 from app.deps import Config, Db, Phones, Voice
 from app.forms import ConsoleForm, Given, check
@@ -28,6 +29,7 @@ class SiteForm(ConsoleForm):
     worker_pins: bool = False
     break_minutes: int = Field(default=0, ge=0, le=180)
     keep_months: Literal["0", "3", "6", "12", "24"] = "0"
+    unknown_calls: int = Field(default=10, ge=1, le=200)
     starts_at: str = Field(default="", pattern=hours.FROM_A_FORM)
     ends_at: str = Field(default="", pattern=hours.FROM_A_FORM)
 
@@ -65,11 +67,13 @@ def show(request: Request, session: Session, settings, sarvam, outbound, status=
             "worker_pins": site.worker_pins,
             "break_minutes": site.break_minutes,
             "keep_months": str(site.keep_months),
+            "unknown_calls": site.unknown_calls,
             "starts_at": "" if site.starts_at is None else hours.clock(site.starts_at),
             "ends_at": "" if site.ends_at is None else hours.clock(site.ends_at),
         },
         "adding": {},
         "keep_choices": old_records.CHOICES,
+        "blocked": everyone_blocked(session),
         "problems": {},
         "parts": set_up(settings, sarvam.ready, outbound.ready, request.app.state.call_log.ready),
     }
@@ -97,6 +101,9 @@ def save(
         if int(form.keep_months) != site.keep_months:
             site.keep_months = int(form.keep_months)
             note(session, who, f"Old records are now {dict(old_records.CHOICES)[form.keep_months].lower()}")
+        if form.unknown_calls != site.unknown_calls:
+            site.unknown_calls = form.unknown_calls
+            note(session, who, f"An unknown number may now call {form.unknown_calls} times a day")
         work = f", work from {form.starts_at} to {form.ends_at}" if form.starts_at else ""
         note(session, who, f"Changed settings: {form.name}, pay day {form.pay_day or 'not set'}{work}")
         try:

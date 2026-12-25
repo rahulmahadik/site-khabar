@@ -14,7 +14,7 @@
     {% for row in dangers %}
     <li class="flex flex-wrap items-start justify-between gap-4 px-5 py-4">
       <div class="min-w-0 flex-1 basis-64">{% for said in row.words %}<div class="{{ 'mt-2' if not loop.first }}">{{ ui.words(said, "font-semibold") }}</div>{% endfor %}{% if row.more %}<p class="mt-1 text-sm text-muted">and {{ row.more }} more</p>{% endif %}
-        <p class="mt-1 text-sm text-muted">{% if row.worker %}<span>{{ row.worker.label }}</span>, <span>{{ "waiting for approval" if not row.worker.verified else "from another phone" }}</span>{% else %}<span>Unknown caller, please confirm</span>{% endif %}, {{ row.alert.phone | mask }}, {{ row.alert.created_at | when }}{% if row.times > 1 %}, <span>told {{ row.times }} times</span>{% endif %}{% if row.alert.call_id and can_edit %}, <a href="/calls/{{ row.alert.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}</p></div>
+        <p class="mt-1 text-sm text-muted">{% if row.worker %}<span>{{ row.worker.label }}</span>, <span>{{ "blocked number" if row.blocked else "waiting for approval" if not row.worker.verified else "from another phone" }}</span>{% else %}<span>Unknown caller, please confirm</span>{% if row.blocked %}, <span>blocked number</span>{% endif %}{% endif %}, {{ row.alert.phone | mask }}, {{ row.alert.created_at | when }}{% if row.times > 1 %}, <span>told {{ row.times }} times</span>{% endif %}{% if row.alert.call_id and can_edit %}, <a href="/calls/{{ row.alert.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}{% if not row.blocked and can_edit %} {{ ui.block("danger", row.alert.id, row.alert.phone) }}{% endif %}</p></div>
       {% if can_edit %}
       <div class="flex w-full flex-col gap-2 sm:w-64">
         <form method="post" action="/review/dangers/{{ row.alert.id }}"><button name="decision" value="real" class="button-danger w-full">Confirm danger</button></form>
@@ -36,7 +36,7 @@
       <tr>
         <td>{% if row.worker %}{{ ui.person(row.worker, row.worker.trade) }}{% else %}<span class="font-semibold">Not known</span>{% endif %}</td>
         <td class="max-w-sm">{% if row.what %}<p class="font-semibold">{{ row.what }}</p>{% endif %}{% if row.words %}{{ ui.words(row.words, "text-soft" if row.what else "font-semibold") }}{% endif %}<p class="mt-1 text-xs text-muted">{{ review.topic | topic }}{% if review.call_id and request.state.can_edit %}, <a href="/calls/{{ review.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}</p></td>
-        <td data-label="Who called"><span class="@max-3xl:text-right">{{ review.phone | mask }}<span class="block text-xs text-muted">{% if row.reporter %}{{ row.reporter.label }}, {% endif %}{{ review.created_at | when }}</span></span></td>
+        <td data-label="Who called"><span class="@max-3xl:text-right">{{ review.phone | mask }}<span class="block text-xs text-muted">{% if row.reporter %}{{ row.reporter.label }}, {% endif %}{{ review.created_at | when }}</span>{% if show == "waiting" %}<span class="block text-xs">{{ ui.block("report", review.id, review.phone) }}</span>{% endif %}</span></td>
         <td>{% if show == "waiting" %}<ul class="flex flex-wrap gap-1.5">{% for flag in row.flags %}<li class="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">{{ flag }}</li>{% endfor %}</ul>{% else %}<span class="text-muted @max-3xl:text-right">{{ review.decided_at | when }}{{ ui.by(show.capitalize(), review.decided_by) }}</span>{% endif %}</td>
         {% if show == "waiting" and can_edit %}
         <td class="@max-3xl:pt-3">

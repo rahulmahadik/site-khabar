@@ -126,7 +126,7 @@ def test_the_second_failure_says_to_call_later_and_a_new_call_starts_again(tool,
 def test_danger_always_says_to_move_away(tool, db, monkeypatch, code):
     ask = {"summary": "x", "language_name": NAMES[code]}
     with monkeypatch.context() as patch:
-        patch.setattr("app.tools.find_call", lambda *_: 1 / 0)
+        patch.setattr("app.tools.any_call", lambda *_: 1 / 0)
         for _ in range(3):
             assert tool("safety", **ask)["say"] == say(code, "danger_unsure")
     assert rows(db, Alert) == []
@@ -143,7 +143,7 @@ def test_a_report_repeated_after_a_failure_is_saved_once(tool, db, monkeypatch):
     draft = tool("advance", amount_rupees=500)["draft_id"]
     saved = tool("confirm", draft_id=draft, answer="yes")
     with monkeypatch.context() as patch:
-        patch.setattr("app.tools.find_call", lambda *_: 1 / 0)
+        patch.setattr("app.tools.any_call", lambda *_: 1 / 0)
         assert tool("confirm", draft_id=draft, answer="yes")["status"] == "failed"
     assert tool("confirm", draft_id=draft, answer="yes") == saved
     assert len(rows(db, Report)) == 1

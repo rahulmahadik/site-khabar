@@ -10,12 +10,13 @@ from pydantic import AwareDatetime, BaseModel, Field, ValidationError
 from sqlmodel import Session
 
 from app import alerting, identity, missed, pins
+from app.callers import held_back
 from app.deps import Config, Db, Now, require_secret
 from app.health import Health
 from app.models import Call, CallEnd, Worker
 from app.passwords import is_password
 from app.spoken_numbers import digit_runs
-from app.tools import CallBody, find_call
+from app.tools import CallBody, any_call
 
 router = APIRouter(prefix="/hooks", dependencies=[Depends(require_secret)])
 
@@ -107,7 +108,8 @@ def finish(session: Session, result: CallResult, health: Health, now: datetime) 
     began = ended - timedelta(seconds=result.duration)
     unheard = session.get(Call, result.interaction_id) is None or missed.was_out(session, health, began, ended)
     body = CallBody(interaction_id=result.interaction_id, phone=result.user_phone_number)
-    call = find_call(session, body, now)
+    call = any_call(session, body, now)
+    held = held_back(session, call)
     if session.get(CallEnd, call.id) is None:
         lines = result.interaction_transcript or []
         workers = spoke_for(session, call, lines)
@@ -116,7 +118,7 @@ def finish(session: Session, result: CallResult, health: Health, now: datetime) 
             words = " ".join(filter(None, (without_pin(line, workers).strip() for line in theirs)))
             hidden = "•" in words
             english = "" if hidden else " ".join(line.en_text.strip() for line in theirs).strip()
-            missed.keep_words(session, call.id, call.phone, words, english, began)
+            missed.keep_words(session, call.id, call.phone, words, english, began, only_danger=bool(held))
         session.merge(
             CallEnd(
                 call_id=call.id,
@@ -129,6 +131,8 @@ def finish(session: Session, result: CallResult, health: Health, now: datetime) 
                         "text": without_pin(line, workers),
                     }
                     for line in lines
+                    # What a blocked caller said is not kept.
+                    if held != "blocked"
                 ],
             )
         )

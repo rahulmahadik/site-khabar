@@ -28,6 +28,7 @@ from app.agent_input import (
     short,
     text,
 )
+from app.callers import held_back
 from app.conversation import Conversation, ask_who, greet, open_call
 from app.deps import Db, Now, Voice, follow_up, require_secret, site_now
 from app.health import ONE_CALL, PHONE
@@ -105,6 +106,8 @@ class AlwaysAnswers(APIRoute):
                 response = await handle(request)
             except HTTPException:
                 raise
+            except HeldBack as held:
+                return JSONResponse(answer("done", str(held)))
             except SarvamUnavailable:
                 # The app itself is fine, so the phone tools are not counted as broken.
                 return JSONResponse(after_failure(request, await fields_of(request), health.failed(this_call) > 1))
@@ -297,7 +300,20 @@ def follow_language(call: Call, name: str) -> bool:
     return True
 
 
-def find_call(session: Session, body: CallBody, now: datetime, starts: bool = False) -> Call:
+class HeldBack(Exception):
+    """A blocked number, or one that calls too often. Holds what the line says to it."""
+
+
+def find_call(session: Session, body: CallBody, now: datetime) -> Call:
+    """The call, unless nothing may be taken from this caller."""
+    call = any_call(session, body, now)
+    held = held_back(session, call)
+    if held:
+        raise HeldBack(say(call.language, held))
+    return call
+
+
+def any_call(session: Session, body: CallBody, now: datetime, starts: bool = False) -> Call:
     """The same interaction always gets the same call, however often it is sent."""
     if body.interaction_id:
         call = session.get(Call, body.interaction_id)
@@ -328,8 +344,8 @@ def find_call(session: Session, body: CallBody, now: datetime, starts: bool = Fa
 
 @router.post("/caller")
 def caller(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now) -> dict:
-    call = find_call(session, body, now, starts=True)
-    worker = session.get(Worker, call.worker_id) if call.worker_id else None
+    call = any_call(session, body, now, starts=True)
+    worker = session.get(Worker, call.worker_id) if call.worker_id and not held_back(session, call) else None
     if worker is None:
         return {
             "known": False,
@@ -554,7 +570,8 @@ def heard_by_request(session: Session, call: Call) -> bool:
 
 @router.post("/safety", dependencies=[Depends(follow_up)])
 def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: Voice, now: Now) -> dict:
-    call = find_call(session, body, now)
+    call = any_call(session, body, now) if body.danger else find_call(session, body, now)
+    held = held_back(session, call)
     unknown = call.worker_id is None
     if body.danger or unknown:
         said = body.summary or body.summary_en or "Danger, no details given"
@@ -570,6 +587,8 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
                 return answer("saved", f"{conversation.danger_heard()} {conversation.say('already_saved')}")
         else:
             records.raise_alert(session, alert_id, call.id, call.phone, conversation.phone_owner_id, said)
+        if held:
+            return answer("done", conversation.danger_heard())
     try:
         result = prepare(session, sarvam, now, "safety", body, body.danger)
     except Exception:
@@ -619,7 +638,7 @@ def todays_work(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now
 @router.post("/request", dependencies=[Depends(follow_up)])
 def request(body: Annotated[RequestBody, sent(RequestBody)], session: Db, sarvam: Voice, now: Now) -> dict:
     """Takes anything a caller says in their own words and sorts it like the browser line does."""
-    call = find_call(session, body, now)
+    call = any_call(session, body, now)
     if not body.words:
         return answer("ask", say(call.language, "say_again"), waiting_for_yes(call))
     with within(ANSWER_WITHIN):

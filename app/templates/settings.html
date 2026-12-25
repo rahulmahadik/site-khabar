@@ -17,6 +17,7 @@
     <p class="mt-2 text-sm text-muted">Used to show who came late or left early, and how long they were on site without the break. It never changes pay. If work ends after midnight, the whole shift counts for the day it began.</p></div>
     <div>{{ form.tick("worker_pins", "Ask for a PIN when a worker calls from another phone", given) }}<p class="text-sm text-muted">Set each worker's 4 digit PIN on their page. Attendance and money still wait for a check.</p></div>
     <div>{{ form.choose("keep_months", "Old records", keep_choices, given, problems) }}<p class="mt-2 text-sm text-muted">Removes old calls, checked reports, closed issues and summaries for good. Attendance, wages, payments, stock and anything still open always stay.</p></div>
+    <div>{{ form.text("unknown_calls", "Calls a day from one unknown number", given, problems, type="number", required=true) }}<p class="mt-2 text-sm text-muted">After that the line asks them to speak to the supervisor. It never stops a danger, and never counts for a worker on their own phone.</p></div>
     <button class="button justify-self-start">Save</button>
   </form>
   {% else %}
@@ -28,6 +29,8 @@
   </section>
   {% if request.state.person %}<section class="panel p-5"><h2 class="font-semibold">Your password</h2><p class="mt-1 text-sm text-muted">Change the password you were given to one of your own.</p><a href="/settings/password" class="button-quiet mt-4">Change password</a></section>{% endif %}
   {% if request.state.is_manager %}<section class="panel p-5"><h2 class="font-semibold">Supervisors</h2><p class="mt-1 text-sm text-muted">Give each supervisor their own name and password, and turn it off when they leave.</p><a href="/settings/supervisors" class="button-quiet mt-4">{{ icon("users") }}Manage logins</a></section>{% endif %}
+  {% if request.state.is_manager %}<section id="blocked" class="panel scroll-mt-6 p-5"><h2 class="font-semibold">Blocked numbers</h2><p class="mt-1 text-sm text-muted">Block one from a call or from To check. A danger is still taken from them.</p>
+    {% if blocked %}<ul class="mt-2 divide-y divide-line">{% for number in blocked %}<li class="flex min-h-14 items-center justify-between gap-3 py-2"><span><span class="block font-medium">{{ number.phone | mask }}</span><span class="block text-xs text-muted"><span>Blocked by {{ number.blocked_by }}</span>, {{ number.created_at | when }}</span></span><form method="post" action="/blocked/{{ number.id }}/remove"><button class="button-quiet">Unblock</button></form></li>{% endfor %}</ul>{% else %}<p class="mt-3 text-sm">No number is blocked.</p>{% endif %}</section>{% endif %}
   <section id="danger-alarm" class="panel grid gap-3 p-5"><h2 class="font-semibold">When a danger comes in</h2><p class="text-sm text-muted">Kept in this browser. It works only while a page of the console is open.</p>
     <label class="flex min-h-11 items-center gap-3 text-sm font-medium"><input type="checkbox" class="size-5 accent-full">Play a sound</label>
     <label class="flex min-h-11 items-center gap-3 text-sm font-medium"><input type="checkbox" class="size-5 accent-full">Show a notification</label>

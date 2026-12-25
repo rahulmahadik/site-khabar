@@ -7,6 +7,7 @@ from sqlmodel import Session, or_, select
 
 from app import records, rules
 from app.auth import not_for_guests, signed_in
+from app.callers import is_blocked
 from app.deps import Db
 from app.models import Attendance, Call, CallEnd, DayTimes, Report, Ride, Turn, Worker
 from app.reading import Reader, Words
@@ -73,6 +74,7 @@ def one_call(request: Request, session: Db, call_id: str):
         "call": call,
         "worker": session.get(Worker, call.worker_id) if call.worker_id else None,
         "end": end,
+        "blocked": is_blocked(session, call.phone),
         "lines": [(line["who"], reader.read(line["text"], spoken=call.language)) for line in lines if line["text"]],
         "records": saved_records(session, reader, call.id, call.language),
     }

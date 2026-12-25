@@ -68,6 +68,7 @@ Everything is in one SQLite file.
 | `ride` | Everything told about the ride to and from the site |
 | `report` | Everything reported or asked for, with its status and the worker's words |
 | `review` | Reports waiting for someone to check who sent them |
+| `blocked` | Phone numbers the manager has blocked |
 | `alert` | Danger reports, live or waiting to be confirmed |
 | `call`, `turn`, `callend` | Each call, what was said and answered, and how it ended |
 | `planline`, `dailyreport`, `morningsummary` | Plans, daily reports and summaries |

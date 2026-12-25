@@ -10,7 +10,7 @@ from sqlmodel import Session
 from app import undo
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
-from app.callers import UNKNOWN, to_confirm
+from app.callers import UNKNOWN, is_blocked, to_confirm
 from app.deps import Db, Now, follow_up
 from app.models import Alert, Call, Report, Worker
 from app.sites import this_site
@@ -37,6 +37,7 @@ def rows(request: Request, session: Session) -> list[dict]:
                 "alert": newest,
                 "worker": worker,
                 "times": len(alerts),
+                "blocked": is_blocked(session, newest.phone),
                 "words": [request.state.reader.read(words, spoken=worker.language if worker else "") for words in said[:MOST_SHOWN]],
                 "more": len(said[MOST_SHOWN:]),
             }
