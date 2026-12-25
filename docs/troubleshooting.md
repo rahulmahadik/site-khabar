@@ -36,3 +36,21 @@
 | A line in `app/words/languages` was changed and is no longer heard when speech fails | Run `uv run python -m app.spoken_clips`. It records only what changed, with your Sarvam key |
 | Late or early is not shown | Fill in when work starts and ends under **Settings** |
 | Styles look broken after a change | Run `npm run css` |
+
+## When something is down
+
+Nothing is called saved unless it is saved, and the same report sent again is not saved twice.
+
+| What is down | What the worker hears | What the console shows |
+| --- | --- | --- |
+| The app, before the call starts | The agent's own plain hello, which asks for the employee ID. After that, the site system is not answering, nothing is saved, call again in a little while. For a danger, move away and tell the supervisor now | Nothing while the app is off. The call can come in later, see below |
+| The app, in the middle of a call | The same line. What was saved before stays saved | The same |
+| Sarvam's models, while the phone line works | No difference for attendance, danger or any other report by phone. The app asks no model for them | The worker's own words, translated later. A calm message on every page after a few failures in a row |
+| Only Sarvam 105B, which fills in the records | No difference, except that the first few answers can be slower. An open model, Gemma 4 on Sarvam's Token Factory, gets the same request and the same checks | A calm message that the backup is in use, after a few failures in a row |
+| Sarvam's models, on the browser line | A ready-made line to say it again, or the reply as text only. A danger word that was heard still goes on the console | The same message |
+| The Sarvam Voice Agent or the phone network | I do not know. The docs do not say, and the app cannot see it | Nothing. The browser line and filling in by hand still work |
+| The database is locked, or the disk is full | A line within a few seconds to say it again, then to call later | A message on every page, if the pages still open |
+
+- **Calls while the app was off.** Sarvam's docs do not say that a finished call is sent again by itself. It can be sent again by hand in Sarvam, or the app can fetch it from the call log if you [switch that on](setup.md#calls-while-the-app-was-off). Its words then wait under **To check** and never count by themselves. Without either, those words stay only in Sarvam's call log.
+- **The phone agent must have the lines** from the [phone agent guide](phone-agent.md#5-instructions). The app cannot speak when it is off.
+- The docs do not say what a caller hears if the tool that runs before the greeting fails. The default greeting should play, but I have not tried it.

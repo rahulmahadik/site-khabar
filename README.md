@@ -120,7 +120,7 @@ sequenceDiagram
 | --- | --- |
 | <img src="docs/images/real-danger.webp" alt="The danger report as said in Marathi, with its English translation" width="400"><br>From a real phone call, said in Marathi | <img src="docs/images/danger-alert.webp" alt="A red alert with a new danger report over the attendance page" width="400"><br>From the demo, with made-up people |
 
-If the app does not answer during a call, the worker is told that nothing is saved and to call again in a little while. For a danger, they are told to move away and tell the supervisor now. [What happens when something is down](docs/limits.md#when-something-is-down).
+If the app does not answer during a call, the worker is told that nothing is saved and to call again in a little while. For a danger, they are told to move away and tell the supervisor now. [What happens when something is down](docs/troubleshooting.md#when-something-is-down).
 
 I have tried it with real calls in Hindi and Marathi. To connect your own agent, follow the [phone agent guide](docs/phone-agent.md).
 
@@ -128,7 +128,7 @@ I have tried it with real calls in Hindi and Marathi. To connect your own agent,
 
 > **Tested with a real phone call.** I registered myself as a worker and called the line from my own phone. It knew me and greeted me in Marathi. It took a full day with 2 hours of overtime, and a loose railing on the third floor. It read both back and saved both after my yes, and the danger showed on the Today page with its English translation.
 >
-> More than 1,500 automated tests use faked Sarvam calls, and I checked the browser line against the real Sarvam service in four languages with computer-made speech. See [known limits](docs/limits.md).
+> More than 1,700 automated tests use faked Sarvam calls, and I checked the browser line against the real Sarvam service in all ten languages with computer-made speech. See [known limits](docs/limits.md).
 
 **For the worker**
 
@@ -183,7 +183,7 @@ Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backu
 | [Sarvam products](docs/sarvam.md) | Which model is used where |
 | [API and data](docs/api-and-data.md) | The phone agent endpoints and the tables |
 | [Privacy and security](docs/privacy-and-security.md) | What is kept, who sees it and what is sent out |
-| [Known limits](docs/limits.md) | What is not tried or not possible yet |
+| [Known limits](docs/limits.md) | What is not tried or not possible yet, in a few lines |
 | [Troubleshooting](docs/troubleshooting.md) | When something does not work |
 
 ## Change the words
@@ -193,7 +193,7 @@ Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backu
 
 ## What comes next
 
-- [ ] Connecting the other actions to the phone line
+- [ ] Connecting the last tool in Sarvam, so that every action also works by phone
 - [ ] Letting workers on a real site try it
 - [ ] A first real emergency call to test phones
 

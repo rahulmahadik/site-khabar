@@ -133,7 +133,7 @@ Without any of this, look at the call log in Sarvam after the app was off.
 
 ## Back up
 
-Stop the app and copy `site_khabar.db`. A database made by an older version is brought up to date when the app starts, so copy it before updating.
+Stop the app and copy `site_khabar.db`. A database made by an older version is brought up to date when the app starts, so copy it before updating. One file suits a few sites, not a large company.
 
 ## Tests
 
@@ -141,7 +141,7 @@ Stop the app and copy `site_khabar.db`. A database made by an older version is b
 uv run pytest
 ```
 
-There are more than 1,400. They use faked Sarvam calls, so they need no key and cost nothing. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
+There are more than 1,700. They use faked Sarvam calls, so they need no key and cost nothing. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
 
 ## Changing the look
 

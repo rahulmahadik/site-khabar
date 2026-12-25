@@ -27,7 +27,7 @@ What a worker said shows in the language you read, with their own words below it
 
 From top to bottom: danger reports, reports that need checking, today's counts, and what is waiting for someone. Before the day is over, a count is compared with yesterday only as "so far".
 
-**Today** and **To check** renew themselves every few seconds. A new danger also shows an alert at the top of whichever page is open, with a sound. Under **Settings** you can turn the sound off, or allow a notification that shows over other windows. Both need a page of the console open in a browser. When you have dealt with a danger, choose **Mark as handled**. After that, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake.
+**Today** and **To check** renew themselves every few seconds. A new danger also shows an alert at the top of whichever page is open, with a sound. Under **Settings** you can turn the sound off, or allow a notification that shows over other windows. Both need a page of the console open in a browser. When you have dealt with a danger, choose **Mark as handled**. After that, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake. It is refused if someone changed the record since.
 
 ![A new danger shows on whichever page is open](images/danger-alert.webp)
 
@@ -37,13 +37,13 @@ From top to bottom: danger reports, reports that need checking, today's counts, 
 
 ![A request for an advance with buttons to approve or refuse](images/requests.webp)
 
-Advances, leave and material wait here. Only the manager can approve or refuse. The worker hears the answer at the start of their next call. After you hand over an advance, choose **Mark as paid**, and it is taken off what the site owes them.
+Advances, leave and material wait here. Only the manager can approve or refuse. The worker hears the answer at the start of their next call. After you hand over an advance, choose **Mark as paid**, and it is taken off what the site owes them. Approving a change to an advance that is already paid does not change the payment, so correct that yourself.
 
 ### Check wages
 
 ![The wage sheet for one month](images/wages.webp)
 
-Wages come from the attendance register, at the wage each day was worked at. **Payslip** opens one worker's month, ready to print. **Download CSV** gives the whole sheet.
+Wages come from the attendance register, at the wage each day was worked at. **Payslip** opens one worker's month, ready to print. **Download CSV** gives the whole sheet. There is no tax, provident fund or other deduction, so a payslip here is a record and not a legal document.
 
 ![A payslip](images/payslip.webp)
 
@@ -59,11 +59,11 @@ Each worker gets a 4 digit employee ID that is unique on the site. It is printed
 
 If workers often call from another phone, turn on worker PINs under **Settings**. Then set a 4 digit PIN on each worker's page and tell it to them in person. PINs are off by default, and attendance and money still wait for your check.
 
-Fill in when work starts and ends under **Settings**, and the app shows who came late or left early. If work ends after midnight, the whole shift counts for the day it began. Add the length of the break, and it is taken off the time on site for anyone who was there more than five hours. This never changes pay.
+Fill in when work starts and ends under **Settings**, and the app shows who came late or left early. If work ends after midnight, the whole shift counts for the day it began. Add the length of the break, and it is taken off the time on site for anyone who was there more than five hours. This never changes pay. A site has one set of work hours, and changing them also changes what is shown as late on past days. Without them, a night shift is not recognised, and what is told after midnight counts for the new day.
 
 **Old records** under **Settings** removes old calls, checked reports and closed issues after the time you choose. It is off until you choose one, and what it removes cannot be brought back.
 
-Under **Settings** you can also change the site name and the pay day, and add another site. Each site has its own workers and records.
+Under **Settings** you can also change the site name and the pay day, and add another site. Each site has its own workers and records. All sites share one clock.
 
 ### Give supervisors a login
 
@@ -72,13 +72,14 @@ Open **Settings**, then **Manage logins**. Add each supervisor by name and choos
 - A supervisor can change the password to one of their own under **Settings**, then **Change password**. That signs them out everywhere else.
 - **New password** replaces a forgotten one. The old one stops working.
 - **Turn off** signs them out at once. **Turn on** gives them a new password.
+- The manager and the guest each have one shared password.
 - Set `MANAGER_NAME` in `.env` to show your own name too.
 
 ### When someone leaves
 
 Open the worker and choose **Mark as left**. They are no longer counted, planned for or called. Their history and what they are owed stay. If they come back, choose **They came back**. If they ask you to, **Remove their details** takes away their name, phone and words for good.
 
-With more than one site, **Move to another site** is in the same place. Their days, wages and reports go with them. If their employee ID is already used there, they get a new one, so tell them the number.
+With more than one site, **Move to another site** is in the same place. Their days, wages and reports go with them, and no longer show on the old site. If their employee ID is already used there, they get a new one, so tell them the number.
 
 ### Read the morning summary
 
@@ -112,7 +113,7 @@ Below the week, **Transport and times** shows what workers told about their ride
 
 ![Who came late, left early or missed the vehicle](images/times.webp)
 
-Rides that are late, missed or still awaited show on **Today** until the worker says something newer.
+Rides that are late, missed or still awaited show on **Today** until the worker says something newer. Nobody is called or sent a message about them.
 
 ### Plan the work
 
@@ -134,9 +135,9 @@ Open **Announcements**, then **New announcement**. Speak for up to 2 minutes in 
 2. Choose the whole site or some workers, and the last day it should play.
 3. Choose **Confirm and announce**, or **Cancel**. Nothing is saved before that.
 
-Each worker hears it once, in their own language, at the start of their next call. Nobody is called for it. **Who has heard it** lists the names. A message for chosen workers is told only on their own phone, and guests do not see it.
+Each worker hears it once, in their own language, at the start of their next call. Nobody is called for it. **Who has heard it** lists the names. It counts as heard when it plays, because the line cannot tell if someone was listening. A message for chosen workers is told only on their own phone, and guests do not see it.
 
-**In your own voice.** After it is announced, choose **Use my own voice** under the announcement, tap the button and read the sentence on the page, with its code. It is off unless you do this, and only for your own voice. You need your own login for it. The recording is used once and not kept by this app. Listen to each language on the same page, and choose **Delete this voice** to go back to the usual one. It is deleted by itself when the announcement stops. Workers hear it on the browser line. On the phone line they hear the usual voice.
+**In your own voice.** After it is announced, choose **Use my own voice** under the announcement, tap the button and read the sentence on the page, with its code. It is off unless you do this, and only for your own voice. You need your own login for it. The recording is used once and not kept by this app. Listen to each language on the same page, and choose **Delete this voice** to go back to the usual one. It is deleted by itself when the announcement stops. Workers hear it on the browser line. On the phone line they hear the usual voice. The code and the words cannot prove whose voice it is, so the change log keeps who agreed.
 
 ### Issues, stock and gear
 
@@ -144,7 +145,7 @@ Each worker hears it once, in their own language, at the start of their next cal
 
 ![Materials with what is left and what is low](images/stock.webp)
 
-- **Issues** stay listed until someone closes them. Several workers reporting one problem make one issue.
+- **Issues** stay listed until someone closes them. Several workers reporting one problem make one issue. Two small things of the same kind in one sentence are sometimes kept as one report.
 - **Stock** can be filled in by hand or from a photo of the delivery challan. You check every line before it is added.
 - **Safety gear** shows who has what, and who is still without.
 - **Closed issues** are told to the worker who raised them, once, at the start of their next call. The line also asks them to say so if it is not really solved.
@@ -152,7 +153,7 @@ Each worker hears it once, in their own language, at the start of their next cal
 
 ### Emergency alert
 
-Write the message once and check it in every language before anyone is called. The page then shows who is safe, who needs help and who did not answer. Calls go out only when calling is set up. See [known limits](limits.md).
+Write the message once and check it in every language before anyone is called. The page then shows who is safe, who needs help and who did not answer. Calls go out only when calling is set up, and none has been made for real yet.
 
 ## Worker
 
@@ -184,7 +185,7 @@ By phone, the line takes your attendance with overtime and reports of danger for
 | What can you do? | You hear a few examples. Say "tell me more" for the rest |
 | Was my leave approved? Is my attendance marked? What did I report today? | You hear what is on record, only on your own phone |
 
-You can change or cancel what you reported yourself today. If you ask for another advance or more of the same material, the line first asks whether to change the first one. Say no, and it offers the new one as a separate request. If it is already approved or paid, or it is about safety, it waits in To check, and nothing changes until someone approves it. The old value stays in the change log.
+You can change or cancel what you reported yourself today. If you ask for another advance or more of the same material, the line first asks whether to change the first one. Say no, and it offers the new one as a separate request. If it is already approved or paid, or it is about safety, it waits in To check, and nothing changes until someone approves it. The old value stays in the change log. A new detail about a danger is shown to the site at once.
 
 If the call drops or goes quiet before your yes, nothing is saved. On your next call from the same phone, the line reads it to you again and asks. It does this for a week. A day of work can only be offered that day and the next.
 
@@ -192,7 +193,7 @@ If the line says that the site system is not answering, nothing is saved. Call a
 
 If the site closes a problem you raised, you hear it at the start of your next call. If it is not really solved, say so.
 
-If you call from someone else's phone, the line asks for your employee ID. Say it one digit at a time. What you say is saved, but the supervisor checks it first. Money is never told on another person's phone.
+If you call from someone else's phone, the line asks for your employee ID. Say it one digit at a time. The line reads your name back, so say so if it is not you. What you say is saved, but the supervisor checks it first. Money is never told on another person's phone.
 
 **If someone is in danger, move away and tell the people near you first. For an emergency, call 112.**
 

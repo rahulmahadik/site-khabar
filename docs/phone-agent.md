@@ -15,6 +15,7 @@ Workers can phone in through a [Sarvam Voice Agent](https://docs.sarvam.ai/voice
 - [7. Webhook](#7-webhook)
 - [8. Inbound line](#8-inbound-line)
 - [9. First call](#9-first-call)
+- [When many people call at once](#when-many-people-call-at-once)
 
 ## Before you start
 
@@ -31,7 +32,8 @@ Workers can phone in through a [Sarvam Voice Agent](https://docs.sarvam.ai/voice
 - **A starting variable carries the worker's language.** `find_caller` returns it by name in `first_language`, such as `Marathi`. Save it into **First language** and the call starts in that language.
 - **The greeting is kept once for each language.** After changing it, generate its translations again, and check that each one still holds the variable.
 - **Write tool names as they are**, such as `confirm`, without a prefix such as `tool:`.
-- **A caller from abroad may arrive with extra digits in front**, such as +91 or 0 before their own country code. Save the worker's real number with its country code. The app still finds them if exactly one worker fits.
+- **A caller from abroad may arrive with extra digits in front**, such as +91 or 0 before their own country code. Save the worker's real number with its country code. The app still finds them if exactly one worker fits, and asks for an ID if two do. Someone who registers by calling is saved without the extra +91 when no Indian number looks like that. When both are possible, their page warns you before you check them.
+- **The agent can mishear or word something differently.** What it recorded is read back before it is saved.
 
 ## 1. Secret
 
@@ -481,3 +483,10 @@ It closes the call in the call log and adds the transcript. The line works witho
 4. Look under **Attendance**. The day is there, marked as told by phone.
 
 If something is different, see [Troubleshooting](troubleshooting.md). What has been tried so far is under [Known limits](limits.md).
+
+## When many people call at once
+
+- The Sarvam docs give the limit for the whole account, not for one phone number. On pay as you go it is 4 calls at once and 20 new calls a minute, and on the Pro plan 10 and 50. Larger plans allow more. Every call counts, incoming and outgoing. See [Sarvam's plans](https://docs.sarvam.ai/voice-agents/pricing) and [call limits](https://docs.sarvam.ai/voice-agents/deploy/campaigns/dialing-rate), read on 25 December 2026.
+- A call over the limit is rejected. The docs do not say what the caller hears, and I have not tried it. The phone company can have a lower limit of its own.
+- The app cannot see a rejected call, so it cannot list or answer it. It does not call people back.
+- What helps: short calls, telling everything in one call, and a supervisor's phone with the browser line open. The browser line does not use up phone calls.
