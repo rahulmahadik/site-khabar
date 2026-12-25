@@ -48,7 +48,7 @@ def test_a_known_worker_is_greeted_and_answered_in_their_language(tool, speaks, 
 
 
 def test_the_names_are_the_ones_sarvam_uses():
-    assert set(NAMES.values()) == {"Hindi", "Bengali", "Gujarati", "Kannada", "Marathi", "Odia", "Tamil", "Telugu"}
+    assert set(NAMES.values()) == {"Hindi", "Bengali", "Gujarati", "Kannada", "Marathi", "Odia", "Tamil", "Telugu", "Punjabi", "Malayalam"}
 
 
 @pytest.mark.parametrize("sent", ["Hindi", "", "null", "English", "Marathi", " marathi "])

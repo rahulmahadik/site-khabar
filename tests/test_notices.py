@@ -176,8 +176,8 @@ def test_own_words_are_used_when_it_cannot_be_translated(client, sarvam, announc
 
 def test_silence_and_other_languages_are_explained(speak):
     assert "could not hear anything" in speak("").text
-    page = speak("naale jolikku varanam", "ml-IN").text
-    assert "Choose one from the list." in page and "naale jolikku varanam" in page
+    page = speak("kal kaam par aana", "ur-IN").text
+    assert "Choose one from the list." in page and "kal kaam par aana" in page
 
 
 @pytest.mark.parametrize(

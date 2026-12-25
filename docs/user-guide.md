@@ -125,7 +125,7 @@ Choose **Speak a report** and talk for up to 28 seconds: what was done, where, h
 
 ### Announce something
 
-Open **Announcements**, then **New announcement**. Speak for up to 28 seconds in English or any of the eight languages, or type it.
+Open **Announcements**, then **New announcement**. Speak for up to 28 seconds in English or any of the ten languages, or type it.
 
 1. Read your words and each translation. Correct any line. If you change the message itself, it is translated again for you to check.
 2. Choose the whole site or some workers, and the last day it should play.

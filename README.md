@@ -109,7 +109,7 @@ Open http://localhost:8010, choose **Open the demo** and follow the twelve steps
 
 In the browser. The table above shows what the phone line can do.
 
-- **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in eight Indian languages.
+- **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in ten Indian languages.
 - **Change your mind.** "No, half day" is read back again, and a report from today can be changed or cancelled by voice. What is already approved or paid goes to a person first.
 - **Nothing half done is lost.** If the call drops, the line offers the report again on the next call.
 - **Danger goes first.** It is on the console before the yes. The worker is told to move away and tell the supervisor in person.

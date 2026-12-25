@@ -56,7 +56,7 @@ Insert the variable `@greeting` and nothing else. The app fills it with a hello 
 | Setting | Value |
 | --- | --- |
 | Starting language | Hindi |
-| Languages allowed | Hindi, Bengali, Gujarati, Kannada, Marathi, Odia, Tamil, Telugu |
+| Languages allowed | Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu |
 | Switch language during call | On |
 | Auto-detected language switch | On |
 | Voice | Any voice that speaks these languages. With **Per-language voices** you can choose one for each |

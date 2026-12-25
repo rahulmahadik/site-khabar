@@ -22,6 +22,7 @@ ENGLISH, HINDI = "en-IN", "hi-IN"
 SCRIPTS = {
     "LATIN": ENGLISH, "DEVANAGARI": HINDI, "BENGALI": "bn-IN", "GUJARATI": "gu-IN", "ORIYA": "od-IN",
     "TAMIL": "ta-IN", "TELUGU": "te-IN", "KANNADA": "kn-IN",
+    "GURMUKHI": "pa-IN", "MALAYALAM": "ml-IN",
 }
 # The most the translation model takes at once.
 MAX_LENGTH = 1000

@@ -12,7 +12,7 @@ DIGITS = {
     for digit, same in enumerate(words)
     for word in same.split()
 }
-TWICE = {"double", "डबल", "ডাবল", "ડબલ", "ಡಬಲ್", "ଡବଲ", "டபுள்", "డబుల్"}
+TWICE = {"double", "डबल", "ডাবল", "ડબલ", "ಡಬಲ್", "ଡବଲ", "டபுள்", "డబుల్", "ਡਬਲ", "ഡബിൾ"}
 
 
 def digit_runs(said: str) -> list[str]:

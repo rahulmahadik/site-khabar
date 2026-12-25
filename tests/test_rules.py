@@ -110,7 +110,7 @@ def test_seed_is_eight_workers_once(engine):
 
 
 def test_every_language_is_complete():
-    assert len(LANGUAGES) == 8
+    assert len(LANGUAGES) == 10
     expected = LANGUAGES[DEFAULT]["say"]
     for code, language in LANGUAGES.items():
         assert language["say"].keys() == expected.keys(), code

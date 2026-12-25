@@ -12,6 +12,8 @@ const FONTS = [
   ["tamil", "tamil", "U+0B80-0BFF"],
   ["telugu", "telugu", "U+0C00-0C7F"],
   ["kannada", "kannada", "U+0C80-0CFF"],
+  ["gurmukhi", "gurmukhi", "U+0A00-0A7F"],
+  ["malayalam", "malayalam", "U+0D00-0D7F"],
 ];
 
 const ICONS = `calendar-check camera check chevron-left chevron-right clipboard-list clock download
