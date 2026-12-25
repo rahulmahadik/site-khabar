@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from app.sarvam import Sarvam, SarvamUnavailable, plain_schema
-from app.topics import AttendanceShape, DailyReportShape
+from app.topics import AttendanceShape, DailyReportShape, NoteShape
 
 RECORD = {"day": "today", "part": "half", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
 
@@ -76,11 +76,17 @@ def test_extract():
     assert set(schema["required"]) == set(RECORD)
 
 
-@pytest.mark.parametrize("content", ["not json", "{}", None])
+@pytest.mark.parametrize("content", ["not json", "{}", "[]", None])
 def test_unusable_record_is_an_error(content):
     sarvam, _ = connect(chat_answer(content))
     with pytest.raises(SarvamUnavailable):
         sarvam.extract("rules", "आधा दिन", AttendanceShape)
+
+
+def test_a_summary_of_only_dots_is_not_kept():
+    sarvam, _ = connect(chat_answer(json.dumps({"summary": "...", "summary_en": "..."})))
+    with pytest.raises(SarvamUnavailable):
+        sarvam.extract("rules", "गड्ढा खुला है", NoteShape)
 
 
 def test_speak():

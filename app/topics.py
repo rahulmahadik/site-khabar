@@ -211,7 +211,9 @@ HINTS = {
     "advance": "amount_rupees is the amount asked for, or 0 if not said. " + SUMMARY,
     "leave": "first_day and last_day are the first and last days of leave as spoken. The Hindi word "
     "कल means tomorrow here. For a calendar date use date and fill the matching date and month number, "
-    "with month 0 if not said. number_of_days is only a count they said, else 0. "
+    "with month 0 if not said. last_day is the same as first_day if they ask for one named day, as in 'सोमवार को छुट्टी "
+    "चाहिए'. It is not_said if they say from that day on, as in 'सोमवार से छुट्टी चाहिए'. "
+    "number_of_days is only a count they said, else 0. "
     "Never work out a day or a count yourself. " + SUMMARY,
     "safety": SUMMARY,
     "tools": "item is the tool or gear in English, such as Helmet. name_said is the same name as they said it, in "

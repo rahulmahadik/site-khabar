@@ -34,7 +34,8 @@ from evals.sentences import ANSWERS, REPLIES, SENTENCES, hours_and_rupees
 
 AUDIO = Path(__file__).parent / "audio"
 MAIN, SPARE = ("chat", "sarvam-105b"), (BACKUP, "gemma4")
-AT_ONCE = 5
+# More at once and Sarvam refuses some of them.
+AT_ONCE = 2
 # Rupees, from Sarvam's price list: a minute of speech, and a million characters or tokens.
 A_MINUTE = 0.49
 SPOKEN, TRANSLATED, SORTED = 2000, 2000, 4
@@ -68,11 +69,15 @@ class Watched(Sarvam):
 
     def __init__(self, key: str, meter: Meter, model: tuple[str, str] | None = None):
         super().__init__(key)
-        self.meter, self.model, self.calls = meter, model, []
+        self.meter, self.model, self.calls, self.refused = meter, model, [], 0
 
     def _call(self, name, method, *args, **arguments):
         began = time.monotonic()
-        answer = super()._call(name, method, *args, **arguments)
+        try:
+            answer = super()._call(name, method, *args, **arguments)
+        except SarvamUnavailable:
+            self.refused += 1
+            raise
         self.calls.append({"step": name, "seconds": round(time.monotonic() - began, 2)})
         self.meter.add(self.cost(name, answer, arguments))
         return answer
@@ -102,16 +107,16 @@ class Asker:
         self.meter = Meter(at_most)
 
     def ask(self, step: str, about: str, use, model=None) -> dict:
-        """A service that does not answer is asked three times, so only answers are judged."""
-        for tries in range(1, 4):
+        """A request that is refused is asked again after a while, so only answers are judged."""
+        for tries in range(1, 6):
             sarvam = Watched(self.key, self.meter, model)
             try:
                 answer = use(sarvam)
                 break
             except SarvamUnavailable:
                 answer = None
-                time.sleep(2 * tries)
-        return {"step": step, "about": about, "answer": answer, "tries": tries, "calls": sarvam.calls}
+                time.sleep(5 * tries)
+        return {"step": step, "about": about, "answer": answer, "tries": tries, "refused": sarvam.refused, "calls": sarvam.calls}
 
     def sound(self, text: str, language: str, name: str) -> bytes:
         file = AUDIO / f"{name}.wav"
@@ -137,6 +142,8 @@ class Asker:
     def fields(self, about: str, sentence: dict, model: tuple[str, str]) -> dict:
         def use(sarvam: Watched) -> list[dict]:
             parts = parts_of.split(sarvam, sentence["said"])
+            if parts is None and sarvam.refused:
+                raise SarvamUnavailable
             if parts is None:
                 return []
             return [

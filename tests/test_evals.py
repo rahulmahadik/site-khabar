@@ -1,0 +1,31 @@
+from pathlib import Path
+
+from evals.sentences import SENTENCES, holds, missing, plain, wrong_fields
+from evals.table import END, START, tables
+
+GUIDE = Path("docs/how-well-it-works.md")
+
+
+def test_the_tables_in_the_guide_match_the_kept_answers():
+    written = GUIDE.read_text("utf-8").partition(START)[2].partition(END)[0]
+    assert written.strip() == tables().strip()
+
+
+def test_every_sentence_holds_its_own_facts():
+    for sentences in SENTENCES.values():
+        for about, sentence in sentences.items():
+            assert missing(sentence["said"], sentence["heard"]) == [], about
+
+
+def test_facts_are_found_in_any_way_of_writing():
+    assert plain("३,००० रुपये") == plain("3000 रुपये")
+    assert holds("मुझे तीन हजार चाहिए", "तीन हज़ार")
+    assert not holds("someone fell", "one") and not holds("3000", "3")
+
+
+def test_records_are_right_only_with_every_topic_and_detail():
+    sentence = {"topics": ["material", "advance"], "fields": {"quantity": 5, "amount_rupees": 2000}}
+    cement, advance = {"topic": "material", "quantity": "5 bags"}, {"topic": "advance", "amount_rupees": 2000}
+    assert wrong_fields(sentence, [cement, advance]) == []
+    assert wrong_fields(sentence, [cement]) == ["no advance", "amount_rupees is missing, not 2000"]
+    assert wrong_fields(sentence, [cement | {"quantity": "50 bags"}, advance]) == ["quantity is 50 bags, not 5"]

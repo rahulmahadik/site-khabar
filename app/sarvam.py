@@ -240,8 +240,12 @@ class Sarvam:
             seconds=seconds,
         )
         try:
-            return shape.model_validate(json.loads(response.choices[0].message.content))
-        except (ValueError, TypeError, IndexError):
+            filled = json.loads(response.choices[0].message.content)
+            # A model sometimes writes only dots where the words should be.
+            if any(isinstance(value, str) and value and not value.strip(" .…") for value in filled.values()):
+                raise ValueError
+            return shape.model_validate(filled)
+        except (ValueError, TypeError, IndexError, AttributeError):
             log.warning("Sarvam %s returned an unusable record", name)
             raise SarvamUnavailable(name) from None
 

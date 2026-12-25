@@ -203,6 +203,7 @@ Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backu
 | [Phone agent](docs/phone-agent.md) | Connecting your own Sarvam Voice Agent, step by step |
 | [Emergency calls](docs/emergency-calls.md) | Setting up calls to workers, and trying them with only your own number |
 | [Architecture](docs/architecture.md) | How a spoken sentence becomes a record |
+| [How well it works](docs/how-well-it-works.md) | A small check of each model on this job, with the misses |
 | [Sarvam products](docs/sarvam.md) | Which model is used where |
 | [API and data](docs/api-and-data.md) | The phone agent endpoints and the tables |
 | [Privacy and security](docs/privacy-and-security.md) | What is kept, who sees it and what is sent out |

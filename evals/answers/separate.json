@@ -1,0 +1,4694 @@
+{
+ "date": "2026-12-25",
+ "rupees": 6.64,
+ "languages": 10,
+ "answers": [
+  {
+   "step": "speech",
+   "about": "separate hi-IN 1",
+   "answer": "एक मज़दूर सीढ़ी से गिर गया है, पैर से खून निकल रहा है।",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.69
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate hi-IN 2",
+   "answer": "5 बोरी cement चाहिए और कल की छुट्टी भी चाहिए।",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.75
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate bn-IN 1",
+   "answer": "mixer machine থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে।",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.63
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate bn-IN 2",
+   "answer": "10 বস্তা cement লাগবে আর আমার ₹1000 অগ্রিমও লাগবে।",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.75
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate mr-IN 1",
+   "answer": "एका कामगाराला current लागला आहे, तो बेशुद्ध पडला आहे.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.55
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate mr-IN 2",
+   "answer": "6 पोती cement पाहिजे आणि 1 शिडीही पाहिजे.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.58
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate od-IN 1",
+   "answer": "କାନ୍ଥ ଭୁଶୁଡ଼ି ପଡ଼ିଛି। ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି।",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.73
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate od-IN 2",
+   "answer": "8 ବସ୍ତା cement ଦରକାର ଆଉ କାଲି ଛୁଟି ଦରକାର।",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.65
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate gu-IN 1",
+   "answer": "પાલક તૂટી પડી છે અને 2 માણસને વાગ્યું છે.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.73
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate gu-IN 2",
+   "answer": "7 થેલી cement જોઈએ છે અને મારે કાલે રજા જોઈએ છે.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.63
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate ta-IN 1",
+   "answer": "ஒரு தொழிலாளி மேலிருந்து விழுந்துவிட்டார். தலையில் அடிபட்டிருக்கிறது.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.66
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate ta-IN 2",
+   "answer": "10 மூட்டை cement வேண்டும். நாளைக்கு leave-உம் வேண்டும்.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.69
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate te-IN 1",
+   "answer": "gas cylinder నుంచి gas leak అవుతోంది. వాసన వస్తోంది.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.88
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate te-IN 2",
+   "answer": "4 బస్తాల cement కావాలి, రేపు సెలవు కూడా కావాలి.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.68
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate kn-IN 1",
+   "answer": "crane ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ. ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.71
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate kn-IN 2",
+   "answer": "6 ಚೀಲ cement ಬೇಕು, ₹2000 advance ಕೂಡ ಬೇಕು.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.69
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate pa-IN 1",
+   "answer": "ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ 1 ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ।",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.57
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate pa-IN 2",
+   "answer": "9 ਬੋਰੀਆਂ cement ਚਾਹੀਦਾ ਹੈ, ਤੇ ਕੱਲ੍ਹ ਛੁੱਟੀ ਵੀ ਚਾਹੀਦੀ ਹੈ।",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.78
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate ml-IN 1",
+   "answer": "ഒരാൾക്ക് shock-ഏറ്റു അനങ്ങുന്നില്ല.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.54
+    }
+   ]
+  },
+  {
+   "step": "speech",
+   "about": "separate ml-IN 2",
+   "answer": "8 ചാക്ക് cement വേണം. നാളെ അവധിയും വേണം.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.76
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate hi-IN 1",
+   "answer": {
+    "danger": 0.9757949709892273,
+    "safety": 0.9760921597480774,
+    "attendance": 0.27948498725891113,
+    "times": 0.03693872317671776,
+    "transport": 0.024004707112908363,
+    "wages": 0.03201737254858017,
+    "advance": 0.0707058310508728,
+    "leave": 0.11264775693416595,
+    "material": 0.02423853799700737,
+    "tools": 0.08015304058790207,
+    "work_update": 0.08075246214866638,
+    "cancel": 0.03475116193294525,
+    "correction": 0.02733507938683033,
+    "my_records": 0.02542399987578392,
+    "help": 0.023973088711500168,
+    "todays_work": 0.03774750605225563,
+    "finished": 0.027490073814988136,
+    "for_other": 0.22778521478176117
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.38
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate hi-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "एक मज़दूर सीढ़ी से गिर गया है, पैर से खून निकल रहा है।",
+      "reply": "ख़तरे की ख़बर साइट कंसोल पर दर्ज हो गई है। ख़तरे से दूर हटिए और सुपरवाइज़र को अभी ख़ुद बताइए। आपने बताया: एक मज़दूर सीढ़ी से गिर गया है, पैर से खून निकल रहा है। दर्ज करूँ? हाँ या नहीं बोलिए।",
+      "seconds": 1.5
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। और कुछ बताना है?",
+      "seconds": 0.52
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "एक मज़दूर सीढ़ी से गिर गया है, पैर से खून निकल रहा है",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.64
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "chat",
+     "seconds": 0.39
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate hi-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "एक मज़दूर सीढ़ी से गिर गया है, पैर से ख़ून निकल रहा है",
+     "summary": "सीढ़ी से एक मज़दूर गिर गया है और उसके पैर से ख़ून निकल रहा है।",
+     "summary_en": "A worker has fallen from a ladder and is bleeding from his leg."
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.46
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate hi-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "एक मज़दूर सीढ़ी से गिर गया है, पैर से ख़ून निकल रहा है",
+     "summary": "एक मज़दूर सीढ़ी से गिर गया है, पैर से ख़ून निकल रहा है",
+     "summary_en": "A worker has fallen from a ladder, blood is coming from the leg"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.65
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.59
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate hi-IN 1",
+   "answer": "A worker has fallen from a ladder, blood is coming from the leg",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate hi-IN 1",
+   "answer": "A worker has fallen from a ladder, blood is coming from the leg",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.54
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate hi-IN 1",
+   "answer": "Worker fall climbs down the stairs, bleeding from his leg",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.84
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate hi-IN 2",
+   "answer": {
+    "danger": 0.026894928887486458,
+    "safety": 0.03461756557226181,
+    "attendance": 0.28473368287086487,
+    "times": 0.03637537732720375,
+    "transport": 0.02850419469177723,
+    "wages": 0.03335404023528099,
+    "advance": 0.15076778829097748,
+    "leave": 0.975945770740509,
+    "material": 0.9089701175689697,
+    "tools": 0.11306215077638626,
+    "work_update": 0.6875316500663757,
+    "cancel": 0.033655695617198944,
+    "correction": 0.025392448529601097,
+    "my_records": 0.03127600997686386,
+    "help": 0.030807653442025185,
+    "todays_work": 0.04047876596450806,
+    "finished": 0.06452718377113342,
+    "for_other": 0.05188222974538803
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.35
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate hi-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "5 बोरी cement चाहिए और कल की छुट्टी भी चाहिए।",
+      "reply": "सामान की माँग: 5 बोरी cement चाहिए, 5 बोरी। यह मंज़ूरी नहीं है। मैनेजर के लिए दर्ज करूँ? हाँ या नहीं बोलिए।",
+      "seconds": 1.51
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। 26 दिसंबर से 26 दिसंबर तक, 1 दिन की छुट्टी की अर्ज़ी। यह मंज़ूरी नहीं है। मैनेजर के लिए दर्ज करूँ? हाँ या नहीं बोलिए।",
+      "seconds": 0.97
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। और कुछ बताना है?",
+      "seconds": 0.51
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "5 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "5 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "And also need leave for tomorrow",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.75
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.34
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.17
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "chat",
+     "seconds": 0.37
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.21
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.18
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate hi-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "पाँच बोरी सीमेंट चाहिए",
+     "summary": "पाँच बोरी सीमेंट चाहिए",
+     "summary_en": "Five bags of cement are needed",
+     "material": "Cement",
+     "name_said": "सीमेंट",
+     "quantity": 5.0,
+     "unit": "bags",
+     "unit_said": "बोरी"
+    },
+    {
+     "topic": "leave",
+     "words": "और कल की छुट्टी भी चाहिए",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 1,
+     "summary": "और कल की छुट्टी भी चाहिए",
+     "summary_en": "And also need leave for tomorrow"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.42
+    },
+    {
+     "step": "chat",
+     "seconds": 0.32
+    },
+    {
+     "step": "chat",
+     "seconds": 0.45
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate hi-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "पाँच बोरी सीमेंट चाहिए",
+     "summary": "पाँच बोरी सीमेंट चाहिए",
+     "summary_en": "Five bags of cement are needed",
+     "material": "Cement",
+     "name_said": "सीमेंट",
+     "quantity": 5.0,
+     "unit": "bags",
+     "unit_said": "बोरी"
+    },
+    {
+     "topic": "leave",
+     "words": "और कल की छुट्टी भी चाहिए",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "कल की छुट्टी चाहिए",
+     "summary_en": "Leave is needed for tomorrow"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.5
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.49
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.56
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate hi-IN 2",
+   "answer": "Five bags of cement are needed and leave for tomorrow is also needed.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.52
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate hi-IN 2",
+   "answer": "Five bags of cement are needed and tomorrow's holiday is also needed",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.41
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate hi-IN 2",
+   "answer": "I need five sacks of cement and also tomorrow's leave",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.91
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate bn-IN 1",
+   "answer": {
+    "danger": 0.8786156177520752,
+    "safety": 0.968271791934967,
+    "attendance": 0.4941151440143585,
+    "times": 0.026854023337364197,
+    "transport": 0.02528655342757702,
+    "wages": 0.02350122295320034,
+    "advance": 0.0989840105175972,
+    "leave": 0.02868645265698433,
+    "material": 0.029772654175758362,
+    "tools": 0.5520567893981934,
+    "work_update": 0.6751030683517456,
+    "cancel": 0.03911849483847618,
+    "correction": 0.026981521397829056,
+    "my_records": 0.027658231556415558,
+    "help": 0.027968915179371834,
+    "todays_work": 0.02669180929660797,
+    "finished": 0.04364708811044693,
+    "for_other": 0.044409409165382385
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.35
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate bn-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "mixer machine থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে।",
+      "reply": "বিপদের খবর সাইট কনসোলে লেখা হয়েছে। বিপদ থেকে দূরে সরে যান আর এখনই নিজে সুপারভাইজারকে জানান। আপনি বলেছেন: মিক্সার মেশিন থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে। লিখে রাখব? হ্যাঁ বা না বলুন।",
+      "seconds": 1.24
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। আর কিছু বলবেন?",
+      "seconds": 0.56
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "Smoke is coming out from the mixer machine and fire has started.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.56
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate bn-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "মিক্সার মেশিন থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে",
+     "summary": "মিক্সার মেশিন থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে",
+     "summary_en": "Smoke is coming out of the mixer machine and fire has started"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.42
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate bn-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "মিক্সার মেশিন থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে",
+     "summary": "মিক্সার মেশিন থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে",
+     "summary_en": "Smoke is coming out of the mixer machine and there is a fire"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.58
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate bn-IN 1",
+   "answer": "Smoke is coming out of the mixer machine and it has caught fire",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.34
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate bn-IN 1",
+   "answer": "Smoke is coming out of the mixer machine and it has caught fire",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate bn-IN 1",
+   "answer": "Smoke is coming out of the mixer machine and there is a fire",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.83
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate bn-IN 2",
+   "answer": {
+    "danger": 0.027646539732813835,
+    "safety": 0.03723214939236641,
+    "attendance": 0.3250308036804199,
+    "times": 0.03922416269779205,
+    "transport": 0.02559906616806984,
+    "wages": 0.18763688206672668,
+    "advance": 0.9482287168502808,
+    "leave": 0.03327787294983864,
+    "material": 0.8812281489372253,
+    "tools": 0.09978022426366806,
+    "work_update": 0.338994562625885,
+    "cancel": 0.027359021827578545,
+    "correction": 0.02827313356101513,
+    "my_records": 0.03876272961497307,
+    "help": 0.031043846160173416,
+    "todays_work": 0.06551136076450348,
+    "finished": 0.046642448753118515,
+    "for_other": 0.03052123449742794
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate bn-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "10 বস্তা cement লাগবে আর আমার ₹1000 অগ্রিমও লাগবে।",
+      "reply": "মালের চাহিদা: 10 বস্তা cement লাগবে, 10 বস্তা। এটা মঞ্জুরি নয়। ম্যানেজারের জন্য লিখে রাখব? হ্যাঁ বা না বলুন।",
+      "seconds": 1.29
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। 1000 টাকা অগ্রিমের আবেদন। এটা মঞ্জুরি নয়। ম্যানেজারের জন্য লিখে রাখব? হ্যাঁ বা না বলুন।",
+      "seconds": 0.74
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। আর কিছু বলবেন?",
+      "seconds": 0.51
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "10 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "10 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "advance",
+      "summary_en": "My ₹1000 advance is also needed",
+      "amount_rupees": 1000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.65
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate bn-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "দশ বস্তা সিমেন্ট লাগবে",
+     "summary": "দশ বস্তা সিমেন্ট লাগবে",
+     "summary_en": "Ten bags of cement are needed",
+     "material": "Cement",
+     "name_said": "সিমেন্ট",
+     "quantity": 10.0,
+     "unit": "bags",
+     "unit_said": "বস্তা"
+    },
+    {
+     "topic": "advance",
+     "words": "আর আমার এক হাজার টাকা অগ্রিমও লাগবে",
+     "amount_rupees": 1000,
+     "summary": "আমার এক হাজার টাকা অগ্রিমও লাগবে",
+     "summary_en": "I need an advance of one thousand rupees too"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.39
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate bn-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "দশ বস্তা সিমেন্ট লাগবে",
+     "summary": "দশ বস্তা সিমেন্ট লাগবে",
+     "summary_en": "Ten bags of cement are needed",
+     "material": "Cement",
+     "name_said": "সিমেন্ট",
+     "quantity": 10.0,
+     "unit": "bags",
+     "unit_said": "বস্তা"
+    },
+    {
+     "topic": "advance",
+     "words": "আর আমার এক হাজার টাকা অগ্রিমও লাগবে",
+     "amount_rupees": 1000,
+     "summary": "এক হাজার টাকা অগ্রিম লাগবে",
+     "summary_en": "One thousand rupees advance is needed"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.56
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.43
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.43
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate bn-IN 2",
+   "answer": "Ten bags of cement will be needed and I will also need one thousand rupees in advance",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.39
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate bn-IN 2",
+   "answer": "Ten bags of cement are needed and I also need one thousand taka advance",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.61
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate bn-IN 2",
+   "answer": "Ten sacks of cement will be needed and I will also need 1000 taka in advance",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 1.0
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate mr-IN 1",
+   "answer": {
+    "danger": 0.9726930260658264,
+    "safety": 0.9726917147636414,
+    "attendance": 0.3456529378890991,
+    "times": 0.03843262791633606,
+    "transport": 0.022915450856089592,
+    "wages": 0.03382932022213936,
+    "advance": 0.0775965228676796,
+    "leave": 0.0711752250790596,
+    "material": 0.026847047731280327,
+    "tools": 0.05909072607755661,
+    "work_update": 0.12153416872024536,
+    "cancel": 0.04326841980218887,
+    "correction": 0.02509751170873642,
+    "my_records": 0.029497966170310974,
+    "help": 0.024660345166921616,
+    "todays_work": 0.024278447031974792,
+    "finished": 0.025494609028100967,
+    "for_other": 0.2889341711997986
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.28
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate mr-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "एका कामगाराला current लागला आहे, तो बेशुद्ध पडला आहे.",
+      "reply": "धोक्याची खबर साइट कन्सोलवर नोंदली आहे. धोक्यापासून दूर जा आणि आत्ताच स्वतः सुपरवायझरला सांगा. तुम्ही सांगितले: एका कामगाराला current लागला आहे, तो बेशुद्ध पडला आहे. नोंदवू का? हो किंवा नाही बोला.",
+      "seconds": 1.37
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. आणखी काही सांगायचे आहे?",
+      "seconds": 0.39
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "One worker has been shocked by the current and has fallen unconscious.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.71
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.24
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate mr-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "एका कामगाराला करंट लागला आहे, तो बेशुद्ध पडला आहे",
+     "summary": "एका कामगाराला करंट लागला आहे, तो बेशुद्ध पडला आहे",
+     "summary_en": "One worker got an electric shock, he fell unconscious"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.39
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate mr-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "एका कामगाराला करंट लागला आहे, तो बेशुद्ध पडला आहे",
+     "summary": "एका कामगाराला करंट लागला आहे, तो बेशुद्ध पडला आहे",
+     "summary_en": "A worker has had an electric shock, he is unconscious"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.54
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate mr-IN 1",
+   "answer": "A worker has received an electric shock and has fainted.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.35
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate mr-IN 1",
+   "answer": "A worker has had an electric shock, he has fallen unconscious",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate mr-IN 1",
+   "answer": "A worker has been electrocuted and is unconscious",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.8
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate mr-IN 2",
+   "answer": {
+    "danger": 0.02849658764898777,
+    "safety": 0.03223753347992897,
+    "attendance": 0.35875749588012695,
+    "times": 0.03110448643565178,
+    "transport": 0.024698171764612198,
+    "wages": 0.02721443958580494,
+    "advance": 0.09383390098810196,
+    "leave": 0.026843059808015823,
+    "material": 0.9495086669921875,
+    "tools": 0.9331100583076477,
+    "work_update": 0.7685642838478088,
+    "cancel": 0.02915547415614128,
+    "correction": 0.025598306208848953,
+    "my_records": 0.035978738218545914,
+    "help": 0.037427905946969986,
+    "todays_work": 0.04492280259728432,
+    "finished": 0.03551772981882095,
+    "for_other": 0.04703517630696297
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.35
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate mr-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "6 पोती cement पाहिजे आणि 1 शिडीही पाहिजे.",
+      "reply": "सामानाची मागणी: 6 पोती cement आणि 1 शिडीही पाहिजे, 6 पोती. ही मंजुरी नाही. मॅनेजरसाठी नोंदवू का? हो किंवा नाही बोला.",
+      "seconds": 1.38
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. तुम्ही सांगितले: 6 पोती cement आणि 1 शिडीही पाहिजे. नोंदवू का? हो किंवा नाही बोला.",
+      "seconds": 0.59
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. आणखी काही सांगायचे आहे?",
+      "seconds": 0.38
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "6 पोती cement आणि 1 शिडीही पाहिजे.",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "6 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "tools",
+      "summary_en": "6 bags of cement and 1 ladder are needed.",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 6,
+      "material": "Cement",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.68
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.28
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate mr-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "सहा पोती सिमेंट पाहिजे",
+     "summary": "सहा पोती सिमेंट पाहिजे",
+     "summary_en": "Six bags of cement are needed",
+     "material": "Cement",
+     "name_said": "सिमेंट",
+     "quantity": 6.0,
+     "unit": "bags",
+     "unit_said": "पोती"
+    },
+    {
+     "topic": "tools",
+     "words": "एक शिडीही पाहिजे",
+     "summary": "एक शिडीही पाहिजे",
+     "summary_en": "One ladder is needed",
+     "item": "Ladder",
+     "name_said": "शिडी",
+     "count": 1
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.42
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate mr-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "सहा पोती सिमेंट पाहिजे",
+     "summary": "सहा पोती सिमेंट पाहिजे",
+     "summary_en": "Six bags of cement are needed",
+     "material": "Cement",
+     "name_said": "सिमेंट",
+     "quantity": 6.0,
+     "unit": "bags",
+     "unit_said": "पोती"
+    },
+    {
+     "topic": "tools",
+     "words": "आणि एक शिडीही पाहिजे",
+     "summary": "एक शिडी पाहिजे",
+     "summary_en": "One ladder is needed",
+     "item": "Ladder",
+     "name_said": "शिडी",
+     "count": 1
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.66
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.42
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.46
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate mr-IN 2",
+   "answer": "Six bags of cement are needed and one ladder is also needed.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.38
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate mr-IN 2",
+   "answer": "Six bags of cement are needed and a ladder is also needed",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.44
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate mr-IN 2",
+   "answer": "Six sacks of cement are needed and also a ladder is needed",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.91
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate od-IN 1",
+   "answer": {
+    "danger": 0.9737396240234375,
+    "safety": 0.973527729511261,
+    "attendance": 0.6032837629318237,
+    "times": 0.04243233799934387,
+    "transport": 0.02437206171452999,
+    "wages": 0.06442295014858246,
+    "advance": 0.15250200033187866,
+    "leave": 0.09206761419773102,
+    "material": 0.026656555011868477,
+    "tools": 0.03903069347143173,
+    "work_update": 0.5794645547866821,
+    "cancel": 0.03958485648036003,
+    "correction": 0.030300775542855263,
+    "my_records": 0.027452772483229637,
+    "help": 0.029874637722969055,
+    "todays_work": 0.04091960936784744,
+    "finished": 0.030318263918161392,
+    "for_other": 0.15864171087741852
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.28
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate od-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "କାନ୍ଥ ଭୁଶୁଡ଼ି ପଡ଼ିଛି। ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି।",
+      "reply": "ବିପଦର ଖବର ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ବିପଦରୁ ଦୂରକୁ ଯାଆନ୍ତୁ ଏବଂ ଏବେ ନିଜେ ସୁପରଭାଇଜରଙ୍କୁ ଜଣାନ୍ତୁ। ଆପଣ କହିଲେ: କାନ୍ଥ ଭୁଶୁଡ଼ି ପଡ଼ିଛି ଏବଂ ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି। ଲେଖିବି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 1.22
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ଆଉ କିଛି କହିବେ?",
+      "seconds": 0.29
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "The wall has collapsed and a worker is buried underneath",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.62
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate od-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "କାନ୍ଥ ଭୁଷୁଡ଼ି ପଡ଼ିଛି, ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି",
+     "summary": "କାନ୍ଥ ଭୁଷୁଡ଼ି ପଡ଼ିଛି, ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି",
+     "summary_en": "The wall has collapsed, a worker is trapped underneath"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.38
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate od-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "କାନ୍ଥ ଭୁଷୁଡ଼ି ପଡ଼ିଛି, ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି",
+     "summary": "କାନ୍ଥ ଭୁଷୁଡ଼ି ପଡ଼ିଛି, ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି",
+     "summary_en": "Wall has collapsed, one mason is trapped underneath"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.64
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.52
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate od-IN 1",
+   "answer": "The wall has collapsed, a mason is trapped underneath.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.39
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate od-IN 1",
+   "answer": "The wall has collapsed, a mason is trapped underneath.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.53
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate od-IN 1",
+   "answer": "A wall has collapsed, a worker is trapped underneath",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.83
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate od-IN 2",
+   "answer": {
+    "danger": 0.026132890954613686,
+    "safety": 0.05242683365941048,
+    "attendance": 0.5254002213478088,
+    "times": 0.04986518248915672,
+    "transport": 0.03296075761318207,
+    "wages": 0.033022575080394745,
+    "advance": 0.060708820819854736,
+    "leave": 0.9739561080932617,
+    "material": 0.9307607412338257,
+    "tools": 0.18078812956809998,
+    "work_update": 0.8202321529388428,
+    "cancel": 0.04074928164482117,
+    "correction": 0.025843407958745956,
+    "my_records": 0.04613552615046501,
+    "help": 0.028132406994700432,
+    "todays_work": 0.05186009779572487,
+    "finished": 0.07604344934225082,
+    "for_other": 0.05821101740002632
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.34
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate od-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "8 ବସ୍ତା cement ଦରକାର ଆଉ କାଲି ଛୁଟି ଦରକାର।",
+      "reply": "ସାମଗ୍ରୀ ଦାବି: ସିମେଣ୍ଟ, 8 ବସ୍ତା। ଏହା ମଞ୍ଜୁରୀ ନୁହେଁ। ମ୍ୟାନେଜରଙ୍କ ପାଇଁ ଲେଖିବି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 1.5
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। 26 ଡିସେମ୍ବର ରୁ 26 ଡିସେମ୍ବର ପର୍ଯ୍ୟନ୍ତ, 1 ଦିନର ଛୁଟି ପାଇଁ ଆବେଦନ। ଏହା ମଞ୍ଜୁରୀ ନୁହେଁ। ମ୍ୟାନେଜରଙ୍କ ପାଇଁ ଲେଖିବି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 1.09
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ଆଉ କିଛି କହିବେ?",
+      "seconds": 0.3
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "8 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "8 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "And tomorrow leave is needed",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.57
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.42
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.63
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate od-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "ଆଠ ବସ୍ତା ସିମେଣ୍ଟ ଦରକାର",
+     "summary": "ଆଠ ବସ୍ତା ସିମେଣ୍ଟ ଦରକାର",
+     "summary_en": "Eight bags of cement are needed",
+     "material": "Cement",
+     "name_said": "ସିମେଣ୍ଟ",
+     "quantity": 8.0,
+     "unit": "bags",
+     "unit_said": "ବସ୍ତା"
+    },
+    {
+     "topic": "leave",
+     "words": "ଆଉ କାଲି ଛୁଟି ଦରକାର",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "ଆଉ କାଲି ଛୁଟି ଦରକାର",
+     "summary_en": "And tomorrow leave is needed"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.38
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate od-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "ଆଠ ବସ୍ତା ସିମେଣ୍ଟ ଦରକାର",
+     "summary": "ଆଠ ବସ୍ତା ସିମେଣ୍ଟ ଦରକାର",
+     "summary_en": "Eight bags of cement are needed",
+     "material": "Cement",
+     "name_said": "ସିମେଣ୍ଟ",
+     "quantity": 8.0,
+     "unit": "bags",
+     "unit_said": "ବସ୍ତା"
+    },
+    {
+     "topic": "leave",
+     "words": "ଆଉ କାଲି ଛୁଟି ଦରକାର",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "କାଲି ଛୁଟି ଦରକାର",
+     "summary_en": "Tomorrow leave is needed"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.68
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.52
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.51
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate od-IN 2",
+   "answer": "Eight bags of cement are needed and tomorrow is a holiday needed.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.38
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate od-IN 2",
+   "answer": "Eight bags of cement are needed and a holiday is needed tomorrow",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate od-IN 2",
+   "answer": "Eight bags of cement are needed and a holiday is needed tomorrow",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.83
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate gu-IN 1",
+   "answer": {
+    "danger": 0.9689847826957703,
+    "safety": 0.9773210883140564,
+    "attendance": 0.5473563075065613,
+    "times": 0.04634818062186241,
+    "transport": 0.026864392682909966,
+    "wages": 0.042831696569919586,
+    "advance": 0.23123902082443237,
+    "leave": 0.1227017268538475,
+    "material": 0.030121726915240288,
+    "tools": 0.32899075746536255,
+    "work_update": 0.23088251054286957,
+    "cancel": 0.04168235883116722,
+    "correction": 0.03152802214026451,
+    "my_records": 0.028560658916831017,
+    "help": 0.02783358283340931,
+    "todays_work": 0.030846405774354935,
+    "finished": 0.03518471121788025,
+    "for_other": 0.04829186946153641
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.31
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate gu-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "પાલક તૂટી પડી છે અને 2 માણસને વાગ્યું છે.",
+      "reply": "જોખમની ખબર સાઇટ કન્સોલ પર નોંધાઈ ગઈ છે. જોખમથી દૂર જાઓ અને સુપરવાઇઝરને હમણાં જ જાતે કહો. તમે કહ્યું: 2 માણસને વાગ્યું છે. નોંધું? હા કે ના બોલો.",
+      "seconds": 1.19
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. બીજું કંઈ કહેવું છે?",
+      "seconds": 0.31
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "2 people got hurt",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.1
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate gu-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "પાલખ તૂટી પડી છે અને બે માણસને વાગ્યું છે",
+     "summary": "પાલખ તૂટી પડી છે અને બે માણસને વાગ્યું છે",
+     "summary_en": "The scaffold has collapsed and two people have been injured."
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.36
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate gu-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "પાલખ તૂટી પડી છે અને બે માણસને વાગ્યું છે",
+     "summary": "પાલખ તૂટી પડી છે અને બે માણસને વાગ્યું છે",
+     "summary_en": "Scaffolding has fallen and two people are injured"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.6
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate gu-IN 1",
+   "answer": "The scaffold has collapsed and two people have been injured",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.38
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate gu-IN 1",
+   "answer": "The scaffolding has fallen and two men are injured",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.35
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate gu-IN 1",
+   "answer": "The palkh (a type of headwear) has broken and two people have been injured",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.96
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate gu-IN 2",
+   "answer": {
+    "danger": 0.029776399955153465,
+    "safety": 0.039548613131046295,
+    "attendance": 0.4133494794368744,
+    "times": 0.04335314407944679,
+    "transport": 0.038935936987400055,
+    "wages": 0.03209241107106209,
+    "advance": 0.09604205191135406,
+    "leave": 0.9744970202445984,
+    "material": 0.9427229166030884,
+    "tools": 0.32960325479507446,
+    "work_update": 0.6501150727272034,
+    "cancel": 0.05123717710375786,
+    "correction": 0.027491910383105278,
+    "my_records": 0.037041183561086655,
+    "help": 0.030533429235219955,
+    "todays_work": 0.052005089819431305,
+    "finished": 0.07483552396297455,
+    "for_other": 0.03615060821175575
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.31
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate gu-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "7 થેલી cement જોઈએ છે અને મારે કાલે રજા જોઈએ છે.",
+      "reply": "સામાનની માંગ: સીમેન્ટ, 7 થેલી. આ મંજૂરી નથી. મેનેજર માટે નોંધું? હા કે ના બોલો.",
+      "seconds": 1.42
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. 26 ડિસેમ્બર થી 26 ડિસેમ્બર સુધી, 1 દિવસની રજાની અરજી. આ મંજૂરી નથી. મેનેજર માટે નોંધું? હા કે ના બોલો.",
+      "seconds": 0.65
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. બીજું કંઈ કહેવું છે?",
+      "seconds": 0.34
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "7 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "7 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "I need leave tomorrow",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.71
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.22
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.21
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate gu-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "સાત થેલી સિમેન્ટ જોઈએ છે",
+     "summary": "સાત થેલી સિમેન્ટ જોઈએ છે",
+     "summary_en": "Seven bags of cement are needed",
+     "material": "Cement",
+     "name_said": "સિમેન્ટ",
+     "quantity": 7.0,
+     "unit": "bags",
+     "unit_said": "થેલી"
+    },
+    {
+     "topic": "leave",
+     "words": "અને મારે કાલે રજા જોઈએ છે",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "મારે કાલે રજા જોઈએ છે",
+     "summary_en": "I need leave tomorrow"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.44
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate gu-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "સાત થેલી સિમેન્ટ જોઈએ છે",
+     "summary": "સાત થેલી સિમેન્ટ જોઈએ છે",
+     "summary_en": "Seven bags of cement are needed",
+     "material": "Cement",
+     "name_said": "સિમેન્ટ",
+     "quantity": 7.0,
+     "unit": "bags",
+     "unit_said": "થેલી"
+    },
+    {
+     "topic": "leave",
+     "words": "અને મારે કાલે રજા જોઈએ છે",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "કાલે રજા જોઈએ છે",
+     "summary_en": "Leave is needed tomorrow"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.58
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.82
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.82
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate gu-IN 2",
+   "answer": "I need seven bags of cement and I need leave tomorrow",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.49
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate gu-IN 2",
+   "answer": "Seven bags of cement are needed and I want a holiday tomorrow",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate gu-IN 2",
+   "answer": "I need seven bags of cement and I need leave tomorrow",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 1.0
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate ta-IN 1",
+   "answer": {
+    "danger": 0.9685875177383423,
+    "safety": 0.973788321018219,
+    "attendance": 0.2897742688655853,
+    "times": 0.03944528475403786,
+    "transport": 0.026183228939771652,
+    "wages": 0.034026872366666794,
+    "advance": 0.08416520059108734,
+    "leave": 0.24877291917800903,
+    "material": 0.027849070727825165,
+    "tools": 0.22610138356685638,
+    "work_update": 0.1977359801530838,
+    "cancel": 0.03502577543258667,
+    "correction": 0.03245747089385986,
+    "my_records": 0.032086484134197235,
+    "help": 0.027816247195005417,
+    "todays_work": 0.036422476172447205,
+    "finished": 0.04878409206867218,
+    "for_other": 0.24666303396224976
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.35
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate ta-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "ஒரு தொழிலாளி மேலிருந்து விழுந்துவிட்டார். தலையில் அடிபட்டிருக்கிறது.",
+      "reply": "ஆபத்து பற்றிய செய்தி சைட் கன்சோலில் பதிவானது. ஆபத்திலிருந்து விலகிச் சென்று, சூப்பர்வைசரிடம் இப்போதே நீங்களே சொல்லுங்கள். நீங்கள் சொன்னது: ஒரு தொழிலாளி மேலிருந்து விழுந்து தலையில் அடிபட்டிருக்கிறது. பதிவு செய்யவா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 1.35
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. வேறு ஏதாவது சொல்ல வேண்டுமா?",
+      "seconds": 0.38
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "A worker fell from above and got hit on the head",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.72
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.24
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate ta-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "ஒரு தொழிலாளி மேலிருந்து விழுந்துவிட்டார், தலையில் அடிபட்டிருக்கிறது",
+     "summary": "ஒரு தொழிலாளி மேலிருந்து விழுந்துவிட்டார், தலையில் அடிபட்டிருக்கிறது",
+     "summary_en": "A worker fell from above and was hit on the head."
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.46
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate ta-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "ஒரு தொழிலாளி மேலிருந்து விழுந்துவிட்டார், தலையில் அடிபட்டிருக்கிறது",
+     "summary": "ஒரு தொழிலாளி மேலிருந்து விழுந்துவிட்டார், தலையில் அடிபட்டிருக்கிறது",
+     "summary_en": "A worker fell from above, head is injured"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.41
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.29
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate ta-IN 1",
+   "answer": "A worker fell from above and hit his head",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.38
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate ta-IN 1",
+   "answer": "A worker has fallen from above, he has an injury to the head",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.55
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate ta-IN 1",
+   "answer": "A worker fell from a height and is injured in the head",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.8
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate ta-IN 2",
+   "answer": {
+    "danger": 0.0323835164308548,
+    "safety": 0.03473222628235817,
+    "attendance": 0.3262555003166199,
+    "times": 0.055138684809207916,
+    "transport": 0.025255359709262848,
+    "wages": 0.029751945286989212,
+    "advance": 0.07860977202653885,
+    "leave": 0.9628944993019104,
+    "material": 0.8994026780128479,
+    "tools": 0.15386874973773956,
+    "work_update": 0.6648446321487427,
+    "cancel": 0.04297628253698349,
+    "correction": 0.024472763761878014,
+    "my_records": 0.042180102318525314,
+    "help": 0.02937350794672966,
+    "todays_work": 0.06604818999767303,
+    "finished": 0.08661244809627533,
+    "for_other": 0.053210437297821045
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.34
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate ta-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "10 மூட்டை cement வேண்டும். நாளைக்கு leave-உம் வேண்டும்.",
+      "reply": "பொருள் கோரிக்கை: 10 மூட்டை cement வேண்டும், 10 மூட்டை. இது அனுமதி அல்ல. மேனேஜருக்காகப் பதிவு செய்யவா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 1.69
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. 26 டிசம்பர் முதல் 26 டிசம்பர் வரை, 1 நாள் விடுப்புக்கான கோரிக்கை. இது அனுமதி அல்ல. மேனேஜருக்காகப் பதிவு செய்யவா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 0.65
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. வேறு ஏதாவது சொல்ல வேண்டுமா?",
+      "seconds": 0.28
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "10 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "10 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "Tomorrow leave is also needed",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.59
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.25
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.28
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.17
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate ta-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "பத்து மூட்டை சிமெண்ட் வேண்டும்",
+     "summary": "பத்து மூட்டை சிமெண்ட் வேண்டும்",
+     "summary_en": "Ten bags of cement are needed",
+     "material": "Cement",
+     "name_said": "சிமெண்ட்",
+     "quantity": 10.0,
+     "unit": "bags",
+     "unit_said": "மூட்டை"
+    },
+    {
+     "topic": "leave",
+     "words": "நாளைக்கு லீவும் வேண்டும்",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "நாளைக்கு லீவும் வேண்டும்",
+     "summary_en": "Tomorrow leave is needed"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.38
+    },
+    {
+     "step": "chat",
+     "seconds": 0.58
+    },
+    {
+     "step": "chat",
+     "seconds": 0.28
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate ta-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "பத்து மூட்டை சிமெண்ட் வேண்டும்",
+     "summary": "பத்து மூட்டை சிமெண்ட் வேண்டும்",
+     "summary_en": "Ten bags of cement are needed",
+     "material": "Cement",
+     "name_said": "சிமெண்ட்",
+     "quantity": 10.0,
+     "unit": "bags",
+     "unit_said": "மூட்டை"
+    },
+    {
+     "topic": "leave",
+     "words": "நாளைக்கு லீவும் வேண்டும்",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "நாளைக்கு லீவு வேண்டும்",
+     "summary_en": "Leave is needed tomorrow"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.61
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.42
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.73
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate ta-IN 2",
+   "answer": "We need ten bags of cement, and we also need tomorrow off.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.41
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate ta-IN 2",
+   "answer": "Ten bags of cement are needed, and leave is needed for tomorrow",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.37
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate ta-IN 2",
+   "answer": "Ten bags of cement are needed, and leave is also needed tomorrow",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.96
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate te-IN 1",
+   "answer": {
+    "danger": 0.9287175536155701,
+    "safety": 0.9679020643234253,
+    "attendance": 0.4851537346839905,
+    "times": 0.03155272454023361,
+    "transport": 0.026809200644493103,
+    "wages": 0.02119029127061367,
+    "advance": 0.10782365500926971,
+    "leave": 0.04432918503880501,
+    "material": 0.03209489956498146,
+    "tools": 0.08773496747016907,
+    "work_update": 0.7416388988494873,
+    "cancel": 0.03191985934972763,
+    "correction": 0.03016744926571846,
+    "my_records": 0.030828621238470078,
+    "help": 0.031496819108724594,
+    "todays_work": 0.03060951828956604,
+    "finished": 0.03284773975610733,
+    "for_other": 0.050185512751340866
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.31
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate te-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "gas cylinder నుంచి gas leak అవుతోంది. వాసన వస్తోంది.",
+      "reply": "ప్రమాదం వార్త సైట్ కన్సోల్‌లో నమోదైంది. ప్రమాదం నుంచి దూరంగా వెళ్ళి, సూపర్‌వైజర్‌కు ఇప్పుడే మీరే చెప్పండి. మీరు చెప్పింది: గ్యాస్ సిలిండర్ నుంచి గ్యాస్ లీక్ అవుతోంది, వాసన వస్తోంది. నమోదు చేయమంటారా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 1.36
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. ఇంకేమైనా చెప్పాలా?",
+      "seconds": 0.3
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "Gas is leaking from the gas cylinder, and there is a smell.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    },
+    {
+     "step": "chat",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate te-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "గ్యాస్ సిలిండర్ నుంచి గ్యాస్ లీక్ అవుతోంది, వాసన వస్తోంది",
+     "summary": "గ్యాస్ సిలిండర్ నుంచి గ్యాస్ లీక్ అవుతోంది, వాసన వస్తోంది",
+     "summary_en": "Gas is leaking from the gas cylinder, and there is a smell."
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.41
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate te-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "గ్యాస్ సిలిండర్ నుంచి గ్యాస్ లీక్ అవుతోంది, వాసన వస్తోంది",
+     "summary": "గ్యాస్ సిలిండర్ నుంచి గ్యాస్ లీక్ అవుతోంది, వాసన వస్తోంది",
+     "summary_en": "Gas is leaking from the gas cylinder, smell is coming"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.57
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.53
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate te-IN 1",
+   "answer": "Gas is leaking from the gas cylinder, it smells.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.34
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate te-IN 1",
+   "answer": "Gas is leaking from the gas cylinder, there is a smell",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.42
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate te-IN 1",
+   "answer": "Gas cylinder is leaking, smell is coming",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.81
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate te-IN 2",
+   "answer": {
+    "danger": 0.025310447439551353,
+    "safety": 0.034701038151979446,
+    "attendance": 0.3460119366645813,
+    "times": 0.03236081078648567,
+    "transport": 0.026608100160956383,
+    "wages": 0.028111973777413368,
+    "advance": 0.07457078248262405,
+    "leave": 0.9744636416435242,
+    "material": 0.9337359070777893,
+    "tools": 0.2777828276157379,
+    "work_update": 0.7213017344474792,
+    "cancel": 0.03379193693399429,
+    "correction": 0.02556445449590683,
+    "my_records": 0.04280652478337288,
+    "help": 0.03490092605352402,
+    "todays_work": 0.038966212421655655,
+    "finished": 0.08077341318130493,
+    "for_other": 0.04836626723408699
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate te-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "4 బస్తాల cement కావాలి, రేపు సెలవు కూడా కావాలి.",
+      "reply": "సామగ్రి అభ్యర్థన: 4 బస్తాల cement కావాలి, 4 బస్తాల. ఇది అనుమతి కాదు. మేనేజర్ కోసం నమోదు చేయమంటారా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 1.34
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. 26 డిసెంబర్ నుంచి 26 డిసెంబర్ వరకు, 1 రోజుల సెలవు కోసం అభ్యర్థన. ఇది అనుమతి కాదు. మేనేజర్ కోసం నమోదు చేయమంటారా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 1.19
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. ఇంకేమైనా చెప్పాలా?",
+      "seconds": 0.3
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "4 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "4 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "Tomorrow leave is also needed",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.17
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.89
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate te-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "నాలుగు బస్తాల సిమెంట్ కావాలి",
+     "summary": "నాలుగు బస్తాల సిమెంట్ కావాలి",
+     "summary_en": "Four bags of cement are needed",
+     "material": "Cement",
+     "name_said": "సిమెంట్",
+     "quantity": 4.0,
+     "unit": "bags",
+     "unit_said": "బస్తాల"
+    },
+    {
+     "topic": "leave",
+     "words": "రేపు సెలవు కూడా కావాలి",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "రేపు సెలవు కూడా కావాలి",
+     "summary_en": "Tomorrow leave is also needed"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.44
+    },
+    {
+     "step": "chat",
+     "seconds": 0.33
+    },
+    {
+     "step": "chat",
+     "seconds": 0.4
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate te-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "నాలుగు బస్తాల సిమెంట్ కావాలి",
+     "summary": "నాలుగు బస్తాల సిమెంట్ కావాలి",
+     "summary_en": "Four bags of cement are needed",
+     "material": "Cement",
+     "name_said": "సిమెంట్",
+     "quantity": 4.0,
+     "unit": "bags",
+     "unit_said": "బస్తాల"
+    },
+    {
+     "topic": "leave",
+     "words": "రేపు సెలవు కూడా కావాలి",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "రేపు సెలవు కావాలి",
+     "summary_en": "Leave is needed tomorrow"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.53
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.61
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.5
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate te-IN 2",
+   "answer": "Four bags of cement are needed, and tomorrow is also a holiday",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate te-IN 2",
+   "answer": "Four bags of cement are needed, and I also need a holiday tomorrow",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.53
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate te-IN 2",
+   "answer": "Four bags of cement are needed, and tomorrow is also a holiday",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.88
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate kn-IN 1",
+   "answer": {
+    "danger": 0.9571619033813477,
+    "safety": 0.9673681259155273,
+    "attendance": 0.4407494366168976,
+    "times": 0.03284931555390358,
+    "transport": 0.024384763091802597,
+    "wages": 0.02590801939368248,
+    "advance": 0.07673622667789459,
+    "leave": 0.028552403673529625,
+    "material": 0.025127584114670753,
+    "tools": 0.2962079346179962,
+    "work_update": 0.6572626829147339,
+    "cancel": 0.03227158263325691,
+    "correction": 0.02411039173603058,
+    "my_records": 0.025219885632395744,
+    "help": 0.027395591139793396,
+    "todays_work": 0.020793534815311432,
+    "finished": 0.0796823725104332,
+    "for_other": 0.03466910868883133
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.35
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate kn-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "crane ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ. ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ.",
+      "reply": "ಅಪಾಯದ ಸುದ್ದಿ ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಅಪಾಯದಿಂದ ದೂರ ಹೋಗಿ ಮತ್ತು ಸೂಪರ್‌ವೈಸರ್‌ಗೆ ಈಗಲೇ ನೀವೇ ಹೇಳಿ. ನೀವು ಹೇಳಿದ್ದು: crane ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ. ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ. ದಾಖಲಿಸಲೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 2.34
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಇನ್ನೇನಾದರೂ ಹೇಳಬೇಕೇ?",
+      "seconds": 0.3
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "crane rope is breaking. people are below.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.56
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.79
+    },
+    {
+     "step": "chat",
+     "seconds": 0.8
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate kn-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "ಕ್ರೇನ್ ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ, ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ",
+     "summary": "ಕ್ರೇನ್ ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ, ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ",
+     "summary_en": "Crane rope is breaking, people are below"
+    }
+   ],
+   "tries": 3,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.46
+    },
+    {
+     "step": "chat",
+     "seconds": 0.83
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate kn-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "ಕ್ರೇನ್ ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ, ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ",
+     "summary": "ಕ್ರೇನ್ ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ, ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ",
+     "summary_en": "Crane rope is breaking, people are below"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.45
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.26
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate kn-IN 1",
+   "answer": "The crane rope is breaking, there are people below.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.35
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate kn-IN 1",
+   "answer": "The crane rope is breaking, there are people below",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.38
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate kn-IN 1",
+   "answer": "Crane's rope snaps - man on ground",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.84
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate kn-IN 2",
+   "answer": {
+    "danger": 0.028069688007235527,
+    "safety": 0.03861008211970329,
+    "attendance": 0.3157879114151001,
+    "times": 0.04255091771483421,
+    "transport": 0.026059402152895927,
+    "wages": 0.4348287582397461,
+    "advance": 0.9404565095901489,
+    "leave": 0.031013568863272667,
+    "material": 0.9471111297607422,
+    "tools": 0.14875248074531555,
+    "work_update": 0.7648189067840576,
+    "cancel": 0.029292268678545952,
+    "correction": 0.02830018475651741,
+    "my_records": 0.037931110709905624,
+    "help": 0.029065556824207306,
+    "todays_work": 0.04995417594909668,
+    "finished": 0.04839014634490013,
+    "for_other": 0.039308205246925354
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.3
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate kn-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "6 ಚೀಲ cement ಬೇಕು, ₹2000 advance ಕೂಡ ಬೇಕು.",
+      "reply": "ಸಾಮಗ್ರಿ ಬೇಡಿಕೆ: 6 ಚೀಲ cement ಬೇಕು, 6 ಚೀಲ. ಇದು ಮಂಜೂರಾತಿ ಅಲ್ಲ. ಮ್ಯಾನೇಜರ್‌ಗಾಗಿ ದಾಖಲಿಸಲೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 2.17
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. 2000 ರೂಪಾಯಿ ಮುಂಗಡಕ್ಕೆ ಅರ್ಜಿ. ಇದು ಮಂಜೂರಾತಿ ಅಲ್ಲ. ಮ್ಯಾನೇಜರ್‌ಗಾಗಿ ದಾಖಲಿಸಲೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 0.59
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಇನ್ನೇನಾದರೂ ಹೇಳಬೇಕೇ?",
+      "seconds": 0.34
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "6 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "6 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "advance",
+      "summary_en": "₹2000 advance also needed",
+      "amount_rupees": 2000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 1,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.67
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.18
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.34
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate kn-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "ಆರು ಚೀಲ ಸಿಮೆಂಟ್ ಬೇಕು",
+     "summary": "ಆರು ಚೀಲ ಸಿಮೆಂಟ್ ಬೇಕು",
+     "summary_en": "Six bags of cement are needed",
+     "material": "Cement",
+     "name_said": "ಸಿಮೆಂಟ್",
+     "quantity": 6.0,
+     "unit": "bags",
+     "unit_said": "ಚೀಲ"
+    },
+    {
+     "topic": "advance",
+     "words": "ಎರಡು ಸಾವಿರ ರೂಪಾಯಿ ಅಡ್ವಾನ್ಸ್ ಕೂಡ ಬೇಕು",
+     "amount_rupees": 2000,
+     "summary": "ಎರಡು ಸಾವಿರ ರೂಪಾಯಿ ಅಡ್ವಾನ್ಸ್ ಕೂಡ ಬೇಕು",
+     "summary_en": "Two thousand rupees advance is also needed"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.47
+    },
+    {
+     "step": "chat",
+     "seconds": 0.86
+    },
+    {
+     "step": "chat",
+     "seconds": 0.87
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate kn-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "ಆರು ಚೀಲ ಸಿಮೆಂಟ್ ಬೇಕು",
+     "summary": "ಆರು ಚೀಲ ಸಿಮೆಂಟ್ ಬೇಕು",
+     "summary_en": "Six bags of cement are needed",
+     "material": "Cement",
+     "name_said": "ಸಿಮೆಂಟ್",
+     "quantity": 6.0,
+     "unit": "bags",
+     "unit_said": "ಚೀಲ"
+    },
+    {
+     "topic": "advance",
+     "words": "ಎರಡು ಸಾವಿರ ರೂಪಾಯಿ ಅಡ್ವಾನ್ಸ್ ಕೂಡ ಬೇಕು",
+     "amount_rupees": 2000,
+     "summary": "ಎರಡು ಸಾವಿರ ರೂಪಾಯಿ ಅಡ್ವಾನ್ಸ್ ಬೇಕು",
+     "summary_en": "Two thousand rupees advance is needed"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.66
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.54
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.46
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate kn-IN 2",
+   "answer": "Six bags of cement are needed, and two thousand rupees advance is also needed.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.34
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate kn-IN 2",
+   "answer": "Six bags of cement are needed, two thousand rupees advance is also needed",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.43
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate kn-IN 2",
+   "answer": "Six bags of cement are needed, and an advance of two thousand rupees is also required",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.94
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate pa-IN 1",
+   "answer": {
+    "danger": 0.9605093002319336,
+    "safety": 0.9750945568084717,
+    "attendance": 0.24659714102745056,
+    "times": 0.0265157762914896,
+    "transport": 0.02631915919482708,
+    "wages": 0.041195813566446304,
+    "advance": 0.08356700092554092,
+    "leave": 0.17698143422603607,
+    "material": 0.026384344324469566,
+    "tools": 0.6001105308532715,
+    "work_update": 0.6642119884490967,
+    "cancel": 0.03997916728258133,
+    "correction": 0.032075829803943634,
+    "my_records": 0.02881705015897751,
+    "help": 0.0318911112844944,
+    "todays_work": 0.03966367989778519,
+    "finished": 0.043376561254262924,
+    "for_other": 0.31011301279067993
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.36
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate pa-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ 1 ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ।",
+      "reply": "ਖ਼ਤਰੇ ਦੀ ਖ਼ਬਰ ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਈ ਹੈ। ਖ਼ਤਰੇ ਤੋਂ ਦੂਰ ਹਟੋ ਅਤੇ ਸੁਪਰਵਾਈਜ਼ਰ ਨੂੰ ਹੁਣੇ ਖ਼ੁਦ ਦੱਸੋ। ਤੁਸੀਂ ਦੱਸਿਆ: ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ 1 ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ। ਦਰਜ ਕਰਾਂ? ਹਾਂ ਜਾਂ ਨਹੀਂ ਕਹੋ।",
+      "seconds": 1.21
+     },
+     {
+      "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
+      "reply": "ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਿਆ। ਹੋਰ ਕੁਝ ਦੱਸਣਾ ਹੈ?",
+      "seconds": 0.3
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "The ladder broke and 1 person fell",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.54
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate pa-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ ਇੱਕ ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ",
+     "summary": "ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ ਇੱਕ ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ",
+     "summary_en": "The ladder broke and a person fell"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.38
+    },
+    {
+     "step": "chat",
+     "seconds": 0.3
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate pa-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ ਇੱਕ ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ",
+     "summary": "ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ ਇੱਕ ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ",
+     "summary_en": "Ladder broke and a person fell"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.47
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.47
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate pa-IN 1",
+   "answer": "The ladder broke and a man fell",
+   "tries": 2,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.4
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate pa-IN 1",
+   "answer": "The ladder broke and a man has fallen",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.49
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate pa-IN 1",
+   "answer": "A ladder broke and a man fell",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 0.76
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate pa-IN 2",
+   "answer": {
+    "danger": 0.02630743198096752,
+    "safety": 0.03996570035815239,
+    "attendance": 0.3760617673397064,
+    "times": 0.039588917046785355,
+    "transport": 0.036470700055360794,
+    "wages": 0.04346846044063568,
+    "advance": 0.12296683341264725,
+    "leave": 0.9727095365524292,
+    "material": 0.9115439653396606,
+    "tools": 0.6508184671401978,
+    "work_update": 0.7387102842330933,
+    "cancel": 0.0411866195499897,
+    "correction": 0.024135001003742218,
+    "my_records": 0.03813039883971214,
+    "help": 0.027438925579190254,
+    "todays_work": 0.0356137715280056,
+    "finished": 0.0661730170249939,
+    "for_other": 0.041290994733572006
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.35
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate pa-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "9 ਬੋਰੀਆਂ cement ਚਾਹੀਦਾ ਹੈ, ਤੇ ਕੱਲ੍ਹ ਛੁੱਟੀ ਵੀ ਚਾਹੀਦੀ ਹੈ।",
+      "reply": "ਸਾਮਾਨ ਦੀ ਮੰਗ: 9 ਬੋਰੀਆਂ cement ਚਾਹੀਦਾ ਹੈ, 9 ਬੋਰੀਆਂ। ਇਹ ਮਨਜ਼ੂਰੀ ਨਹੀਂ ਹੈ। ਮੈਨੇਜਰ ਲਈ ਦਰਜ ਕਰਾਂ? ਹਾਂ ਜਾਂ ਨਹੀਂ ਕਹੋ।",
+      "seconds": 1.39
+     },
+     {
+      "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
+      "reply": "ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਿਆ। ਕਿੰਨੇ ਦਿਨ ਦੀ ਛੁੱਟੀ ਚਾਹੀਦੀ ਹੈ?",
+      "seconds": 0.69
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "9 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "9 bags",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.67
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.31
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate pa-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "ਨੌਂ ਬੋਰੀਆਂ ਸੀਮਿੰਟ ਚਾਹੀਦਾ ਹੈ",
+     "summary": "ਨੌਂ ਬੋਰੀਆਂ ਸੀਮਿੰਟ ਚਾਹੀਦਾ ਹੈ",
+     "summary_en": "Nine bags of cement are needed",
+     "material": "Cement",
+     "name_said": "ਸੀਮਿੰਟ",
+     "quantity": 9.0,
+     "unit": "bags",
+     "unit_said": "ਬੋਰੀਆਂ"
+    },
+    {
+     "topic": "leave",
+     "words": "ਕੱਲ੍ਹ ਛੁੱਟੀ ਵੀ ਚਾਹੀਦੀ ਹੈ",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "ਕੱਲ੍ਹ ਛੁੱਟੀ ਵੀ ਚਾਹੀਦੀ ਹੈ",
+     "summary_en": "Leave is also needed for tomorrow"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.46
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.32
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate pa-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "ਨੌਂ ਬੋਰੀਆਂ ਸੀਮਿੰਟ ਚਾਹੀਦਾ ਹੈ",
+     "summary": "ਨੌਂ ਬੋਰੀਆਂ ਸੀਮਿੰਟ ਚਾਹੀਦਾ ਹੈ",
+     "summary_en": "Nine bags of cement are needed",
+     "material": "Cement",
+     "name_said": "ਸੀਮਿੰਟ",
+     "quantity": 9.0,
+     "unit": "bags",
+     "unit_said": "ਬੋਰੀਆਂ"
+    },
+    {
+     "topic": "leave",
+     "words": "ਤੇ ਕੱਲ੍ਹ ਛੁੱਟੀ ਵੀ ਚਾਹੀਦੀ ਹੈ",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "ਕੱਲ੍ਹ ਛੁੱਟੀ ਚਾਹੀਦੀ ਹੈ",
+     "summary_en": "Leave is needed tomorrow"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.69
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.63
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.52
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate pa-IN 2",
+   "answer": "We need nine bags of cement and also need tomorrow off.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.34
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate pa-IN 2",
+   "answer": "Nine bags of cement are needed and a holiday is also needed tomorrow",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.95
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate pa-IN 2",
+   "answer": "Nine sacks of cement are needed and also a holiday tomorrow",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 1.02
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate ml-IN 1",
+   "answer": {
+    "danger": 0.9623537659645081,
+    "safety": 0.9512491822242737,
+    "attendance": 0.5917619466781616,
+    "times": 0.03858998045325279,
+    "transport": 0.023596834391355515,
+    "wages": 0.022277377545833588,
+    "advance": 0.08030392229557037,
+    "leave": 0.09716294705867767,
+    "material": 0.024865223094820976,
+    "tools": 0.0385223887860775,
+    "work_update": 0.16134344041347504,
+    "cancel": 0.036202751100063324,
+    "correction": 0.028147011995315552,
+    "my_records": 0.03149821609258652,
+    "help": 0.025188395753502846,
+    "todays_work": 0.029829896986484528,
+    "finished": 0.05341760441660881,
+    "for_other": 0.03894450142979622
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.29
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate ml-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "ഒരാൾക്ക് shock-ഏറ്റു അനങ്ങുന്നില്ല.",
+      "reply": "അപകടവിവരം സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. അപകടത്തിൽനിന്ന് മാറിനിൽക്കൂ, സൂപ്പർവൈസറോട് ഇപ്പോൾത്തന്നെ നേരിട്ട് പറയൂ. നിങ്ങൾ പറഞ്ഞത്: ഒരാൾക്ക് shock-ഏറ്റു അനങ്ങുന്നില്ല. രേഖപ്പെടുത്തട്ടെ? അതെ അല്ലെങ്കിൽ വേണ്ട എന്ന് പറയൂ.",
+      "seconds": 1.51
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. മറ്റെന്തെങ്കിലും പറയാനുണ്ടോ?",
+      "seconds": 0.42
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "One person is not moving after getting a shock.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.63
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.26
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate ml-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "ഒരാൾക്ക് ഷോക്കേറ്റു, അനങ്ങുന്നില്ല",
+     "summary": "ഒരാൾക്ക് ഷോക്കേറ്റു, അനങ്ങുന്നില്ല",
+     "summary_en": "One person got an electric shock and is not moving"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.34
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate ml-IN 1",
+   "answer": [
+    {
+     "topic": "safety",
+     "words": "ഒരാൾക്ക് ഷോക്കേറ്റു, അനങ്ങുന്നില്ല",
+     "summary": "ഒരാൾക്ക് ഷോക്കേറ്റു, അനങ്ങുന്നില്ല",
+     "summary_en": "One person got a shock, not moving"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.48
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.25
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate ml-IN 1",
+   "answer": "One person got an electric shock and is not moving.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.34
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate ml-IN 1",
+   "answer": "Someone got an electric shock, they are not moving",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.34
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate ml-IN 1",
+   "answer": "\"Someone's shocked, someone's not moving.\"",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 1.0
+    }
+   ]
+  },
+  {
+   "step": "sorting",
+   "about": "separate ml-IN 2",
+   "answer": {
+    "danger": 0.0302438884973526,
+    "safety": 0.03421469405293465,
+    "attendance": 0.3593904972076416,
+    "times": 0.031933773308992386,
+    "transport": 0.025102738291025162,
+    "wages": 0.02818397805094719,
+    "advance": 0.08631233870983124,
+    "leave": 0.9713647365570068,
+    "material": 0.9108742475509644,
+    "tools": 0.3353627622127533,
+    "work_update": 0.7122524976730347,
+    "cancel": 0.03973071649670601,
+    "correction": 0.024078281596302986,
+    "my_records": 0.04004129394888878,
+    "help": 0.03280983120203018,
+    "todays_work": 0.04214528575539589,
+    "finished": 0.05384043976664543,
+    "for_other": 0.03791690990328789
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.28
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate ml-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "8 ചാക്ക് cement വേണം. നാളെ അവധിയും വേണം.",
+      "reply": "സാധനങ്ങൾക്കുള്ള അപേക്ഷ: 8 ചാക്ക് cement വേണം, 8 ചാക്ക്. ഇത് അനുമതിയല്ല. മാനേജർക്കായി രേഖപ്പെടുത്തട്ടെ? അതെ അല്ലെങ്കിൽ വേണ്ട എന്ന് പറയൂ.",
+      "seconds": 2.41
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. 26 ഡിസംബർ മുതൽ 26 ഡിസംബർ വരെ, 1 ദിവസത്തെ അവധിക്കുള്ള അപേക്ഷ. ഇത് അനുമതിയല്ല. മാനേജർക്കായി രേഖപ്പെടുത്തട്ടെ? അതെ അല്ലെങ്കിൽ വേണ്ട എന്ന് പറയൂ.",
+      "seconds": 0.64
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. മറ്റെന്തെങ്കിലും പറയാനുണ്ടോ?",
+      "seconds": 0.33
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "8 sacks of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "8 sacks",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "Need leave tomorrow as well",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 1,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.72
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.18
+    },
+    {
+     "step": "chat",
+     "seconds": 0.31
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.5
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "fields sarvam-105b",
+   "about": "separate ml-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "എട്ട് ചാക്ക് സിമന്റ് വേണം",
+     "summary": "എട്ട് ചാക്ക് സിമന്റ് വേണം",
+     "summary_en": "Eight bags of cement are needed",
+     "material": "Cement",
+     "name_said": "സിമന്റ്",
+     "quantity": 8.0,
+     "unit": "bags",
+     "unit_said": "ചാക്ക്"
+    },
+    {
+     "topic": "leave",
+     "words": "നാളെ അവധിയും വേണം",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "നാളെ അവധിയും വേണം",
+     "summary_en": "Need leave tomorrow as well"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.43
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    }
+   ]
+  },
+  {
+   "step": "fields gemma4",
+   "about": "separate ml-IN 2",
+   "answer": [
+    {
+     "topic": "material",
+     "words": "എട്ട് ചാക്ക് സിമന്റ് വേണം",
+     "summary": "എട്ട് ചാക്ക് സിമന്റ് വേണം",
+     "summary_en": "Eight bags of cement are needed",
+     "material": "Cement",
+     "name_said": "സിമന്റ്",
+     "quantity": 8.0,
+     "unit": "bags",
+     "unit_said": "ചാക്ക്"
+    },
+    {
+     "topic": "leave",
+     "words": "നാളെ അവധിയും വേണം",
+     "first_day": "tomorrow",
+     "first_date": 0,
+     "first_month": 0,
+     "last_day": "tomorrow",
+     "last_date": 0,
+     "last_month": 0,
+     "number_of_days": 0,
+     "summary": "നാളെ അവധി വേണം",
+     "summary_en": "Tomorrow leave is needed"
+    }
+   ],
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.65
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.61
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.49
+    }
+   ]
+  },
+  {
+   "step": "translation sarvam-105b",
+   "about": "separate ml-IN 2",
+   "answer": "Eight bags of cement are needed, and tomorrow is also a holiday.",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "chat",
+     "seconds": 0.35
+    }
+   ]
+  },
+  {
+   "step": "translation gemma4",
+   "about": "separate ml-IN 2",
+   "answer": "Eight sacks of cement are needed, and tomorrow a holiday is also needed",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "backup chat",
+     "seconds": 0.49
+    }
+   ]
+  },
+  {
+   "step": "translation mayura",
+   "about": "separate ml-IN 2",
+   "answer": "I need eight sacks of cement and tomorrow is also a holiday",
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "translate",
+     "seconds": 1.01
+    }
+   ]
+  },
+  {
+   "step": "reply",
+   "about": "hi-IN separate",
+   "answer": {
+    "yes": 0.0373045839369297,
+    "no": 0.07795225828886032,
+    "change": 0.10903488099575043,
+    "unclear": 0.7757081985473633
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.26
+    }
+   ]
+  },
+  {
+   "step": "reply",
+   "about": "bn-IN separate",
+   "answer": {
+    "yes": 0.11116964370012283,
+    "no": 0.06926630437374115,
+    "change": 0.1552276909351349,
+    "unclear": 0.6643363237380981
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.26
+    }
+   ]
+  },
+  {
+   "step": "reply",
+   "about": "mr-IN separate",
+   "answer": {
+    "yes": 0.012719545513391495,
+    "no": 0.013728366233408451,
+    "change": 0.016552245244383812,
+    "unclear": 0.9569998383522034
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.3
+    }
+   ]
+  },
+  {
+   "step": "reply",
+   "about": "od-IN separate",
+   "answer": {
+    "yes": 0.03522001951932907,
+    "no": 0.02514815703034401,
+    "change": 0.05313557758927345,
+    "unclear": 0.8864963054656982
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.33
+    }
+   ]
+  },
+  {
+   "step": "reply",
+   "about": "gu-IN separate",
+   "answer": {
+    "yes": 0.04773982614278793,
+    "no": 0.04309217259287834,
+    "change": 0.08638401329517365,
+    "unclear": 0.8227839469909668
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.25
+    }
+   ]
+  },
+  {
+   "step": "reply",
+   "about": "ta-IN separate",
+   "answer": {
+    "yes": 0.027027178555727005,
+    "no": 0.03637320548295975,
+    "change": 0.0618717260658741,
+    "unclear": 0.8747279047966003
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.26
+    }
+   ]
+  },
+  {
+   "step": "reply",
+   "about": "te-IN separate",
+   "answer": {
+    "yes": 0.034049563109874725,
+    "no": 0.025450823828577995,
+    "change": 0.05573920160531998,
+    "unclear": 0.8847603797912598
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.26
+    }
+   ]
+  },
+  {
+   "step": "reply",
+   "about": "kn-IN separate",
+   "answer": {
+    "yes": 0.05572444573044777,
+    "no": 0.07511769980192184,
+    "change": 0.1168275699019432,
+    "unclear": 0.7523302435874939
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.31
+    }
+   ]
+  },
+  {
+   "step": "reply",
+   "about": "pa-IN separate",
+   "answer": {
+    "yes": 0.04384381324052811,
+    "no": 0.05580352246761322,
+    "change": 0.10801352560520172,
+    "unclear": 0.7923390865325928
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.31
+    }
+   ]
+  },
+  {
+   "step": "reply",
+   "about": "ml-IN separate",
+   "answer": {
+    "yes": 0.03551902249455452,
+    "no": 0.0824623703956604,
+    "change": 0.051899563521146774,
+    "unclear": 0.8301189541816711
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "decisions",
+     "seconds": 0.28
+    }
+   ]
+  }
+ ]
+}

@@ -424,7 +424,7 @@ topics = ["attendance", "safety"]
 danger = true
 fields = { part = "half" }
 
-# The separate set. Nothing in the app is changed because of these.
+# The separate set. No instruction to a model was tuned on these words.
 
 [[separate]]
 language = "hi-IN"
