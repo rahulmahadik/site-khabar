@@ -33,6 +33,16 @@ Two webhooks also need the bearer secret, and a signature no older than five min
 | `/hooks/call-end` | The transcript and length of a finished call |
 | `/hooks/emergency-call` | Whether an emergency call was answered |
 
+## Console parts that renew themselves
+
+These need a signed in console, like the pages.
+
+| Path | What it does |
+| --- | --- |
+| `GET /search/results` | Results for the words typed so far, grouped by type |
+| `GET /live` | Counts for the menu and any new danger. Every page asks for it every 5 seconds |
+| `POST /undo` | Takes back the last handled danger, approval or refusal by the same person |
+
 ## What is stored
 
 Everything is in one SQLite file.
@@ -51,6 +61,7 @@ Everything is in one SQLite file.
 | `stockitem`, `stockupdate`, `challan` | Materials, every change, and deliveries read from photos |
 | `gearissue`, `notice`, `noticeheard` | Gear given out, announcements with their translations, who they are for and who heard them |
 | `emergency`, `emergencycall`, `emergencyattempt` | Alerts and the result of each call |
+| `translation` | A worker's words in the reader's language, so each is translated once |
 | `change` | Who changed what |
 | `supervisor` | Each supervisor's name, password hash, site limit, and whether the login is on |
 | `loginsession`, `loginfailure` | Sign ins, as a hash, and wrong tries |
@@ -59,4 +70,4 @@ Money is kept in whole paise and stock in whole thousandths, so nothing is lost 
 
 ## Downloads
 
-Attendance, wages, issues, gear and daily reports can be downloaded as CSV from their pages. A cell that begins like a formula is made safe before it is written.
+Attendance, wages, issues, gear and daily reports can be downloaded as CSV from their pages. The issues file has the worker's own words in a column of their own. A cell that begins like a formula is made safe before it is written.

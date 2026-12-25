@@ -6,7 +6,7 @@
 - **A phone number.** The endpoints are built and tested with faked requests. No real phone call has reached them.
 - **Calling out.** Emergency calls and ringing the manager are tested with faked calls only.
 - **Real speech in Kannada, Tamil, Telugu and Gujarati.** I tried these with computer-made speech only, and only as far as turning it into text. Hindi, Bengali, Odia and Marathi went through the whole flow, also with computer-made speech.
-- **The newest topics with real speech.** Times, the ride to the site, changing or cancelling a report, and PINs are tested with faked Sarvam answers only.
+- **The newest topics with a real voice.** I tried times, the ride to the site, cancelling and a PIN with the real models, in Hindi and with computer-made speech. Other languages, and changing a report, are tested with faked answers only.
 - **A native reader.** The spoken lines and the Hindi console have not been checked by native speakers of each language.
 - **Safari.** I test in Chrome.
 
@@ -32,7 +32,11 @@
 - The shared `SUPERVISOR_PASSWORD` still works if it is set. What is done with it shows as "Supervisor", and turning off one person's login does not change it.
 - Records made before a person had their own login show the role and not the name.
 - An announcement counts as heard when it plays at the start of a call. The line cannot tell if the worker was listening.
-- In the Hindi console, what people said or wrote stays in the language it was saved in. The morning summary is written in English and can be heard in Hindi.
+- What workers said is translated for the reader by a model, so the original always stays below it. Until the translation arrives, or if Sarvam cannot be reached, only the original shows. Material names, plans and announcements stay as staff wrote them.
+- Undo shows for 20 seconds and only to the person who did it. It is lost if the app restarts, and refused if someone changed the record since.
+- The danger alert needs a console page open. It makes no sound and sends no message.
+- "Yes, that is right" to "Shall I cancel it?" can mean two things, so the line asks once more. A plain yes is enough.
+- The morning summary is written in English and can be heard in Hindi.
 - Wages are days and overtime at a fixed rate. There is no tax, provident fund or other deduction, so a payslip here is a record and not a legal document.
 - Records stay until someone removes them. One worker's details can be removed after they leave, but not old records in bulk.
 - It is one app with one SQLite file. That suits a few sites, not a large company.

@@ -59,8 +59,13 @@ flowchart TB
 | `app/spoken_clips.py` | Two recorded lines in each language, for when speech or the network fails |
 | `app/sarvam.py` | Every call to Sarvam, in one file |
 | `app/words/` | The topics and every spoken line, one file for each language |
+| `app/reading.py` | A worker's words in the reader's language, with the original |
+| `app/live.py`, `app/waiting.py` | What renews by itself, and what is waiting for someone |
+| `app/undo.py` | Taking back the last step |
+| `app/search.py` | Search over everything the reader may see |
 | `app/hindi.py` | Puts a finished console page into Hindi |
 | `app/models.py`, `app/db.py` | The tables, and bringing an older database up to date |
 | `app/templates/`, `styles/` | The pages and their look |
+| `app/static/` | Small scripts for the menu, search, alerts and recording |
 
 The other files in `app/` are one console page each, named after the page.

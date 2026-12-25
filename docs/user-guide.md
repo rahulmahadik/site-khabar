@@ -11,13 +11,23 @@ The whole console can be read in English or Hindi. Use the language button in th
 
 ![The Today page in Hindi](images/hindi.webp)
 
+What a worker said shows in the language you read, with their own words below it. A translation is made the first time a page needs it, and is there a few seconds later.
+
+**Find anything.** Press `/`, or Ctrl+K (Cmd+K on a Mac), on any page and start typing. Results come as you type. Use the arrow keys and Enter to open one, and Escape to close.
+
+![Search results for "railing", grouped by type](images/search.webp)
+
+**The menu** folds down to icons with the button at its top, and stays that way until you open it. The numbers on **To check**, **Requests** and **Issues** are what is waiting.
+
 ## Site manager
 
 ### Start with Today
 
 ![The Today page with a danger report, four counts and a chart](images/today.webp)
 
-From top to bottom: danger reports, reports that need checking, today's counts, and what is waiting for someone. The page renews itself every few seconds. When you have dealt with a danger, choose **Mark as handled**.
+From top to bottom: danger reports, reports that need checking, today's counts, and what is waiting for someone. Before the day is over, a count is compared with yesterday only as "so far".
+
+**Today** and **To check** renew themselves every few seconds. A new danger also shows an alert at the top of whichever page is open. When you have dealt with a danger, choose **Mark as handled**. After that, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake.
 
 ### Answer requests
 

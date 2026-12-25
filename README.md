@@ -86,7 +86,9 @@ Open http://localhost:8010, choose **Open the demo** and follow the twelve steps
 - **Emergency alert**, written once, checked in every language, then called out. Tested with faked calls only.
 - **Workers who leave** are no longer counted or called, and their personal details can be removed.
 - **A login for each supervisor**, added, limited to a site or turned off by the manager. Every change shows who made it.
-- **Several sites**, search from any page with `/` or Ctrl+K, and the whole console in Hindi or English.
+- **Search as you type** from any page with `/` or Ctrl+K, and a menu that folds away and counts what waits.
+- **New dangers show on every page** within seconds, and handling, approving or refusing can be undone for a short time.
+- **Several sites**, and the whole console in Hindi or English. A worker's words show in the reader's language first, with the original below.
 
 ## Run your own site
 

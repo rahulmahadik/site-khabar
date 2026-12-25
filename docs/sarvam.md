@@ -9,7 +9,7 @@ Every call to Sarvam is in [`app/sarvam.py`](../app/sarvam.py).
 | Chat | `sarvam-105b` | Filling in each record, the daily report, wording the morning summary | It follows a strict JSON form |
 | Dictate | Default model | The supervisor's daily report and spoken announcements | It gives finished text, with numbers as digits |
 | Bulbul, text to speech | `bulbul:v4-flash` | Every reply, and the spoken morning summary | One voice for each language |
-| Mayura, translate | `mayura:v1` | Plans, announcements, emergency alerts, the summary in other languages | Staff speak or write once |
+| Mayura, translate | `mayura:v1` | Plans, announcements, emergency alerts, the summary in other languages, workers' words for the reader | Staff speak or write once |
 | Document AI | Extract | Delivery challans | It gives a confidence for each field, so unsure ones are marked |
 
 ## Built, not connected yet
