@@ -4,7 +4,7 @@
 - **A danger can be missed or misheard.** Models sort what people say, and a short list of danger words is the only help when they cannot be reached. Always tell people nearby too.
 - **No worker on a real site has used it yet.** All testing so far is my own.
 - **Native speakers have not checked the words** the line speaks, or the Hindi console.
-- **By phone, only attendance with overtime, danger and messages from unknown callers are connected**, and I have tried real calls only in Hindi and Marathi. The rest works in the browser, and is built and tested for the phone too.
+- **By phone, I have tried only attendance with overtime and danger with real calls**, in Hindi and Marathi. Visitors, times, the ride, wages, advance, leave, material, tools, work updates, today's task and cancelling are connected, but not tried with a real call yet. PINs are built, not connected.
 - **All ten languages went through attendance, a yes and a danger in the browser with the real models, but with computer-made speech.** Real voices, accents and a noisy site will be harder.
 - **No emergency call to workers and no call to the manager has been made for real.** Both are tested with faked calls.
 - **A phone line takes only so many calls at once**: 4 on Sarvam's pay as you go, 10 on the Pro plan. [What happens above that](phone-agent.md#when-many-people-call-at-once).

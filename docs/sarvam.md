@@ -21,7 +21,7 @@ Every call to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.py). Calling 
 
 ## When Sarvam cannot be reached
 
-Attendance, danger and every other report by phone need no call from the app to a Sarvam model.
+Attendance and danger by phone need no call from the app to a Sarvam model. Other reports by phone do, because the app sorts the caller's own words.
 
 A request gets one more try, and only after a quick failure, never after a slow one. Three failures in a row give that service a rest of 30 seconds, so nobody waits for it. The console then shows one message until things work again.
 

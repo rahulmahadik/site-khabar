@@ -20,6 +20,8 @@ Site Khabar is a voice AI agent. It listens, works out what the worker needs, as
 
 ## Try the demo
 
+**Live demo: no sign up, the link is in my submission.** Or run it yourself.
+
 You need [uv](https://docs.astral.sh/uv/). This starts a made-up site with a week of records, in its own database that is thrown away when you stop it. It has no password and never calls anyone.
 
 ```sh
@@ -60,8 +62,9 @@ A keypad phone works by calling, a smartphone by calling or in the browser. On t
 | | On my phone line | In the browser |
 | --- | --- | --- |
 | Knowing the caller or asking for their ID, attendance with overtime, danger, a message from an unknown caller | Yes | Yes |
-| A delivery note, feedback or a complaint from visitors | Built and tested in the app, not connected to the phone yet | Yes |
-| Times, the ride, wages, advance, leave, material, tools, work updates, today's task, cancelling, PINs | Built and tested in the app, not connected to the phone yet | Yes |
+| A delivery note, feedback or a complaint from visitors | Connected, not tried with a real call yet | Yes |
+| Times, the ride, wages, advance, leave, material, tools, work updates, today's task, cancelling | Connected, not tried with a real call yet | Yes |
+| PINs | Built, not connected | Yes |
 
 <img src="docs/images/real-danger.webp" alt="The danger report as said in Marathi, with its English translation" width="480">
 

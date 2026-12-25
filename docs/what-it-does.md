@@ -4,7 +4,7 @@ Everything that works today. [Known limits](limits.md) says what is not tried ye
 
 ## For the worker
 
-In the browser. By phone, only attendance with overtime, danger and messages from unknown callers are connected so far. The rest is built and tested in the app for the phone too.
+All of this works in the browser. By phone, attendance with overtime and danger have been tried with real calls. Times, the ride, wages, advance, leave, material, tools, work updates, today's task, cancelling and visitors are connected, not tried with a real call yet. PINs are built, not connected.
 
 - **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in ten Indian languages: Hindi, Bengali, Marathi, Odia, Gujarati, Tamil, Telugu, Kannada, Punjabi and Malayalam. Native speakers have not checked the spoken lines yet.
 - **Say two things at once.** "Half a day today, and the ladder is broken" becomes two reports, the danger first.
@@ -48,6 +48,7 @@ In the browser. By phone, only attendance with overtime, danger and messages fro
 
 ## What comes next
 
-- [ ] Connecting the last tool in Sarvam, so that every action also works by phone
+- [ ] Trying every kind of report with a real call
+- [ ] Connecting PINs to the phone line
 - [ ] Letting workers on a real site try it
 - [ ] A first real emergency call to test phones

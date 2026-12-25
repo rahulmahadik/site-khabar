@@ -198,7 +198,7 @@ The line greets you by name if it knows your phone, with good morning, good afte
 2. Listen. The line repeats what it understood.
 3. Say **yes** if it is right. Say what is wrong if it is not. Nothing is saved without your yes.
 
-By phone, the line takes your attendance with overtime and reports of danger for now, or a message if it does not know you. Everything below works in the browser.
+Everything below works in the browser and is connected to my phone line. Only attendance with overtime and danger have been tried there with real calls so far.
 
 | You can say | What happens |
 | --- | --- |
