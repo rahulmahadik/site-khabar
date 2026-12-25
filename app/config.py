@@ -6,7 +6,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = Path(__file__).resolve().parent / "static"
-SITE_TIMEZONE = ZoneInfo("Asia/Kolkata")
 
 
 class Settings(BaseSettings):
@@ -35,4 +34,14 @@ class Settings(BaseSettings):
     manager_phone: str = ""
     manager_language: str = "hi-IN"
 
+    # Asks Sarvam for the calls that came while this app was not answering. Off unless this is "on".
+    fetch_missed_calls: str = "off"
+    voice_agents_app_id: str = ""
+
+    # The clock that days, times and greetings follow.
+    site_timezone: str = "Asia/Kolkata"
+
     database_url: str = f"sqlite:///{ROOT / 'site_khabar.db'}"
+
+
+SITE_TIMEZONE = ZoneInfo(Settings().site_timezone or "Asia/Kolkata")

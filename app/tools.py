@@ -29,9 +29,10 @@ from app.agent_input import (
     short,
     text,
 )
-from app.conversation import Conversation, greet, open_call
-from app.deps import Db, Now, follow_up, require_secret
-from app.languages import DEFAULT, NAMES, say
+from app.conversation import Conversation, ask_who, greet, open_call
+from app.deps import Db, Now, follow_up, require_secret, site_now
+from app.health import ONE_CALL, PHONE
+from app.languages import DEFAULT, NAMES, hello, say
 from app.models import Call, EmergencyCall, Site, Turn, Worker, new_id, utc_now
 from app.phones import caller_phone
 from app.spoken_numbers import digit_runs
@@ -77,6 +78,15 @@ def language_after_failure(request: Request, fields: dict) -> str:
         return language_code(fields.get("language_name"))
 
 
+def after_failure(request: Request, fields: dict, again: bool) -> dict:
+    """Asks once more. If that fails too, the caller is told to call later and not to say it all again."""
+    language = language_after_failure(request, fields)
+    line = "danger_unsure" if request.url.path.endswith("/safety") else "app_down" if again else "try_again"
+    greeting = f"{hello(language, site_now())} {say(language, 'ask_identity')}"
+    start = {"known": False, "first_language": NAMES[language], "greeting": greeting}
+    return answer("failed", say(language, line)) | start
+
+
 class AlwaysAnswers(APIRoute):
     """If the app itself fails, the agent still gets a line to say, and it never claims anything was saved."""
 
@@ -84,15 +94,19 @@ class AlwaysAnswers(APIRoute):
         handle = super().get_route_handler()
 
         async def answered(request: Request):
+            health = request.app.state.health
+            this_call = f"{ONE_CALL}{(await fields_of(request)).get('interaction_id')}"
             try:
-                return await handle(request)
+                response = await handle(request)
             except HTTPException:
                 raise
             except Exception:
                 log.exception("%s failed", request.url.path)
-                language = language_after_failure(request, await fields_of(request))
-                start = {"known": False, "first_language": NAMES[language], "greeting": say(language, "ask_identity")}
-                return JSONResponse(answer("failed", say(language, "try_again")) | start)
+                health.failed(PHONE)
+                return JSONResponse(after_failure(request, await fields_of(request), health.failed(this_call) > 1))
+            health.worked(PHONE)
+            health.worked(this_call)
+            return response
 
         return answered
 
@@ -367,7 +381,7 @@ def who_is_it(session: Session, call: Call, conversation: Conversation) -> dict:
     """Asks an unknown caller who they are, or for a message once that has failed."""
     if call.state == "message":
         return answer("message", conversation.say("ask_message"))
-    return answer("ask", greet(session, call, None, conversation.now))
+    return answer("ask", ask_who(session, call))
 
 
 def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger: bool = False) -> dict:
@@ -515,7 +529,15 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, now: Now)
         said = body.summary or body.summary_en or "Danger, no details given"
         alert_id = draft_id_for(call, "danger", {"said": said})
         records.raise_alert(session, alert_id, call.phone, talk(session, call, now).phone_owner_id, said)
-    result = prepare(session, now, "safety", body, body.danger)
+    try:
+        result = prepare(session, now, "safety", body, body.danger)
+    except Exception:
+        if not (body.danger or unknown):
+            raise
+        # The danger itself is on the console by now, and that is what counts.
+        log.exception("The report after a danger failed")
+        session.rollback()
+        return answer("done", talk(session, call, now).say("danger"))
     if body.danger or unknown:
         result["say"] = f"{talk(session, call, now).say('danger')} {result['say']}"
     return result

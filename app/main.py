@@ -43,6 +43,7 @@ from app import (
 from app.config import Settings
 from app.db import make_engine
 from app.deps import site_now
+from app.health import Health
 from app.outbound import Outbound
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.seed import seed
@@ -140,7 +141,7 @@ def create_app(
     async def lifespan(app: FastAPI):
         app.state.settings = settings
         app.state.engine = engine or make_engine(settings.database_url)
-        app.state.sarvam = sarvam or Sarvam(settings.sarvam_api_key.get_secret_value())
+        app.state.sarvam = sarvam or Sarvam(settings.sarvam_api_key.get_secret_value(), health=app.state.health)
         app.state.outbound = outbound or Outbound(settings)
         with Session(app.state.engine) as session:
             seed(session, site_now().date())
@@ -156,6 +157,7 @@ def create_app(
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None)
     app.state.demo = demo
+    app.state.health = Health()
     app.state.tried = {}
     app.state.undo = {}
     templates.env.globals["undo_offer"] = undo.on_offer

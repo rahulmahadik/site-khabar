@@ -1,9 +1,10 @@
 """Every language is one file in words/languages. Adding a file adds the language."""
 
 import tomllib
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
+from app.config import SITE_TIMEZONE
 from app.topics import WORDS
 
 DEFAULT = "hi-IN"
@@ -31,6 +32,14 @@ def supported(code: str | None) -> str:
 
 def say(language: str, key: str, **values) -> str:
     return LANGUAGES[language]["say"][key].format(**values)
+
+
+def hello(language: str, now: datetime, name: str = "") -> str:
+    """By the clock of the site. Late at night there is only a hello, because good night is a goodbye."""
+    hour = now.astimezone(SITE_TIMEZONE).hour
+    part = "_morning" if 4 <= hour < 12 else "_afternoon" if 12 <= hour < 16 else "_evening" if 16 <= hour < 21 else ""
+    who = say(language, "to_name", name=name) if name else ""
+    return f"{say(language, f'hello{part}', who=who)} {say(language, 'welcome')}"
 
 
 def say_date(language: str, day: date) -> str:

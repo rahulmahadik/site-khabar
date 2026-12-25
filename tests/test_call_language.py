@@ -3,9 +3,9 @@
 import pytest
 from sqlmodel import select
 
-from app.languages import NAMES, say
+from app.languages import NAMES, hello, say
 from app.models import Call, Worker
-from tests.conftest import BEARER, OTHER_PHONE, RAMESH
+from tests.conftest import BEARER, FRIDAY, OTHER_PHONE, RAMESH
 
 DAY = {"day": "today", "part": "full"}
 
@@ -41,7 +41,7 @@ def test_a_known_worker_is_greeted_and_answered_in_their_language(tool, speaks, 
     speaks(code)
     start = tool("caller")
     assert (start["first_language"], start["language"]) == (NAMES[code], code)
-    assert start["greeting"] == say(code, "greeting", name="Ramesh Yadav", news="")
+    assert start["greeting"] == f"{hello(code, FRIDAY, 'Ramesh Yadav')} {say(code, 'ask_topic')}"
     asked = tool("attendance", **DAY)
     assert is_day(asked, code)
     assert say(code, "saved") in tool("confirm", draft_id=asked["draft_id"], answer="yes")["say"]
@@ -87,7 +87,8 @@ def test_a_call_whose_start_was_missed(tool, speaks):
 
 def test_an_unknown_caller_starts_in_hindi_and_gets_the_language_they_speak(tool, db):
     start = tool("caller", phone=OTHER_PHONE)
-    assert start["first_language"] == "Hindi" and start["greeting"] == say("hi-IN", "ask_identity")
+    assert start["first_language"] == "Hindi" and start["greeting"].startswith(hello("hi-IN", FRIDAY))
+    assert start["greeting"].endswith(say("hi-IN", "ask_identity"))
     draft = tool("identity", "Tamil", OTHER_PHONE, name="ஆஷா", name_en="Asha", site="நீம் டவர்")
     assert say("ta-IN", "yes_or_no") in draft["say"]
     tool("confirm", "Tamil", OTHER_PHONE, draft_id=draft["draft_id"], answer="yes")

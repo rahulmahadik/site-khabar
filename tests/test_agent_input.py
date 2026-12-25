@@ -5,10 +5,10 @@ import json
 import pytest
 from sqlmodel import select
 
-from app.languages import LANGUAGES, say
+from app.languages import LANGUAGES, hello, say
 from app.models import Alert, Attendance, Call, DayTimes, Report
 from app.tools import router
-from tests.conftest import BEARER, RAMESH
+from tests.conftest import BEARER, FRIDAY, RAMESH
 
 DAY = {"day": "today", "part": "full"}
 PATHS = [route.path.removeprefix("/tools/") for route in router.routes]
@@ -160,9 +160,8 @@ def test_a_call_always_starts_with_a_greeting(raw, body):
     start = raw("caller", body)
     known = isinstance(body, dict) and body.get("phone") == RAMESH
     assert (start["known"], start["draft_id"]) == (known, "")
-    assert start["greeting"] == say("hi-IN", "greeting", name="Ramesh Yadav", news="") if known else (
-        start["greeting"] == say("hi-IN", "ask_identity")
-    )
+    name, *asked = ("Ramesh Yadav", "ask_topic") if known else ("", "not_registered", "ask_identity")
+    assert start["greeting"] == " ".join([hello("hi-IN", FRIDAY, name), *(say("hi-IN", key) for key in asked)])
 
 
 def test_a_call_starts_even_when_the_app_fails(raw, monkeypatch):
@@ -170,9 +169,10 @@ def test_a_call_starts_even_when_the_app_fails(raw, monkeypatch):
         raise RuntimeError
 
     monkeypatch.setattr("app.tools.greet", broken)
+    monkeypatch.setattr("app.tools.site_now", lambda: FRIDAY)
     start = raw("caller", {"language_name": " odia "})
     assert (start["known"], start["draft_id"]) == (False, "")
-    assert start["greeting"] == say("od-IN", "ask_identity")
+    assert start["greeting"] == f"{hello('od-IN', FRIDAY)} {say('od-IN', 'ask_identity')}"
 
 
 @pytest.mark.parametrize("phone", [RAMESH, "910000000001.0", 910000000001.0, " +91 00000 00001 "])

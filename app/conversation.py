@@ -7,7 +7,17 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app import hours, identity, pins, records, rules
-from app.languages import DEFAULT, NAMES, names_a_danger, say, say_date, say_overtime, say_time, supported
+from app.languages import (
+    DEFAULT,
+    NAMES,
+    hello,
+    names_a_danger,
+    say,
+    say_date,
+    say_overtime,
+    say_time,
+    supported,
+)
 from app.models import (
     Alert,
     Attendance,
@@ -23,7 +33,7 @@ from app.models import (
     utc_now,
 )
 from app.notices import news_for
-from app.sarvam import Sarvam
+from app.sarvam import Sarvam, SarvamUnavailable
 from app.spoken_numbers import digit_runs, one_by_one, spoken_id
 from app.topics import PAY, SHAPES, TOPICS, WHO, IdentityShape, instructions
 
@@ -114,20 +124,20 @@ def decisions_text(session: Session, call: Call, today: date) -> str:
 
 
 def ask_who(session: Session, call: Call) -> str:
-    shared = identity.with_phone(session, call.phone)
-    return say(call.language, "ask_id_shared" if shared else "ask_identity")
+    if identity.with_phone(session, call.phone):
+        return say(call.language, "ask_id_shared")
+    return f"{say(call.language, 'not_registered')} {say(call.language, 'ask_identity')}"
 
 
 def greet(session: Session, call: Call, worker: Worker | None, now: datetime) -> str:
+    """The hello and the welcome come once, before any news."""
     if worker is None:
-        return ask_who(session, call)
+        return f"{hello(call.language, now)} {ask_who(session, call)}"
     today = now.date()
     news = decisions_text(session, call, today) if worker.phone == call.phone else ""
     news += news_for(session, call, worker, today)
     unfinished = Conversation(session, None, call, Turn(id="", call_id=call.id), now).pick_up()
-    if unfinished:
-        return f"{say(call.language, 'hello', name=worker.name)} {news}{unfinished}"
-    return say(call.language, "greeting", name=worker.name, news=news)
+    return f"{hello(call.language, now, worker.name)} {news}{unfinished or say(call.language, 'ask_topic')}"
 
 
 def open_call(session: Session, phone: str, language: str = DEFAULT, **more) -> Call:
@@ -191,7 +201,9 @@ def take_turn(
         if not call.worker_id and heard.text:
             call.language = supported(heard.language)
         turn.said = heard.text
-        turn.reply = Conversation(session, sarvam, call, turn, now).reply()
+        # Nothing may be half written while a model is thinking, or every other call has to wait.
+        with session.no_autoflush:
+            turn.reply = Conversation(session, sarvam, call, turn, now).reply()
         turn.done = True
         session.add_all([call, turn])
         session.commit()
@@ -483,9 +495,8 @@ class Conversation:
     def welcome(self, notice: str) -> str:
         notice += news_for(self.session, self.call, self.worker, self.today)
         unfinished = "" if self.call.waiting else self.pick_up()
-        if unfinished:
-            return f"{self.say('hello', name=self.worker.name)} {notice}{unfinished}"
-        return f"{self.say('person_known', name=self.worker.name, notice=notice)}{self.go_on()}".strip()
+        known = self.say("person_known", name=self.worker.name, notice=notice)
+        return f"{known}{unfinished}" if unfinished else self.keep_then(known.strip(), self.go_on)
 
     def go_on(self) -> str:
         """The phone agent goes on by itself, because it may already have heard the report."""
@@ -506,7 +517,7 @@ class Conversation:
         self.session.flush()
         self.call.worker_id = self.worker.id
         self.clear()
-        return f"{self.say('identity_saved', name=self.worker.name)} {self.go_on()}".strip()
+        return self.keep_then(self.say("identity_saved", name=self.worker.name), self.go_on)
 
     def hear_message(self) -> str:
         """The caller or the topic could not be made out, so the words are kept for a supervisor."""
@@ -988,9 +999,24 @@ class Conversation:
         settled = records.already_settled(self.session, old)
         if (self.is_proven(draft["topic"]) and not late and not settled) or draft["topic"] == "safety":
             records.save_record(self.session, subject, draft, origin, self.now)
-            return f"{self.say('cancelled' if draft['topic'] == 'cancel' else 'saved')} {self.next_topic()}"
+            return self.keep_then(self.say("cancelled" if draft["topic"] == "cancel" else "saved"), self.next_topic)
         records.hold_for_review(self.session, subject, draft, origin, self.now)
-        return f"{self.say('saved_review')} {self.next_topic()}"
+        return self.keep_then(self.say("saved_review"), self.next_topic)
+
+    def keep_then(self, done: str, go_on) -> str:
+        """In the browser a model may be asked about the next thing, so what is done is written first. If the
+        model fails, the next thing waits in the call and what was saved stays saved."""
+        if self.sarvam is None or not self.call.waiting:
+            return f"{done} {go_on()}".strip()
+        self.clear()
+        self.turn.reply, self.turn.done = done, True
+        self.session.add_all([self.call, self.turn])
+        self.session.commit()
+        try:
+            return f"{done} {go_on()}"
+        except SarvamUnavailable:
+            self.session.rollback()
+            return f"{done} {self.say('anything_else')}"
 
     def drop(self) -> str:
         if self.call.draft["topic"] in WHO:
