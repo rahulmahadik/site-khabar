@@ -9,26 +9,16 @@ from sqlmodel import select
 from app.deps import site_now
 from app.languages import LANGUAGES, names_a_danger, say
 from app.models import Alert, Attendance, Call, Report, Review
-from tests.conftest import BEARER, FRIDAY, PASSWORD, person, sign_in_as
-from tests.test_hooks import RESULT, deliver
+from tests.conftest import FRIDAY, PASSWORD, person, sign_in_as
+from tests.test_hooks import deliver
 from tests.test_worker_line import ADVANCE, FULL, HALF, NOTE, ONLY_OVERTIME
 
-RAMESH = "+910000000001"
 AGAIN = "पिछली बार यह बात पूरी नहीं हुई थी"
 
 
 def rows(db, table):
     db.expire_all()
     return db.exec(select(table)).all()
-
-
-@pytest.fixture
-def tool(client):
-    def use(path, /, interaction=RESULT["interaction_id"], phone=RAMESH, **fields):
-        body = {"interaction_id": interaction, "phone": phone, **fields}
-        return client.post(f"/tools/{path}", json=body, headers=BEARER).json()
-
-    return use
 
 
 def later(client, **more):

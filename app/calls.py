@@ -39,7 +39,7 @@ def calls_page(request: Request, session: Db, show: Show = "all"):
 
 def saved_records(session: Session, call_id: str) -> list[tuple[str, str]]:
     attendance = session.exec(select(Attendance).where(Attendance.call_id == call_id)).all()
-    reports = session.exec(select(Report).where(Report.call_id == call_id)).all()
+    reports = session.exec(select(Report).where(Report.call_id == call_id, Report.status != "cancelled")).all()
     return [
         ("Attendance", f"{rules.day_text(row.half_days)}, overtime {rules.hours_text(row.overtime_minutes).lower()}")
         for row in attendance

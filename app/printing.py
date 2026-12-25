@@ -39,7 +39,7 @@ def week_facts(session: Session, day: date, today: date) -> dict:
         .order_by(Report.created_at)
     ).all()
     issues = [
-        pair for pair in reports if pair[0].topic not in NEED_ANSWER and pair[0].status != "noted"
+        pair for pair in reports if pair[0].topic not in NEED_ANSWER and pair[0].status not in ("noted", "cancelled")
     ]
     progress = [
         report.summary_en or report.summary

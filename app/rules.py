@@ -1,16 +1,14 @@
 """The rules every way in shares. All arithmetic happens here."""
 
 from calendar import monthrange
-from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 
 from sqlalchemy import case
-from sqlalchemy.dialects.sqlite import insert
-from sqlmodel import Session, func, select, update
+from sqlmodel import Session, func, select
 
 from app.config import SITE_TIMEZONE
-from app.models import Alert, Attendance, Payment, PlanLine, Report, Review, Worker, utc_now
-from app.topics import NEED_ANSWER, ROUTES, AttendanceShape, LeaveShape
+from app.models import Attendance, Payment, Report, Worker
+from app.topics import NEED_ANSWER, AttendanceShape, LeaveShape
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 MAX_OVERTIME_MINUTES = 16 * 60
@@ -229,120 +227,6 @@ def next_pay_day(pay_day: int, today: date) -> date | None:
 
 def days_text(half_days: int) -> str:
     return f"{half_days // 2}.5" if half_days % 2 else str(half_days // 2)
-
-
-def raise_alert(session: Session, turn_id: str, phone: str, worker_id: int | None, said: str):
-    """Goes on the console before the worker confirms anything."""
-    session.exec(
-        insert(Alert)
-        .values(
-            turn_id=turn_id,
-            phone=phone,
-            worker_id=worker_id,
-            said=said,
-            routed_to="manager",
-            created_at=utc_now(),
-        )
-        .on_conflict_do_nothing(index_elements=["turn_id"])
-    )
-    session.commit()
-
-
-@dataclass
-class Origin:
-    """Where a report came from, and who gave it if that was not the worker."""
-
-    source: str
-    call_id: str | None
-    phone: str
-    reporter_id: int | None = None
-
-
-def save_attendance(session: Session, worker: Worker, fields: dict, origin: Origin, now: datetime) -> None:
-    values = {
-        "half_days": fields["half_days"],
-        "overtime_minutes": fields["overtime_minutes"],
-        "earned_paise": day_pay(worker, fields["half_days"], fields["overtime_minutes"]),
-        "source": origin.source,
-        "call_id": origin.call_id,
-        "reported_by": origin.reporter_id,
-        "edited_by": "",
-        "updated_at": now,
-    }
-    session.exec(
-        insert(Attendance)
-        .values(worker_id=worker.id, day=date.fromisoformat(fields["day"]), **values)
-        .on_conflict_do_update(index_elements=["worker_id", "day"], set_=values)
-    )
-
-
-def save_record(session: Session, worker: Worker, draft: dict, origin: Origin, now: datetime) -> None:
-    """Saves a confirmed draft once. From here on it counts."""
-    topic, fields = draft["topic"], draft["fields"]
-    if topic == "attendance":
-        save_attendance(session, worker, fields, origin, now)
-        return
-
-    routed_to = "manager" if draft["danger"] else ROUTES[topic]
-    only_progress = topic == "work_update" and not fields["blocked"]
-    amount = fields.get("amount_rupees")
-    leave_from, leave_to = fields.get("leave_from"), fields.get("leave_to")
-    session.exec(
-        insert(Report)
-        .values(
-            draft_id=draft["id"],
-            worker_id=worker.id,
-            topic=topic,
-            routed_to=routed_to,
-            status="noted" if only_progress else "open",
-            danger=draft["danger"],
-            said=" / ".join(draft["said"]),
-            summary=fields.get("summary", ""),
-            summary_en=fields.get("summary_en", ""),
-            item=fields.get("item", ""),
-            item_count=fields.get("item_count", 0),
-            quantity=fields.get("quantity", ""),
-            amount_paise=amount * 100 if amount else None,
-            leave_from=date.fromisoformat(leave_from) if leave_from else None,
-            leave_to=date.fromisoformat(leave_to) if leave_to else None,
-            source=origin.source,
-            call_id=origin.call_id,
-            reported_by=origin.reporter_id,
-            unproven_phone="" if origin.phone == worker.phone else origin.phone,
-            told_in_call="",
-            compared=False,
-            created_at=now,
-        )
-        .on_conflict_do_nothing(index_elements=["draft_id"])
-    )
-    if fields.get("finished_plan_id"):
-        session.exec(
-            update(PlanLine)
-            .where(PlanLine.id == fields["finished_plan_id"], PlanLine.done_at.is_(None))
-            .values(done_at=now, done_in_call=origin.call_id)
-        )
-
-
-def hold_for_review(
-    session: Session, worker: Worker | None, draft: dict, origin: Origin, now: datetime
-) -> None:
-    """Keeps a report apart from the records until a supervisor has checked it."""
-    session.exec(
-        insert(Review)
-        .values(
-            draft_id=draft["id"],
-            topic=draft["topic"],
-            draft=draft,
-            worker_id=worker.id if worker else None,
-            reporter_id=origin.reporter_id,
-            phone=origin.phone,
-            source=origin.source,
-            call_id=origin.call_id,
-            status="waiting",
-            created_at=now,
-        )
-        .on_conflict_do_nothing(index_elements=["draft_id"])
-    )
 
 
 def describe_request(report: Report) -> str:

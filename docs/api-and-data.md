@@ -15,6 +15,7 @@ All are `POST` with JSON and need `Authorization: Bearer <AGENT_SECRET>`. Withou
 | `/tools/safety` | A safety report. A danger is recorded before the yes |
 | `/tools/equipment`, `/tools/work-update` | Tools and gear, and how the work is going |
 | `/tools/todays-work` | The worker's task for today |
+| `/tools/cancel` | Takes back something the caller reported today |
 | `/tools/confirm` | The yes or no for the record that was read back |
 | `/tools/alert-answer` | Safe, or needs help, on an emergency call |
 

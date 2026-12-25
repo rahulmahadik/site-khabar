@@ -138,7 +138,11 @@ You need no app and no reading. For now the line runs in the browser on the site
 | The railing on the third floor is broken | The site sees it at once |
 | I need a helmet, or we are out of cement | It is noted for the site |
 | What is my work today? | You hear your task and place |
+| No, half day | The line corrects what it read back and reads it to you again |
+| Make my advance 1,000, or cancel my leave | What you asked for today is changed or cancelled after your yes |
 | My work is finished | Your task is marked as done after your yes |
+
+You can change or cancel what you reported yourself today. If it is already approved or paid, or it is about safety, it waits in To check, and nothing changes until someone approves it. The old value stays in the change log.
 
 If the call drops or goes quiet before your yes, nothing is saved. On your next call from the same phone, the line reads it to you again and asks. It does this for a week. A day of work can only be offered that day and the next.
 
@@ -159,6 +163,8 @@ If you call from someone else's phone, the line asks for your employee ID. What 
 1. अपनी भाषा में अपनी बात बोलिए। जैसे: "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"।
 2. सुनिए। लाइन वही बात दोहराएगी जो उसने समझी।
 3. सही है तो **हाँ** बोलिए। ग़लत है तो बताइए क्या ग़लत है। आपके हाँ के बिना कुछ सेव नहीं होता।
+
+आज अपनी बताई बात आप बोलकर बदल या रद्द कर सकते हैं। जो मंज़ूर हो चुकी है या जिसका पैसा मिल चुका है, उसे पहले सुपरवाइज़र जाँचेगा।
 
 हाँ बोलने से पहले कॉल कट जाए तो कुछ दर्ज नहीं होता। उसी फ़ोन से अगली कॉल पर लाइन वही बात फिर सुनाकर पूछेगी।
 

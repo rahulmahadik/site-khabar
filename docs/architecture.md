@@ -50,7 +50,8 @@ flowchart TB
 | --- | --- |
 | `app/conversation.py` | What the line says and does in a call |
 | `app/tools.py`, `app/hooks.py` | The same rules for a phone agent |
-| `app/rules.py` | Dates, wages, and what a confirmed record turns into |
+| `app/rules.py` | Dates and wages |
+| `app/records.py` | What a confirmed report turns into, and how one is changed or cancelled |
 | `app/identity.py`, `app/review.py` | Who is calling, and what needs a check |
 | `app/sarvam.py` | Every call to Sarvam, in one file |
 | `app/words/` | The topics and every spoken line, one file for each language |

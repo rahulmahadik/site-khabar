@@ -57,6 +57,11 @@ means = "tells how much of a task is finished, what was built, or what is blocki
 label = "Work"
 goes_to = "supervisor"
 
+[topics.cancel]
+means = "wants to cancel or take back something they reported or asked for earlier, without giving a new detail for it"
+label = "Cancel"
+goes_to = "supervisor"
+
 [topics.todays_work]
 means = "asks what work they have to do today"
 label = "Today's work"

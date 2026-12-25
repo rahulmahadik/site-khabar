@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field
 from sqlmodel import Session, select, update
 
-from app import rules
+from app import records, rules
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now
@@ -43,20 +43,12 @@ def without_gear(session: Session, item: str) -> list[Worker]:
     return session.exec(rules.working().where(Worker.id.not_in(have)).order_by(Worker.name)).all()
 
 
-def keep_the_others_open(session: Session, report_id: int) -> None:
-    """One worker has their gear. The next one who asked now carries the issue."""
-    others = session.exec(select(Report).where(Report.same_as == report_id).order_by(Report.id)).all()
-    for other in others:
-        other.same_as = None if other is others[0] else others[0].id
-        session.add(other)
-
-
 def show_gear(request: Request, session: Session, show: Show, status: int = 200, **more):
     everything = find_gear(session)
     asked = session.exec(
         select(Report, Worker)
         .join(Worker, Worker.id == Report.worker_id)
-        .where(Report.topic == "tools", Report.status != "closed", Report.item != "")
+        .where(Report.topic == "tools", Report.status.not_in(("closed", "cancelled")), Report.item != "")
         .order_by(Report.id)
     ).all()
     page = {
@@ -116,7 +108,7 @@ def give(request: Request, session: Db, now: Now, who: Who, given: Given):
             .values(status="closed", decided_at=now, decided_by=who)
         )
         if met.rowcount:
-            keep_the_others_open(session, form.report_id)
+            records.keep_the_others_open(session, form.report_id)
     session.commit()
     return RedirectResponse("/gear", 303)
 

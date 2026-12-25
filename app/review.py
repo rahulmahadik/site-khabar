@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, func, select, update
 
-from app import rules
+from app import records, rules
 from app.attendance import on_leave
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
@@ -25,6 +25,13 @@ MESSAGE_TOPICS = ("safety", "tools", "work_update", "wages")
 
 
 def describe(review: Review) -> str:
+    old = review.draft["fields"].get("old")
+    if review.topic == "cancel":
+        return f"Cancel: {old}"
+    return f"{describe_new(review)}, in place of {old}" if old else describe_new(review)
+
+
+def describe_new(review: Review) -> str:
     fields = review.draft["fields"]
     if review.topic == "attendance":
         overtime = fields["overtime_minutes"]
@@ -97,6 +104,9 @@ def flags_for(session: Session, review: Review, worker: Worker | None) -> list[s
         flags.append("The line could not tell what it is about")
     if not worker.verified:
         flags.append("New worker, not checked yet")
+    settled = records.already_settled(session, records.target(session, worker, review.topic, review.draft["fields"]))
+    if settled:
+        flags.append(settled)
     if review.topic == "attendance":
         flags += attendance_flags(session, review)
     if review.topic == "advance":
@@ -175,12 +185,13 @@ def decide(
                 review.draft = review.draft | {"topic": topic}
                 review.draft["fields"] = review.draft["fields"] | {"blocked": True}
                 session.add(review)
-            rules.save_record(
+            records.save_record(
                 session,
                 worker,
                 review.draft,
-                rules.Origin(review.source, review.call_id, review.phone, review.reporter_id),
+                records.Origin(review.source, review.call_id, review.phone, review.reporter_id),
                 now,
+                who,
             )
         name = worker.label if worker else "an unknown caller"
         note(session, who, f"{decision.capitalize()} a report for {name}: {what}")

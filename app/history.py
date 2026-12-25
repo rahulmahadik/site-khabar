@@ -25,12 +25,15 @@ def request_status(report: Report) -> tuple[str, str]:
         "open": ("Waiting", "wait"),
         "approved": ("Approved", "good"),
         "refused": ("Refused", "off"),
+        "cancelled": ("Cancelled", "off"),
     }[report.status]
 
 
 def report_status(report: Report) -> tuple[str, str]:
     if report.status == "closed":
         return "Closed", "good"
+    if report.status == "cancelled":
+        return "Cancelled", "off"
     if report.status == "noted":
         return "Progress", "off"
     return ("Danger", "bad") if report.danger else ("Open", "wait")

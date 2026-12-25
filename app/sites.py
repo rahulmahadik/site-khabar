@@ -70,7 +70,7 @@ def only_this_site(state) -> None:
     if state.session.info.get("no_money"):
         # What was said or written freely can name an amount, so it is left out whole.
         rules += [(kind, false()) for kind in (Payment, Call, Change, MorningSummary)]
-        rules += [(Report, Report.topic.not_in(MONEY)), (Review, Review.topic.not_in((*MONEY, "message")))]
+        rules += [(Report, Report.topic.not_in(MONEY)), (Review, Review.topic.not_in((*MONEY, "message", "cancel")))]
     state.statement = state.statement.options(*(with_loader_criteria(kind, rule) for kind, rule in rules))
 
 

@@ -254,12 +254,17 @@ def test_decisions_from_before_names_stay_as_they_were(client, db):
     assert "Supervisor</span></td>" in client.get("/changes").text
 
 
-def test_a_worker_who_speaks_again_replaces_the_name(client, call, db):
+def test_a_day_set_in_the_console_changes_only_after_a_check(client, call, db):
     client.post("/attendance/1", data={"half_days": "1", "overtime_minutes": "0"})
     assert db.exec(select(Attendance)).one().edited_by == "Manager"
     phone = call()
     phone.speak("आज पूरा दिन", FULL, topic="attendance")
     phone.yes()
+    db.expire_all()
+    row = db.exec(select(Attendance)).one()
+    assert (row.half_days, row.edited_by) == (1, "Manager")
+    [review] = db.exec(select(Review)).all()
+    client.post(f"/review/{review.id}", data={"decision": "approved"})
     db.expire_all()
     row = db.exec(select(Attendance)).one()
     assert (row.half_days, row.edited_by) == (2, "")

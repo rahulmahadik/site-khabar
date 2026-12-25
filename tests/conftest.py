@@ -202,3 +202,17 @@ def call(client, sarvam, db):
             return Phone(client, sarvam, str(worker_id))
 
     return Callers()
+
+
+RAMESH = "+910000000001"
+
+
+@pytest.fixture
+def tool(client):
+    def use(path, /, phone=RAMESH, interaction="20261225/abc-10:00:00", **fields):
+        body = {"interaction_id": interaction, "phone": phone, **fields}
+        response = client.post(f"/tools/{path}", json=body, headers=BEARER)
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    return use

@@ -70,8 +70,8 @@ def metrics(session: Session, today: date, workers: int) -> list[dict]:
     issues = [report for report in reports if report.topic not in NEED_ANSWER]
     present = [day["full"] + day["half"] for day in came]
     overtime = [day["overtime"] for day in came]
-    open_issues = [open_at_the_end_of(day, issues, ("closed",)) for day in days]
-    waiting = [open_at_the_end_of(day, asked, ("approved", "refused")) for day in days]
+    open_issues = [open_at_the_end_of(day, issues, ("closed", "cancelled")) for day in days]
+    waiting = [open_at_the_end_of(day, asked, ("approved", "refused", "cancelled")) for day in days]
     return [
         metric("Present today", "users", "/attendance", present, f"{present[-1]} of {workers}", True),
         metric("Open issues", "triangle-alert", "/issues", open_issues, str(open_issues[-1]), False),

@@ -29,7 +29,7 @@ def find_issues(session: Session, topic: Topic):
     query = (
         select(Report, Worker)
         .join(Worker, Worker.id == Report.worker_id)
-        .where(Report.topic.in_(topics), Report.status != "noted")
+        .where(Report.topic.in_(topics), Report.status.not_in(("noted", "cancelled")))
         .order_by(Report.danger.desc(), Report.id.desc())
     )
     return session.exec(query).all()

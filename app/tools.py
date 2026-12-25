@@ -14,7 +14,7 @@ from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
-from app import alerting, identity, rules
+from app import alerting, identity, records, rules
 from app.conversation import Conversation, greet, open_call
 from app.deps import Db, Now, follow_up, require_secret
 from app.languages import DEFAULT, NAMES, say
@@ -117,6 +117,12 @@ class WorkUpdateBody(NoteBody):
     blocked: bool = True
     # True only when the caller says the task they were given today is finished.
     finished_task: bool = False
+
+
+class CancelBody(CallBody):
+    what: Literal[
+        "not_said", "attendance", "advance", "leave", "material", "equipment", "work_update", "safety", "wages"
+    ] = "not_said"
 
 
 class AdvanceBody(NoteBody):
@@ -226,7 +232,7 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
     if call.worker_id is None:
         return who_is_it(session, call, conversation)
     about = None
-    if body.for_another_worker or body.for_employee_id:
+    if isinstance(body, TopicBody) and (body.for_another_worker or body.for_employee_id):
         other = identity.coworker(session, conversation.worker, body.for_employee_id)
         if other is None:
             return answer("ask", conversation.say("ask_other_id"))
@@ -237,6 +243,10 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
         existing = rules.find_attendance(session, call.worker_id, now.date())
         details["replaces"] = str(existing.updated_at) if existing else ""
     draft_id = draft_id_for(call, topic, details)
+    earlier = conversation.earlier_today(topic) if about is None else None
+    if earlier and earlier.draft_id != draft_id:
+        # The same words mean something new once an earlier request has been changed.
+        draft_id = draft_id_for(call, topic, details | {"replaces": earlier.draft_id})
     saved = session.get(Turn, draft_id)
     if saved:
         return answer("saved", saved.reply, draft_id)
@@ -254,6 +264,8 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
     session.commit()
     if call.state == "confirming":
         return answer("confirm", say, draft_id)
+    if conversation.refused == "already_saved":
+        return answer("saved", say)
     return answer("ask" if call.state == "clarifying" else "not_saved", say)
 
 
@@ -328,7 +340,7 @@ def safety(body: SafetyBody, session: Db, now: Now) -> dict:
     if body.danger or unknown:
         said = body.summary or body.summary_en or "Danger, no details given"
         alert_id = draft_id_for(call, "danger", {"said": said})
-        rules.raise_alert(session, alert_id, call.phone, talk(session, call, now).phone_owner_id, said)
+        records.raise_alert(session, alert_id, call.phone, talk(session, call, now).phone_owner_id, said)
     result = prepare(session, now, "safety", body, body.danger)
     if body.danger or unknown:
         result["say"] = f"{talk(session, call, now).say('danger')} {result['say']}"
@@ -348,6 +360,14 @@ def material(body: MaterialBody, session: Db, now: Now) -> dict:
 @router.post("/work-update")
 def work_update(body: WorkUpdateBody, session: Db, now: Now) -> dict:
     return prepare(session, now, "work_update", body)
+
+
+@router.post("/cancel")
+def cancel(body: CancelBody, session: Db, now: Now) -> dict:
+    """Takes back something the caller reported today. What is settled already goes to a supervisor."""
+    if body.what == "equipment":
+        body.what = "tools"
+    return prepare(session, now, "cancel", body)
 
 
 @router.post("/todays-work")

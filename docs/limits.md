@@ -13,6 +13,9 @@
 
 - The browser line needs internet and a microphone. There is no offline mode.
 - One recording is up to 28 seconds.
+- Asking again the same day for an advance, leave, or the same material or tool changes the first request. It does not add a second one.
+- By voice, a worker can change or cancel only what they told themselves that day, from their own phone. What is still waiting in To check, and older reports, are for a supervisor. To change a problem or a work update, cancel it and say it again.
+- Approving a change to an advance that is already paid does not change the payment.
 - A report left half done is offered again only to the same worker on the same phone. What an unknown caller left half done stays in the call log.
 - When Sarvam cannot sort a sentence, danger is found by a short list of words in each language. That list will miss some and raise some false alarms.
 - If the app itself is down, nothing can be recorded, not even a danger. The phone agent then only tells the worker to say it again and to tell the supervisor.

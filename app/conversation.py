@@ -6,9 +6,9 @@ from textwrap import shorten
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import identity, rules
+from app import identity, records, rules
 from app.languages import DEFAULT, NAMES, names_a_danger, say, say_date, say_overtime, supported
-from app.models import Alert, Attendance, Call, PlanLine, Site, Turn, Worker, new_id, utc_now
+from app.models import Alert, Attendance, Call, PlanLine, Report, Site, Turn, Worker, new_id, utc_now
 from app.notices import news_for
 from app.sarvam import Sarvam
 from app.topics import SHAPES, TOPICS, WHO, IdentityShape, instructions
@@ -17,6 +17,8 @@ SURE = 0.9
 LIKELY = 0.6
 # A false alarm costs less than a missed one.
 DANGER_LIKELY = 0.5
+# A correction is read back again anyway, so a hint of one is enough.
+MAY_BE_A_CHANGE = 0.3
 MAX_MISSES = 3
 STALE_TURN = timedelta(minutes=2)
 MAX_SILENCES = 3
@@ -34,7 +36,7 @@ REPLY_QUESTION = {
     "criteria": {
         "yes": "Says a clear yes, or that it is right, or to go ahead",
         "no": "Refuses or cancels, without giving a corrected detail",
-        "change": "Gives a corrected or added detail",
+        "change": "Gives a corrected or added detail, also after a no, such as: no, half day",
         "unclear": "Only a filler sound such as hmm or uh, a question, or no clear answer",
     },
 }
@@ -206,6 +208,7 @@ class Conversation:
         self.turn = turn
         self.now = now
         self.today = now.date()
+        self.refused = ""
         self.worker = session.get(Worker, call.worker_id) if call.worker_id else None
 
     @property
@@ -286,7 +289,7 @@ class Conversation:
         return False
 
     def still_makes_sense(self, draft: dict, days: int) -> bool:
-        if draft["topic"] in (*WHO, "message"):
+        if draft["topic"] in (*WHO, "message") or (days and draft.get("fields", {}).get("old")):
             return False
         if not draft.get("fields"):
             # The phone agent cannot add a detail to words it has not heard.
@@ -320,7 +323,7 @@ class Conversation:
         return self.worker.id if self.worker and self.worker.phone == self.call.phone else None
 
     def alert(self) -> None:
-        rules.raise_alert(self.session, self.turn.id, self.call.phone, self.phone_owner_id, self.turn.said)
+        records.raise_alert(self.session, self.turn.id, self.call.phone, self.phone_owner_id, self.turn.said)
         self.turn.alerted = True
 
     def settles_known_danger(self, answers: dict) -> bool:
@@ -466,7 +469,8 @@ class Conversation:
         answers = self.ask(questions)
         for_other = answers["for_other"] >= LIKELY
         found = [topic for topic in TOPICS if answers[topic] >= LIKELY]
-        found.sort(key=lambda topic: -answers[topic])
+        # Taking something back comes first, so the words about it are not also saved as new.
+        found.sort(key=lambda topic: (topic != "cancel", -answers[topic]))
         if self.turn.alerted:
             found = [topic for topic in found if topic != "safety"]
         self.call.waiting = [
@@ -476,7 +480,7 @@ class Conversation:
                     "topic": topic,
                     "said": self.turn.said,
                     "danger": False,
-                    "about": "ask" if for_other and topic != "safety" else None,
+                    "about": "ask" if for_other and topic not in ("safety", "cancel") else None,
                 }
                 for topic in found
             ),
@@ -531,6 +535,7 @@ class Conversation:
             self.call.state = "clarifying"
             return self.ask_for(missing.question)
         except rules.NotAllowed as refused:
+            self.refused = refused.reason
             return f"{self.say(refused.reason)} {self.next_topic()}"
 
     def todays_work(self) -> str:
@@ -554,7 +559,11 @@ class Conversation:
 
     def fill_attendance(self, shape) -> str:
         day = self.today - timedelta(days=1) if shape.day == "yesterday" else self.today
-        return self.read_attendance(day, *rules.work_out_attendance(shape, self.on_register(day)))
+        existing = self.on_register(day)
+        half_days, minutes = rules.work_out_attendance(shape, existing)
+        if existing and (existing.half_days, existing.overtime_minutes) == (half_days, minutes):
+            raise rules.NotAllowed("already_saved")
+        return self.read_attendance(day, half_days, minutes)
 
     def on_register(self, day: date) -> Attendance | None:
         """What is already on the register is not told to another phone."""
@@ -578,12 +587,71 @@ class Conversation:
             overtime=say_overtime(self.call.language, minutes),
         )
 
+    def earlier_today(self, topic: str, item: str = "") -> Report | None:
+        """What the worker already asked for today, so asking again changes it and does not add another."""
+        if not self.may_hear_private:
+            return None
+        for record in records.told_today(self.session, self.worker, self.today):
+            if records.topic_of(record) == topic and isinstance(record, Report):
+                if not item or record.item.lower() == item.lower():
+                    return record
+        return None
+
+    def read_change(self, old: Report, new: str, same: bool) -> str:
+        if same:
+            raise rules.NotAllowed("already_saved")
+        fields = {**self.call.draft["fields"], "replaces": old.id, "old": records.describe(old)}
+        self.set_fields(fields, self.call.draft["shown"] | {"In place of": records.describe(old)})
+        return self.read_back("confirm_change", old=self.aloud(old), new=new)
+
+    def aloud(self, record: Attendance | Report) -> str:
+        """A saved record, in the caller's language."""
+        if isinstance(record, Attendance):
+            return self.say(
+                "about_attendance",
+                part=self.say("full" if record.half_days == 2 else "half"),
+                overtime=say_overtime(self.call.language, record.overtime_minutes),
+            )
+        if record.topic == "advance":
+            return self.say("about_advance", amount=rules.rupees(record.amount_paise))
+        if record.topic == "leave":
+            return self.about_leave(record.leave_from, record.leave_to)
+        if record.topic == "material":
+            return rules.describe_request(record)
+        if record.item:
+            return rules.with_quantity(record.item, str(record.item_count or ""))
+        return shorten(record.summary, 120, placeholder="").strip(" .।,")
+
+    def about_leave(self, start: date, end: date) -> str:
+        language = self.call.language
+        return self.say("about_leave", start=say_date(language, start), end=say_date(language, end))
+
+    def fill_cancel(self, shape) -> str:
+        if not self.may_hear_private:
+            raise rules.NotAllowed("private")
+        told = records.told_today(self.session, self.worker, self.today)
+        if shape.what != "not_said":
+            told = [record for record in told if records.topic_of(record) == shape.what]
+        if not told:
+            raise rules.NotAllowed("nothing_to_cancel")
+        if shape.what == "not_said" and len(told) > 1:
+            raise rules.Missing("ask_cancel")
+        record, topic = told[0], records.topic_of(told[0])
+        self.call.waiting = [item for item in self.call.waiting if item["danger"] or item["topic"] != topic]
+        where = {"day": self.today.isoformat()} if topic == "attendance" else {"replaces": record.id}
+        old = records.describe(record)
+        self.set_fields({"what": topic, "old": old, **where}, {"Cancel": old})
+        return self.read_back("confirm_cancel", old=self.aloud(record))
+
     def fill_advance(self, shape) -> str:
         amount = rules.check_advance(shape.amount_rupees)
         self.set_fields(
             {"amount_rupees": amount, "summary": shape.summary, "summary_en": shape.summary_en},
             {"Amount": rules.money(amount * 100), "Status": "Request only"},
         )
+        old = self.earlier_today("advance")
+        if old:
+            return self.read_change(old, self.say("about_advance", amount=amount), old.amount_paise == amount * 100)
         return self.read_back("confirm_advance", amount=amount)
 
     def fill_leave(self, shape) -> str:
@@ -602,6 +670,10 @@ class Conversation:
                 "Status": "Request only",
             },
         )
+        old = self.earlier_today("leave")
+        if old:
+            same = (old.leave_from, old.leave_to) == (start, end)
+            return self.read_change(old, self.about_leave(start, end), same)
         language = self.call.language
         return self.read_back(
             "confirm_leave", start=say_date(language, start), end=say_date(language, end), days=days
@@ -642,6 +714,9 @@ class Conversation:
             self.call.draft["shown"] | (shown if item else {}),
         )
         self.turn.record = {"topic": "tools", "shown": self.call.draft["shown"]}
+        old = self.earlier_today("tools", item) if item else None
+        if old and count:
+            return self.read_change(old, rules.with_quantity(item, str(count)), old.item_count == count)
         return reply
 
     def fill_material(self, shape) -> str:
@@ -653,7 +728,10 @@ class Conversation:
             {"item": material, "quantity": amount, "summary": shape.summary, "summary_en": shape.summary_en},
             {"Material": material, "How much": amount or "Not said", "Status": "Request only"},
         )
-        return self.read_back("confirm_material", item=rules.with_quantity(material, amount))
+        old, new = self.earlier_today("material", material), rules.with_quantity(material, amount)
+        if old:
+            return self.read_change(old, new, old.quantity == amount)
+        return self.read_back("confirm_material", item=new)
 
     def fill_work_update(self, shape) -> str:
         reply = self.fill_note(shape)
@@ -697,10 +775,10 @@ class Conversation:
         answer = answers["answer"]
         if answer["yes"] >= SURE:
             return self.save()
+        if answer["change"] >= MAY_BE_A_CHANGE:
+            return self.refill()
         if answer["no"] >= LIKELY:
             return self.drop()
-        if answer["change"] >= LIKELY:
-            return self.refill()
         self.call.misses += 1
         if self.call.misses >= MAX_MISSES:
             return self.give_up()
@@ -720,17 +798,19 @@ class Conversation:
         if draft["topic"] in WHO:
             return self.save_person() if draft["topic"] == "person" else self.save_identity()
         reporter_id = self.worker.id if self.worker and subject is not self.worker else None
-        origin = rules.Origin(self.call.source, self.call.id, self.call.phone, reporter_id)
+        origin = records.Origin(self.call.source, self.call.id, self.call.phone, reporter_id)
         if draft["topic"] == "message":
-            rules.hold_for_review(self.session, self.worker, draft, origin, self.now)
+            records.hold_for_review(self.session, self.worker, draft, origin, self.now)
             self.call.state, self.call.draft = "ended", None
             return f"{self.say('saved_review')} {self.say('goodbye')}"
         # A day that has passed changes pay, so a person looks at it first.
         late = draft["fields"].get("late", False)
-        if (self.is_proven and not late) or draft["topic"] == "safety":
-            rules.save_record(self.session, subject, draft, origin, self.now)
-            return f"{self.say('saved')} {self.next_topic()}"
-        rules.hold_for_review(self.session, subject, draft, origin, self.now)
+        old = records.target(self.session, subject, draft["topic"], draft["fields"])
+        settled = records.already_settled(self.session, old)
+        if (self.is_proven and not late and not settled) or draft["topic"] == "safety":
+            records.save_record(self.session, subject, draft, origin, self.now)
+            return f"{self.say('cancelled' if draft['topic'] == 'cancel' else 'saved')} {self.next_topic()}"
+        records.hold_for_review(self.session, subject, draft, origin, self.now)
         return f"{self.say('saved_review')} {self.next_topic()}"
 
     def drop(self) -> str:

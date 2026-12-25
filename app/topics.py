@@ -78,6 +78,12 @@ class WorkUpdateShape(NoteShape):
     finished_task: bool
 
 
+class CancelShape(Shape):
+    what: Literal[
+        "not_said", "attendance", "advance", "leave", "material", "tools", "work_update", "safety", "wages"
+    ]
+
+
 class WorkLine(Shape):
     work_en: str
     place_en: str
@@ -105,6 +111,7 @@ SHAPES = {
     "tools": ToolsShape,
     "material": MaterialShape,
     "work_update": WorkUpdateShape,
+    "cancel": CancelShape,
 }
 
 SUMMARY = (
@@ -136,6 +143,8 @@ HINTS = {
     "work_update": "blocked is true only if something is stopping or slowing the work, or something is "
     "missing that the work needs. Work that is finished or going well is not blocked. finished_task is "
     "true if they say a whole task is finished. " + SUMMARY,
+    "cancel": "what is the kind of report they want to cancel, or not_said if they do not name it. "
+    "attendance is a day of work or overtime, tools is a tool or safety gear, work_update is how the work is going.",
     "daily_report": "Every field ending in _en is in simple English, translated if needed. "
     "work has one line for each activity, with the place, the quantity and its unit. Use 0 and an "
     "empty string if not said. people has one line for each trade with how many came, never a total. "

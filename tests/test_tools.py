@@ -9,20 +9,7 @@ from app.deps import site_now
 from app.main import create_app
 from app.models import Alert, Attendance, Call, Report, Worker
 from app.rules import normal_phone
-from tests.conftest import BEARER, FRIDAY
-
-RAMESH = "+910000000001"
-
-
-@pytest.fixture
-def tool(client):
-    def use(path, /, phone=RAMESH, interaction="20261225/abc-10:00:00", **fields):
-        body = {"interaction_id": interaction, "phone": phone, **fields}
-        response = client.post(f"/tools/{path}", json=body, headers=BEARER)
-        assert response.status_code == 200, response.text
-        return response.json()
-
-    return use
+from tests.conftest import FRIDAY, RAMESH
 
 
 def rows(db, table):
