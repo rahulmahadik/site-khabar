@@ -38,7 +38,7 @@ flowchart TB
 
 ## One turn on the phone
 
-1. When the call starts, the agent sends the caller's number. The app finds the worker and answers with a greeting and their language.
+1. When the call starts, the agent sends the caller's number. The app finds the worker and answers with their language and a greeting that follows the site's clock.
 2. The agent listens, picks a tool, such as attendance, and fills in its fields.
 3. The app checks the fields with the same rules as the browser line. It answers with a status and the exact words to say.
 4. The agent speaks them. After a clear yes it calls `confirm`, and only then is the record saved. A danger is already on the console.
@@ -52,6 +52,7 @@ If the app does not know the number, it asks for an employee ID before anything 
 - **A phone is proof, a name is not.** `app/identity.py` holds that rule, and `app/review.py` holds what waits.
 - **Times never touch pay.** Late, early and hours on site are worked out each time they are shown. Only the days and overtime a person confirmed or approved count for wages.
 - **Each day keeps its wage.** What a day earned is saved with the day.
+- **A model never holds up a report.** Nothing stays half written while a model is thinking, and what a caller confirmed is written before the next question.
 - **Sites are kept apart in one place.** `app/sites.py` adds the site to every query a console page makes.
 
 ## Where things are
@@ -70,6 +71,8 @@ If the app does not know the number, it asks for an employee ID before anything 
 | `app/spoken_clips.py` | Two recorded lines in each language, for when speech or the network fails |
 | `app/sarvam.py` | Every call to Sarvam, in one file |
 | `app/words/` | The topics and every spoken line, one file for each language |
+| `app/health.py`, `app/watch.py` | What is failing just now, the rest a failing service gets, and `/health` |
+| `app/missed.py`, `app/call_log.py` | Calls that came while the app was off, kept for a check |
 | `app/reading.py` | A worker's words in the reader's language, with the original |
 | `app/live.py`, `app/waiting.py` | What renews by itself, and what is waiting for someone |
 | `app/undo.py` | Taking back the last step |

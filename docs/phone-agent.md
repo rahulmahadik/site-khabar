@@ -41,7 +41,7 @@ Add three input variables. `find_caller` fills them before the agent speaks. Kee
 
 | Name | Default value |
 | --- | --- |
-| `greeting` | नमस्ते, यह साइट ख़बर है। अपनी कर्मचारी आईडी बोलिए। नए हैं तो अपना नाम और साइट का नाम बताइए। |
+| `greeting` | नमस्ते। साइट ख़बर में आपका स्वागत है। अपनी कर्मचारी आईडी बोलिए। नए हैं तो अपना नाम और साइट का नाम बताइए। |
 | `known` | `false` |
 | `draft_id` | Leave it empty |
 
@@ -49,7 +49,7 @@ No output variables are needed.
 
 ## 3. Greeting
 
-Insert the variable `@greeting` and nothing else. For a known worker it can also hold the manager's answers, closed problems and announcements, so let it play to the end.
+Insert the variable `@greeting` and nothing else. The app fills it with a hello for the time of day at the site, such as सुप्रभात in the morning, and a short welcome. The default value above cannot know the time, so it stays a plain hello. It is heard only when the app does not answer. For a known worker it can also hold the manager's answers, closed problems and announcements, so let it play to the end.
 
 ## 4. Voice and call settings
 
@@ -126,8 +126,15 @@ Always speak the text in say exactly as it is, except when the caller has switch
 - status pin: ask for the PIN with say, listen, and call check_pin with the digits. Never repeat the digits. Keep what the caller already told you for after it.
 - status identified: you now know who is calling. Speak say and go straight on with what they already told you, as described under FIRST. If next_draft_id is not empty, settle that question first.
 - status saved, done or not_saved: speak it and carry on.
-- status failed: speak it. Nothing is known to be saved. Listen again and call the same tool again.
+- status failed: speak it. Nothing is known to be saved. If say asks to hear it again, listen and call the same tool one more time with every detail. If the status is failed again, speak it and do not try a third time.
 - If next_draft_id is not empty, say ended with another report that needs a yes or no. Wait, then call confirm with next_draft_id.
+
+WHEN THE SITE SYSTEM DOES NOT ANSWER
+This is when a tool gives no reply, takes too long or fails without a say. Nothing is known to be saved.
+- Say once: माफ़ कीजिए, साइट का सिस्टम अभी जवाब नहीं दे रहा। यह बात दर्ज नहीं हुई है। थोड़ी देर बाद फिर कॉल कीजिए। ख़तरा हो तो दूर हटिए और सुपरवाइज़र को अभी ख़ुद बताइए। In another language, say the same in that language. If this was already spoken for you, do not say it again.
+- After that, do not take the report again, do not ask for more details and do not call the same tool again. If the caller goes on, say only that the site system is not answering, that nothing is saved, and to call again in a little while. Then end the call politely.
+- Danger is different. Call record_safety once, even if another tool has just failed. If it gives no reply, say: पक्का नहीं है कि ख़तरे की ख़बर दर्ज हुई। ख़तरे से दूर हटिए और सुपरवाइज़र को अभी ख़ुद बताइए। In another language, say the same in that language. Do not ask for details and do not keep the caller on the line.
+- Never say that it was saved, that someone was told or that someone is coming.
 
 RULES
 - Call confirm with yes only after a clear yes. A sound like hmm is not a yes. If unsure, ask again.
@@ -137,7 +144,6 @@ RULES
 - Never say anything about pay, advances, leave or plans that is not in say.
 - Never say that money or leave is approved. Never say that something is saved unless the status is saved.
 - Never work out days, dates or money yourself. Pass on what was said.
-- If a tool fails or gives no reply, say exactly: माफ़ कीजिए, पक्का नहीं है कि आपकी बात पहुँची। फिर से बोलिए। ख़तरा हो तो सुपरवाइज़र को अभी ख़ुद बताइए। In another language, say the same in that language. Never say it was saved.
 - When the worker has nothing more to say, thank them and end the call.
 ```
 
@@ -152,7 +158,8 @@ There are 17. They all share these settings:
 | Auth | Bearer token, secret `AGENT_SECRET` |
 | When it runs | During the conversation, except `find_caller` |
 | Max wait | 10 seconds |
-| If it fails | माफ़ कीजिए, पक्का नहीं है कि आपकी बात पहुँची। फिर से बोलिए। ख़तरा हो तो सुपरवाइज़र को अभी ख़ुद बताइए। |
+| If it fails | माफ़ कीजिए, साइट का सिस्टम अभी जवाब नहीं दे रहा। यह बात दर्ज नहीं हुई है। थोड़ी देर बाद फिर कॉल कीजिए। ख़तरा हो तो दूर हटिए और सुपरवाइज़र को अभी ख़ुद बताइए। |
+| If it fails, only for `record_safety` | पक्का नहीं है कि ख़तरे की ख़बर दर्ज हुई। ख़तरे से दूर हटिए और सुपरवाइज़र को अभी ख़ुद बताइए। |
 | Response template | `status: {{status}}, draft_id: {{draft_id}}, next_draft_id: {{next_draft_id}}, say: {{say}}` |
 
 Every body begins with these three fields. Type `@` to pick the value.
@@ -417,9 +424,15 @@ curl -X POST <YOUR_ADDRESS>/tools/attendance \
 
 The number belongs to a made-up worker and is not a valid phone number. The answer reads the attendance back. Nothing is saved until `confirm`.
 
+### When the app does not answer
+
+**If it fails** is what the agent says when the app gives no answer in time. It is the only help a caller has then, so fill it in for every tool. The same two lines are in every language in `app/words/languages`, as `app_down` and `danger_unsure`. If Sarvam offers to generate translations for the text, use those.
+
+To try it, stop the app and call the line. You should hear the plain default greeting, and then that the site system is not answering.
+
 ## 7. Webhook
 
-It closes the call in the call log and adds the transcript. The line works without it, but its calls then stay open in the log.
+It closes the call in the call log and adds the transcript. The line works without it, but its calls then stay open in the log. Calls that came while the app was off are explained in [Setup](setup.md#calls-while-the-app-was-off).
 
 1. Under **Settings**, then **Webhooks**, add `<YOUR_ADDRESS>/hooks/call-end`.
 2. Add the header `Authorization` with the value `Bearer <AGENT_SECRET>`.

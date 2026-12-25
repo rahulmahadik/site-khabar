@@ -16,7 +16,13 @@
 | "The country code is missing" when adding a worker | Type +, then the country code, then the number |
 | The phone line does not know a registered worker | Check the number on their page, with its country code. If two workers fit, the line has to ask |
 | The phone line greets in the wrong language | Check the language on the worker's page. In Sarvam, `first_language` has to be saved into **First language**, and the greeting translations generated again |
-| The phone agent only says it is not sure the words arrived | The app cannot be reached. Check that it runs and that the address in the tools is right |
+| The phone agent says the site system is not answering | The app cannot be reached. Open `<YOUR_ADDRESS>/health`. If nothing answers, start the app or its HTTPS address again, then check the address in the tools |
+| `/health` answers 503 | Nothing can be saved. Another program holds the database, or the disk is nearly full |
+| "The phone line could not save something just now" on every page | Look at `/health` and the app's log. Fill in attendance by hand until it goes away. It leaves after the next phone report that works, or after ten minutes |
+| "Sarvam is not answering just now" on every page | Attendance and danger by phone still work. Check the key, your credits and your internet. It goes away by itself |
+| The greeting says the wrong time of day | Set `SITE_TIMEZONE` in `.env`, such as `Asia/Kolkata`, and restart |
+| The greeting never says good morning on the phone | The agent used its own default greeting. `find_caller` failed or did not save `greeting` |
+| "The app was not answering during this call" under To check | The words came from the call's transcript. Ask the worker, then fill it in |
 | Phone calls stay open in the call log | The [webhook](phone-agent.md#7-webhook) is not connected |
 | A report does not show in attendance or requests | Look under **To check**. It came from another phone or a new worker |
 | A plan says "Not translated yet" | Save the plan again |

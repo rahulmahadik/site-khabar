@@ -29,6 +29,10 @@ From top to bottom: danger reports, reports that need checking, today's counts, 
 
 **Today** and **To check** renew themselves every few seconds. A new danger also shows an alert at the top of whichever page is open. When you have dealt with a danger, choose **Mark as handled**. After that, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake.
 
+![A new danger shows on whichever page is open](images/danger-alert.webp)
+
+**If something is down**, a yellow message at the top of every page says what still works. Fill in attendance by hand under **Attendance** until it goes away by itself. What was saved before is safe.
+
 ### Answer requests
 
 ![A request for an advance with buttons to approve or refuse](images/requests.webp)
@@ -93,6 +97,8 @@ It is written after six each morning from yesterday's records. Read it, or hear 
 
 A report lands under **To check** when it came from a phone that is not the worker's own, when one worker reported for another, when the caller is new, or when a worker tells yesterday's attendance or times a day late. The labels say what to look at, such as "The register says full day". Nothing here counts until you approve it. Safety reports never wait here.
 
+"The app was not answering during this call" means that these are only the worker's words. Ask the worker, then fill it in yourself.
+
 ### Attendance
 
 ![The week, one row for each worker](images/attendance.webp)
@@ -147,6 +153,8 @@ Write the message once and check it in every language before anyone is called. T
 
 Site Khabar is a voice AI agent that listens and answers aloud. You need no app and no reading. If your site has a phone line, call its number. You can also speak in the browser on the site's phone or computer.
 
+The line greets you by name if it knows your phone, with good morning, good afternoon or good evening in your language.
+
 1. Say what you want in your own language. For example: "I worked a full day today and two hours overtime".
 2. Listen. The line repeats what it understood.
 3. Say **yes** if it is right. Say what is wrong if it is not. Nothing is saved without your yes.
@@ -172,6 +180,8 @@ You can change or cancel what you reported yourself today. If it is already appr
 
 If the call drops or goes quiet before your yes, nothing is saved. On your next call from the same phone, the line reads it to you again and asks. It does this for a week. A day of work can only be offered that day and the next.
 
+If the line says that the site system is not answering, nothing is saved. Call again in a little while. If someone is in danger, do not wait for the line: move away and tell the supervisor now.
+
 If the site closes a problem you raised, you hear it at the start of your next call. If it is not really solved, say so.
 
 If you call from someone else's phone, the line asks for your employee ID. Say it one digit at a time. What you say is saved, but the supervisor checks it first. Money is never told on another person's phone.
@@ -186,6 +196,8 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 
 साइट ख़बर एक वॉइस एआई एजेंट है, जो आपकी बात सुनता है और बोलकर जवाब देता है। कोई ऐप नहीं चाहिए और पढ़ना ज़रूरी नहीं है। आपकी साइट की फ़ोन लाइन हो तो उसके नंबर पर कॉल कीजिए। साइट के फ़ोन या कंप्यूटर के ब्राउज़र में भी बोल सकते हैं।
 
+लाइन आपका फ़ोन पहचानती है तो आपका नाम लेकर, समय के हिसाब से सुप्रभात, शुभ दोपहर या शुभ संध्या कहती है।
+
 आपकी बताई समस्या साइट बंद कर दे, तो अगली कॉल की शुरुआत में आप यह सुनेंगे। असल में न निपटी हो तो बताइए।
 
 1. अपनी भाषा में अपनी बात बोलिए। जैसे: "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"।
@@ -195,6 +207,8 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 आज अपनी बताई बात आप बोलकर बदल या रद्द कर सकते हैं। जो मंज़ूर हो चुकी है या जिसका पैसा मिल चुका है, उसे पहले सुपरवाइज़र जाँचेगा।
 
 हाँ बोलने से पहले कॉल कट जाए तो कुछ दर्ज नहीं होता। उसी फ़ोन से अगली कॉल पर लाइन वही बात फिर सुनाकर पूछेगी।
+
+लाइन कहे कि साइट का सिस्टम जवाब नहीं दे रहा, तो कुछ दर्ज नहीं हुआ है। थोड़ी देर बाद फिर कॉल कीजिए। ख़तरा हो तो लाइन का इंतज़ार मत कीजिए: दूर हटिए और सुपरवाइज़र को अभी बताइए।
 
 फ़ोन पर अभी ओवरटाइम के साथ हाज़िरी और ख़तरे की ख़बर दर्ज होती है। लाइन आपको न पहचाने, तो आपका संदेश रख लेती है। नीचे लिखी हर बात ब्राउज़र में होती है।
 

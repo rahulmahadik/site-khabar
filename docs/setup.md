@@ -36,6 +36,8 @@ Fill in `.env` before starting. Then open http://localhost:8000 and sign in. The
 | `SARVAM_VOICE_AGENTS_API_KEY`, `VOICE_AGENTS_ORG_ID`, `VOICE_AGENTS_WORKSPACE_ID`, `EMERGENCY_CAMPAIGN_ID` | Emergency calls | From your Voice Agents campaign |
 | `CAMPAIGN_SIGNING_SECRET` | Call results in the console | From the campaign's webhook |
 | `MANAGER_PHONE` | Ringing the manager about a danger | With + and the country code. Needs calling to be set up |
+| `SITE_TIMEZONE` | The clock for days, times and greetings | A name such as `Asia/Kolkata`, which is used if this is empty. All sites share it |
+| `FETCH_MISSED_CALLS`, `VOICE_AGENTS_APP_ID` | Fetching calls that came while the app was off | Off unless the first is `on`. See [below](#calls-while-the-app-was-off) |
 
 The **Settings** page shows which of these are switched on, never their values.
 
@@ -49,6 +51,75 @@ To fill an empty database with a week of records:
 uv run python -m app.sample_week
 ```
 
+## Keep it running
+
+If the app stops, phone calls cannot be saved. Let the computer start it again by itself, keep the computer awake, and do the same for the program that gives it an HTTPS address. After a crash the app can start again at once. A report is saved completely or not at all.
+
+On Linux, put this in `/etc/systemd/system/site-khabar.service`, with your own folder and user, and run `sudo systemctl enable --now site-khabar`:
+
+```ini
+[Unit]
+Description=Site Khabar
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=<USER>
+WorkingDirectory=<FOLDER>
+ExecStart=<FOLDER>/.venv/bin/uvicorn app.main:app --port 8000
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
+```
+
+On a Mac, save this as `~/Library/LaunchAgents/site-khabar.plist` and run `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/site-khabar.plist`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>site-khabar</string>
+  <key>WorkingDirectory</key><string><FOLDER></string>
+  <key>ProgramArguments</key>
+  <array>
+    <string><FOLDER>/.venv/bin/uvicorn</string>
+    <string>app.main:app</string>
+    <string>--port</string><string>8000</string>
+  </array>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+</dict>
+</plist>
+```
+
+macOS keeps background programs out of Documents, Desktop and Downloads, so put the folder somewhere else.
+
+Run one copy of the app for one database.
+
+## Watch it
+
+`/health` needs no sign in and says nothing about the site. It answers 200 when reports can be saved, and 503 when they cannot. No answer means the app or its address is down. Let a monitoring service ask your HTTPS address every minute and message you, because a console that is off cannot warn anyone.
+
+```sh
+curl -i <YOUR_ADDRESS>/health
+```
+
+`"sarvam": "failing"` still comes with 200. Attendance and danger by phone go on without Sarvam's models.
+
+## Calls while the app was off
+
+The app notes when it was off or could not save. If the [webhook](phone-agent.md#7-webhook) of a call from that time arrives later, the worker's words go under **To check**, marked "The app was not answering during this call". They never count by themselves.
+
+Sarvam's docs do not say that a failed webhook is sent again by itself. There are two ways to get those calls:
+
+- **By hand.** Sarvam can [send chosen calls again](https://docs.sarvam.ai/api-reference/deployments/webhooks/retry).
+- **By itself.** Set `FETCH_MISSED_CALLS=on` with `SARVAM_VOICE_AGENTS_API_KEY`, `VOICE_AGENTS_ORG_ID`, `VOICE_AGENTS_WORKSPACE_ID` and `VOICE_AGENTS_APP_ID`. The app then reads [Sarvam's call log](https://docs.sarvam.ai/api-reference/analytics/interactions) for those times only, about every five minutes, until no call from then can still be going on.
+
+Without any of this, look at the call log in Sarvam after the app was off.
+
 ## Back up
 
 Stop the app and copy `site_khabar.db`. A database made by an older version is brought up to date when the app starts, so copy it before updating.
@@ -59,7 +130,7 @@ Stop the app and copy `site_khabar.db`. A database made by an older version is b
 uv run pytest
 ```
 
-There are more than 1,100. They use faked Sarvam calls, so they need no key and cost nothing. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
+There are more than 1,300. They use faked Sarvam calls, so they need no key and cost nothing. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
 
 ## Changing the look
 

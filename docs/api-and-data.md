@@ -24,7 +24,7 @@ Every field may arrive as text, such as `"true"` or `"2.0"`, or be empty or miss
 | `/tools/confirm` | The yes or no for the record that was read back |
 | `/tools/alert-answer` | Safe, or needs help, on an emergency call |
 
-Each topic answers with a `status` and a `say` text in the caller's language. That is the language on their worker page, until `language_name` changes during the call. A caller who is not known gets the language the call starts in, and then the one they switch to. The agent speaks `say` as it is. The status `identified` means the caller is now known, and the agent goes on with what they already said. If the app fails, the status is `failed` and `say` asks the caller to say it again.
+Each topic answers with a `status` and a `say` text in the caller's language. That is the language on their worker page, until `language_name` changes during the call. A caller who is not known gets the language the call starts in, and then the one they switch to. The agent speaks `say` as it is. The status `identified` means the caller is now known, and the agent goes on with what they already said. If the app fails, the status is `failed` and `say` asks the caller to say it again. If it fails again in the same call, `say` tells them that nothing is saved and to call later. For a danger, `say` always tells them to move away and tell the supervisor.
 
 A worker is found by their phone number, with or without the plus sign. If an extra +91 or 0 stands in front of a foreign number, the worker is still found when exactly one fits. If two could fit, the caller has to say their ID.
 
@@ -37,6 +37,12 @@ Two webhooks also need the bearer secret, and a signature no older than five min
 | `/hooks/call-end` | The transcript and length of a finished call |
 | `/hooks/emergency-call` | Whether an emergency call was answered |
 
+A call the app did not hear, or one from a time when it was failing, also puts the worker's words under To check.
+
+## Is it running?
+
+`GET /health` needs no sign in. It answers 200 with `{"records": "ok", "sarvam": "ok"}`, or 503 when nothing can be saved.
+
 ## Console parts that renew themselves
 
 These need a signed in console, like the pages.
@@ -44,7 +50,7 @@ These need a signed in console, like the pages.
 | Path | What it does |
 | --- | --- |
 | `GET /search/results` | Results for the words typed so far, grouped by type |
-| `GET /live` | Counts for the menu and any new danger. Every page asks for it every 5 seconds |
+| `GET /live` | Counts for the menu, any new danger, and whether something is down. Every page asks for it every 5 seconds |
 | `POST /undo` | Takes back the last handled danger, approval or refusal by the same person |
 
 ## What is stored
@@ -67,10 +73,11 @@ Everything is in one SQLite file.
 | `emergency`, `emergencycall`, `emergencyattempt` | Alerts and the result of each call |
 | `translation` | A worker's words in the reader's language, so each is translated once |
 | `change` | Who changed what |
+| `alive`, `outage` | When the app was last running, and the times it was off or failing |
 | `supervisor` | Each supervisor's name, password hash, site limit, and whether the login is on |
 | `loginsession`, `loginfailure` | Sign ins, as a hash, and wrong tries |
 
-Money is kept in whole paise and stock in whole thousandths, so nothing is lost to rounding. Times are kept in UTC and shown in Indian time.
+Money is kept in whole paise and stock in whole thousandths, so nothing is lost to rounding. Times are kept in UTC and shown by the site's clock, which is Indian time unless `SITE_TIMEZONE` says otherwise.
 
 ## Downloads
 

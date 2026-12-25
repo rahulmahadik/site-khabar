@@ -44,6 +44,7 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 - A site can turn on 4 digit worker PINs. They are off by default. The right PIN on another phone is enough for reports about work, tools and material. Attendance, wages and advances still wait for a check, and money is still not told.
 - Three wrong tries lock a PIN for 30 minutes, counted over all calls. The PIN is compared by code and kept as a salted hash. Four digits are easy to guess for someone who has the database file, so do not reuse a bank PIN.
 - The PIN is removed from the words of a call before they are stored here. Sarvam still hears it, and a phone agent's own transcript can hold it.
+- If fetching missed calls is switched on, the app asks Sarvam for the calls from the times it was off, with their numbers and words. It is off by default. A PIN is taken out of these too, if the worker's ID was also said.
 - What someone says from another phone waits for a check and does not count until it is approved.
 - Wages, plans and answers are told only on the worker's own phone. If several workers share a phone, any of them can say another's ID and hear it.
 
@@ -53,7 +54,7 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 - Ten wrong tries for one name lock that name for ten minutes. Signing in without a name is counted separately.
 - Turning off a login, or giving a new password, ends that person's sessions at once.
 - A sign in lasts 12 hours. Only a hash of it is stored. The cookie cannot be read by scripts.
-- Every page needs a sign in. The agent endpoints need a bearer secret and stay closed without one. Webhooks also need a fresh signature.
+- Every page needs a sign in. Only `/health` is open, and it says nothing about the site. The agent endpoints need a bearer secret and stay closed without one. Webhooks also need a fresh signature.
 - Pages run only the app's own scripts, and cannot be shown inside another site.
 - Phone numbers are masked on every page. Logs hold no speech, names or numbers.
 - Secrets are read from `.env`, which is not in the repository. The Settings page shows only whether each is set.

@@ -55,8 +55,15 @@ def test_what_the_first_tool_saves_is_in_its_reply(client):
 def test_the_instructions_name_every_tool_without_a_prefix():
     names = {name for name, _ in SECTIONS.values()} - {"find_caller"}
     assert [name for name in names if not re.search(rf"\b{name}\b", INSTRUCTIONS)] == []
-    assert "tool:" not in INSTRUCTIONS and say("hi-IN", "try_again") in INSTRUCTIONS
+    assert "tool:" not in INSTRUCTIONS
     assert all(name in GUIDE for name in NAMES.values())
+
+
+def test_the_agent_has_the_lines_for_an_app_that_does_not_answer():
+    for line in (say("hi-IN", "app_down"), say("hi-IN", "danger_unsure")):
+        assert line in INSTRUCTIONS and line in GUIDE.partition("## 6. Tools")[2]
+    plain = f"{say('hi-IN', 'hello', who='')} {say('hi-IN', 'welcome')} {say('hi-IN', 'ask_identity')}"
+    assert f"| `greeting` | {plain} |" in GUIDE
 
 
 def slug(title: str) -> str:

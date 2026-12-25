@@ -19,11 +19,16 @@ Every call to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.py). Calling 
 
 ## When Sarvam cannot be reached
 
+Attendance, danger and every other report by phone need no call from the app to a Sarvam model.
+
+A request gets one more try, and only after a quick failure, never after a slow one. Three failures in a row give that service a rest of 30 seconds, so nobody waits for it. The console then shows one message until things work again.
+
 | If this fails | What happens |
 | --- | --- |
-| Speech to text | The browser sends the same recording once more by itself after a quick failure. If that fails too, the worker hears a ready-made line that it may not have arrived, and can send it again. Each step waits 12 seconds at most |
+| Speech to text | The browser sends the same recording once more by itself after a quick failure. If that fails too, the worker hears a ready-made line that it may not have arrived, and can send it again. Each step waits 8 seconds at most |
 | Sorting the words | The same, and a danger word in them still goes on the console |
 | Speech | The reply is shown as text, and a ready-made line says so |
-| Translation | The original words are kept, and the page says which languages are missing |
+| Translation | The original words are kept and translated later. For plans and announcements, the page says which languages are missing |
+| Reading a challan | The page says so, and the material can be added by hand |
 | Summary wording | A plain summary made by code is used |
 | Joining repeats | Each report stays its own issue |
