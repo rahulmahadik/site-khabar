@@ -22,6 +22,9 @@ DayWord = Literal[
 ]
 
 
+PartOfDay = Literal["not_said", "morning", "afternoon", "evening", "night"]
+
+
 class Shape(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -80,9 +83,25 @@ class WorkUpdateShape(NoteShape):
     finished_task: bool
 
 
+class TransportShape(Shape):
+    way: Literal["not_said", "to_site", "from_site"]
+    status: Literal["not_said", "picked_up", "waiting", "missed", "late", "dropped"]
+    at: str
+    at_part: PartOfDay
+
+
+class TimesShape(Shape):
+    day: Literal["today", "yesterday", "earlier_day"]
+    came: str
+    came_part: PartOfDay
+    left: str
+    left_part: PartOfDay
+
+
 class CancelShape(Shape):
     what: Literal[
-        "not_said", "attendance", "advance", "leave", "material", "tools", "work_update", "safety", "wages"
+        "not_said", "attendance", "times", "transport", "advance", "leave", "material", "tools", "work_update",
+        "safety", "wages",
     ]
 
 
@@ -107,6 +126,8 @@ class DailyReportShape(NoteShape):
 
 SHAPES = {
     "attendance": AttendanceShape,
+    "times": TimesShape,
+    "transport": TransportShape,
     "advance": AdvanceShape,
     "leave": LeaveShape,
     "safety": NoteShape,
@@ -121,6 +142,12 @@ SUMMARY = (
     "summary_en is the same sentence in English. "
 )
 
+CLOCK = (
+    "A time is written as they said it on a 12 hour clock, such as 8:30, and is an empty string if not said. "
+    "साढ़े आठ is 8:30, सवा आठ is 8:15 and पौने आठ is 7:45, and the same in other languages. Its part is the part "
+    "of the day they said, or not_said. Never work a time out from another one. "
+)
+
 HINTS = {
     "identity": "name is the caller's own name and site is the construction site they name, both in "
     "{language} script. name_en is the same name in English letters. employee_id is the employee ID "
@@ -132,6 +159,12 @@ HINTS = {
     "part is not_said if they only mention overtime. overtime_said is true if they mention overtime, "
     "including saying there was none. day is today if no day is said. day is yesterday for कल, काल, "
     "গতকাল, ગઈકાલે, ನಿನ್ನೆ, ଗତକାଲି, நேற்று or నిన్న. Any day before that, such as परसों, is earlier_day. Half an hour is 30 overtime_minutes. Use 0 for numbers not said.",
+    "times": CLOCK + "came is when they reached the site and left is when they left it. Use the word now if they say "
+    "they have just come or are leaving now. day is today if no day is said, and yesterday for a word such as कल.",
+    "transport": CLOCK + "way is to_site for the ride to work and from_site for the ride home, or not_said if that "
+    "is not clear. status is picked_up if the vehicle has taken them, waiting if they are still waiting for it, "
+    "missed if they missed it or it did not come, late if they say the vehicle is late, and dropped if it has "
+    "let them off. at is the time they give for that.",
     "advance": "amount_rupees is the amount asked for, or 0 if not said. " + SUMMARY,
     "leave": "first_day and last_day are the first and last days of leave as spoken. The Hindi word "
     "कल means tomorrow here. For a calendar date use date and fill the matching date and month number, "
@@ -146,7 +179,8 @@ HINTS = {
     "missing that the work needs. Work that is finished or going well is not blocked. finished_task is "
     "true if they say a whole task is finished. " + SUMMARY,
     "cancel": "what is the kind of report they want to cancel, or not_said if they do not name it. "
-    "attendance is a day of work or overtime, tools is a tool or safety gear, work_update is how the work is going.",
+    "attendance is a day of work or overtime, times is when they came or left, transport is the vehicle to or from "
+    "the site, tools is a tool or safety gear, work_update is how the work is going.",
     "daily_report": "Every field ending in _en is in simple English, translated if needed. "
     "work has one line for each activity, with the place, the quantity and its unit. Use 0 and an "
     "empty string if not said. people has one line for each trade with how many came, never a total. "

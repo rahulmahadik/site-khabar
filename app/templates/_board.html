@@ -23,6 +23,22 @@
 </section>
 {% endif %}
 
+{% if rides %}
+<section class="panel mb-5 overflow-hidden" aria-labelledby="rides">
+  <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-4"><h2 id="rides" class="font-semibold">Pick-up and drop</h2><a href="/attendance#times" class="link text-sm">See the day</a></div>
+  <ul class="divide-y divide-line">
+    {% for row in rides %}
+    {% set ride, worker = row.ride, workers[row.ride.worker_id] %}
+    <li class="flex items-center gap-3 px-5 py-3">
+      {{ ui.avatar(worker.name) }}
+      <span class="min-w-0 flex-1"><span class="block font-medium">{{ worker.label }}</span><span class="block text-xs text-muted">{{ ride | ride }}. Told {{ ride.created_at | when }}</span></span>
+      <span class="tag {{ tone['bad' if ride.status == 'missed' else 'wait'] }}">{{ row.label }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
 <ul class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
   {% for metric in metrics %}
   <li><a href="{{ metric.path }}" class="panel flex h-full flex-col p-4 transition hover:-translate-y-0.5 hover:shadow-pop sm:p-5">

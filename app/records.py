@@ -6,12 +6,26 @@ from datetime import date, datetime, time
 from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, select, update
 
-from app import rules
+from app import hours, rules
 from app.config import SITE_TIMEZONE
-from app.models import Alert, Attendance, Change, Payment, PlanLine, Report, Review, Worker, utc_now
+from app.models import (
+    Alert,
+    Attendance,
+    Change,
+    DayTimes,
+    Payment,
+    PlanLine,
+    Report,
+    Review,
+    Ride,
+    Worker,
+    utc_now,
+)
 from app.topics import NEED_ANSWER, ROUTES
 
 BY_VOICE = "By voice"
+TOPIC_OF = {Attendance: "attendance", DayTimes: "times", Ride: "transport"}
+Record = Attendance | DayTimes | Ride | Report
 # Still worth changing or cancelling. The rest is refused, closed or cancelled already.
 LIVE = ("open", "in_progress", "noted", "approved")
 
@@ -42,6 +56,8 @@ class Origin:
     phone: str
     reporter_id: int | None = None
     gave_pin: bool = False
+    # When it was said, if a person approved it later.
+    told_at: datetime | None = None
 
 
 def write_down(session: Session, worker: Worker, who: str, what: str) -> None:
@@ -74,6 +90,47 @@ def save_attendance(
         write_down(session, worker, who, f"Changed {worker.label} on {day:%d %b}: {before}. Now: {after}")
 
 
+def save_times(session: Session, worker: Worker, fields: dict, origin: Origin, now: datetime, who: str) -> None:
+    """Coming and leaving are often told in two calls, so only what was said is written."""
+    day, told_at = date.fromisoformat(fields["day"]), origin.told_at or now
+    values = {"source": origin.source, "reported_by": origin.reporter_id, "edited_by": "", "updated_at": now}
+    said = {key: fields[key] for key in ("came", "left") if fields[key] is not None}
+    for key, minutes in said.items():
+        values |= {key: minutes, f"{key}_told_at": told_at, f"{key}_call_id": origin.call_id}
+    old = hours.find_times(session, worker.id, day)
+    before = hours.describe_times(old) if old else ""
+    changed = old and any(getattr(old, key) not in (None, minutes) for key, minutes in said.items())
+    session.exec(
+        insert(DayTimes)
+        .values(worker_id=worker.id, day=day, **values)
+        .on_conflict_do_update(index_elements=["worker_id", "day"], set_=values)
+    )
+    if changed:
+        session.refresh(old)
+        after = hours.describe_times(old)
+        write_down(session, worker, who, f"Changed the times of {worker.label} on {day:%d %b}: {before}. Now: {after}")
+
+
+def save_ride(session: Session, worker: Worker, draft: dict, origin: Origin, now: datetime) -> None:
+    fields = draft["fields"]
+    session.exec(
+        insert(Ride)
+        .values(
+            draft_id=draft["id"],
+            worker_id=worker.id,
+            day=date.fromisoformat(fields["day"]),
+            way=fields["way"],
+            status=fields["status"],
+            said_at=fields["said_at"],
+            source=origin.source,
+            call_id=origin.call_id,
+            reported_by=origin.reporter_id,
+            created_at=origin.told_at or now,
+        )
+        .on_conflict_do_nothing(index_elements=["draft_id"])
+    )
+
+
 def save_record(
     session: Session, worker: Worker, draft: dict, origin: Origin, now: datetime, who: str = BY_VOICE
 ) -> None:
@@ -81,6 +138,12 @@ def save_record(
     topic, fields = draft["topic"], draft["fields"]
     if topic == "attendance":
         save_attendance(session, worker, fields, origin, now, who)
+        return
+    if topic == "times":
+        save_times(session, worker, fields, origin, now, who)
+        return
+    if topic == "transport":
+        save_ride(session, worker, draft, origin, now)
         return
     old = target(session, worker, topic, fields)
     if topic == "cancel":
@@ -158,7 +221,11 @@ def hold_for_review(
     )
 
 
-def describe(record: Attendance | Report) -> str:
+def describe(record: Record) -> str:
+    if isinstance(record, DayTimes):
+        return hours.describe_times(record)
+    if isinstance(record, Ride):
+        return hours.describe_ride(record)
     if isinstance(record, Attendance):
         overtime = rules.hours_text(record.overtime_minutes).lower()
         return f"{rules.day_text(record.half_days).lower()}, overtime {overtime}"
@@ -169,7 +236,7 @@ def describe(record: Attendance | Report) -> str:
     return record.summary_en or record.summary
 
 
-def told_today(session: Session, worker: Worker, today: date) -> list[Attendance | Report]:
+def told_today(session: Session, worker: Worker, today: date) -> list[Record]:
     """What this worker has reported for themselves today and could still change, newest first."""
     since = datetime.combine(today, time(), SITE_TIMEZONE)
     reports = session.exec(
@@ -182,24 +249,29 @@ def told_today(session: Session, worker: Worker, today: date) -> list[Attendance
         )
         .order_by(Report.id.desc())
     ).all()
-    row = rules.find_attendance(session, worker.id, today)
-    return [*([row] if row else []), *reports]
+    days = [rules.find_attendance(session, worker.id, today), hours.find_times(session, worker.id, today)]
+    mine = Ride.worker_id == worker.id, Ride.day == today, Ride.reported_by.is_(None)
+    rides = session.exec(select(Ride).where(*mine).order_by(Ride.id.desc())).all()
+    return [*filter(None, days), *rides, *reports]
 
 
-def topic_of(record: Attendance | Report) -> str:
-    return "attendance" if isinstance(record, Attendance) else record.topic
+def topic_of(record: Record) -> str:
+    return record.topic if isinstance(record, Report) else TOPIC_OF[type(record)]
 
 
-def target(session: Session, worker: Worker, topic: str, fields: dict) -> Attendance | Report | None:
+def target(session: Session, worker: Worker, topic: str, fields: dict) -> Record | None:
     """The saved record this draft would change or cancel."""
-    if "attendance" in (topic, fields.get("what")):
-        return rules.find_attendance(session, worker.id, date.fromisoformat(fields["day"]))
-    return session.get(Report, fields["replaces"]) if fields.get("replaces") else None
+    kind = fields.get("what", topic)
+    if kind in ("attendance", "times"):
+        find = rules.find_attendance if kind == "attendance" else hours.find_times
+        return find(session, worker.id, date.fromisoformat(fields["day"]))
+    table = Ride if kind == "transport" else Report
+    return session.get(table, fields["replaces"]) if fields.get("replaces") else None
 
 
-def already_settled(session: Session, record: Attendance | Report | None) -> str:
+def already_settled(session: Session, record: Record | None) -> str:
     """Why a person has to look before this record changes, or nothing if the worker may change it."""
-    if record is None:
+    if record is None or isinstance(record, Ride):
         return ""
     if isinstance(record, Report):
         if record.topic == "safety":
@@ -209,6 +281,8 @@ def already_settled(session: Session, record: Attendance | Report | None) -> str
         return {"approved": "Already approved", "in_progress": "Someone is working on it"}.get(record.status, "")
     if record.edited_by:
         return "Set in the console"
+    if isinstance(record, DayTimes):
+        return ""
     approved = select(Review).where(
         Review.worker_id == record.worker_id, Review.topic == "attendance", Review.status == "approved"
     )
@@ -218,9 +292,12 @@ def already_settled(session: Session, record: Attendance | Report | None) -> str
     return "Paid since then" if session.exec(paid).first() else ""
 
 
-def cancel(session: Session, worker: Worker, old: Attendance | Report | None, now: datetime, who: str) -> None:
+def cancel(session: Session, worker: Worker, old: Record | None, now: datetime, who: str) -> None:
     if isinstance(old, Attendance):
         write_down(session, worker, who, f"Cancelled {worker.label} on {old.day:%d %b}: {describe(old)}")
+        session.delete(old)
+    elif isinstance(old, DayTimes | Ride):
+        write_down(session, worker, who, f"Cancelled for {worker.label}: {describe(old)}")
         session.delete(old)
     elif old and old.status in LIVE:
         write_down(session, worker, who, f"Cancelled for {worker.label}: {describe(old)}")

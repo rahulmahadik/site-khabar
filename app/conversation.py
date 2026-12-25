@@ -6,9 +6,22 @@ from textwrap import shorten
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import identity, pins, records, rules
-from app.languages import DEFAULT, NAMES, names_a_danger, say, say_date, say_overtime, supported
-from app.models import Alert, Attendance, Call, PlanLine, Report, Site, Turn, Worker, new_id, utc_now
+from app import hours, identity, pins, records, rules
+from app.languages import DEFAULT, NAMES, names_a_danger, say, say_date, say_overtime, say_time, supported
+from app.models import (
+    Alert,
+    Attendance,
+    Call,
+    DayTimes,
+    PlanLine,
+    Report,
+    Ride,
+    Site,
+    Turn,
+    Worker,
+    new_id,
+    utc_now,
+)
 from app.notices import news_for
 from app.sarvam import Sarvam
 from app.spoken_numbers import digit_runs, one_by_one, spoken_id
@@ -55,7 +68,7 @@ FINISHED_QUESTION = {
     "A different task, or part of it, is not enough.",
 }
 # Words such as "today" in these mean another day once the day is over.
-OF_ONE_DAY = ("attendance", "leave")
+OF_ONE_DAY = ("attendance", "times", "transport", "leave")
 
 CANCEL_QUESTION = {
     "type": "noul",
@@ -213,6 +226,16 @@ class Conversation:
         self.worker = session.get(Worker, call.worker_id) if call.worker_id else None
 
     @property
+    def site(self) -> Site | None:
+        known = self.worker and self.worker.site_id
+        return self.session.get(Site, self.worker.site_id) if known else None
+
+    @property
+    def shift_day(self) -> date:
+        """At four in the morning a night shift is still working on yesterday's date."""
+        return hours.shift_day(self.site, self.now)
+
+    @property
     def subject(self) -> Worker | None:
         """The worker the current draft is about, which can be someone else."""
         about = (self.call.draft or {}).get("about")
@@ -301,8 +324,10 @@ class Conversation:
         if not draft.get("fields"):
             # The phone agent cannot add a detail to words it has not heard.
             return self.call.source == "browser" and (not days or draft["topic"] not in (*OF_ONE_DAY, "whose"))
-        if draft["topic"] == "attendance":
+        if draft["topic"] in ("attendance", "times"):
             return self.today - date.fromisoformat(draft["fields"]["day"]) <= timedelta(days=1)
+        if draft["topic"] == "transport":
+            return draft["fields"]["day"] == self.shift_day.isoformat()
         return draft["topic"] != "leave" or draft["fields"]["leave_from"] >= self.today.isoformat()
 
     def refresh(self) -> None:
@@ -313,6 +338,9 @@ class Conversation:
         elif draft["topic"] == "attendance" and draft["fields"]:
             fields = draft["fields"]
             self.read_attendance(date.fromisoformat(fields["day"]), fields["half_days"], fields["overtime_minutes"])
+        elif draft["topic"] == "times" and draft["fields"]:
+            fields = draft["fields"]
+            self.read_times(date.fromisoformat(fields["day"]), fields["came"], fields["left"])
 
     def ask(self, questions: dict, asked: str = "") -> dict:
         state = {"worker_said": self.turn.said}
@@ -598,24 +626,27 @@ class Conversation:
         return (line.spoken or line.text).strip(" .।")
 
     def pay_day(self) -> str:
-        site = self.session.get(Site, self.worker.site_id) if self.worker.site_id else None
-        day = rules.next_pay_day(site.pay_day, self.today) if site else None
+        day = rules.next_pay_day(self.site.pay_day, self.today) if self.site else None
         return self.say("pay_day", day=say_date(self.call.language, day)) + " " if day else ""
 
     def fill_attendance(self, shape) -> str:
-        day = self.today - timedelta(days=1) if shape.day == "yesterday" else self.today
+        day = self.day_of(shape.day)
         existing = self.on_register(day)
         half_days, minutes = rules.work_out_attendance(shape, existing)
         if existing and (existing.half_days, existing.overtime_minutes) == (half_days, minutes):
             raise rules.NotAllowed("already_saved")
         return self.read_attendance(day, half_days, minutes)
 
+    def day_of(self, word: str) -> date:
+        """Yesterday and today can be the same shift, for someone who worked through the night."""
+        return self.today - timedelta(days=1) if word == "yesterday" else self.shift_day
+
     def on_register(self, day: date) -> Attendance | None:
         """What is already on the register is not told to another phone."""
         return rules.find_attendance(self.session, self.worker.id, day) if self.may_hear_private else None
 
     def read_attendance(self, day: date, half_days: int, minutes: int) -> str:
-        late = day < self.today
+        late = day < self.shift_day
         self.set_fields(
             {"day": day.isoformat(), "half_days": half_days, "overtime_minutes": minutes, "late": late},
             {
@@ -626,17 +657,90 @@ class Conversation:
         )
         change = "confirm_attendance_change" if self.on_register(day) else "confirm_attendance"
         return self.read_back(
-            "confirm_yesterday" if late else change,
+            "confirm_yesterday" if day < self.today else change,
             day=say_date(self.call.language, day),
             part=self.say("full" if half_days == 2 else "half"),
             overtime=say_overtime(self.call.language, minutes),
         )
 
+    def fill_times(self, shape) -> str:
+        if shape.day == "earlier_day":
+            raise rules.NotAllowed("too_old")
+        if not (shape.came or shape.left):
+            raise rules.Missing("ask_times")
+        day, old = self.day_of(shape.day), self.told_times(self.day_of(shape.day))
+        if day != self.shift_day and "now" in (shape.came, shape.left):
+            raise rules.Missing("bad_time")
+        start, end = hours.site_hours(self.site) or (None, None)
+        came = left = None
+        if shape.came:
+            came = hours.work_out_time(shape.came, shape.came_part, day, self.now, start)
+        if shape.left:
+            after = came if came is not None else old and old.came
+            left = hours.work_out_time(shape.left, shape.left_part, day, self.now, end, after)
+        elif old and old.left is not None and old.left <= came:
+            raise rules.Missing("bad_time")
+        if old and all(new in (None, saved) for new, saved in ((came, old.came), (left, old.left))):
+            raise rules.NotAllowed("already_saved")
+        return self.read_times(day, came, left)
+
+    def told_times(self, day: date) -> DayTimes | None:
+        """What is already saved is not told to another phone."""
+        return hours.find_times(self.session, self.worker.id, day) if self.may_hear_private else None
+
+    def read_times(self, day: date, came: int | None, left: int | None) -> str:
+        new, old = DayTimes(came=came, left=left), self.told_times(day)
+        shown = {"Came": came, "Left": left}
+        self.set_fields(
+            {"day": day.isoformat(), "came": came, "left": left, "late": day < self.shift_day},
+            {"Day": f"{day:%d %b %Y}"} | {key: hours.clock(at) for key, at in shown.items() if at is not None},
+        )
+        if old and any(
+            at is not None and saved not in (None, at) for at, saved in ((came, old.came), (left, old.left))
+        ):
+            fields, shown = self.call.draft["fields"], self.call.draft["shown"]
+            before = hours.describe_times(old)
+            self.set_fields(fields | {"old": before}, shown | {"In place of": before})
+            return self.read_back("confirm_change", old=self.aloud(old), new=self.aloud(new))
+        return self.read_back("confirm_times", day=say_date(self.call.language, day), times=self.aloud(new))
+
+    def fill_transport(self, shape) -> str:
+        if shape.status == "not_said":
+            raise rules.Missing("ask_ride")
+        day, usual = self.shift_day, hours.site_hours(self.site)
+        way = shape.way
+        if way == "not_said":
+            if usual is None:
+                raise rules.Missing("ask_way")
+            now = hours.minutes_into(day, self.now)
+            way = "to_site" if abs(now - usual[0]) <= abs(now - usual[1]) else "from_site"
+        said_at = None
+        if shape.at not in ("", "now"):
+            near = usual and usual[0 if way == "to_site" else 1]
+            said_at = hours.work_out_time(shape.at, shape.at_part, day, self.now, near)
+        ride = Ride(way=way, status=shape.status, said_at=said_at)
+        if self.may_hear_private:
+            last = hours.newest_rides(self.session, day).get((self.worker.id, way))
+            if last and hours.describe_ride(last) == hours.describe_ride(ride):
+                raise rules.NotAllowed("already_saved")
+        shown = {"Way": hours.WAYS[way], "Vehicle": hours.RIDES[shape.status]}
+        self.set_fields(
+            {"day": day.isoformat(), "way": way, "status": shape.status, "said_at": said_at},
+            shown | ({"Time": hours.clock(said_at)} if said_at is not None else {}),
+        )
+        return self.read_back("confirm_transport", ride=self.aloud(ride))
+
+    def version(self, topic: str) -> str:
+        """Different once something about this topic has been saved, so the same words can count again."""
+        told = records.told_today(self.session, self.worker, self.shift_day)
+        found = [record for record in told if topic in ("cancel", records.topic_of(record))]
+        return repr([getattr(record, "draft_id", None) or str(record.updated_at) for record in found])
+
     def earlier_today(self, topic: str, item: str = "") -> Report | None:
         """What the worker already asked for today, so asking again changes it and does not add another."""
         if not self.may_hear_private:
             return None
-        for record in records.told_today(self.session, self.worker, self.today):
+        for record in records.told_today(self.session, self.worker, self.shift_day):
             if records.topic_of(record) == topic and isinstance(record, Report):
                 if not item or record.item.lower() == item.lower():
                     return record
@@ -649,14 +753,21 @@ class Conversation:
         self.set_fields(fields, self.call.draft["shown"] | {"In place of": records.describe(old)})
         return self.read_back("confirm_change", old=self.aloud(old), new=new)
 
-    def aloud(self, record: Attendance | Report) -> str:
+    def aloud(self, record: records.Record) -> str:
         """A saved record, in the caller's language."""
         if isinstance(record, Attendance):
             return self.say(
                 "about_attendance",
+                day=say_date(self.call.language, record.day),
                 part=self.say("full" if record.half_days == 2 else "half"),
                 overtime=say_overtime(self.call.language, record.overtime_minutes),
             )
+        if isinstance(record, DayTimes):
+            told = ("came_at", record.came), ("left_at", record.left)
+            return ", ".join(self.say(key, time=say_time(self.call.language, at)) for key, at in told if at is not None)
+        if isinstance(record, Ride):
+            text = f"{self.say(record.way)}, {self.say(f'ride_{record.status}')}"
+            return text if record.said_at is None else f"{text}, {say_time(self.call.language, record.said_at)}"
         if record.topic == "advance":
             return self.say("about_advance", amount=rules.rupees(record.amount_paise))
         if record.topic == "leave":
@@ -674,7 +785,7 @@ class Conversation:
     def fill_cancel(self, shape) -> str:
         if not self.may_hear_private:
             raise rules.NotAllowed("private")
-        told = records.told_today(self.session, self.worker, self.today)
+        told = records.told_today(self.session, self.worker, self.shift_day)
         if shape.what != "not_said":
             told = [record for record in told if records.topic_of(record) == shape.what]
         if not told:
@@ -683,7 +794,8 @@ class Conversation:
             raise rules.Missing("ask_cancel")
         record, topic = told[0], records.topic_of(told[0])
         self.call.waiting = [item for item in self.call.waiting if item["danger"] or item["topic"] != topic]
-        where = {"day": self.today.isoformat()} if topic == "attendance" else {"replaces": record.id}
+        whole_day = topic in ("attendance", "times")
+        where = {"day": self.shift_day.isoformat()} if whole_day else {"replaces": record.id}
         old = records.describe(record)
         self.set_fields({"what": topic, "old": old, **where}, {"Cancel": old})
         return self.read_back("confirm_cancel", old=self.aloud(record))

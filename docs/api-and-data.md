@@ -11,6 +11,8 @@ All are `POST` with JSON and need `Authorization: Bearer <AGENT_SECRET>`. Withou
 | `/tools/pin` | Checks a worker's PIN on another phone, if the site uses PINs |
 | `/tools/message` | Keeps the caller's words when it cannot tell who they are |
 | `/tools/attendance` | Today's attendance and overtime |
+| `/tools/times` | When the worker came and left, as they say it |
+| `/tools/transport` | The ride to or from the site: picked up, waiting, missed, late or dropped |
 | `/tools/wages` | What is earned and still to pay, only for the worker's own phone |
 | `/tools/advance`, `/tools/leave`, `/tools/material` | Requests for the manager |
 | `/tools/safety` | A safety report. A danger is recorded before the yes |
@@ -39,6 +41,8 @@ Everything is in one SQLite file.
 | --- | --- |
 | `site`, `worker` | Sites, and workers with their ID, phone, language, trade and wage |
 | `attendance`, `payment` | One row for each worker and day with what it earned, and money paid |
+| `daytimes` | When each worker came and left each day, and when they told it |
+| `ride` | Everything told about the ride to and from the site |
 | `report` | Everything reported or asked for, with its status and the worker's words |
 | `review` | Reports waiting for someone to check who sent them |
 | `alert` | Danger reports |

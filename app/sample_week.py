@@ -8,7 +8,7 @@ from datetime import date, datetime, time, timedelta
 
 from sqlmodel import Session, select
 
-from app import morning, rules, sites
+from app import hours, morning, rules, sites
 from app.config import SITE_TIMEZONE, Settings
 from app.db import make_engine
 from app.deps import site_now
@@ -18,6 +18,7 @@ from app.models import (
     Call,
     Change,
     DailyReport,
+    DayTimes,
     GearIssue,
     MorningSummary,
     Notice,
@@ -25,6 +26,7 @@ from app.models import (
     Payment,
     Report,
     Review,
+    Ride,
     Site,
     StockItem,
     StockUpdate,
@@ -37,6 +39,11 @@ from app.seed import seed
 # One character for each worker and day: full, half, with two hours of overtime, or absent.
 DAYS = ["ffoff-ff", "fofffhff", "ff-offff", "foffff-f", "ofhfffff", "ff"]
 MARKS = {"f": (2, 0), "h": (1, 0), "o": (2, 120)}
+
+# worker, days ago, when they came and left
+TIMES = [(1, 1, "07:55", "17:05"), (2, 1, "08:25", "17:00"), (4, 1, "08:00", "16:30"), (1, 0, "07:58", ""), (2, 0, "08:35", "")]
+# worker, days ago, status, the time they said
+RIDES = [(1, 1, "picked_up", "07:20"), (4, 1, "missed", "07:20"), (2, 0, "picked_up", "08:10"), (6, 0, "late", "")]
 
 STOCK = [("Cement", "bags", 20, 60, 45), ("Bricks", "pieces", 500, 4000, 1200), ("River sand", "tonnes", 1, 4, 1.5)]
 
@@ -94,6 +101,28 @@ def add_attendance(session: Session, today: date, workers: dict[int, Worker]) ->
                     updated_at=at(today, days_ago, 9),
                 )
             )
+
+
+def add_times(session: Session, today: date) -> None:
+    site = sites.this_site(session)
+    site.starts_at, site.ends_at = 8 * 60, 17 * 60
+    for worker_id, days_ago, *said in TIMES:
+        came, left = (hours.from_console(time) for time in said)
+        told = {"came_told_at": at(today, days_ago, 9), "left_told_at": at(today, days_ago, 18) if left else None}
+        day = today - timedelta(days=days_ago)
+        session.add(DayTimes(worker_id=worker_id, day=day, came=came, left=left, updated_at=told["came_told_at"], **told))
+    for number, (worker_id, days_ago, status, said) in enumerate(RIDES):
+        session.add(
+            Ride(
+                draft_id=f"ride-{number}",
+                worker_id=worker_id,
+                day=today - timedelta(days=days_ago),
+                way="to_site",
+                status=status,
+                said_at=hours.from_console(said),
+                created_at=at(today, days_ago, 8),
+            )
+        )
 
 
 def add_stock(session: Session, today: date) -> None:
@@ -271,6 +300,7 @@ def fill(session: Session, now: datetime) -> None:
     sites.work_in(session, session.exec(select(Site.id)).first())
     workers = {worker.id: worker for worker in session.exec(select(Worker))}
     add_attendance(session, today, workers)
+    add_times(session, today)
     add_stock(session, today)
     add_issues(session, today, workers)
     add_requests(session, today)

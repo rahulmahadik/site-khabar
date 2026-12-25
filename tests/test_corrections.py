@@ -109,7 +109,7 @@ def test_a_request_is_cancelled_after_a_yes(call, db, client, topic, record, gon
 def test_a_day_is_cancelled_after_a_yes(call, db):
     tell(call(), HALF, "attendance")
     phone = call()
-    assert "आज की हाज़िरी, आधा दिन, ओवरटाइम नहीं। इसे रद्द कर दूँ?" in take_back(phone)
+    assert "25 दिसंबर की हाज़िरी, आधा दिन, ओवरटाइम नहीं। इसे रद्द कर दूँ?" in take_back(phone)
     phone.yes()
     assert rows(db, Attendance) == []
     assert changes(db)[0][1] == "Cancelled Ramesh Yadav, ID 1001 on 25 Dec: half day, overtime none"
@@ -278,3 +278,16 @@ def test_every_language_reads_back_a_change_and_a_cancel(call, db, code):
     assert say(code, "confirm_change", old=old, new=say(code, "about_advance", amount=1000)) in phone.speak("...", LESS, topic="advance")
     phone.no()
     assert say(code, "confirm_cancel", old=old) in take_back(phone, "advance")
+
+
+def test_the_same_request_after_a_cancel_in_one_call_is_new(tool, db):
+    def tell(path, **fields):
+        asked = tool(path, **fields)
+        assert asked["status"] == "confirm", asked
+        return tool("confirm", draft_id=asked["draft_id"], answer="yes")
+
+    for _ in range(2):
+        tell("advance", amount_rupees=2000, summary="घर भेजना है")
+        tell("cancel", what="advance")
+    tell("advance", amount_rupees=2000, summary="घर भेजना है")
+    assert [report.status for report in rows(db, Report)] == ["cancelled", "cancelled", "open"]

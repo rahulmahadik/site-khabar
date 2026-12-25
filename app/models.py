@@ -18,6 +18,9 @@ class Site(SQLModel, table=True):
     name: str = Field(unique=True)
     pay_day: int = 0
     worker_pins: bool = False
+    # Minutes after midnight. An end that is not after the start is on the next day.
+    starts_at: int | None = None
+    ends_at: int | None = None
 
 
 class Worker(SQLModel, table=True):
@@ -66,6 +69,42 @@ class Attendance(SQLModel, table=True):
     reported_by: int | None = Field(default=None, foreign_key="worker.id")
     edited_by: str = ""
     updated_at: datetime = Field(default_factory=utc_now)
+
+
+class DayTimes(SQLModel, table=True):
+    """When a worker said they came and left. When they said it is kept apart from the time itself."""
+
+    __table_args__ = (UniqueConstraint("worker_id", "day"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    worker_id: int = Field(foreign_key="worker.id")
+    day: date = Field(index=True)
+    came: int | None = None
+    left: int | None = None
+    came_told_at: datetime | None = None
+    left_told_at: datetime | None = None
+    came_call_id: str | None = None
+    left_call_id: str | None = None
+    source: str = "browser"
+    reported_by: int | None = Field(default=None, foreign_key="worker.id")
+    edited_by: str = ""
+    updated_at: datetime = Field(default_factory=utc_now)
+
+
+class Ride(SQLModel, table=True):
+    """One thing said about the vehicle to or from the site. The newest for each way counts."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    draft_id: str = Field(unique=True)
+    worker_id: int = Field(foreign_key="worker.id", index=True)
+    day: date = Field(index=True)
+    way: str
+    status: str
+    said_at: int | None = None
+    source: str = "browser"
+    call_id: str | None = None
+    reported_by: int | None = Field(default=None, foreign_key="worker.id")
+    created_at: datetime = Field(default_factory=utc_now)
 
 
 class Payment(SQLModel, table=True):

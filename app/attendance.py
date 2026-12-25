@@ -6,13 +6,14 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field
 from sqlmodel import Session, or_, select
 
-from app import rules
+from app import hours, rules
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now
 from app.export import csv_file
 from app.forms import ConsoleForm, Given, check
-from app.models import Attendance, Report, Worker
+from app.models import Attendance, DayTimes, Report, Site, Worker
+from app.sites import this_site
 from app.templating import templates
 
 router = APIRouter(prefix="/attendance", dependencies=[Depends(signed_in)])
@@ -24,6 +25,11 @@ MAX_EXPORT_DAYS = 366
 class MarkForm(ConsoleForm):
     half_days: Literal["0", "1", "2"]
     overtime_minutes: int = Field(ge=0, le=rules.MAX_OVERTIME_MINUTES)
+
+
+class TimesForm(ConsoleForm):
+    came: str = Field(default="", pattern=hours.FROM_A_FORM)
+    left: str = Field(default="", pattern=hours.FROM_A_FORM)
 
 
 def chosen_day(now: Now, day: date | None = None) -> date:
@@ -89,6 +95,22 @@ def week_register(session: Session, week: list[date], today: date) -> list[dict]
     return people
 
 
+def day_sheet(session: Session, day: date) -> list[dict]:
+    """What workers told about their ride and their hours on one day, with what code worked out from it."""
+    site, rides = this_site(session), hours.newest_rides(session, day)
+    times = {row.worker_id: row for row in hours.day_times(session, day)}
+    told = times.keys() | {worker_id for worker_id, _way in rides}
+    return [
+        {
+            "worker": worker,
+            "times": times.get(worker.id),
+            "found": hours.compare(site, times[worker.id]) if worker.id in times else {},
+            "rides": [rides[worker.id, way] for way in hours.WAYS if (worker.id, way) in rides],
+        }
+        for worker in session.exec(select(Worker).where(Worker.id.in_(told)).order_by(Worker.name))
+    ]
+
+
 @router.get("")
 def attendance_page(request: Request, session: Db, now: Now, day: Day, show: Show = "all"):
     today, week = now.date(), week_of(day)
@@ -106,6 +128,8 @@ def attendance_page(request: Request, session: Db, now: Now, day: Day, show: Sho
         ],
         "came": [sum(bool(person["cells"][number]["row"]) for person in people) for number in range(7)],
         "show": show,
+        "sheet": day_sheet(session, day),
+        "hours": hours.site_hours(this_site(session)),
         "day": day,
         "week": week,
         "today": today,
@@ -123,7 +147,8 @@ def edit_day(request: Request, session: Db, day: Day, worker_id: int, show: Show
         raise HTTPException(404, "No such worker")
     row = rules.find_attendance(session, worker_id, day)
     told_by = session.get(Worker, row.reported_by) if row and row.reported_by else None
-    page = {"worker": worker, "row": row, "told_by": told_by, "day": day, "show": show}
+    times = hours.find_times(session, worker_id, day)
+    page = {"worker": worker, "row": row, "told_by": told_by, "times": times, "day": day, "show": show}
     return templates.TemplateResponse(request, "_attendance_day.html", page)
 
 
@@ -161,29 +186,70 @@ def mark(
     return RedirectResponse(f"/attendance?day={day}&show={show}", 303)
 
 
+@router.post("/{worker_id}/times", dependencies=[Depends(staff_only)])
+def set_times(session: Db, now: Now, who: Who, day: Day, worker_id: int, given: Given, show: Show = "all"):
+    """Never touches the days, the overtime or the pay."""
+    worker = session.get(Worker, worker_id)
+    form, problems = check(TimesForm, given)
+    if worker is None or problems:
+        raise HTTPException(422, "Check the times")
+    typed = hours.from_console(form.came), hours.from_console(form.left)
+    came, left = hours.on_shift(this_site(session), *typed)
+    if max(came or 0, left or 0) > hours.minutes_into(day, now) + hours.SLACK:
+        raise HTTPException(422, "That time has not come yet")
+    row = hours.find_times(session, worker_id, day)
+    if came is None and left is None:
+        if row:
+            session.delete(row)
+        what = "not told"
+    else:
+        row = row or DayTimes(worker_id=worker_id, day=day)
+        for key, minutes in (("came", came), ("left", left)):
+            if getattr(row, key) != minutes:
+                setattr(row, key, minutes)
+                setattr(row, f"{key}_told_at", now if minutes is not None else None)
+                setattr(row, f"{key}_call_id", None)
+        row.source, row.reported_by, row.edited_by, row.updated_at = "console", None, who, now
+        session.add(row)
+        what = hours.describe_times(row)
+    note(session, who, f"Set the times of {worker.label} on {day:%d %b} to {what}")
+    session.commit()
+    return RedirectResponse(f"/attendance?day={day}&show={show}", 303)
+
+
+def register_cells(row: Attendance | None, workers: dict[int, Worker]) -> list:
+    if row is None:
+        return [""] * 4
+    told_by = workers[row.reported_by].label if row.reported_by else ""
+    return [row.half_days / 2, round(row.overtime_minutes / 60, 2), rules.SOURCES[row.source], told_by]
+
+
+def time_cells(times: DayTimes | None, site: Site) -> list:
+    if times is None:
+        return [""] * 5
+    clocks = ["" if at is None else hours.clock(at) for at in (times.came, times.left)]
+    found = hours.compare(site, times)
+    on_site = round(found["on_site"] / 60, 2) if "on_site" in found else ""
+    return [*clocks, found.get("late", ""), found.get("early", ""), on_site]
+
+
 @router.get("/export.csv")
 def export(session: Db, start: date, end: date):
     if not timedelta(0) <= end - start <= timedelta(days=MAX_EXPORT_DAYS):
         raise HTTPException(422, "Pick a start and end no more than a year apart")
-    rows = session.exec(
-        select(Attendance, Worker)
-        .join(Worker, Worker.id == Attendance.worker_id)
-        .where(Attendance.day >= start, Attendance.day <= end)
-        .order_by(Attendance.day, Worker.name)
+    marked, told = (
+        {(row.worker_id, row.day): row for row in session.exec(select(kind).where(kind.day >= start, kind.day <= end))}
+        for kind in (Attendance, DayTimes)
     )
-    labels = {worker.id: worker.label for worker in session.exec(select(Worker))}
+    workers, site = {worker.id: worker for worker in session.exec(select(Worker))}, this_site(session)
+    # Someone who told only their times is listed too, with no day worked.
+    keys = sorted(marked.keys() | told.keys(), key=lambda key: (key[1], workers[key[0]].name, key[0]))
     titles = ["Date", "Worker", "Employee ID", "Trade", "Days", "Overtime hours", "Came in", "Told by"]
+    titles += ["Arrived", "Left", "Minutes late", "Minutes left early", "Hours on site"]
     lines = (
-        [
-            row.day.isoformat(),
-            worker.name,
-            worker.number or "",
-            worker.trade,
-            row.half_days / 2,
-            round(row.overtime_minutes / 60, 2),
-            rules.SOURCES[row.source],
-            labels[row.reported_by] if row.reported_by else "",
-        ]
-        for row, worker in rows
+        [day.isoformat(), workers[worker_id].name, workers[worker_id].number or "", workers[worker_id].trade]
+        + register_cells(marked.get((worker_id, day)), workers)
+        + time_cells(told.get((worker_id, day)), site)
+        for worker_id, day in keys
     )
     return csv_file(f"attendance-{start}-to-{end}", titles, lines)

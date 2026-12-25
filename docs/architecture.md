@@ -41,6 +41,7 @@ flowchart TB
 - **Models listen and word things. Code decides and counts.** No model adds up wages or picks who a caller is.
 - **Yes has to be clear.** The score for yes must be at least 0.9. A lower one asks again.
 - **A phone is proof, a name is not.** `app/identity.py` holds that rule, and `app/review.py` holds what waits.
+- **Times never touch pay.** Late, early and hours on site are worked out each time they are shown. Only the days and overtime a person confirmed or approved count for wages.
 - **Each day keeps its wage.** What a day earned is saved with the day.
 - **Sites are kept apart in one place.** `app/sites.py` adds the site to every query a console page makes.
 
@@ -51,6 +52,8 @@ flowchart TB
 | `app/conversation.py` | What the line says and does in a call |
 | `app/tools.py`, `app/hooks.py` | The same rules for a phone agent |
 | `app/rules.py` | Dates and wages |
+| `app/hours.py` | Site hours, night shifts, and who was late or left early |
+| `app/spoken_numbers.py`, `app/pins.py` | IDs and PINs said one digit at a time |
 | `app/records.py` | What a confirmed report turns into, and how one is changed or cancelled |
 | `app/identity.py`, `app/review.py` | Who is calling, and what needs a check |
 | `app/sarvam.py` | Every call to Sarvam, in one file |

@@ -3,12 +3,12 @@
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlmodel import Session, select
+from sqlmodel import Session, or_, select
 
-from app import rules
+from app import records
 from app.auth import not_for_guests, signed_in
 from app.deps import Db
-from app.models import Attendance, Call, CallEnd, Report, Turn, Worker
+from app.models import Attendance, Call, CallEnd, DayTimes, Report, Ride, Turn, Worker
 from app.templating import templates
 from app.topics import LABELS
 
@@ -40,10 +40,15 @@ def calls_page(request: Request, session: Db, show: Show = "all"):
 def saved_records(session: Session, call_id: str) -> list[tuple[str, str]]:
     attendance = session.exec(select(Attendance).where(Attendance.call_id == call_id)).all()
     reports = session.exec(select(Report).where(Report.call_id == call_id, Report.status != "cancelled")).all()
+    told = or_(DayTimes.came_call_id == call_id, DayTimes.left_call_id == call_id)
+    times = session.exec(select(DayTimes).where(told)).all()
+    rides = session.exec(select(Ride).where(Ride.call_id == call_id).order_by(Ride.id)).all()
     return [
-        ("Attendance", f"{rules.day_text(row.half_days)}, overtime {rules.hours_text(row.overtime_minutes).lower()}")
-        for row in attendance
-    ] + [(LABELS[report.topic], report.summary_en or report.summary) for report in reports]
+        *(("Attendance", records.describe(row).capitalize()) for row in attendance),
+        *((LABELS["times"], records.describe(row)) for row in times),
+        *((LABELS["transport"], records.describe(ride)) for ride in rides),
+        *((LABELS[report.topic], report.summary_en or report.summary) for report in reports),
+    ]
 
 
 @router.get("/{call_id:path}")

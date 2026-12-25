@@ -6,7 +6,7 @@ STEPS = [
     ("/calls", "Every call keeps its words, and shows which records came out of it."),
     ("/issues", "Two workers reported the same railing. It became one issue. When it is closed, both hear so on their next call."),
     ("/review", "A name is not proof. Reports from another phone wait here and count only after a check."),
-    ("/attendance", "Attendance fills itself as workers speak. Tap any day to correct it."),
+    ("/attendance", "Attendance fills itself as workers speak. Below it is who came late and who missed the vehicle. Tap any day to correct it."),
     ("/wages", "Wages are worked out by plain code from attendance. Each worker has a payslip to print."),
     ("/reports", "The supervisor spoke for half a minute. It became work done, people and what is stuck."),
     ("/announcements", "Say it once. Each worker hears it in their own language at the start of their next call, and this page shows who has heard it."),

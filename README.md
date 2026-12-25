@@ -66,7 +66,9 @@ Open http://localhost:8010, choose **Open the demo** and follow the twelve steps
 
 **For the worker**
 
-- **Speak** about attendance, wages, an advance, leave, material, safety, tools or how the work is going, in eight Indian languages.
+- **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in eight Indian languages.
+- **Change your mind.** "No, half day" is read back again, and a report from today can be changed or cancelled by voice. What is already approved or paid goes to a person first.
+- **Nothing half done is lost.** If the call drops, the line offers the report again on the next call.
 - **Danger goes first.** It is on the console before the yes. The worker is told to move away and tell the supervisor in person.
 - **News on the next call:** the manager's answers, problems that were closed, and announcements.
 - **Today's task** in their own language, and a way to say it is finished.
@@ -74,8 +76,9 @@ Open http://localhost:8010, choose **Open the demo** and follow the twelve steps
 **For the site**
 
 - **Today** puts danger, reports to check, counts and open work on one page.
-- **To check** holds what came from another phone or a new caller, and attendance told a day late. It counts only after a person approves it.
+- **To check** holds what came from another phone or a new caller, and what was told a day late. It counts only after a person approves it.
 - **Attendance, wages and payslips**, worked out by code from what was confirmed, with CSV downloads.
+- **Transport and times:** who is still waiting for the vehicle, who missed it, and who came late or left early. It never changes pay.
 - **Announcements** spoken once by the manager or supervisor, checked in every language, then heard by each worker on their next call. The page shows who has heard them.
 - **Requests, issues, stock, safety gear and plans.** Repeat reports of one problem become one issue. A photo of a delivery challan fills the stock list.
 - **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.

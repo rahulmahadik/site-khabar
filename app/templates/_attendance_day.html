@@ -16,3 +16,13 @@
   </label>
   <button class="button mt-5 w-full">Save</button>
 </form>
+<form method="post" action="/attendance/{{ worker.id }}/times?day={{ day }}&show={{ show }}" class="mt-5 border-t border-line pt-4" data-busy="Saving">
+  <div class="grid grid-cols-2 gap-3">
+    {% for key, label in [("came", "Came at"), ("left", "Left at")] %}
+    {% set minutes, told_at = (times[key], times[key ~ "_told_at"]) if times else (none, none) %}
+    <label class="block text-sm font-medium text-soft">{{ label }}<input type="time" name="{{ key }}" value="{{ minutes | clock if minutes is not none else '' }}" class="field">{% if told_at %}<span class="mt-1 block text-xs font-normal text-muted">Told {{ told_at | when }}</span>{% endif %}</label>
+    {% endfor %}
+  </div>
+  <p class="mt-2 text-xs text-muted">{% if times and times.edited_by %}Set by {{ times.edited_by }}. {% endif %}Times do not change the day, the overtime or the pay.</p>
+  <button class="button-quiet mt-3 w-full">Save times</button>
+</form>

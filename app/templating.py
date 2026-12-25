@@ -7,7 +7,7 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from app import rules
+from app import hours, rules
 from app.config import SITE_TIMEZONE
 from app.hindi import page_in_hindi
 from app.languages import LANGUAGES, NAMES, supported
@@ -127,6 +127,8 @@ templates.env.filters.update(
     mask=rules.mask_phone,
     money=rules.money,
     hours=rules.hours_text,
+    clock=hours.clock,
+    ride=hours.describe_ride,
     topic=lambda topic: topic.replace("_", " ").capitalize(),
     language=lambda code: NAMES.get(code, "Hindi"),
     request=rules.describe_request,

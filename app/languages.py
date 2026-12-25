@@ -37,6 +37,13 @@ def say_date(language: str, day: date) -> str:
     return f"{day.day} {LANGUAGES[language]["months"].split()[day.month - 1]}"
 
 
+def say_time(language: str, minutes: int) -> str:
+    """With the part of the day, so eight in the morning never sounds like eight at night."""
+    hour, minute = divmod(minutes % (24 * 60), 60)
+    part = "morning" if 4 <= hour < 12 else "afternoon" if 12 <= hour < 16 else "evening" if 16 <= hour < 20 else "night"
+    return say(language, part, time=f"{hour % 12 or 12}" + (f":{minute:02d}" if minute else ""))
+
+
 def say_overtime(language: str, minutes: int) -> str:
     if not minutes:
         return say(language, "no_overtime")

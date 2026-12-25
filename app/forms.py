@@ -13,6 +13,7 @@ WORDS = {
     "greater_than_equal": "Enter zero or more.",
     "int_parsing": "Enter a whole number.",
     "less_than_equal": "That number is too large.",
+    "string_pattern_mismatch": "Enter a time such as 08:30.",
     "literal_error": "Choose one from the list.",
 }
 

@@ -69,6 +69,27 @@
 
 <p class="mt-4 hidden flex-wrap gap-x-5 gap-y-2 text-xs text-muted md:flex">{% for style, label in [("bg-good-soft", "Full day"), ("bg-accent-soft", "Half day"), ("bg-info-soft", "Approved leave"), ("border border-dashed border-muted", "Not marked")] %}<span class="flex items-center gap-2"><span class="size-3.5 rounded {{ style }}"></span>{{ label }}</span>{% endfor %}</p>
 
+<section class="panel mt-6 overflow-hidden" aria-labelledby="times">
+  <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-5 py-4"><h2 id="times" class="font-semibold">Transport and times</h2><p class="text-sm text-muted">{% if hours %}Work is from {{ hours[0] | clock }} to {{ hours[1] | clock }}{% elif request.state.is_manager %}<a href="/settings" class="link">Set the work hours</a>{% else %}Work hours are not set{% endif %}</p></div>
+  {% if sheet %}
+  <table class="data">
+    <thead><tr><th scope="col">Worker</th><th scope="col">Vehicle</th><th scope="col">Came at</th><th scope="col">Left at</th><th scope="col">On site</th></tr></thead>
+    <tbody>
+      {% for line in sheet %}
+      <tr>
+        <td>{{ ui.person(line.worker, line.worker.trade) }}</td>
+        <td data-label="Vehicle"><span class="max-md:text-right">{% for ride in line.rides %}<span class="block">{{ ride | ride }}</span>{% else %}<span class="text-muted">Not told</span>{% endfor %}</span></td>
+        {% for key, label, gap in [("came", "Came at", "late"), ("left", "Left at", "early")] %}
+        <td data-label="{{ label }}"><span class="max-md:text-right">{% if line.times and line.times[key] is not none %}<span class="font-semibold">{{ line.times[key] | clock }}</span>{% if gap in line.found %}<span class="tag tag-wait ml-2">{{ line.found[gap] | hours }} {{ gap }}</span>{% endif %}<span class="block text-xs text-muted">Told {{ line.times[key ~ "_told_at"] | when }}</span>{% else %}<span class="text-muted">Not told</span>{% endif %}</span></td>
+        {% endfor %}
+        <td data-label="On site">{{ line.found.on_site | hours if "on_site" in line.found else "" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}{{ ui.empty("clock", "No times told for this day.") }}{% endif %}
+</section>
+
 <form action="/attendance/export.csv" class="panel mt-6 flex flex-wrap items-end gap-3 p-5">
   <label class="flex-1 text-sm font-medium text-soft">From <input type="date" name="start" required value="{{ month_start }}" max="{{ today }}" class="field min-w-36"></label>
   <label class="flex-1 text-sm font-medium text-soft">To <input type="date" name="end" required value="{{ day }}" max="{{ today }}" class="field min-w-36"></label>

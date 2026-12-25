@@ -43,7 +43,9 @@ Each worker gets a 4 digit employee ID that is unique on the site. Shorter IDs f
 
 If workers often call from another phone, turn on worker PINs under **Settings**. Then set a 4 digit PIN on each worker's page and tell it to them in person. PINs are off by default, and attendance and money still wait for your check.
 
-Under **Settings** you can change the site name and the pay day, and add another site. Each site has its own workers and records.
+Fill in when work starts and ends under **Settings**, and the app shows who came late or left early. If work ends after midnight, the whole shift counts for the day it began. This never changes pay.
+
+Under **Settings** you can also change the site name and the pay day, and add another site. Each site has its own workers and records.
 
 ### Give supervisors a login
 
@@ -77,13 +79,17 @@ It is written after six each morning from yesterday's records. Read it, or hear 
 
 ![Reports from phones that do not belong to the worker](images/review.webp)
 
-A report lands under **To check** when it came from a phone that is not the worker's own, when one worker reported for another, when the caller is new, or when a worker tells yesterday's attendance a day late. The labels say what to look at, such as "The register says full day". Nothing here counts until you approve it. Safety reports never wait here.
+A report lands under **To check** when it came from a phone that is not the worker's own, when one worker reported for another, when the caller is new, or when a worker tells yesterday's attendance or times a day late. The labels say what to look at, such as "The register says full day". Nothing here counts until you approve it. Safety reports never wait here.
 
 ### Attendance
 
 ![The week, one row for each worker](images/attendance.webp)
 
 Workers fill this in by speaking. Choose a day to correct it. A worker can still tell yesterday's attendance on the line, and it waits under **To check**. Older days can only be changed here.
+
+Below the week, **Transport and times** shows what workers told about their ride and when they came and left on the chosen day. The small print says when they told it. Choose a day in the week to correct the times. Times never change the day, the overtime or the pay. If someone should be paid less or more for a day, change the day itself.
+
+Rides that are late, missed or still awaited show on **Today** until the worker says something newer.
 
 ### Plan the work
 
@@ -134,6 +140,8 @@ You need no app and no reading. For now the line runs in the browser on the site
 | You can say | What happens |
 | --- | --- |
 | I came to work today, full day or half day | Your attendance is saved. If you forgot yesterday, say so and the supervisor checks it |
+| I came at half past eight, or I am leaving now | Your time is noted. It does not change your pay |
+| The vehicle has not come, I missed it, or it picked me up | The site sees who is still waiting |
 | How much money is due to me? | You hear your days, what you earned and what is left |
 | I need an advance of 2,000 rupees | The manager gets the request |
 | I need leave from tomorrow for three days | The manager gets the request |
@@ -173,6 +181,8 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 | आप बोल सकते हैं | क्या होगा |
 | --- | --- |
 | आज काम पर आया, पूरा दिन या आधा दिन | आपकी हाज़िरी दर्ज होगी। बीते कल की भूल गए हों तो बताइए, सुपरवाइज़र जाँच करेगा |
+| साढ़े आठ बजे आया, या अब निकल रहा हूँ | आपका समय लिखा जाएगा। इससे मज़दूरी नहीं बदलती |
+| गाड़ी नहीं आई, छूट गई, या मिल गई | साइट को दिखेगा कि कौन इंतज़ार में है |
 | मेरे कितने पैसे बाक़ी हैं? | आप अपने दिन, कमाई और बाक़ी पैसे सुनेंगे |
 | मुझे दो हज़ार रुपये एडवांस चाहिए | अर्ज़ी मैनेजर के पास जाएगी |
 | कल से तीन दिन की छुट्टी चाहिए | अर्ज़ी मैनेजर के पास जाएगी |

@@ -60,8 +60,9 @@ def test_export_has_only_the_chosen_days(client, db):
     lines = list(csv.reader(io.StringIO(response.text.removeprefix("\ufeff"))))
     assert lines[0] == [
         "Date", "Worker", "Employee ID", "Trade", "Days", "Overtime hours", "Came in", "Told by",
+        "Arrived", "Left", "Minutes late", "Minutes left early", "Hours on site",
     ]
-    assert lines[1] == ["2026-12-24", "'=HYPERLINK(1)", "1001", "Mason", "1.0", "1.5", "In the console", ""]
+    assert lines[1] == ["2026-12-24", "'=HYPERLINK(1)", "1001", "Mason", "1.0", "1.5", "In the console", *[""] * 6]
     assert len(lines) == 3
     assert client.get("/attendance/export.csv?start=2026-12-25&end=2026-12-24").status_code == 422
 

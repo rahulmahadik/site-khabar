@@ -1,3 +1,4 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 import pytest
@@ -9,7 +10,7 @@ from app.deps import site_now
 from app.main import create_app
 from app.models import Alert, Attendance, Call, Report, Worker
 from app.rules import normal_phone
-from tests.conftest import FRIDAY, RAMESH
+from tests.conftest import BEARER, FRIDAY, RAMESH
 
 
 def rows(db, table):
@@ -198,3 +199,23 @@ def test_danger_from_a_hidden_number_is_recorded(tool, db):
 
 def test_replies_use_the_workers_language(tool):
     assert "আধা দিন" in tool("attendance", phone="+910000000004", part="half")["say"]
+
+
+def test_calls_at_the_same_moment_do_not_mix(client, db):
+    """Six workers call at once, and each one only gets their own day."""
+
+    def whole_call(number):
+        def post(path, **fields):
+            body = {"interaction_id": f"call-{number}", "phone": phones[number], **fields}
+            return client.post(f"/tools/{path}", json=body, headers=BEARER).json()
+
+        post("caller")
+        asked = post("attendance", part="full", overtime_hours=number)
+        return post("confirm", draft_id=asked["draft_id"], answer="yes")["status"]
+
+    phones = {worker.id: worker.phone for worker in db.exec(select(Worker)) if worker.id not in (5, 7)}
+    with ThreadPoolExecutor(len(phones)) as callers:
+        assert set(callers.map(whole_call, phones)) == {"saved"}
+    db.expire_all()
+    marked = {row.worker_id: row.overtime_minutes // 60 for row in db.exec(select(Attendance))}
+    assert marked == {number: number for number in phones}

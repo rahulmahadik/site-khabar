@@ -7,12 +7,12 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, func, select, update
 
-from app import records, rules
+from app import hours, records, rules
 from app.attendance import on_leave
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, follow_up
-from app.models import Review, Worker
+from app.models import DayTimes, Review, Ride, Worker
 from app.templating import templates
 from app.topics import LABELS
 
@@ -37,6 +37,12 @@ def describe_new(review: Review) -> str:
         overtime = fields["overtime_minutes"]
         extra = f", {rules.hours_text(overtime)} overtime" if overtime else ""
         return f"{rules.day_text(fields['half_days'])} on {date.fromisoformat(fields['day']):%d %b}{extra}"
+    if review.topic == "times":
+        told = hours.describe_times(DayTimes(came=fields["came"], left=fields["left"]))
+        return f"{told[0].upper()}{told[1:]} on {date.fromisoformat(fields['day']):%d %b}"
+    if review.topic == "transport":
+        ride = Ride(way=fields["way"], status=fields["status"], said_at=fields["said_at"])
+        return f"{hours.describe_ride(ride)} on {date.fromisoformat(fields['day']):%d %b}"
     if review.topic == "advance":
         return f"{rules.money(fields['amount_rupees'] * 100)} advance"
     if review.topic == "leave":
@@ -109,6 +115,8 @@ def flags_for(session: Session, review: Review, worker: Worker | None) -> list[s
         flags.append(settled)
     if review.topic == "attendance":
         flags += attendance_flags(session, review)
+    if review.topic == "times" and review.draft["fields"].get("late"):
+        flags.append("Told a day late")
     if review.topic == "advance":
         amount = review.draft["fields"]["amount_rupees"]
         others = session.exec(
@@ -189,7 +197,7 @@ def decide(
                 session,
                 worker,
                 review.draft,
-                records.Origin(review.source, review.call_id, review.phone, review.reporter_id),
+                records.Origin(review.source, review.call_id, review.phone, review.reporter_id, told_at=review.created_at),
                 now,
                 who,
             )

@@ -7,8 +7,9 @@ router = APIRouter(prefix="/help", dependencies=[Depends(signed_in)])
 
 HELP = [
     ("Workers call", "mic", [
-        ("What can a worker say?", "Attendance, overtime, wages, an advance, leave, material, a danger, a broken tool, or how the work is going. In their own language, in any order."),
+        ("What can a worker say?", "Attendance, overtime, when they came or left, the ride to the site, wages, an advance, leave, material, a danger, a broken tool, or how the work is going. In their own language, in any order."),
         ("When is it saved?", "Only after it is read back and the worker says a clear yes. A danger goes on the Today page at once, even before the yes."),
+        ("What if the call drops?", "What was not confirmed is offered again on the worker's next call from the same phone. A danger is already on the Today page."),
         ("What if the line does not know the caller?", "It asks for the employee ID and reads back the name. If it still cannot tell, it keeps a message under To check."),
     ]),
     ("Every day", "calendar-check", [
@@ -20,6 +21,7 @@ HELP = [
     ("Money", "wallet", [
         ("How are wages worked out?", "Days and overtime from the attendance register, at the wage of that day. A new wage never changes old days."),
         ("Who can say yes to money and leave?", "Only the manager. The worker hears the answer at the start of their next call."),
+        ("Do late hours change pay?", "No. Late, early and hours on site are only shown. Pay follows the day and the overtime, which you can correct."),
         ("What if a day is wrong?", "Tap the day in Attendance and correct it. The change is listed under Changes."),
     ]),
     ("If something is wrong", "triangle-alert", [

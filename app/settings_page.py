@@ -2,10 +2,11 @@
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
-from pydantic import Field
+from pydantic import Field, ValidationInfo, field_validator
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
+from app import hours
 from app.audit import Who, note
 from app.auth import manager_only, show_site, signed_in
 from app.config import Settings
@@ -22,6 +23,18 @@ class SiteForm(ConsoleForm):
     name: str = Field(min_length=1, max_length=60)
     pay_day: int = Field(ge=0, le=31)
     worker_pins: bool = False
+    starts_at: str = Field(default="", pattern=hours.FROM_A_FORM)
+    ends_at: str = Field(default="", pattern=hours.FROM_A_FORM)
+
+    @field_validator("ends_at")
+    @classmethod
+    def both_or_neither(cls, ends_at: str, info: ValidationInfo) -> str:
+        starts_at = info.data.get("starts_at", "")
+        if bool(starts_at) != bool(ends_at):
+            raise ValueError("Fill in both times, or neither.")
+        if starts_at and starts_at == ends_at:
+            raise ValueError("Start and end cannot be the same.")
+        return ends_at
 
 
 def set_up(settings: Settings, can_hear: bool, can_call: bool) -> list[tuple[str, bool, str]]:
@@ -41,7 +54,13 @@ def show(request: Request, session: Session, settings, sarvam, outbound, status=
     site = this_site(session)
     page = {
         "site": site,
-        "given": {"name": site.name, "pay_day": site.pay_day, "worker_pins": site.worker_pins},
+        "given": {
+            "name": site.name,
+            "pay_day": site.pay_day,
+            "worker_pins": site.worker_pins,
+            "starts_at": "" if site.starts_at is None else hours.clock(site.starts_at),
+            "ends_at": "" if site.ends_at is None else hours.clock(site.ends_at),
+        },
         "adding": {},
         "problems": {},
         "parts": set_up(settings, sarvam.ready, outbound.ready),
@@ -62,11 +81,13 @@ def save(
     if form:
         site = this_site(session)
         site.name, site.pay_day = form.name, form.pay_day
+        site.starts_at, site.ends_at = hours.from_console(form.starts_at), hours.from_console(form.ends_at)
         session.add(site)
         if form.worker_pins != site.worker_pins:
             site.worker_pins = form.worker_pins
             note(session, who, f"Turned {'on' if form.worker_pins else 'off'} worker PINs")
-        note(session, who, f"Changed settings: {form.name}, pay day {form.pay_day or 'not set'}")
+        work = f", work from {form.starts_at} to {form.ends_at}" if form.starts_at else ""
+        note(session, who, f"Changed settings: {form.name}, pay day {form.pay_day or 'not set'}{work}")
         try:
             session.commit()
         except IntegrityError:

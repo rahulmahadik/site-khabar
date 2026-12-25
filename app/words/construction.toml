@@ -27,6 +27,16 @@ means = "reports being present, or how much they worked today or on a day before
 label = "Attendance"
 goes_to = "supervisor"
 
+[topics.times]
+means = "tells at what time they reached the site or left it, or that they have reached or are leaving just now"
+label = "Times"
+goes_to = "supervisor"
+
+[topics.transport]
+means = "tells about the vehicle that takes them to the site or home: picked up, waiting for it, missed it, it is late, or dropped"
+label = "Transport"
+goes_to = "supervisor"
+
 [topics.wages]
 means = "asks about wages, dues, or pay not yet received"
 label = "Wages"

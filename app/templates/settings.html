@@ -12,11 +12,13 @@
     {{ form.text("name", "Site name", given, problems, required=true, maxlength=60) }}
     {{ form.text("pay_day", "Pay day of the month, 0 for none", given, problems, type="number", required=true) }}
     <p class="-mt-2 text-sm text-muted">Workers hear the next pay day when they ask about wages.</p>
+    <div><div class="grid grid-cols-2 gap-3">{{ form.text("starts_at", "Work starts at", given, problems, type="time") }}{{ form.text("ends_at", "Work ends at", given, problems, type="time") }}</div>
+    <p class="mt-2 text-sm text-muted">Used to show who came late or left early. It never changes pay. If work ends after midnight, the whole shift counts for the day it began.</p></div>
     <div>{{ form.tick("worker_pins", "Ask for a PIN when a worker calls from another phone", given) }}<p class="text-sm text-muted">Set each worker's 4 digit PIN on their page. Attendance and money still wait for a check.</p></div>
     <button class="button justify-self-start">Save</button>
   </form>
   {% else %}
-  <section class="panel p-5"><h2 class="font-semibold">This site</h2><dl class="mt-2 divide-y divide-line text-sm"><div class="flex justify-between py-2.5"><dt class="text-muted">Name</dt><dd class="font-medium">{{ site.name }}</dd></div><div class="flex justify-between py-2.5"><dt class="text-muted">Pay day</dt><dd class="font-medium">{{ site.pay_day or "Not set" }}</dd></div></dl></section>
+  <section class="panel p-5"><h2 class="font-semibold">This site</h2><dl class="mt-2 divide-y divide-line text-sm"><div class="flex justify-between py-2.5"><dt class="text-muted">Name</dt><dd class="font-medium">{{ site.name }}</dd></div><div class="flex justify-between py-2.5"><dt class="text-muted">Pay day</dt><dd class="font-medium">{{ site.pay_day or "Not set" }}</dd></div><div class="flex justify-between py-2.5"><dt class="text-muted">Work hours</dt><dd class="font-medium">{{ given.starts_at ~ " to " ~ given.ends_at if given.starts_at else "Not set" }}</dd></div></dl></section>
   {% endif %}
   <section class="panel p-5"><h2 class="font-semibold">All sites</h2>
     <ul class="mt-2 divide-y divide-line">{% for site in request.state.sites %}<li class="flex min-h-14 items-center justify-between gap-3 py-2"><span class="font-medium">{{ site.name }}</span>{% if site.id == request.state.site.id %}<span class="tag {{ tone['good'] }}">Open now</span>{% else %}<form method="post" action="/site"><input type="hidden" name="site_id" value="{{ site.id }}"><button class="button-quiet">Open<span class="sr-only"> {{ site.name }}</span></button></form>{% endif %}</li>{% endfor %}</ul>

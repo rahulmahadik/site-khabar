@@ -3,19 +3,20 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session, select
 
-from app import trends
+from app import hours, trends
 from app.auth import signed_in
 from app.deps import Db, Now
 from app.models import Alert, DailyReport, Emergency, Report, Worker
 from app.morning import on_day
 from app.review import waiting_count
+from app.sites import this_site
 from app.templating import templates
 
 router = APIRouter(dependencies=[Depends(signed_in)])
 
 
 def board(request: Request, session: Session, now: datetime) -> dict:
-    today = now.date()
+    today, site = now.date(), this_site(session)
     workers = {worker.id: worker for worker in session.exec(select(Worker))}
     here = sum(worker.left_on is None for worker in workers.values())
     saved_today = session.exec(
@@ -32,6 +33,7 @@ def board(request: Request, session: Session, now: datetime) -> dict:
         "ago": trends.how_long_ago,
         "summary": on_day(session, today),
         "urgent": [report.record["urgent_en"] for report in saved_today if report.record["urgent_en"]],
+        "rides": hours.rides_to_look_at(session, site, hours.shift_day(site, now)),
         "to_check": waiting_count(session),
         "emergency": session.exec(select(Emergency).where(Emergency.state == "calling")).first(),
         "alerts": session.exec(

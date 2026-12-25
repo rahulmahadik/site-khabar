@@ -4,9 +4,10 @@ from datetime import UTC, date, datetime, time, timedelta
 
 from sqlmodel import Session, select
 
-from app import rules
+from app import hours, rules
 from app.config import SITE_TIMEZONE
-from app.models import Attendance, Payment, Report, Worker
+from app.models import Attendance, DayTimes, Payment, Report, Ride, Worker
+from app.sites import this_site
 from app.topics import LABELS, NEED_ANSWER
 
 PAGE_SIZE = 25
@@ -55,6 +56,27 @@ def attendance_items(session: Session, worker: Worker) -> list[dict]:
     ]
 
 
+def time_items(session: Session, worker: Worker) -> list[dict]:
+    site, items = this_site(session), []
+    for row in session.exec(select(DayTimes).where(DayTimes.worker_id == worker.id)):
+        found = hours.compare(site, row)
+        words = [("late", "late"), ("early", "early"), ("on_site", "on site")]
+        items.append(
+            {
+                "at": noon(row.day),
+                "icon": "clock",
+                "title": hours.describe_times(row).capitalize(),
+                "text": ", ".join(f"{rules.hours_text(found[key])} {word}" for key, word in words if key in found),
+                "call_id": row.left_call_id or row.came_call_id,
+                "told_by": row.reported_by,
+            }
+        )
+    for ride in session.exec(select(Ride).where(Ride.worker_id == worker.id)):
+        about = {"title": hours.describe_ride(ride), "call_id": ride.call_id, "told_by": ride.reported_by}
+        items.append({"at": ride.created_at, "icon": "clock", **about})
+    return items
+
+
 def money_items(session: Session, worker: Worker) -> list[dict]:
     rows = session.exec(select(Payment).where(Payment.worker_id == worker.id))
     return [
@@ -88,7 +110,7 @@ def report_items(session: Session, worker: Worker, asked: bool) -> list[dict]:
 
 def history(session: Session, worker: Worker, kind: str) -> list[dict]:
     groups = {
-        "attendance": lambda: attendance_items(session, worker),
+        "attendance": lambda: attendance_items(session, worker) + time_items(session, worker),
         "money": lambda: money_items(session, worker),
         "requests": lambda: report_items(session, worker, asked=True),
         "reports": lambda: report_items(session, worker, asked=False),

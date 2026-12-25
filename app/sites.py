@@ -14,6 +14,7 @@ from app.models import (
     Challan,
     Change,
     DailyReport,
+    DayTimes,
     Emergency,
     GearIssue,
     MorningSummary,
@@ -22,6 +23,7 @@ from app.models import (
     PlanLine,
     Report,
     Review,
+    Ride,
     Site,
     StockItem,
     Worker,
@@ -29,7 +31,7 @@ from app.models import (
 from app.topics import MONEY
 
 OF_A_SITE = (Challan, Change, DailyReport, Emergency, MorningSummary, Notice, StockItem)
-OF_A_WORKER = (Attendance, GearIssue, Payment, PlanLine, Report)
+OF_A_WORKER = (Attendance, DayTimes, GearIssue, Payment, PlanLine, Report, Ride)
 # A caller nobody knows yet belongs to no site, so every site sees what they said.
 OF_ANY_CALLER = (Alert, Call, Review)
 

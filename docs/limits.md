@@ -20,6 +20,11 @@
 - When Sarvam cannot sort a sentence, danger is found by a short list of words in each language. That list will miss some and raise some false alarms.
 - If the app itself is down, nothing can be recorded, not even a danger. The phone agent then only tells the worker to say it again and to tell the supervisor.
 - The line records attendance for today and yesterday. Yesterday waits for a supervisor's check. Older days are corrected in the console.
+- A site has one set of work hours, not one for each trade. Changing them also changes what is shown as late on past days.
+- Without work hours in Settings, a night shift is not recognised, and what is told after midnight counts for the new day.
+- Hours on site are the time between coming and leaving. Breaks are not taken off.
+- A late or missed ride shows on Today. Nobody is called or sent a message about it.
+- An employee ID or a PIN can be misheard. The line reads the name back before it goes on, and a wrong PIN can be tried three times.
 - A worker belongs to one site at a time. When they move, their past days show on the new site and no longer on the old one.
 - Supervisors can have their own login. The manager and the guest each have one shared password, and supervisors cannot change their own password.
 - The shared `SUPERVISOR_PASSWORD` still works if it is set. What is done with it shows as "Supervisor", and turning off one person's login does not change it.
@@ -29,6 +34,13 @@
 - Wages are days and overtime at a fixed rate. There is no tax, provident fund or other deduction, so a payslip here is a record and not a legal document.
 - Records stay until someone removes them. One worker's details can be removed after they leave, but not old records in bulk.
 - It is one app with one SQLite file. That suits a few sites, not a large company.
+
+## When many people call at once
+
+- The Sarvam docs give the limit for the whole account, not for one phone number. On pay as you go it is 4 calls at once and 20 new calls a minute, and on the Pro plan 10 and 50. Larger plans allow more. Every call counts, incoming and outgoing. See [Sarvam's plans](https://docs.sarvam.ai/voice-agents/pricing) and [call limits](https://docs.sarvam.ai/voice-agents/deploy/campaigns/dialing-rate), read on 25 December 2026.
+- A call over the limit is rejected. The docs do not say what the caller hears, and I have not tried it. The phone company can have a lower limit of its own.
+- The app cannot see a rejected call, so it cannot list or answer it. It does not call people back.
+- What helps: short calls, telling everything in one call, and a supervisor's phone with the browser line open. The browser line does not use up phone calls.
 
 ## Safety
 

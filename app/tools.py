@@ -12,7 +12,7 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel, BeforeValidator, Field, model_validator
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app import alerting, identity, pins, records, rules
 from app.conversation import Conversation, greet, open_call
@@ -20,7 +20,7 @@ from app.deps import Db, Now, follow_up, require_secret
 from app.languages import DEFAULT, NAMES, say
 from app.models import Call, EmergencyCall, Site, Turn, Worker, utc_now
 from app.spoken_numbers import digit_runs
-from app.topics import SHAPES, DayWord, IdentityShape
+from app.topics import SHAPES, DayWord, IdentityShape, PartOfDay
 
 log = logging.getLogger(__name__)
 
@@ -51,7 +51,7 @@ router = APIRouter(prefix="/tools", dependencies=[Depends(require_secret)], rout
 
 
 def id_as_text(given: Any) -> str:
-    """An agent may send 1001, 1001.0 or "1001"."""
+    """An agent may send 1001, 1001.0 or "1001", and 8 for eight o'clock."""
     return str(int(given)) if isinstance(given, float) else str(given)
 
 
@@ -61,6 +61,7 @@ def pin_as_text(given: Any) -> str:
 
 
 SpokenId = Annotated[str, BeforeValidator(id_as_text)]
+SpokenTime = Annotated[str, BeforeValidator(id_as_text)]
 
 
 class CallBody(BaseModel):
@@ -111,6 +112,21 @@ class AttendanceBody(TopicBody):
     overtime_minutes: int = 0
 
 
+class TimesBody(TopicBody):
+    day: Literal["today", "yesterday", "earlier_day"] = "today"
+    came: SpokenTime = ""
+    came_part: PartOfDay = "not_said"
+    left: SpokenTime = ""
+    left_part: PartOfDay = "not_said"
+
+
+class TransportBody(TopicBody):
+    way: Literal["not_said", "to_site", "from_site"] = "not_said"
+    status: Literal["not_said", "picked_up", "waiting", "missed", "late", "dropped"] = "not_said"
+    at: SpokenTime = ""
+    at_part: PartOfDay = "not_said"
+
+
 class EquipmentBody(NoteBody):
     item: str = Field(default="", max_length=80)
     count: int = 0
@@ -131,7 +147,8 @@ class WorkUpdateBody(NoteBody):
 
 class CancelBody(CallBody):
     what: Literal[
-        "not_said", "attendance", "advance", "leave", "material", "equipment", "work_update", "safety", "wages"
+        "not_said", "attendance", "times", "transport", "advance", "leave", "material", "equipment", "work_update",
+        "safety", "wages",
     ] = "not_said"
 
 
@@ -195,6 +212,7 @@ def caller(body: CallBody, session: Db, now: Now) -> dict:
         }
     site = session.get(Site, worker.site_id) if worker.site_id else None
     greeting = greet(session, call, worker, now)
+    day = talk(session, call, now).shift_day
     session.commit()
     return {
         "known": True,
@@ -204,7 +222,7 @@ def caller(body: CallBody, session: Db, now: Now) -> dict:
         "site": site.name if site else worker.stated_site,
         "language": call.language,
         "language_name": NAMES[call.language],
-        "attendance_today": rules.find_attendance(session, worker.id, now.date()) is not None,
+        "attendance_today": rules.find_attendance(session, worker.id, day) is not None,
         "draft_id": waiting_for_yes(call),
         "greeting": greeting,
     }
@@ -227,6 +245,11 @@ def after_yes(call: Call) -> str:
 def draft_id_for(call: Call, topic: str, fields: dict) -> str:
     """The same request in the same call always gets the same id."""
     return str(uuid5(NAMESPACE_URL, repr((call.id, topic, sorted(fields.items())))))
+
+
+def cancelled_in(session: Session, call: Call) -> int:
+    turns = session.exec(select(Turn).where(Turn.call_id == call.id, Turn.done))
+    return sum(turn.record is not None and turn.record["topic"] == "cancel" for turn in turns)
 
 
 def talk(session: Session, call: Call, now: datetime) -> Conversation:
@@ -254,9 +277,12 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
         about = other.id if other.id != call.worker_id else None
 
     details = body.model_dump(exclude=set(TopicBody.model_fields)) | {"about": about}
-    if topic == "attendance" and about is None:
-        existing = rules.find_attendance(session, call.worker_id, now.date())
-        details["replaces"] = str(existing.updated_at) if existing else ""
+    if topic in ("attendance", "times", "transport", "cancel") and about is None:
+        details["replaces"] = conversation.version(topic)
+    taken_back = cancelled_in(session, call)
+    if taken_back:
+        # Said again after a cancel, the same words are a new report and not the one saved before.
+        details["after"] = taken_back
     draft_id = draft_id_for(call, topic, details)
     earlier = conversation.earlier_today(topic) if about is None else None
     if earlier and earlier.draft_id != draft_id:
@@ -347,6 +373,17 @@ def attendance(body: AttendanceBody, session: Db, now: Now) -> dict:
     return prepare(session, now, "attendance", body)
 
 
+@router.post("/times")
+def times(body: TimesBody, session: Db, now: Now) -> dict:
+    """When the worker came and left, as they say it. Code works out the rest."""
+    return prepare(session, now, "times", body)
+
+
+@router.post("/transport")
+def transport(body: TransportBody, session: Db, now: Now) -> dict:
+    return prepare(session, now, "transport", body)
+
+
 @router.post("/wages")
 def wages(body: NoteBody, session: Db, now: Now) -> dict:
     return prepare(session, now, "wages", body)
@@ -423,6 +460,7 @@ def confirm(body: ConfirmBody, session: Db, now: Now) -> dict:
         session.add(call)
         session.commit()
         return answer("not_saved", say)
+    record = {"topic": call.draft["topic"], "shown": call.draft.get("shown", {})}
     say = conversation.save()
     session.exec(
         insert(Turn)
@@ -431,6 +469,7 @@ def confirm(body: ConfirmBody, session: Db, now: Now) -> dict:
             call_id=call.id,
             said="",
             reply=say,
+            record=record,
             alerted=False,
             done=True,
             started_at=utc_now(),
