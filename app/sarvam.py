@@ -1,5 +1,6 @@
 import json
 import logging
+import time
 from dataclasses import dataclass, field
 
 import httpx
@@ -7,6 +8,7 @@ from pydantic import BaseModel, ValidationError
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
+from app.health import Health
 from app.languages import VOICES, from_dictate
 from app.topics import WORDS
 
@@ -14,7 +16,11 @@ log = logging.getLogger(__name__)
 
 
 # A worker is waiting on the line, so a slow answer counts as none.
-QUICK = {"timeout_in_seconds": 12, "max_retries": 1}
+QUICK = 8
+PATIENT = 30
+RETRY_AFTER = 0.5
+# These say that the request was wrong, not that the service is down.
+OUR_MISTAKE = (400, 404, 413, 422)
 
 
 class SarvamUnavailable(Exception):
@@ -74,21 +80,37 @@ def plain_schema(shape: type[BaseModel]) -> dict:
 
 
 class Sarvam:
-    def __init__(self, api_key: str, httpx_client: httpx.Client | None = None):
+    def __init__(self, api_key: str, httpx_client: httpx.Client | None = None, health: Health | None = None):
         self.ready = bool(api_key)
+        self._health = health or Health()
         self._client = SarvamAI(
-            api_subscription_key=api_key or "not-set", timeout=30, httpx_client=httpx_client
+            api_subscription_key=api_key or "not-set", httpx_client=httpx_client
         )
 
-    def _call(self, name, method, **arguments):
+    def _call(self, name, method, seconds: int = QUICK, **arguments):
         if not self.ready:
             raise SarvamUnavailable("SARVAM_API_KEY is empty")
-        try:
-            return method(**arguments)
-        except ApiError as error:
-            log.warning("Sarvam %s failed with status %s", name, error.status_code)
-        except (httpx.HTTPError, ValidationError) as error:
-            log.warning("Sarvam %s failed: %s", name, type(error).__name__)
+        if self._health.is_resting(name):
+            raise SarvamUnavailable(name)
+        # The SDK can wait a minute before it tries again, so the one retry is made here.
+        options = {"timeout_in_seconds": seconds, "max_retries": 0}
+        for last_try in (False, True):
+            try:
+                answer = method(**arguments, request_options=options)
+                self._health.worked(name)
+                return answer
+            except ApiError as error:
+                log.warning("Sarvam %s failed with status %s", name, error.status_code)
+                if error.status_code in OUR_MISTAKE:
+                    raise SarvamUnavailable(name) from None
+                passing = error.status_code == 429 or error.status_code >= 500
+            except (httpx.HTTPError, ValidationError) as error:
+                log.warning("Sarvam %s failed: %s", name, type(error).__name__)
+                passing = isinstance(error, httpx.TransportError) and not isinstance(error, httpx.TimeoutException)
+            if last_try or not passing:
+                break
+            time.sleep(RETRY_AFTER)
+        self._health.failed(name)
         raise SarvamUnavailable(name)
 
     def transcribe(self, audio: bytes, mime: str, language: str) -> Heard:
@@ -100,7 +122,6 @@ class Sarvam:
             mode="codemix",
             language_code=language,
             keyterms=WORDS["key_terms"],
-            request_options=QUICK,
         )
         return Heard(response.transcript.strip(), response.language_code)
 
@@ -109,6 +130,7 @@ class Sarvam:
         response = self._call(
             "dictate",
             self._client.dictate.transcribe,
+            seconds=PATIENT,
             file=("speech", audio, mime),
             language_code="auto",
         )
@@ -122,14 +144,13 @@ class Sarvam:
             model="sarvam-prism",
             state=state,
             questions=questions,
-            request_options=QUICK,
         )
         return {
             key: answer.noul if answer.type == "noul" else answer.probabilities
             for key, answer in response.answers.items()
         }
 
-    def extract[T: BaseModel](self, instructions: str, said: str, shape: type[T], seconds: int = 12) -> T:
+    def extract[T: BaseModel](self, instructions: str, said: str, shape: type[T], seconds: int = QUICK) -> T:
         # Without the schema in the prompt the model often leaves fields empty.
         schema = plain_schema(shape)
         fields = f"Reply with JSON that fills every field of this schema: {json.dumps(schema)}"
@@ -152,7 +173,7 @@ class Sarvam:
                     "schema": schema,
                 },
             },
-            request_options=QUICK | {"timeout_in_seconds": seconds},
+            seconds=seconds,
         )
         try:
             return shape.model_validate(json.loads(response.choices[0].message.content))
@@ -176,6 +197,7 @@ class Sarvam:
         job = self._call(
             "document reading",
             self._client.doc_ai.extract,
+            seconds=PATIENT,
             file=[("challan", content, kind)],
             schema=json.dumps(CHALLAN_FIELDS),
             language="en-IN",
@@ -201,6 +223,5 @@ class Sarvam:
             speaker=VOICES[language],
             enable_preprocessing=True,
             output_audio_codec=codec,
-            request_options=QUICK,
         )
         return response.audios

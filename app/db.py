@@ -1,12 +1,17 @@
+from contextlib import contextmanager
+
 from sqlalchemy import UniqueConstraint, event, inspect, text
 from sqlalchemy.schema import CreateTable
 from sqlmodel import SQLModel, create_engine
 
 from app import models  # noqa: F401
 
+# A caller is waiting, and the phone agent gives up after ten seconds.
+WAIT_FOR_LOCK = 2
+
 
 def make_engine(url: str, **options):
-    engine = create_engine(url, connect_args={"check_same_thread": False}, **options)
+    engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": WAIT_FOR_LOCK}, **options)
 
     @event.listens_for(engine, "connect")
     def enable_foreign_keys(connection, _record):
@@ -19,9 +24,17 @@ def make_engine(url: str, **options):
     return engine
 
 
+@contextmanager
+def all_or_nothing(engine):
+    """SQLite's driver does not start a transaction for a change of a table, so a crash could leave it half done."""
+    with engine.begin() as connection:
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        yield connection
+
+
 def match_columns(engine) -> None:
     """Brings a database made by an older version up to date and keeps its records."""
-    with engine.begin() as connection:
+    with all_or_nothing(engine) as connection:
         for table in SQLModel.metadata.sorted_tables:
             present = {column["name"] for column in inspect(connection).get_columns(table.name)}
             for name in present - set(table.columns.keys()):
@@ -59,6 +72,7 @@ def match_keys(engine) -> None:
             connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
             connection.commit()
             with connection.begin():
+                connection.exec_driver_sql("BEGIN IMMEDIATE")
                 connection.exec_driver_sql(create)
                 connection.exec_driver_sql(f"INSERT INTO new_{name} ({columns}) SELECT {columns} FROM {name}")
                 connection.exec_driver_sql(f"DROP TABLE {name}")
