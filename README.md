@@ -1,76 +1,66 @@
 <div align="center">
 
-# Site Khabar
+<img src="docs/images/banner.webp" alt="Site Khabar. Workers speak in their own language. The building site gets a clear record." width="100%">
 
-**Construction workers speak in their own language. The site gets a clear record.**
+[![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) ![Python 3.15](https://img.shields.io/badge/Python-3.15-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white) ![Sarvam AI](https://img.shields.io/badge/Sarvam_AI-F5A300) ![10 Indian languages and English](https://img.shields.io/badge/10_Indian_languages-and_English-B0231B) [![MIT licence](https://img.shields.io/badge/Licence-MIT-586679)](LICENSE)
 
-Site Khabar is a voice AI agent. It listens, works out what the worker needs, asks for what is missing, reads it back, and gets the task done after a clear yes.
+Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track, solo. A live demo is open without sign up, and its link is in my submission.
 
-<img src="docs/hackathon-badge.gif" alt="My participant badge for the Sarvam Year-End Hackathon" width="300">
-
-[Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), 25 to 30 Dec 2026 · Solo entry · Stop Procrastinating track
+**[Watch the film][film] · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself) · [Guides](#guides)**
 
 </div>
 
-[![Watch the film, 75 seconds](docs/images/film.webp)](https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@064d46672be07f250c5423c2bbdc54eeee31ee7b/docs/film.mp4)
+[![Watch the film, 75 seconds](docs/images/film.webp)][film]
 
-*One evening on a made-up site, with made-up people. The product's own lines are its real voice, and the narrator and the worker are computer voices.*
+*One evening on a made-up site, with made-up people and computer voices. The product's own lines are its real voice.*
 
-<sub>[The film file in docs](docs/film.mp4)</sub>
+## What it is
 
-## Try the demo
+- **A voice AI agent for construction sites.** A worker calls and talks, in ten Indian languages or English.
+- **It does the job at once.** Attendance, a leave or an advance is not put off until someone finds the register.
+- **What needs a person stays in sight** until someone deals with it, and a danger comes first.
 
-**Live demo: no sign up, the link is in my submission.** Or run it yourself.
+It cannot make a site safe. It writes a spoken warning down with a time and keeps it open until a person closes it. [Why it matters](docs/why-it-matters.md).
 
-You need [uv](https://docs.astral.sh/uv/). This starts a made-up site with a week of records, in its own database that is thrown away when you stop it. It has no password and never calls anyone.
+## One call
 
-```sh
-uv run python -m app.demo
+| | In Hindi | In English |
+| --- | --- | --- |
+| Worker | आज पूरा दिन काम किया और दो घंटे ओवरटाइम | Worked the full day today, and two hours of overtime |
+| Line | ठीक है, लिख लिया: आज पूरा दिन, ओवरटाइम 2 घंटे। और कुछ? | Okay, I noted full day today, overtime 2 hours. Anything else? |
+| Worker | दो हज़ार एडवांस चाहिए | I need an advance of two thousand |
+| Line | अच्छा, लिख लिया: 2000 रुपये का एडवांस। और क्या लिखूँ? | Alright, I noted an advance of 2000 rupees. What else shall I note? |
+| Worker | नहीं, तीन हज़ार | No, three thousand |
+| Line | जी, अब यह लिखा है: 3000 रुपये का एडवांस। और कोई बात? | Got it. Now it is an advance of 3000 rupees. Is there more? |
+| Worker | बस, इतना ही | That is all |
+| Line | आज पूरा दिन, ओवरटाइम 2 घंटे; 3000 रुपये का एडवांस। सब सही है? | Full day today, overtime 2 hours; an advance of 3000 rupees. Is everything right? |
+| Worker | हाँ | Yes |
+
+One yes at the end saves everything. If the call breaks off before it, the notes wait for a person and nothing is lost.
+
+This is how the code here talks. The live demo and my phone line do not have it yet: they still ask for a yes after each report.
+
+**A danger does not wait for the end.** The line asks at once: "The railing on the third floor is broken. Shall I send the alert to the manager now?" The manager's screen shows calmly that it is being checked, and the yes makes it a red alarm. Without a clear answer it goes to the top as "please check now".
+
+| The worker's side | The manager's side |
+| --- | --- |
+| ![A call in the browser, with what was noted beside it](docs/images/call-read-back.webp) | ![The Today page of a made-up site](docs/images/today.webp) |
+
+## How it works
+
+```mermaid
+flowchart LR
+    W([Worker, any phone]) -->|calls| V[Sarvam Voice Agent]
+    B([Worker, browser]) -->|speaks| S[Saaras hears]
+    V --> K[Site Khabar notes it]
+    S --> K
+    K <-->|what is it about,<br>is it a danger, was it a yes| P[Prism]
+    K <-->|day, amount, place| L[Sarvam 105B]
+    K -->|one clear yes| R[(Record)]
+    R --> M([Manager's screen])
 ```
 
-Open http://localhost:8010, choose the worker's side or the manager's screen, and look around. There is no sign in. To speak on the worker line as well, put a Sarvam API key in `.env` first. Everything else works without one.
-
-**For the judges:** the number of my real phone line is in my submission.
-
-## The problem
-
-When a worker only tells someone about a day's work, a leave or a danger, it can be forgotten. Marking the register, answering a leave and writing the daily report get put off. Here one sentence does the job at once, and what still needs a person stays on the Today page until someone deals with it.
-
-For a danger, forgetting can cost a life. A study of police records in Delhi counted [356 deaths in 929 construction site accidents](https://pmc.ncbi.nlm.nih.gov/articles/PMC9306058) from 2016 to 2018. Site Khabar does not make a site safe. It writes a spoken warning down with a time, and keeps it open until a person closes it. [Why it matters](docs/why-it-matters.md).
-
-![The Today page of a made-up site](docs/images/today.webp)
-
-## How a call becomes a task
-
-1. **Listen.** The worker speaks in their own language.
-2. **Know who it is.** Their own phone names them. Any other phone is asked for an employee ID.
-3. **Understand.** It finds what they need, puts a danger on the console at once, and asks for what is missing.
-4. **Read back.** It says what it understood, and saves only after a clear yes.
-5. **Act.** The record is saved, or the request goes to the supervisor or the manager.
-6. **Follow up.** The worker hears the answer on the next call.
-
-Models listen and word things. Plain code checks, counts and decides. [One request, step by step](docs/architecture.md#one-request-step-by-step).
-
-| A worker speaks and hears it back | It is saved only after a yes |
-| --- | --- |
-| ![Attendance read back in Hindi](docs/images/call-read-back.webp) | ![Attendance saved](docs/images/call-saved.webp) |
-
-## Any phone
-
-A keypad phone works by calling, a smartphone by calling or in the browser. On the phone line a Sarvam Voice Agent answers, and Site Khabar checks and saves.
-
-| | On my phone line | In the browser |
-| --- | --- | --- |
-| Knowing the caller or asking for their ID, attendance with overtime, danger, a message from an unknown caller | Yes | Yes |
-| A delivery note, feedback or a complaint from visitors | Connected, not tried with a real call yet | Yes |
-| Times, the ride, wages, advance, leave, material, tools, work updates, today's task, cancelling | Connected, not tried with a real call yet | Yes |
-| PINs | Built, not connected | Yes |
-
-<img src="docs/images/real-danger.webp" alt="The danger report as said in Marathi, with its English translation" width="480">
-
-*From a real phone call, said in Marathi.*
-
-[Connect your own phone agent](docs/phone-agent.md) · [How it looks on a phone](docs/user-guide.md#on-a-smartphone)
+Models listen and word things. Plain code knows who is calling, checks, counts and decides. No model adds up wages. [One request, step by step](docs/architecture.md#one-request-step-by-step).
 
 ## Sarvam products
 
@@ -100,28 +90,28 @@ My own small check in ten languages, on 25 December 2026. The speech is made by 
 | Saved only on a clear yes | Sarvam Prism | 20 of 20 | 10 of 10 |
 | Sentence split and every field right | Sarvam 105B | 49 of 50 | 20 of 20 |
 | Meaning kept in English | Sarvam 105B | 50 of 50 | 18 of 20 |
-| Speech to the right saved record | All of them together | 48 of 50 | 18 of 20 |
+| Speech to the right saved record | All of them together | 50 of 50 | 20 of 20 |
 
 [The misses, the backup model, the times and how to run it again](docs/how-well-it-works.md).
 
-## What works today
+## Tech stack
 
-- **Tested with a real phone call.** I registered myself as a worker and called from my own phone. The line greeted me in Marathi, took a full day with 2 hours of overtime and a loose railing on the third floor, read both back and saved them after my yes. I have tried real calls in Hindi and Marathi.
-- **Ten Indian languages and English**, two things in one sentence, and changing your mind by voice.
-- **Danger first.** From an approved worker it shows on every open console page within seconds, before the yes. From anyone else it waits at the top until a person confirms it.
-- **To check** holds what came from another phone or a new caller until a person approves it.
-- **Attendance, wages and payslips**, worked out by code from what was confirmed.
-- **Requests, issues, stock, transport, plans and visitors**, for several sites, in Hindi or English.
-- **Announcements, daily reports and a morning summary**, from a few spoken sentences.
-- **Emergency alert** to approved workers, those on site first. It is tested with faked calls only, and no real one has been made.
+| Part | What | Why |
+| --- | --- | --- |
+| Server | Python, FastAPI | One small program does everything |
+| Records | SQLite, SQLModel | One file, easy to copy and keep safe |
+| Console | HTMX, Jinja, Tailwind | Fast pages in English and Hindi, on a phone too |
+| Tests | pytest, Playwright | Every spoken path, and the pages in a real browser |
 
-[Everything it does](docs/what-it-does.md) · [Known limits](docs/limits.md). It is not an emergency service. In an emergency call 112.
+## Run it yourself
 
-## Where else it could work
+You need [uv](https://docs.astral.sh/uv/). This starts a made-up site at http://localhost:8010, in its own database that is thrown away when you stop it. It has no password and never calls anyone.
 
-The same steps could fit internet providers, milk collection, schools, electricity and water, farms and village offices. These are ideas, not built and not tested. [What people would say, and what would have to change](docs/where-else.md).
+```sh
+uv run python -m app.demo
+```
 
-## Run your own site
+To speak in the demo, put a Sarvam API key in `.env`. For your own site:
 
 ```sh
 cp .env.example .env   # then add your Sarvam key and a console password
@@ -129,7 +119,13 @@ uv sync
 uv run uvicorn app.main:app
 ```
 
-Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backups and tests.
+[Setup](docs/setup.md) explains every setting, Docker, backups and tests.
+
+## Project folders
+
+- `app` is the product, with the spoken lines and site words in `app/words`
+- `tests` has the automated tests, and `evals` the check of the models with its answers
+- `docs` has the guides, and `styles` the source of the look
 
 ## Guides
 
@@ -144,7 +140,15 @@ Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backu
 | [API and data](docs/api-and-data.md) | The phone agent endpoints and the tables |
 | [Privacy and security](docs/privacy-and-security.md) | What is kept, who sees it and what is sent out |
 | [Troubleshooting](docs/troubleshooting.md) | When something does not work |
+| [How well it works](docs/how-well-it-works.md) | The check of the models, with the misses |
+| [Where else it could work](docs/where-else.md) | Ideas for other fields, not built |
+
+## Limits
+
+It is not an emergency service. In an emergency call 112. Real calls were tried only from my own phone, in Hindi and Marathi, and only for some kinds of reports. Emergency calls to workers were tested with stand-ins only. [All known limits](docs/limits.md).
 
 ## Licence
 
 The code is under the [MIT licence](LICENSE). The type is [Anek](https://github.com/EkType/Anek) and the icons are [Lucide](https://lucide.dev). Their licences are in `app/static`.
+
+[film]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@064d46672be07f250c5423c2bbdc54eeee31ee7b/docs/film.mp4
