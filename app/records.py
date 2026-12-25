@@ -158,7 +158,8 @@ def save_record(
         cancel(session, worker, old, now, who)
         return
 
-    routed_to = "manager" if draft["danger"] else ROUTES[topic]
+    kind = fields.get("what", topic)
+    routed_to = "manager" if draft["danger"] else ROUTES[kind]
     only_progress = topic == "work_update" and not fields["blocked"]
     amount = fields.get("amount_rupees")
     leave_from, leave_to = fields.get("leave_from"), fields.get("leave_to")
@@ -180,7 +181,9 @@ def save_record(
     }
     if old and old.status in LIVE:
         before = describe(old)
-        old.sqlmodel_update(said)
+        # New words about a problem do not say anything about the rest of it.
+        kept = ("said", "summary", "summary_en", "told_in_call", "compared") if topic == "correction" else said
+        old.sqlmodel_update({key: said[key] for key in kept})
         session.add(old)
         write_down(session, worker, who, f"Changed for {worker.label}: {before}. Now: {describe(old)}")
         return
@@ -189,7 +192,7 @@ def save_record(
         .values(
             **said,
             worker_id=worker.id,
-            topic=topic,
+            topic=kind,
             routed_to=routed_to,
             status="noted" if only_progress else "open",
             danger=draft["danger"],

@@ -1,5 +1,6 @@
 """Employee IDs and PINs said one digit at a time."""
 
+import re
 from datetime import timedelta
 from functools import partial
 
@@ -136,7 +137,8 @@ def test_the_pin_is_not_kept_anywhere(pins_on, stranger, db, client):
     assert "decide" not in stranger.sarvam.calls
     assert [turn.said for turn in rows(db, Turn)][-1] == "मेरा पिन है"
     kept = "\n".join(db.connection().connection.iterdump())
-    assert "4729" not in kept
+    # An id can hold the same digits by chance.
+    assert "4729" not in re.sub(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\.\d{6}\b", "", kept)
     assert "4729" not in client.get("/workers/1/edit").text
 
 

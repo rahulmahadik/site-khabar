@@ -2,6 +2,7 @@
 
 from datetime import date, datetime, timedelta
 from textwrap import shorten
+from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -39,7 +40,7 @@ from app.notices import news_for
 from app.repeats import same_problem, text_of
 from app.sarvam import Heard, Sarvam, SarvamUnavailable
 from app.spoken_numbers import digit_runs, one_by_one, spoken_id
-from app.topics import ISSUES, PAY, SHAPES, TOPICS, WHO, IdentityShape, in_order, instructions
+from app.topics import CORRECTED, ISSUES, PAY, SHAPES, TOPICS, WHO, IdentityShape, in_order, instructions
 
 SURE = 0.9
 LIKELY = 0.6
@@ -68,6 +69,12 @@ REPLY_QUESTION = {
         "unclear": "Only a filler sound such as hmm or uh, a question, or no clear answer",
     },
 }
+# The other request is there already, so the new one can also stand beside it.
+CHANGE_REPLY_QUESTION = REPLY_QUESTION | {
+    "criteria": REPLY_QUESTION["criteria"]
+    | {"separate": "Says that this is another, new or separate request and not a change of the first one"}
+}
+MORE_THAN_ONE = ("advance", "material")
 # A yes here means take it away, which the question above can hear as a no.
 CANCEL_REPLY_QUESTION = {
     "type": "choice",
@@ -106,6 +113,21 @@ CANCEL_QUESTION = {
     "type": "noul",
     "instructions": "Does the worker want to cancel instead of answering the question?",
 }
+
+
+def reply_question(draft: dict) -> dict:
+    if draft["topic"] == "cancel":
+        return CANCEL_REPLY_QUESTION
+    return CHANGE_REPLY_QUESTION if can_be_separate(draft) else REPLY_QUESTION
+
+
+def can_be_separate(draft: dict) -> bool:
+    return draft["topic"] in MORE_THAN_ONE and bool(draft.get("fields", {}).get("replaces"))
+
+
+def id_after(draft: dict, what: str) -> str:
+    """The same every time, so a repeated no never makes a second draft."""
+    return str(uuid5(NAMESPACE_URL, f"{draft['id']} {what}"))
 
 
 def topic_questions() -> dict:
@@ -287,6 +309,7 @@ class Conversation:
         self.refused = ""
         self.told_danger = False
         self.not_sorted = None
+        self.corrected = None
         self.worker = session.get(Worker, call.worker_id) if call.worker_id else None
 
     @property
@@ -697,6 +720,8 @@ class Conversation:
         sure: list[str] = (),
     ) -> list[str]:
         """Puts each thing that was said in line, with only its own words. Danger comes first. Returns the topics."""
+        corrects = "correction" in sure
+        found, sure = ([topic for topic in topics if topic != "correction"] for topics in (found, sure))
         parts = parts_of.split(self.sarvam, self.turn.said, found)
         if parts is None and self.not_sorted and not self.turn.alerted:
             raise self.not_sorted
@@ -705,6 +730,8 @@ class Conversation:
         if "my_records" in sure and len(parts) == 1 and parts[0].topic not in ("safety", "cancel"):
             # "Was my advance approved?" is not a new request for one.
             parts[0].topic = "my_records"
+        elif corrects and self.is_a_correction(parts, sure, asked) and self.takes_correction("safety" in found):
+            return ["correction"]
         missing = parts_of.missing_from(parts, sure)
         if missing:
             # Better read back from the whole sentence than passed over in silence.
@@ -733,6 +760,39 @@ class Conversation:
         if any(item["about"] == "ask" for item in new):
             self.is_told_whose([self.turn.said])
         return heard
+
+    def is_a_correction(self, parts: list, sure: list[str], asked: dict | None) -> bool:
+        """Requests and days are changed by telling them again. An open question gets its own answer first."""
+        if len(parts) != 1 or "cancel" in sure or (asked and asked["topic"] in (*ISSUES, "correction", "cancel")):
+            return False
+        topic = parts[0].topic
+        return not asked if topic == parts_of.NOT_CLEAR else topic in ISSUES or topic not in sure
+
+    def takes_correction(self, unsafe: bool) -> bool:
+        """New words for an earlier report. If they tell of a danger, they still go on the console at once."""
+        danger = unsafe or self.turn.alerted
+        if not self.to_correct(danger):
+            return False
+        if danger and not self.turn.alerted:
+            self.alert()
+        whole = {"topic": "safety", "said": self.turn.said, "danger": True, "about": None}
+        others = [item for item in self.call.waiting if item != whole]
+        self.call.waiting = [whole | {"topic": "correction", "danger": danger}, *others]
+        return True
+
+    def to_correct(self, danger: bool) -> list[Report]:
+        if not self.may_hear_private:
+            return []
+        told = records.told_today(self.session, self.worker, self.shift_day)
+        kinds = ("safety",) if danger else CORRECTED
+        return [record for record in told if records.topic_of(record) in kinds]
+
+    def being_corrected(self, said: list[str], danger: bool) -> Report | None:
+        told = self.to_correct(danger)
+        chosen = (self.call.draft or {}).get("fields", {}).get("replaces")
+        if len(told) > 1 and not chosen:
+            chosen = same_problem(self.sarvam, " ".join(said), {str(report.id): text_of(report) for report in told})
+        return next((report for report in told if str(report.id) == str(chosen)), told[0] if told else None)
 
     def most_dangerous(self, parts: list):
         """The danger was heard in the whole sentence. This finds the part that it is in."""
@@ -795,7 +855,12 @@ class Conversation:
                 return f"{text} {self.say('ask_topic')}"
             return f"{text} {self.next_topic()}"
         shape = None
-        if topic in SHAPES:
+        if topic == "correction":
+            self.corrected = self.being_corrected(said, danger)
+            earlier = self.corrected.summary if self.corrected else ""
+            said_so_far = f"Reported earlier: {earlier}\nNow they put it right: {in_order(said)}"
+            shape = self.sarvam.extract(instructions(topic, self.language_name()), said_so_far, SHAPES[topic])
+        elif topic in SHAPES:
             shape = self.sarvam.extract(
                 instructions(topic, self.language_name()), in_order(said), SHAPES[topic]
             )
@@ -805,10 +870,12 @@ class Conversation:
         self, topic: str, shape, said: list[str], draft_id: str, danger: bool, about: int | None = None, question: str = ""
     ) -> str:
         """Works out the record and reads it back, or asks for what is missing."""
+        before = self.call.draft or {}
         self.call.draft = {
             "id": draft_id, "topic": topic, "said": said, "danger": danger, "about": about, "fields": {},
             # The caller's own words, so a model can read them again.
             "heard": self.sarvam is not None,
+            "separate": before.get("topic") == topic and before.get("separate", False),
         }
         try:
             if question:
@@ -1006,15 +1073,20 @@ class Conversation:
         found = [record for record in told if topic in ("cancel", records.topic_of(record))]
         return repr([getattr(record, "draft_id", None) or str(record.updated_at) for record in found])
 
-    def earlier_today(self, topic: str, item: str = "") -> Report | None:
-        """What the worker already asked for today, so asking again changes it and does not add another."""
+    def earlier_today(self, topic: str, item: str = "", **same) -> Report | None:
+        """What the worker already asked for today: the very same thing if there is one, else the newest."""
         if not self.may_hear_private:
             return None
-        for record in records.told_today(self.session, self.worker, self.shift_day):
-            if records.topic_of(record) == topic and isinstance(record, Report):
-                if not item or record.item.lower() == item.lower():
-                    return record
-        return None
+        told = [
+            record
+            for record in records.told_today(self.session, self.worker, self.shift_day)
+            if isinstance(record, Report) and record.topic == topic and (not item or record.item.lower() == item.lower())
+        ]
+        alike = (record for record in told if same and all(getattr(record, key) == value for key, value in same.items()))
+        found = next(alike, None)
+        if found is None and (self.call.draft or {}).get("separate"):
+            return None
+        return found or (told[0] if told else None)
 
     def already_saved(self, record: records.Record) -> rules.NotAllowed:
         """Says what is recorded, so nothing the worker said is passed over in silence."""
@@ -1073,7 +1145,25 @@ class Conversation:
             raise rules.NotAllowed("nothing_to_cancel")
         if shape.what == "not_said" and len(told) > 1:
             raise rules.Missing("ask_cancel")
-        record, topic = told[0], records.topic_of(told[0])
+        return self.read_cancel(told[0])
+
+    def fill_correction(self, shape) -> str:
+        if self.corrected is None:
+            raise rules.NotAllowed("nothing_to_cancel")
+        earlier, summary, english = self.corrected.summary.strip(" .।"), shape.summary.strip(" .।")[:600], shape.summary_en
+        wrong, right = shape.wrong_detail.strip(" .।"), shape.right_detail.strip(" .।")
+        if wrong and right and wrong in earlier and (wrong in summary or right not in summary):
+            # The model names the two details well, and sometimes still keeps the wrong one in the sentence.
+            summary, english = earlier.replace(wrong, right), ""
+        self.set_fields(
+            {"what": self.corrected.topic, "summary": summary, "summary_en": english}, {"Details": summary}
+        )
+        if summary in ("", earlier):
+            raise rules.Missing("say_again")
+        return self.read_change(self.corrected, summary, same=False)
+
+    def read_cancel(self, record: records.Record) -> str:
+        topic = records.topic_of(record)
         self.call.waiting = [item for item in self.call.waiting if item["danger"] or item["topic"] != topic]
         whole_day = topic in ("attendance", "times")
         where = {"day": self.shift_day.isoformat()} if whole_day else {"replaces": record.id}
@@ -1087,7 +1177,7 @@ class Conversation:
             {"amount_rupees": amount, "summary": shape.summary, "summary_en": shape.summary_en},
             {"Amount": rules.money(amount * 100), "Status": "Request only"},
         )
-        old = self.earlier_today("advance")
+        old = self.earlier_today("advance", amount_paise=amount * 100)
         if old:
             return self.read_change(old, self.say("about_advance", amount=amount), old.amount_paise == amount * 100)
         return self.read_back("confirm_advance", amount=amount)
@@ -1171,7 +1261,7 @@ class Conversation:
             {"item": material, "quantity": amount, "spoken": spoken, "summary": shape.summary, "summary_en": shape.summary_en},
             {"Material": material, "How much": amount or "Not said", "Status": "Request only"},
         )
-        old = self.earlier_today("material", material)
+        old = self.earlier_today("material", material, quantity=amount)
         if old:
             return self.read_change(old, spoken, old.quantity == amount)
         return self.read_back("confirm_material", item=spoken)
@@ -1213,7 +1303,7 @@ class Conversation:
         if answers["cancel"] >= SURE:
             return self.drop()
         # An answer to "what shall I cancel?" names a topic without being about it.
-        new = [topic for topic in TOPICS if answers[topic] >= SURE and topic != "cancel"]
+        new = [topic for topic in TOPICS if answers[topic] >= SURE and topic not in ("cancel", "correction")]
         if new and draft["topic"] not in ("cancel", "message") and answers[draft["topic"]] < LIKELY:
             open_question = as_waiting(draft)
             self.take_found(answers, asked=draft)
@@ -1223,9 +1313,10 @@ class Conversation:
 
     def hear_confirmation(self) -> str:
         cancelling = self.call.draft["topic"] == "cancel"
-        question = CANCEL_REPLY_QUESTION if cancelling else REPLY_QUESTION
-        answers = self.ask({"answer": question}, self.call.draft["read_back"])
+        answers = self.ask({"answer": reply_question(self.call.draft)}, self.call.draft["read_back"])
         answer = answers["answer"]
+        if answer.get("separate", 0) >= LIKELY:
+            return self.ask_separately()
         if answer["yes"] >= SURE:
             self.hear_more()
             return self.save()
@@ -1279,14 +1370,16 @@ class Conversation:
     def hear_beside(self) -> str:
         """Something said while a question is still open: a correction, the same thing again, or something new."""
         draft = self.call.draft
-        cancelling = draft["topic"] == "cancel"
-        questions = topic_questions() | {"answer": CANCEL_REPLY_QUESTION if cancelling else REPLY_QUESTION}
+        questions = topic_questions() | {"answer": reply_question(draft)}
         answers = self.ask_or_guess(questions, draft["read_back"])
         if answers is None:
             found, corrected = self.take_parts([], asked=draft), True
         else:
             found = self.take_found(answers, asked=draft)
             corrected = answers["answer"]["change"] >= MAY_BE_A_CHANGE
+            if answers["answer"].get("separate", 0) >= LIKELY:
+                self.call.waiting = [item for item in self.call.waiting if item["topic"] != draft["topic"]]
+                return self.ask_separately()
         if corrected and (draft["topic"] in found or not any(topic in found for topic in TOPICS)):
             if draft["topic"] not in ISSUES:
                 self.call.waiting = [item for item in self.call.waiting if item["topic"] != draft["topic"]]
@@ -1361,7 +1454,35 @@ class Conversation:
             # The phone agent can only pass on what it hears again.
             return f"{done} {self.leave_out() if self.call.source == 'phone' else self.say('anything_else')}"
 
+    def ask_separately(self) -> str:
+        """The first request stays, and the new one is offered beside it."""
+        draft = self.call.draft
+        fields = {key: value for key, value in draft["fields"].items() if key not in ("replaces", "old")}
+        shown = {key: value for key, value in draft["shown"].items() if key != "In place of"}
+        self.call.draft = draft | {"id": id_after(draft, "separate"), "separate": True, "fields": fields, "shown": shown}
+        self.call.misses = 0
+        if draft["topic"] == "advance":
+            asked = self.read_back("confirm_advance", amount=fields["amount_rupees"])
+        else:
+            asked = self.read_back("confirm_material", item=fields["spoken"])
+        return f"{self.say('first_stays')} {asked}"
+
+    def next_to_cancel(self) -> Report | None:
+        """With two of one kind, a no to the newer one can mean the older one."""
+        fields = self.call.draft.get("fields") or {}
+        if self.call.draft["topic"] != "cancel" or "replaces" not in fields:
+            return None
+        told = records.told_today(self.session, self.worker, self.shift_day)
+        older = (record for record in told if isinstance(record, Report) and record.id < fields["replaces"])
+        return next((record for record in older if record.topic == fields["what"]), None)
+
     def drop(self) -> str:
+        if can_be_separate(self.call.draft):
+            return self.ask_separately()
+        older = self.next_to_cancel()
+        if older:
+            self.call.draft = self.call.draft | {"id": id_after(self.call.draft, "older")}
+            return self.read_cancel(older)
         self.refused = "dropped"
         if self.call.draft["topic"] in WHO:
             self.call.state, self.call.draft = "identity", None

@@ -12,7 +12,7 @@ from app.deps import site_now
 from app.main import create_app
 from app.models import Worker
 from app.outbound import CallsNotSent
-from app.parts import PartsShape
+from app.parts import SORTED, PartsShape
 from app.sarvam import Heard, SarvamUnavailable
 from app.sites import work_in
 from app.topics import TOPICS
@@ -82,7 +82,7 @@ class FakeSarvam:
     def _split(self, said, shape):
         """The parts of the script, or one part for the only topic. With more topics the split fails."""
         self._step("split")
-        topics = [topic for topic in TOPICS if self.script.get(topic, 0) >= 0.6] or ["not_clear"]
+        topics = [topic for topic in SORTED if self.script.get(topic, 0) >= 0.6] or ["not_clear"]
         parts = self.script.get("parts") or [(topic, said) for topic in topics]
         if "parts" not in self.script and len(topics) > 1:
             raise SarvamUnavailable("chat")

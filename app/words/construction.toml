@@ -75,6 +75,11 @@ means = "wants to cancel or take back something they reported or asked for earli
 label = "Cancel"
 goes_to = "supervisor"
 
+[topics.correction]
+means = "corrects a detail, such as the place, of a danger or work news they told in an earlier report, and tells no other problem"
+label = "Correction"
+goes_to = "supervisor"
+
 [topics.my_records]
 means = "asks whether something they told or asked for earlier was approved, recorded or settled, or what they have reported, without telling anything new"
 label = "Own records"

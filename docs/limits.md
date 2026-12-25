@@ -23,8 +23,8 @@
 - Someone who registers by calling from abroad can be saved with an extra +91 in front. Check the number on their page.
 - The browser line needs internet and a microphone. There is no offline mode.
 - One recording is up to 28 seconds.
-- Asking again the same day for an advance, leave, or the same material or tool changes the first request. It does not add a second one.
-- By voice, a worker can change or cancel only what they told themselves that day, from their own phone. What is still waiting in To check, and older reports, are for a supervisor. To change a problem or a work update, cancel it and say it again.
+- Asking again the same day for leave or the same tool changes the first request. For an advance or the same material, the line asks whether to change the first one, and after a no it offers the new one beside it.
+- By voice, a worker can change or cancel only what they told themselves that day, from their own phone. What is still waiting in To check, and older reports, are for a supervisor. A corrected danger goes on the console at once, and the first report changes only after a check.
 - Approving a change to an advance that is already paid does not change the payment.
 - A report left half done is offered again only to the same worker on the same phone. What an unknown caller left half done stays in the call log.
 - When Sarvam cannot sort a sentence, danger is found by a short list of words in each language. That list will miss some and raise some false alarms.
@@ -68,7 +68,6 @@ Nothing is called saved unless it is saved, and the same report sent again is no
 
 - **Calls while the app was off.** Sarvam's docs do not say that a finished call is sent again by itself. It can be sent again by hand in Sarvam, or the app can fetch it from the call log if you [switch that on](setup.md#calls-while-the-app-was-off). Its words then wait under **To check** and never count by themselves. Without either, those words stay only in Sarvam's call log.
 - **The phone agent must have the lines** from the [phone agent guide](phone-agent.md#5-instructions). The app cannot speak when it is off.
-- The ready-made line in the browser says to tell the supervisor about a danger, but not to move away.
 - The docs do not say what a caller hears if the tool that runs before the greeting fails. The default greeting should play, but I have not tried it.
 
 ## When many people call at once

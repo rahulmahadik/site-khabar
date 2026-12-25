@@ -176,11 +176,12 @@ By phone, the line takes your attendance with overtime and reports of danger for
 | What is my work today? | You hear your task and place |
 | No, half day | The line corrects what it read back and reads it to you again |
 | Make my advance 1,000, or cancel my leave | What you asked for today is changed or cancelled after your yes |
+| The wall I told you about is on the third floor, not the second | The line reads the old and the new, and changes the report after your yes |
 | My work is finished | Your task is marked as done after your yes |
 | What can you do? | You hear a few examples. Say "tell me more" for the rest |
 | Was my leave approved? Is my attendance marked? What did I report today? | You hear what is on record, only on your own phone |
 
-You can change or cancel what you reported yourself today. If it is already approved or paid, or it is about safety, it waits in To check, and nothing changes until someone approves it. The old value stays in the change log.
+You can change or cancel what you reported yourself today. If you ask for another advance or more of the same material, the line first asks whether to change the first one. Say no, and it offers the new one as a separate request. If it is already approved or paid, or it is about safety, it waits in To check, and nothing changes until someone approves it. The old value stays in the change log.
 
 If the call drops or goes quiet before your yes, nothing is saved. On your next call from the same phone, the line reads it to you again and asks. It does this for a week. A day of work can only be offered that day and the next.
 

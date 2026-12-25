@@ -14,6 +14,8 @@ ISSUES = ("safety", "tools", "work_update", "wages")
 MONEY = ("advance", "wages")
 # A PIN is not enough for these. They change pay, so a supervisor looks first.
 PAY = (*MONEY, "attendance")
+# Reports that can be put right by voice with new words.
+CORRECTED = ("safety", "work_update")
 # Drafts that only settle who is calling.
 WHO = ("identity", "person")
 
@@ -64,6 +66,14 @@ class LeaveShape(Shape):
 
 
 class NoteShape(Shape):
+    summary: str
+    summary_en: str
+
+
+class CorrectionShape(Shape):
+    # Naming both first makes the model put the new detail in.
+    wrong_detail: str
+    right_detail: str
     summary: str
     summary_en: str
 
@@ -147,6 +157,7 @@ SHAPES = {
     "material": MaterialShape,
     "work_update": WorkUpdateShape,
     "cancel": CancelShape,
+    "correction": CorrectionShape,
     "my_records": RecordsShape,
 }
 
@@ -154,7 +165,8 @@ SUMMARY = (
     "summary is one short sentence in {language} with only the facts said about this topic, in the words they used. "
     "Keep to their own words and never add what should be done. Leave out who is speaking: a request for a helmet "
     "is One helmet is needed, not The user needs one helmet. "
-    "summary_en is the same sentence in English, with \"electric shock\" where they said current or करंट for it. "
+    "summary_en is the same sentence in English. The word current or करंट from a wire is an electric shock in English, "
+    "and nobody has one unless they said so. "
 )
 
 CLOCK = (
@@ -200,6 +212,11 @@ HINTS = {
     "cancel": "what is the kind of report they want to cancel, or not_said if they do not name it. "
     "attendance is a day of work or overtime, times is when they came or left, transport is the vehicle to or from "
     "the site, tools is a tool or safety gear, work_update is how the work is going.",
+    "correction": "They put right something they reported earlier. wrong_detail is the wrong words in the earlier report "
+    "and right_detail is what belongs in their place, both in {language} script, such as दूसरी मंज़िल and तीसरी मंज़िल. "
+    "summary is the earlier report with right_detail put where wrong_detail was. It never holds wrong_detail, and never "
+    "says that something was corrected: 'दूसरी मंज़िल की दीवार गीली है' becomes 'तीसरी मंज़िल की दीवार गीली है'. "
+    "summary_en is that new sentence in English.",
     "my_records": "They ask about something already told. what is the kind of thing they ask about: attendance is a day "
     "of work or overtime, times is when they came or left, transport is the vehicle, advance is money asked for early, "
     "material is cement and the like, tools is a tool or safety gear, work_update is how the work is going, safety is a "
