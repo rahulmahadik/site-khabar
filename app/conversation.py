@@ -114,7 +114,7 @@ def decisions_text(session: Session, call: Call, today: date) -> str:
         if report.topic == "advance":
             values = {"amount": rules.rupees(report.amount_paise)}
         elif report.topic == "material":
-            values = {"item": rules.describe_request(report)}
+            values = {"item": report.spoken or rules.describe_request(report)}
         else:
             days = report.leave_from, report.leave_to
             values = dict(zip(("start", "end"), (say_date(language, day) for day in days), strict=True))
@@ -123,6 +123,12 @@ def decisions_text(session: Session, call: Call, today: date) -> str:
         summary = shorten(report.summary, 120, placeholder="").strip(" .।,")
         spoken.append(say(language, "issue_closed", summary=summary) + " ")
     return "".join(spoken)
+
+
+def own_words(name: str, *said: str) -> str:
+    """The first of these that is not in English. The name in English is for the console."""
+    spoken = (words.strip(" .।,") for words in said)
+    return next((words for words in spoken if words and not words.isascii()), name)
 
 
 def ask_who(session: Session, call: Call) -> str:
@@ -580,7 +586,7 @@ class Conversation:
         answers = self.ask(questions)
         found = sorted((topic for topic in TOPICS if answers[topic] >= LIKELY), key=lambda topic: -answers[topic])
         if found or answers["finished"] < SURE:
-            self.take_parts(found, answers["for_other"] >= LIKELY, is_safety="safety" in found)
+            self.take_parts(found, answers["for_other"] >= LIKELY, sure=[topic for topic in found if answers[topic] >= SURE])
         if not self.call.waiting:
             if answers["finished"] >= SURE:
                 self.call.state = "ended"
@@ -594,15 +600,20 @@ class Conversation:
         return self.next_topic()
 
     def take_parts(
-        self, found: list[str], for_other: bool = False, asked: dict | None = None, is_safety: bool = False
+        self, found: list[str], for_other: bool = False, asked: dict | None = None, sure: list[str] = ()
     ) -> None:
         """Puts each thing that was said in line, with only its own words. Danger comes first."""
-        parts = parts_of.split(self.sarvam, self.turn.said)
+        parts = parts_of.split(self.sarvam, self.turn.said, found)
         if parts is None or (found and not any(part.topic in TOPICS for part in parts)):
             parts = parts_of.without_split(self.turn.said, found or [parts_of.NOT_CLEAR])
+        missing = parts_of.missing_from(parts, sure)
+        if missing:
+            # Better read back from the whole sentence than passed over in silence.
+            parts = [part for part in parts if part.topic != parts_of.NOT_CLEAR]
+            parts += [parts_of.PartShape(words=self.turn.said, topic=topic, for_other=False) for topic in missing]
         if asked:
             parts = [part for part in parts if not self.is_answered(part, asked)]
-        if (self.turn.alerted or is_safety) and parts and all(part.topic != "safety" for part in parts):
+        if (self.turn.alerted or "safety" in found) and parts and all(part.topic != "safety" for part in parts):
             self.most_dangerous(parts).topic = "safety"
         dangers = [part.words for part in parts if part.topic == "safety"]
         if dangers:
@@ -695,7 +706,7 @@ class Conversation:
             return self.ask_for(missing.question)
         except rules.NotAllowed as refused:
             self.refused = refused.reason
-            return f"{self.say(refused.reason)} {self.next_topic()}"
+            return f"{refused.words or self.say(refused.reason)} {self.next_topic()}"
 
     def todays_work(self) -> str:
         if not (self.may_hear_private or self.gave_pin):
@@ -720,7 +731,7 @@ class Conversation:
         existing = self.on_register(day)
         half_days, minutes = rules.work_out_attendance(shape, existing)
         if existing and (existing.half_days, existing.overtime_minutes) == (half_days, minutes):
-            raise rules.NotAllowed("already_saved")
+            raise self.already_saved(existing)
         return self.read_attendance(day, half_days, minutes)
 
     def day_of(self, word: str) -> date:
@@ -767,7 +778,7 @@ class Conversation:
         elif old and old.left is not None and old.left <= came:
             raise rules.Missing("bad_time")
         if old and all(new in (None, saved) for new, saved in ((came, old.came), (left, old.left))):
-            raise rules.NotAllowed("already_saved")
+            raise self.already_saved(old)
         return self.read_times(day, came, left)
 
     def told_times(self, day: date) -> DayTimes | None:
@@ -808,7 +819,7 @@ class Conversation:
         if self.may_hear_private:
             last = hours.newest_rides(self.session, day).get((self.worker.id, way))
             if last and hours.describe_ride(last) == hours.describe_ride(ride):
-                raise rules.NotAllowed("already_saved")
+                raise self.already_saved(last)
         shown = {"Way": hours.WAYS[way], "Vehicle": hours.RIDES[shape.status]}
         self.set_fields(
             {"day": day.isoformat(), "way": way, "status": shape.status, "said_at": said_at},
@@ -832,9 +843,18 @@ class Conversation:
                     return record
         return None
 
+    def already_saved(self, record: records.Record) -> rules.NotAllowed:
+        """Says what is recorded, so nothing the worker said is passed over in silence."""
+        about = self.aloud(record)
+        if isinstance(record, Attendance) and record.day == self.today:
+            part = self.say("full" if record.half_days == 2 else "half")
+            overtime = say_overtime(self.call.language, record.overtime_minutes)
+            return rules.NotAllowed("already_saved", self.say("attendance_known", part=part, overtime=overtime))
+        return rules.NotAllowed("already_saved", f"{about}. {self.say('already_saved')}")
+
     def read_change(self, old: Report, new: str, same: bool) -> str:
         if same:
-            raise rules.NotAllowed("already_saved")
+            raise self.already_saved(old)
         fields = {**self.call.draft["fields"], "replaces": old.id, "old": records.describe(old)}
         self.set_fields(fields, self.call.draft["shown"] | {"In place of": records.describe(old)})
         return self.read_back("confirm_change", old=self.aloud(old), new=new)
@@ -858,6 +878,8 @@ class Conversation:
             return self.say("about_advance", amount=rules.rupees(record.amount_paise))
         if record.topic == "leave":
             return self.about_leave(record.leave_from, record.leave_to)
+        if record.spoken:
+            return record.spoken
         if record.topic == "material":
             return rules.describe_request(record)
         if record.item:
@@ -952,14 +974,15 @@ class Conversation:
         reply = self.fill_note(shape)
         item, count = shape.item.strip()[:80], min(max(shape.count, 0), 10_000)
         shown = {"Item": item, "Count": str(count)} if count else {"Item": item}
+        spoken = rules.with_quantity(own_words(item, shape.name_said, shape.summary), str(count or "")) if item else ""
         self.set_fields(
-            self.call.draft["fields"] | {"item": item, "item_count": count},
+            self.call.draft["fields"] | {"item": item, "item_count": count, "spoken": spoken},
             self.call.draft["shown"] | (shown if item else {}),
         )
         self.turn.record = {"topic": "tools", "shown": self.call.draft["shown"]}
         old = self.earlier_today("tools", item) if item else None
         if old and count:
-            return self.read_change(old, rules.with_quantity(item, str(count)), old.item_count == count)
+            return self.read_change(old, spoken, old.item_count == count)
         return reply
 
     def fill_material(self, shape) -> str:
@@ -967,14 +990,18 @@ class Conversation:
         if not material:
             raise rules.Missing("ask_material")
         amount = f"{shape.quantity:.10g} {shape.unit.strip()[:20]}".strip() if shape.quantity > 0 else ""
+        name, spoken_amount = own_words(material, shape.name_said, shape.summary), amount
+        if amount and name != material:
+            spoken_amount = f"{shape.quantity:.10g} {own_words('', shape.unit_said)}".strip()
+        spoken = rules.with_quantity(name, spoken_amount)
         self.set_fields(
-            {"item": material, "quantity": amount, "summary": shape.summary, "summary_en": shape.summary_en},
+            {"item": material, "quantity": amount, "spoken": spoken, "summary": shape.summary, "summary_en": shape.summary_en},
             {"Material": material, "How much": amount or "Not said", "Status": "Request only"},
         )
-        old, new = self.earlier_today("material", material), rules.with_quantity(material, amount)
+        old = self.earlier_today("material", material)
         if old:
-            return self.read_change(old, new, old.quantity == amount)
-        return self.read_back("confirm_material", item=new)
+            return self.read_change(old, spoken, old.quantity == amount)
+        return self.read_back("confirm_material", item=spoken)
 
     def fill_work_update(self, shape) -> str:
         reply = self.fill_note(shape)

@@ -31,8 +31,8 @@ class Missing(Exception):
 
 
 class NotAllowed(Exception):
-    def __init__(self, reason: str):
-        self.reason = reason
+    def __init__(self, reason: str, words: str = ""):
+        self.reason, self.words = reason, words
 
 
 def digits_in(text: str) -> str:

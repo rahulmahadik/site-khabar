@@ -357,8 +357,10 @@ Use when the caller needs building material such as cement, sand, bricks or stee
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `material` | text | Name in English, such as Cement |
+| `name_said` | text | The same name as the caller said it, in their own script, without the quantity |
 | `quantity` | number, as text | How much. 0 if not said |
 | `unit` | text | Unit in English, such as bags. Empty if not said |
+| `unit_said` | text | The same unit as the caller said it, in their own script. Empty if not said |
 | `summary` | text | One short sentence in the caller's language with only what they said |
 | `summary_en` | text | The same sentence in English |
 
@@ -373,6 +375,7 @@ Use when the caller needs a tool or safety gear, or theirs is broken.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `item` | text | Tool or gear in English, such as Helmet |
+| `name_said` | text | The same name as the caller said it, in their own script, without the count |
 | `count` | whole number, as text | How many. 0 if not said |
 | `summary` | text | One short sentence in the caller's language with only what they said |
 | `summary_en` | text | The same sentence in English |

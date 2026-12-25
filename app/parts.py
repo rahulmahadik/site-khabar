@@ -61,10 +61,11 @@ def left_over(said: str, parts: list[PartShape]) -> list[str]:
     return [" ".join(run) for run in [*runs, run] if len(run) >= WORTH_ASKING]
 
 
-def split(sarvam: Sarvam, said: str) -> list[PartShape] | None:
+def split_once(sarvam: Sarvam, said: str, found: list[str]) -> list[PartShape] | None:
     """Nothing if the model cannot be reached or used words that nobody said."""
+    heard = f"\nHeard in the sentence so far: {', '.join(found)}. Some of these may be the same thing." if found else ""
     try:
-        parts = sarvam.extract(INSTRUCTIONS, said, PartsShape).parts
+        parts = sarvam.extract(INSTRUCTIONS + heard, said, PartsShape).parts
     except SarvamUnavailable:
         return None
     if not all(is_within(part.words, said) for part in parts):
@@ -73,6 +74,20 @@ def split(sarvam: Sarvam, said: str) -> list[PartShape] | None:
     for part in parts:
         part.words = part.words.strip(TRIMMED)
     return without_repeats([part for part in parts if part.words and part.topic != SMALL_TALK])
+
+
+def split(sarvam: Sarvam, said: str, found: list[str] = ()) -> list[PartShape] | None:
+    """The model sometimes puts two things into one part. Then it gets a second try, and the fuller answer counts."""
+    first = split_once(sarvam, said, found)
+    if first is None or not missing_from(first, found):
+        return first
+    second = split_once(sarvam, said, found)
+    return first if second is None else min(first, second, key=lambda parts: len(missing_from(parts, found)))
+
+
+def missing_from(parts: list[PartShape], found: list[str]) -> list[str]:
+    """Topics that were heard but have no part. Two names for one problem do not count."""
+    return [topic for topic in found if topic not in ISSUES and all(part.topic != topic for part in parts)]
 
 
 def without_repeats(parts: list[PartShape]) -> list[PartShape]:

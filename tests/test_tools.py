@@ -227,3 +227,23 @@ def test_three_reports_in_one_breath_are_saved_one_after_another(tool, db):
     assert len({draft["draft_id"] for draft in drafts}) == 3
     assert [report.topic for report in rows(db, Report)] == ["safety", "advance"]
     assert len(rows(db, Attendance)) == len(rows(db, Alert)) == 1
+
+
+def test_a_day_that_is_already_recorded_is_told_and_a_different_one_is_offered(tool, db):
+    draft = tool("attendance", day="today", part="full")
+    tool("confirm", draft_id=draft["draft_id"], answer="yes")
+    again = tool("attendance", day="today", part="full", interaction="2")
+    assert again["status"] == "saved" and again["draft_id"] == ""
+    assert again["say"].startswith("आज की हाज़िरी पहले से दर्ज है: पूरा दिन, ओवरटाइम नहीं।")
+    other = tool("attendance", day="today", part="half", interaction="2")
+    assert other["status"] == "confirm" and "अब यह होगी: आधा दिन" in other["say"]
+
+
+def test_material_is_read_back_in_the_callers_words(tool, db):
+    words = {"material": "Cement", "quantity": "5", "unit": "bags", "summary": "सीमेंट चाहिए"}
+    assert "सीमेंट, 5 बोरी।" in tool("material", name_said="सीमेंट", unit_said="बोरी", **words)["say"]
+    draft = tool("material", interaction="2", **words)
+    assert "सीमेंट चाहिए, 5।" in draft["say"]
+    tool("confirm", draft_id=draft["draft_id"], answer="yes", interaction="2")
+    [report] = rows(db, Report)
+    assert (report.item, report.quantity, report.spoken) == ("Cement", "5 bags", "सीमेंट चाहिए, 5")

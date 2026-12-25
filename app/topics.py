@@ -70,13 +70,16 @@ class NoteShape(Shape):
 
 class ToolsShape(NoteShape):
     item: str
+    name_said: str
     count: int
 
 
 class MaterialShape(NoteShape):
     material: str
+    name_said: str
     quantity: float
     unit: str
+    unit_said: str
 
 
 class WorkUpdateShape(NoteShape):
@@ -174,10 +177,13 @@ HINTS = {
     "with month 0 if not said. number_of_days is only a count they said, else 0. "
     "Never work out a day or a count yourself. " + SUMMARY,
     "safety": SUMMARY,
-    "tools": "item is the tool or gear in English, such as Helmet. count is how many they need, "
+    "tools": "item is the tool or gear in English, such as Helmet. name_said is the same name as they said it, in "
+    "{language} script, without the count. count is how many they need, "
     "or 0 if not said. " + SUMMARY,
-    "material": "material is the name in English, such as Cement. quantity is how much they ask for, or "
-    "0 if not said. unit is in English, such as bags, or an empty string. " + SUMMARY,
+    "material": "material is the name in English, such as Cement. name_said is the same name as they said it, in "
+    "{language} script, without the quantity. quantity is how much they ask for, or "
+    "0 if not said. unit is in English, such as bags, and unit_said is the same unit as they said it, in "
+    "{language} script. Both are empty strings if not said. " + SUMMARY,
     "work_update": "blocked is true only if something is stopping or slowing the work, or something is "
     "missing that the work needs. Work that is finished or going well is not blocked. finished_task is "
     "true if they say a whole task is finished. " + SUMMARY,

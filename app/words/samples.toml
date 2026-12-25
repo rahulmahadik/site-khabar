@@ -88,7 +88,7 @@ key = "tools"
 label = "A broken tool"
 finds = { tools = 1.0 }
 english = "The drill machine is broken, a new one is needed"
-record = { item = "Drill machine", count = 1 }
+record = { item = "Drill machine", name_said = "", count = 1 }
 [say.words]
 hi-IN = "ड्रिल मशीन ख़राब है, एक नई चाहिए"
 bn-IN = "ড্রিল মেশিন খারাপ, একটা নতুন চাই"

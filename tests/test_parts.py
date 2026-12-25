@@ -87,7 +87,7 @@ def test_two_items_of_the_same_topic_are_two_reports(call, db):
     phone = call()
     helmets, drill = "दो हेलमेट चाहिए", "ड्रिल मशीन ख़राब है"
     phone.speak(f"{helmets} और {drill}", TOOLS, parts=[("tools", helmets), ("tools", drill)], tools=0.95)
-    assert drill in phone.yes_then({"summary": drill, "summary_en": "The drill is broken", "item": "Drill", "count": 1})
+    assert drill in phone.yes_then({"summary": drill, "summary_en": "The drill is broken", "item": "Drill", "name_said": "ड्रिल", "count": 1})
     phone.yes()
     assert texts(db) == [helmets, drill] and rows(db, Alert) == []
 
@@ -164,3 +164,42 @@ def test_a_split_is_used_only_with_words_that_were_said():
     ]
     dropped = split(Model(("attendance", HALF_DAY)), said)
     assert [part.topic for part in dropped] == ["attendance", NOT_CLEAR]
+
+
+def test_a_full_day_that_is_already_recorded_is_told_and_not_passed_over(call, db):
+    phone = call()
+    phone.speak("आज पूरा दिन काम किया", {**HALF, "part": "full"}, topic="attendance")
+    phone.yes()
+    material = {
+        "material": "Cement", "name_said": "सीमेंट", "quantity": 0, "unit": "", "unit_said": "",
+        "summary": "सीमेंट ख़त्म हो गया है", "summary_en": "Cement has run out",
+    }
+    cement, full_day = "सीमेंट ख़त्म हो गया है", "आज पूरा दिन काम किया"
+    parts = [("material", cement), ("attendance", full_day), ("safety", LADDER)]
+    phone.speak(f"{cement}, {full_day} और {LADDER}", BROKEN, parts=parts, material=0.9, **SAFETY_AND_WORK)
+    reply = phone.yes_then(material)
+    assert "सामान की माँग: सीमेंट।" in reply and "सामान की माँग: Cement" not in reply
+    reply = phone.yes_then({**HALF, "part": "full"})
+    assert reply.count("आज की हाज़िरी पहले से दर्ज है: पूरा दिन, ओवरटाइम नहीं।") == 1
+    assert [report.item for report in rows(db, Report) if report.topic == "material"] == ["Cement"]
+
+
+def test_a_clearly_heard_topic_without_a_part_is_still_read_back(call, db, sarvam):
+    phone = call()
+    said = f"{HALF_DAY} और {LADDER}"
+    phone.speak(said, BROKEN, parts=[("safety", said)], safety=0.95, attendance=0.94)
+    assert sarvam.calls.count("split") == 2
+    assert "आज की हाज़िरी: आधा दिन" in phone.yes_then(HALF)
+
+
+def test_the_fuller_of_two_splits_counts():
+    said = f"{HALF_DAY} और {LADDER}"
+
+    class Hasty(Model):
+        def extract(self, *asked):
+            self.parts, self.later = self.later, self.parts
+            return super().extract(*asked)
+
+    model = Hasty(("attendance", HALF_DAY), ("safety", LADDER))
+    model.later = [("safety", said)]
+    assert [part.topic for part in split(model, said, ["safety", "attendance"])] == ["attendance", "safety"]

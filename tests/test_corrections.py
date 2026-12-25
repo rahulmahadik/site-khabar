@@ -13,7 +13,10 @@ LEAVE = {
     "first_day": "tomorrow", "first_date": 0, "first_month": 0, "last_day": "not_said", "last_date": 0,
     "last_month": 0, "number_of_days": 3, "summary": "घर जाना है", "summary_en": "Going home",
 }
-CEMENT = {"material": "Cement", "quantity": 5, "unit": "bags", "summary": "सीमेंट", "summary_en": "Cement"}
+CEMENT = {
+    "material": "Cement", "name_said": "सीमेंट", "quantity": 5, "unit": "bags", "unit_said": "बोरी",
+    "summary": "सीमेंट चाहिए", "summary_en": "Cement is needed",
+}
 
 
 def rows(db, table):
@@ -75,11 +78,18 @@ def test_asking_again_changes_the_same_request(call, db, topic, first, second, o
 
 
 @pytest.mark.parametrize(
-    ("topic", "record"), [("attendance", FULL), ("advance", ADVANCE), ("leave", LEAVE), ("material", CEMENT), ("tools", TOOLS)]
+    ("topic", "record", "told"),
+    [
+        ("attendance", FULL, "आज की हाज़िरी पहले से दर्ज है: पूरा दिन, ओवरटाइम 2 घंटे 30 मिनट।"),
+        ("advance", ADVANCE, "2000 रुपये का एडवांस. यह पहले से दर्ज है।"),
+        ("leave", LEAVE, "28 दिसंबर तक की छुट्टी. यह पहले से दर्ज है।"),
+        ("material", CEMENT, "सीमेंट, 5 बोरी. यह पहले से दर्ज है।"),
+        ("tools", TOOLS, "हेलमेट, 2. यह पहले से दर्ज है।"),
+    ],
 )
-def test_the_same_thing_said_in_another_call_is_not_saved_twice(call, db, topic, record):
+def test_the_same_thing_said_in_another_call_is_told_and_not_saved_twice(call, db, topic, record, told):
     tell(call(), record, topic)
-    assert "यह पहले से दर्ज है" in call().speak("...", record, topic=topic)
+    assert told in call().speak("...", record, topic=topic)
     assert len(rows(db, Report)) + len(rows(db, Attendance)) == 1
 
 

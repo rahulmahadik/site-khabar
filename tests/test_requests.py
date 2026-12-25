@@ -103,9 +103,9 @@ def test_material_is_asked_for_decided_and_heard(client, ask, tool):
 
 
 def test_material_by_browser_voice(call, db):
-    record = {"summary": "सीमेंट चाहिए", "summary_en": "Needs cement", "material": "Cement", "quantity": 0, "unit": ""}
+    record = {"summary": "सीमेंट चाहिए", "summary_en": "Needs cement", "material": "Cement", "name_said": "सीमेंट", "quantity": 0, "unit": "", "unit_said": ""}
     phone = call()
-    assert "सामान की माँग: Cement।" in phone.speak("सीमेंट चाहिए", record, topic="material")
+    assert "सामान की माँग: सीमेंट।" in phone.speak("सीमेंट चाहिए", record, topic="material")
     phone.yes()
     db.expire_all()
     assert db.exec(select(Report)).one().quantity == ""

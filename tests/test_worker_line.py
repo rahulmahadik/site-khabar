@@ -10,7 +10,7 @@ from tests.conftest import person
 FULL = {"day": "today", "part": "full", "overtime_said": True, "overtime_hours": 2, "overtime_minutes": 30}
 HALF = {"day": "today", "part": "half", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
 ONLY_OVERTIME = {**FULL, "part": "not_said", "overtime_hours": 1, "overtime_minutes": 0}
-TOOLS = {"summary": "दो हेलमेट चाहिए", "summary_en": "Needs two helmets", "item": "Helmet", "count": 2}
+TOOLS = {"summary": "दो हेलमेट चाहिए", "summary_en": "Needs two helmets", "item": "Helmet", "name_said": "हेलमेट", "count": 2}
 NOTE = {"summary": "दो हेलमेट चाहिए", "summary_en": "Needs two helmets"}
 ADVANCE = {"amount_rupees": 2000, "summary": "घर भेजना है", "summary_en": "To send home"}
 

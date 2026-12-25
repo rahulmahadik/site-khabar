@@ -200,13 +200,16 @@ class TransportBody(TopicBody):
 
 class EquipmentBody(NoteBody):
     item: short(80) = ""
+    name_said: short(80) = ""
     count: WholeNumber = 0
 
 
 class MaterialBody(NoteBody):
     material: short(60) = ""
+    name_said: short(80) = ""
     quantity: Number = 0
     unit: short(20) = ""
+    unit_said: short(20) = ""
 
 
 class WorkUpdateBody(NoteBody):

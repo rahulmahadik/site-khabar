@@ -57,7 +57,7 @@ def test_the_second_thing_said_before_the_drop_is_not_lost(call, db):
     call().speak("आधा दिन किया, हेलमेट चाहिए", HALF, attendance=0.95, material=0.9)
     phone = call()
     phone.sarvam.records = []
-    material = {"material": "Cement", "quantity": 2, "unit": "bags", "summary": "x", "summary_en": "x"}
+    material = {"material": "Cement", "name_said": "", "quantity": 2, "unit": "bags", "unit_said": "", "summary": "x", "summary_en": "x"}
     assert "Cement, 2 bags" in phone.speak("हाँ", material, answer={"yes": 0.97})
 
 

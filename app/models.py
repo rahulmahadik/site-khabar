@@ -128,6 +128,8 @@ class Report(SQLModel, table=True):
     item: str = ""
     item_count: int = 0
     quantity: str = ""
+    # What was asked for in the worker's own words, for reading back. The item is in English.
+    spoken: str = ""
     amount_paise: int | None = None
     leave_from: date | None = None
     leave_to: date | None = None

@@ -167,6 +167,7 @@ def save_record(
         "summary": fields.get("summary", ""),
         "summary_en": fields.get("summary_en", ""),
         "item": fields.get("item", ""),
+        "spoken": fields.get("spoken", ""),
         "item_count": fields.get("item_count", 0),
         "quantity": fields.get("quantity", ""),
         "amount_paise": amount * 100 if amount else None,

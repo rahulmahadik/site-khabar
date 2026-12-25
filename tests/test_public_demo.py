@@ -243,7 +243,7 @@ def test_typed_and_spoken_words_reach_sarvam_and_are_counted(site, service):
     client = stranger(site)
     call_id, _ = call(client)
     service.script = {"said": "दस्ताने चाहिए", "tools": 1.0}
-    shape = {"item": "Gloves", "count": 2, "summary": "दस्ताने चाहिए", "summary_en": "Gloves are needed"}
+    shape = {"item": "Gloves", "name_said": "दस्ताने", "count": 2, "summary": "दस्ताने चाहिए", "summary_en": "Gloves are needed"}
     service.records = [shape]
     assert "दस्ताने चाहिए" in tell(client, call_id, "दस्ताने चाहिए").text
     assert "transcribe" not in service.calls and "decide" in service.calls
