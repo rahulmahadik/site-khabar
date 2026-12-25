@@ -23,7 +23,7 @@
           <td><span class="flex items-center gap-3 font-semibold">{{ ui.avatar(person.name) }}{{ person.name }}</span></td>
           <td data-label="Can open"><form method="post" action="/settings/supervisors/{{ person.id }}/site"><select name="site_id" aria-label="Sites {{ person.name }} can open" class="field mt-0 py-2 text-sm" data-send-on-change>{% for value, label in choices %}<option value="{{ value }}" {% if (person.site_id or 0) == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></form></td>
           <td data-label="Login"><span class="tag {{ tone['good' if person.active else 'off'] }}">{{ "On" if person.active else "Off" }}</span></td>
-          <td class="@max-2xl:pt-3"><div class="flex w-full gap-2 @2xl:w-auto">
+          <td class="@max-3xl:pt-3"><div class="flex w-full gap-2 @3xl:w-auto">
             <form method="post" action="/settings/supervisors/{{ person.id }}/password" class="flex-1" data-busy="Saving" {% if person.active %}data-confirm="Give a new password? The old one stops working and they are signed out."{% endif %}><button class="button-quiet w-full py-2 whitespace-nowrap">{{ "New password" if person.active else "Turn on" }}</button></form>
             {% if person.active %}<form method="post" action="/settings/supervisors/{{ person.id }}/off" class="flex-1" data-confirm="Turn off this login? They are signed out at once."><button class="button-quiet w-full py-2 whitespace-nowrap">Turn off</button></form>{% endif %}
           </div></td>

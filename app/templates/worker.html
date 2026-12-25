@@ -27,7 +27,7 @@
       {% for item in items %}
       <li class="flex items-start gap-3 px-5 py-3.5">
         <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-fill text-sm text-soft">{{ icon(item.icon) }}</span>
-        <div class="min-w-0 flex-1 text-sm"><p class="font-semibold">{{ item.title }}</p>{% if item.text %}<p class="break-words text-soft">{{ item.text }}</p>{% endif %}<p class="mt-0.5 text-xs text-muted">{{ (item.at | site_day).strftime("%d %b %Y") }}{% if item.call_id and request.state.can_edit %}, <a href="/calls/{{ item.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}{% if item.told_by %}, told by {{ item.told_by }}{% endif %}{% if item.unproven %}, not from their phone{% endif %}</p></div>
+        <div class="min-w-0 flex-1 text-sm"><p class="font-semibold">{{ item.title }}</p>{% if item.words %}<div class="text-soft">{{ ui.words(item.words) }}</div>{% elif item.text %}<p class="break-words text-soft">{{ item.text }}</p>{% endif %}<p class="mt-0.5 text-xs text-muted">{{ (item.at | site_day).strftime("%d %b %Y") }}{% if item.call_id and request.state.can_edit %}, <a href="/calls/{{ item.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}{% if item.told_by %}, told by {{ item.told_by }}{% endif %}{% if item.unproven %}, not from their phone{% endif %}</p></div>
         {% if item.status %}<span class="tag {{ tone[item.status[1]] }}">{{ item.status[0] }}</span>{% elif item.side %}<span class="text-sm font-semibold">{{ item.side }}</span>{% endif %}
       </li>
       {% else %}<li>{{ ui.empty("history", "Nothing on record yet.") }}</li>{% endfor %}

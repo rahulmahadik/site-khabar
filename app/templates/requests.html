@@ -14,18 +14,18 @@
       <tr>
         <td>{{ ui.person(worker, worker.trade) }}</td>
         <td data-label="Request" class="font-semibold">{{ report | request }}</td>
-        <td data-label="Reason" class="max-w-72 text-soft">{{ report.summary_en or report.summary or "Not said" }}</td>
-        <td data-label="Asked" class="text-muted"><span class="@max-2xl:text-right">{{ report.created_at | when }}<span class="block text-xs">{% if report.call_id and request.state.can_edit %} <a href="/calls/{{ report.call_id }}" class="link">{{ report.source | source }}</a>{% else %} {{ report.source | source }}{% endif %}</span></span></td>
-        <td class="@max-2xl:pt-3">
+        <td data-label="Reason" class="max-w-72 text-soft">{% if report.summary or report.summary_en %}<div class="@max-3xl:text-right">{{ ui.words(request.state.reader.report(report, worker)) }}</div>{% else %}Not said{% endif %}</td>
+        <td data-label="Asked" class="text-muted"><span class="@max-3xl:text-right">{{ report.created_at | when }}<span class="block text-xs">{% if report.call_id and request.state.can_edit %} <a href="/calls/{{ report.call_id }}" class="link">{{ report.source | source }}</a>{% else %} {{ report.source | source }}{% endif %}</span></span></td>
+        <td class="@max-3xl:pt-3">
           {% if show == "open" and manager %}
-          <div class="flex w-full gap-2 @2xl:w-auto">{% for decision, label, style in [("approved", "Approve", "button"), ("refused", "Refuse", "button-quiet")] %}<form method="post" action="/requests/{{ report.id }}" class="flex-1"><input type="hidden" name="decision" value="{{ decision }}"><button class="{{ style }} w-full py-2">{{ label }}</button></form>{% endfor %}</div>
+          <div class="flex w-full gap-2 @3xl:w-auto">{% for decision, label, style in [("approved", "Approve", "button"), ("refused", "Refuse", "button-quiet")] %}<form method="post" action="/requests/{{ report.id }}" class="flex-1"><input type="hidden" name="decision" value="{{ decision }}"><button class="{{ style }} w-full py-2">{{ label }}</button></form>{% endfor %}</div>
           {% elif show == "open" %}<span class="tag tag-wait">Waiting</span>
           {% elif show == "refused" %}<span class="tag tag-off">Refused</span>
           {% elif report.topic != "advance" %}<span class="tag tag-good">Approved</span>
           {% elif report.paid_at %}<span class="tag tag-good">Paid {{ report.paid_at | when }}</span>
-          {% elif manager %}<form method="post" action="/requests/{{ report.id }}/paid" class="w-full @2xl:w-auto"><button class="button w-full py-2">Mark as paid</button></form>
+          {% elif manager %}<form method="post" action="/requests/{{ report.id }}/paid" class="w-full @3xl:w-auto"><button class="button w-full py-2">Mark as paid</button></form>
           {% else %}<span class="tag tag-wait">Not paid yet</span>{% endif %}
-          {% if show != "open" %}<div class="mt-1.5 @max-2xl:text-right">{{ ui.by(show.capitalize(), report.decided_by) }}</div>{% endif %}
+          {% if show != "open" %}<div class="mt-1.5 @max-3xl:text-right">{{ ui.by(show.capitalize(), report.decided_by) }}</div>{% endif %}
         </td>
       </tr>
       {% endfor %}

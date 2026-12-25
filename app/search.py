@@ -10,6 +10,7 @@ from app.auth import signed_in
 from app.deps import Db
 from app.hindi import phrase
 from app.models import Call, GearIssue, Report, StockItem, Turn, Worker
+from app.reading import Reader
 from app.templating import CLOSED_TO_GUESTS, MENU, templates
 from app.topics import LABELS, NEED_ANSWER
 
@@ -65,7 +66,7 @@ def report_page(report: Report) -> str:
     return f"/issues?topic={report.topic}&show={report.status}"
 
 
-def reports(session: Session, words: str, asked: bool) -> list[dict]:
+def reports(session: Session, reader: Reader, words: str, asked: bool) -> list[dict]:
     topics = [topic for topic, label in LABELS.items() if words.lower() in label.lower()]
     is_request = Report.topic.in_(NEED_ANSWER)
     found = session.exec(
@@ -85,7 +86,7 @@ def reports(session: Session, words: str, asked: bool) -> list[dict]:
         {
             "title": rules.describe_request(report) if asked else LABELS[report.topic],
             "who": worker.label,
-            "text": report.summary_en or report.summary,
+            "words": reader.report(report, worker) if report.summary or report.summary_en else None,
             "path": report_page(report),
             "icon": "inbox" if asked else "triangle-alert" if report.danger else "file-text",
         }
@@ -93,7 +94,7 @@ def reports(session: Session, words: str, asked: bool) -> list[dict]:
     ]
 
 
-def calls(session: Session, words: str) -> list[dict]:
+def calls(session: Session, reader: Reader, words: str) -> list[dict]:
     found = session.exec(
         select(Turn, Call, Worker)
         .join(Call, Call.id == Turn.call_id)
@@ -105,7 +106,7 @@ def calls(session: Session, words: str) -> list[dict]:
     return [
         {
             "title": worker.label if worker else "Unknown number",
-            "text": turn.said,
+            "words": reader.read(turn.said, spoken=call.language),
             "path": f"/calls/{call.id}",
             "icon": "phone",
         }
@@ -131,12 +132,12 @@ def stock(session: Session, words: str) -> list[dict]:
     return [{"title": item.name, "text": "In stock", "path": "/stock", "icon": "package"} for item in found]
 
 
-def find_all(session: Session, words: str, can_edit: bool) -> dict:
+def find_all(session: Session, reader: Reader, words: str, can_edit: bool) -> dict:
     groups = [
         ("Workers", workers(session, words)),
-        ("Requests", reports(session, words, asked=True)),
-        ("Reports", reports(session, words, asked=False)),
-        ("Calls", calls(session, words)),
+        ("Requests", reports(session, reader, words, asked=True)),
+        ("Reports", reports(session, reader, words, asked=False)),
+        ("Calls", calls(session, reader, words)),
         ("Stock", stock(session, words)),
         ("Safety gear", gear(session, words)),
         ("Pages", pages(words, can_edit)),
@@ -156,5 +157,5 @@ def search_results(request: Request, session: Db, q: Words = ""):
 
 def show(request: Request, session: Session, page: str, q: str):
     words = q.strip()
-    found = find_all(session, words, request.state.can_edit) if words else {"groups": []}
+    found = find_all(session, request.state.reader, words, request.state.can_edit) if words else {"groups": []}
     return templates.TemplateResponse(request, page, {"q": words} | found)

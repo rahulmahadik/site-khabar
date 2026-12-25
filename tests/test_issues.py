@@ -59,7 +59,7 @@ def test_handled_danger_leaves_the_front_page(client, report, db):
 def test_export(client, report):
     report("equipment", summary_en="Needs helmets", item="Helmet", count=2)
     text = client.get("/issues/export.csv").text
-    assert "Tools and gear,No,Helmet,2,Needs helmets,Open," in text
+    assert "Tools and gear,No,Helmet,2,Needs helmets,Needs helmets,Open," in text
     assert "Needs helmets" not in client.get("/issues/export.csv?topic=safety").text
 
 

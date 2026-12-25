@@ -57,7 +57,7 @@ def issues_page(request: Request, session: Db, now: Now, topic: Topic = "all", s
 
 @router.get("/export.csv")
 def export(session: Db, topic: Topic = "all"):
-    titles = ["Reported", "Worker", "Employee ID", "Topic", "Danger", "Item", "Count", "What was said", "Status", "Closed"]
+    titles = ["Reported", "Worker", "Employee ID", "Topic", "Danger", "Item", "Count", "What was said", "In their own words", "Status", "Closed"]
     rows = (
         [
             site_day(report.created_at).isoformat(),
@@ -68,6 +68,7 @@ def export(session: Db, topic: Topic = "all"):
             report.item,
             report.item_count or "",
             report.summary_en or report.summary,
+            report.summary,
             STATUSES[report.status],
             site_day(report.decided_at).isoformat() if report.status == "closed" else "",
         ]
@@ -77,14 +78,14 @@ def export(session: Db, topic: Topic = "all"):
 
 
 @router.post("/alerts/{alert_id}", dependencies=[Depends(staff_only)])
-def handle_alert(session: Db, now: Now, who: Who, alert_id: int):
+def handle_alert(request: Request, session: Db, now: Now, who: Who, alert_id: int):
     alert = session.get(Alert, alert_id)
     if alert is None:
         raise HTTPException(404, "No such danger report")
     if alert.handled_at is None:
         alert.handled_at = now
         session.add(alert)
-        note(session, who, f"Marked a danger report as handled: {alert.said}")
+        note(session, who, f"Marked a danger report as handled: {request.state.reader.read(alert.said).first}")
         session.commit()
     return RedirectResponse("/", 303)
 

@@ -31,6 +31,7 @@ from app.models import (
     StockItem,
     StockUpdate,
     Supervisor,
+    Translation,
     Turn,
     Worker,
 )
@@ -78,6 +79,24 @@ NOTICES = [
 ]
 HEARD_BY = (6, 8)
 
+# What the words above are in Hindi, as the translation would have put it.
+IN_HINDI = {
+    "ଦୁଇଟି ହେଲମେଟ୍ ଦରକାର": "दो हेलमेट चाहिए",
+    "दुसऱ्या मजल्याची पाण्याची लाइन पूर्ण झाली": "दूसरी मंज़िल की पानी की लाइन पूरी हो गई",
+    "The second floor water line is finished": "दूसरी मंज़िल की पानी की लाइन पूरी हो गई",
+    "ওষুধের জন্য": "दवा के लिए",
+    "The railing on the third floor is broken": "तीसरी मंज़िल की रेलिंग टूटी है",
+    "Third floor railing has come off": "तीसरी मंज़िल की रेलिंग निकल गई है",
+    "Needs two helmets": "दो हेलमेट चाहिए",
+    "Brick work": "ईंट का काम",
+    "Third floor": "तीसरी मंज़िल",
+    "bricks": "ईंटें",
+    "Water line finished": "पानी की लाइन पूरी",
+    "Second floor": "दूसरी मंज़िल",
+    "Skilled": "कुशल",
+    "Cement is running low": "सीमेंट कम है",
+}
+
 MANAGER, SUPERVISOR = "Anita Rao", "Meera Nair"
 
 
@@ -123,6 +142,11 @@ def add_times(session: Session, today: date) -> None:
                 created_at=at(today, days_ago, 8),
             )
         )
+
+
+def add_translations(session: Session) -> None:
+    session.add_all(Translation(said=said, language="hi-IN", text=text) for said, text in IN_HINDI.items())
+    session.add_all(Translation(said=said, language="en-IN", text=english) for *_, english, said in ISSUES)
 
 
 def add_stock(session: Session, today: date) -> None:
@@ -176,7 +200,7 @@ def add_issues(session: Session, today: date, workers: dict[int, Worker]) -> Non
 
 
 def add_requests(session: Session, today: date) -> None:
-    advance = {"topic": "advance", "routed_to": "manager", "said": "घर भेजना है", "compared": True}
+    advance = {"topic": "advance", "routed_to": "manager", "said": "घर भेजना है", "summary": "घर भेजना है", "compared": True}
     advance["created_at"] = at(today, 1, 13)
     session.add(Report(**advance, draft_id="week-1", worker_id=2, amount_paise=200_000, summary_en="To send home"))
     session.add(
@@ -187,6 +211,7 @@ def add_requests(session: Session, today: date) -> None:
             routed_to="manager",
             status="approved",
             said="गाँव जाना है",
+            summary="गाँव जाना है",
             summary_en="Going to the village",
             leave_from=today + timedelta(days=1),
             leave_to=today + timedelta(days=3),
@@ -209,8 +234,8 @@ def add_reviews(session: Session, today: date, workers: dict[int, Worker]) -> No
     for number, (topic, worker_id, reporter_id, phone, fields) in enumerate(
         [
             ("attendance", 7, 1, workers[1].phone, half_day),
-            ("advance", 4, None, "+910000100042", {"amount_rupees": 1500, "summary_en": "For medicine"}),
-            ("message", None, None, "+910000100077", {"summary_en": "Has not been paid for last week"}),
+            ("advance", 4, None, "+910000100042", {"amount_rupees": 1500, "summary": "ওষুধের জন্য", "summary_en": "For medicine"}),
+            ("message", None, None, "+910000100077", {"summary": "पिछले हफ़्ते के पैसे नहीं मिले", "summary_en": "Has not been paid for last week"}),
         ]
     ):
         draft = {"id": f"check-{number}", "topic": topic, "said": [""], "danger": False, "fields": fields}
@@ -307,6 +332,7 @@ def fill(session: Session, now: datetime) -> None:
     add_gear(session, today)
     add_reviews(session, today, workers)
     add_notices(session, today)
+    add_translations(session)
     add_daily_report(session, today)
     add_logins(session, today)
     session.flush()

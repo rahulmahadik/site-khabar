@@ -19,7 +19,7 @@
   <span class="text-sm text-muted">on {{ day.strftime("%A, %d %B %Y") }}</span>
 </div>
 
-<div class="panel hidden overflow-x-auto @2xl:block">
+<div class="panel hidden overflow-x-auto @3xl:block">
   <table class="w-full table-fixed text-sm">
     <thead><tr class="border-b border-line text-xs text-muted">
       <th scope="col" class="w-52 px-5 py-3 text-left font-semibold">Worker</th>
@@ -47,7 +47,7 @@
   </table>
 </div>
 
-<div class="@2xl:hidden">
+<div class="@3xl:hidden">
   <ol class="mb-4 grid grid-cols-7 gap-1.5">
     {% for date in week %}<li><a href="/attendance?day={{ [date, today] | min }}&show={{ show }}" {% if date == day %}aria-current="date"{% endif %} {% if date > today %}aria-disabled="true"{% endif %} class="flex flex-col items-center rounded-lg border border-line bg-surface py-2 text-xs text-muted aria-[current=date]:border-primary aria-[current=date]:bg-primary aria-[current=date]:text-on-primary aria-disabled:pointer-events-none aria-disabled:opacity-40">{{ date.strftime("%a") }}<span class="text-base font-semibold">{{ date.day }}</span></a></li>{% endfor %}
   </ol>
@@ -67,7 +67,7 @@
   </ul>
 </div>
 
-<p class="mt-4 hidden flex-wrap gap-x-5 gap-y-2 text-xs text-muted @2xl:flex">{% for style, label in [("bg-good-soft", "Full day"), ("bg-accent-soft", "Half day"), ("bg-info-soft", "Approved leave"), ("border border-dashed border-muted", "Not marked")] %}<span class="flex items-center gap-2"><span class="size-3.5 rounded {{ style }}"></span>{{ label }}</span>{% endfor %}</p>
+<p class="mt-4 hidden flex-wrap gap-x-5 gap-y-2 text-xs text-muted @3xl:flex">{% for style, label in [("bg-good-soft", "Full day"), ("bg-accent-soft", "Half day"), ("bg-info-soft", "Approved leave"), ("border border-dashed border-muted", "Not marked")] %}<span class="flex items-center gap-2"><span class="size-3.5 rounded {{ style }}"></span>{{ label }}</span>{% endfor %}</p>
 
 <section class="panel mt-6 overflow-hidden" aria-labelledby="times">
   <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-5 py-4"><h2 id="times" class="font-semibold">Transport and times</h2><p class="text-sm text-muted">{% if hours %}Work is from {{ hours[0] | clock }} to {{ hours[1] | clock }}{% elif request.state.is_manager %}<a href="/settings" class="link">Set the work hours</a>{% else %}Work hours are not set{% endif %}</p></div>
@@ -78,9 +78,9 @@
       {% for line in sheet %}
       <tr>
         <td>{{ ui.person(line.worker, line.worker.trade) }}</td>
-        <td data-label="Vehicle"><span class="@max-2xl:text-right">{% for ride in line.rides %}<span class="block">{{ ride | ride }}</span>{% else %}<span class="text-muted">Not told</span>{% endfor %}</span></td>
+        <td data-label="Vehicle"><span class="@max-3xl:text-right">{% for ride in line.rides %}<span class="block">{{ ride | ride }}</span>{% else %}<span class="text-muted">Not told</span>{% endfor %}</span></td>
         {% for key, label, gap in [("came", "Came at", "late"), ("left", "Left at", "early")] %}
-        <td data-label="{{ label }}"><span class="@max-2xl:text-right">{% if line.times and line.times[key] is not none %}<span class="font-semibold">{{ line.times[key] | clock }}</span>{% if gap in line.found %}<span class="tag tag-wait ml-2">{{ line.found[gap] | hours }} {{ gap }}</span>{% endif %}<span class="block text-xs text-muted">Told {{ line.times[key ~ "_told_at"] | when }}</span>{% else %}<span class="text-muted">Not told</span>{% endif %}</span></td>
+        <td data-label="{{ label }}"><span class="@max-3xl:text-right">{% if line.times and line.times[key] is not none %}<span class="font-semibold">{{ line.times[key] | clock }}</span>{% if gap in line.found %}<span class="tag tag-wait ml-2">{{ line.found[gap] | hours }} {{ gap }}</span>{% endif %}<span class="block text-xs text-muted">Told {{ line.times[key ~ "_told_at"] | when }}</span>{% else %}<span class="text-muted">Not told</span>{% endif %}</span></td>
         {% endfor %}
         <td data-label="On site">{% if "on_site" in line.found %}{{ line.found.on_site | hours }}{% else %}<span class="text-muted">Not known</span>{% endif %}</td>
       </tr>
@@ -96,7 +96,7 @@
   <button class="button-quiet py-3">{{ icon("download") }}Download CSV</button>
 </form>
 
-<dialog id="edit" aria-labelledby="edit-title" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-surface p-5 text-ink shadow-pop backdrop:bg-slate-950/50 open:animate-enter @max-2xl:mb-4">
+<dialog id="edit" aria-labelledby="edit-title" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-line bg-surface p-5 text-ink shadow-pop backdrop:bg-slate-950/50 open:animate-enter @max-3xl:mb-4">
   <div id="edit-body"><p role="status" class="text-sm text-muted">Opening</p></div>
   <p id="edit-problem" role="alert" hidden class="notice-bad mt-3">This day could not be opened. Close and try again.</p>
 </dialog>

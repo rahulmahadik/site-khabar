@@ -5,15 +5,15 @@
 <a href="/calls" class="mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}All calls</a>
 {% set name = worker.name if worker else "Unknown number" %}
 <div class="mb-6 flex items-center gap-4 animate-enter">{{ ui.avatar(name, "size-14 text-xl") }}<div><h1 class="text-2xl font-semibold tracking-tight">{% if worker %}<a href="/workers/{{ worker.id }}" class="hover:underline">{{ name }}</a>{% else %}{{ name }}{% endif %}</h1><p class="text-sm text-muted">{% if worker %}{{ "ID " ~ worker.number if worker.number else "No ID yet" }}, {% endif %}{{ call.phone | mask }}, {{ call.language | language }}, {{ call.source | source | lower }}, {{ call.created_at | when }}{% if end %}, {{ end.seconds // 60 }} min {{ end.seconds % 60 }} s{% endif %}</p>{% if worker and worker.phone != call.phone %}<p class="mt-1"><span class="tag tag-wait">Not from their registered phone</span></p>{% endif %}</div></div>
-<div class="grid items-start gap-6 @2xl:grid-cols-[3fr_2fr]">
+<div class="grid items-start gap-6 @3xl:grid-cols-[3fr_2fr]">
   <section class="panel flex flex-col gap-3 p-5" aria-label="What was said">
-    {% for line in lines %}<p class="bubble {{ 'self-end bg-primary text-on-primary' if line.who == 'worker' else 'self-start bg-fill' }}" lang="{{ call.language | html_lang }}">{{ line.text }}</p>
+    {% for who, said in lines %}<div class="bubble {{ 'self-end bg-primary text-on-primary' if who == 'worker' else 'self-start bg-fill' }}">{{ ui.words(said, "", "text-sm opacity-80") }}</div>
     {% else %}<p class="text-sm text-muted">Nothing was said in this call, or the call has not ended yet.</p>{% endfor %}
   </section>
   <section class="panel p-5" aria-labelledby="records">
     <h2 id="records" class="font-semibold">Saved from this call</h2>
     <dl class="mt-3 divide-y divide-line">
-      {% for label, text in records %}<div class="py-2"><dt class="text-sm text-muted">{{ label }}</dt><dd>{{ text }}</dd></div>
+      {% for label, text, said in records %}<div class="py-2"><dt class="text-sm text-muted">{{ label }}</dt><dd>{{ text }}{% if said %}{{ ui.words(said) }}{% endif %}</dd></div>
       {% else %}<p class="text-sm text-muted">Nothing was confirmed, so nothing was saved.</p>{% endfor %}
     </dl>
     {% set left = call | unconfirmed(end) %}{% if left %}<p class="notice-warn mt-3">{{ left | topic }} was read back but never confirmed.</p>{% endif %}

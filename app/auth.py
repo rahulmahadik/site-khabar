@@ -15,6 +15,7 @@ from app.config import Settings
 from app.deps import Config, Db, Now
 from app.models import LoginFailure, LoginSession, Supervisor
 from app.passwords import is_password, same_name
+from app.reading import ENGLISH, HINDI, Reader
 from app.templating import LANGUAGE_COOKIE, templates
 
 router = APIRouter()
@@ -82,6 +83,8 @@ def signed_in(request: Request, session: Db, settings: Config, now: Now) -> None
     if not request.state.can_edit:
         sites.hide_money(session)
     request.state.limits = session.info
+    language = HINDI if request.cookies.get(LANGUAGE_COOKIE) == "hi" else ENGLISH
+    request.state.reader = Reader(session, language, request.app.state.sarvam.ready)
 
 
 def manager_only(request: Request) -> None:

@@ -12,7 +12,7 @@
 {% endif %}
 {% if summary %}
 <article class="panel p-5 sm:p-7">
-  <p class="max-w-3xl text-lg leading-relaxed">{{ summary.text }}</p>
+  <div class="max-w-3xl text-lg leading-relaxed">{{ ui.words(request.state.reader.line(summary.text)) }}</div>
   {{ player.player(summary.day, languages) }}
 </article>
 <section class="panel mt-5 p-5 sm:p-7" aria-labelledby="facts">
@@ -20,12 +20,12 @@
   <p class="mt-1 text-sm text-muted">Counted from the records, not by the model.</p>
   <dl class="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
     {% for key, value in summary.facts.items() if value and key != "oldest_and_dangerous_issues" %}
-    <div class="border-t border-line pt-3"><dt class="text-sm text-muted">{{ key | topic }}</dt><dd class="mt-0.5">{{ value | join(". ") if value is not string and value is not number else value }}</dd></div>
+    <div class="border-t border-line pt-3"><dt class="text-sm text-muted">{{ key | topic }}</dt><dd class="mt-0.5">{% if value is string or value is number %}{{ value }}{% else %}{{ ui.words(request.state.reader.line(value | join(". "))) }}{% endif %}</dd></div>
     {% endfor %}
   </dl>
   {% if summary.facts.oldest_and_dangerous_issues %}
   <h3 class="mt-5 text-sm text-muted">Issues still open</h3>
-  <ul class="mt-1 divide-y divide-line">{% for issue in summary.facts.oldest_and_dangerous_issues %}<li class="flex items-start justify-between gap-3 py-2"><span>{{ issue.issue }}{% if issue.danger %} <span class="tag tag-bad ml-1">Danger</span>{% endif %}</span><span class="shrink-0 text-sm text-muted">{{ "New" if not issue.days_open else "1 day" if issue.days_open == 1 else issue.days_open ~ " days" }}</span></li>{% endfor %}</ul>
+  <ul class="mt-1 divide-y divide-line">{% for issue in summary.facts.oldest_and_dangerous_issues %}<li class="flex items-start justify-between gap-3 py-2"><span>{{ ui.words(request.state.reader.line(issue.issue)) }}{% if issue.danger %} <span class="tag tag-bad ml-1">Danger</span>{% endif %}</span><span class="shrink-0 text-sm text-muted">{{ "New" if not issue.days_open else "1 day" if issue.days_open == 1 else issue.days_open ~ " days" }}</span></li>{% endfor %}</ul>
   <a href="/issues" class="mt-2 inline-block text-sm link">All issues</a>
   {% endif %}
 </section>

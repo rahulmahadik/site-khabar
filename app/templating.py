@@ -6,12 +6,14 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
+from starlette.background import BackgroundTask
 
 from app import hours, rules
 from app.config import SITE_TIMEZONE, STATIC
 from app.hindi import page_in_hindi
 from app.languages import LANGUAGES, NAMES, supported
 from app.models import Call, CallEnd
+from app.reading import translate_missing
 from app.spoken_clips import clip_address
 from app.topics import NEED_ANSWER, WHO
 from app.tour import step_at
@@ -38,6 +40,11 @@ class Pages(Jinja2Templates):
         if request.cookies.get(LANGUAGE_COOKIE) == "hi":
             response.body = page_in_hindi(response.body.decode()).encode()
             response.headers["content-length"] = str(len(response.body))
+        reader = getattr(request.state, "reader", None)
+        if reader and reader.missing:
+            state = request.app.state
+            wanted = (state.engine, state.sarvam, state.tried, reader.missing, reader.language)
+            response.background = BackgroundTask(translate_missing, *wanted)
         return response
 
 

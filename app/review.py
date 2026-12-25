@@ -13,6 +13,7 @@ from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, follow_up
 from app.models import DayTimes, Review, Ride, Worker
+from app.reading import Words
 from app.templating import templates
 from app.topics import LABELS
 
@@ -51,6 +52,16 @@ def describe_new(review: Review) -> str:
     if review.topic == "material":
         return rules.with_quantity(fields["item"], fields["quantity"])
     return fields.get("summary_en") or fields.get("summary") or LABELS[review.topic]
+
+
+def told(review: Review) -> tuple[str, str]:
+    """In their words, and the same in English."""
+    return tuple(review.draft["fields"].get(key) or "" for key in ("summary", "summary_en"))
+
+
+def words(request: Request, review: Review, worker: Worker | None) -> Words | None:
+    said, english = told(review)
+    return request.state.reader.read(said, english, worker.language if worker else "") if said or english else None
 
 
 def people_reported_from(session: Session, review: Review) -> int:
@@ -141,7 +152,8 @@ def review_page(request: Request, session: Db, show: Show = "waiting"):
             "review": review,
             "worker": workers.get(review.worker_id),
             "reporter": workers.get(review.reporter_id),
-            "what": describe(review),
+            "what": "" if describe(review) in told(review) else describe(review),
+            "words": words(request, review, workers.get(review.worker_id)),
             "flags": flags_for(session, review, workers.get(review.worker_id)) if show == "waiting" else [],
         }
         for review in found

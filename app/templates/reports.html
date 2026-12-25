@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
-{% import "_report.html" as lines %}
+{% import "_report.html" as lines with context %}
 {% block title %}Daily reports, Site Khabar{% endblock %}
 {% block main %}
 {% call ui.header("Daily reports", "What was done, who came and what is stuck, in the supervisor's own words.") %}
@@ -16,7 +16,7 @@
   {% for report in reports %}
   <article class="panel flex flex-col gap-4 p-5">
     <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-lg font-semibold">{{ report.day.strftime("%A, %d %B") }}</h2><span class="text-sm text-muted">Saved {{ report.saved_at | when }}</span></div>
-    <p class="text-soft">{{ report.record.summary_en }}</p>
+    <div class="text-soft">{{ ui.words(request.state.reader.read(report.record.summary, report.record.summary_en, report.language)) }}</div>
     {{ lines.lines(report.record) }}
     {% set marked = present.get(report.day, 0) %}
     {% if report.people and report.people != marked %}<p class="notice-warn">The report counts {{ report.people }} people. The attendance register has {{ marked }}.</p>{% endif %}
@@ -29,7 +29,7 @@
   <h2 id="progress" class="font-semibold">Progress from workers</h2>
   <ul class="mt-3 divide-y divide-line">
     {% for update, worker in progress %}
-    <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3"><span>{{ update.summary_en or update.summary }}</span><span class="text-sm text-muted"><a href="/workers/{{ worker.id }}" class="hover:underline">{{ worker.label }}</a>, {% if update.call_id and request.state.can_edit %}<a href="/calls/{{ update.call_id }}" class="underline underline-offset-2 hover:underline">{{ update.created_at | when }}</a>{% else %}{{ update.created_at | when }}{% endif %}</span></li>
+    <li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3"><div class="min-w-0">{{ ui.words(request.state.reader.report(update, worker)) }}</div><span class="text-sm text-muted"><a href="/workers/{{ worker.id }}" class="hover:underline">{{ worker.label }}</a>, {% if update.call_id and request.state.can_edit %}<a href="/calls/{{ update.call_id }}" class="underline underline-offset-2 hover:underline">{{ update.created_at | when }}</a>{% else %}{{ update.created_at | when }}{% endif %}</span></li>
     {% else %}
     <li class="py-2 text-sm text-muted">No worker has reported progress{{ " on this day" if day else " yet" }}.</li>
     {% endfor %}

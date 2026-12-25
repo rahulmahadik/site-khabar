@@ -1,4 +1,4 @@
-{% import "_report.html" as report %}
+{% import "_report.html" as report with context %}
 {% if silent %}<p class="notice-warn" data-clips="[]">I could not hear anything. Tap the button and speak again.</p>{% endif %}
 {% if draft %}
 <input type="hidden" form="talk" name="draft_id" value="{{ draft.id }}">

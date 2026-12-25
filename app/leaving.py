@@ -12,6 +12,7 @@ from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
 from app.models import Alert, Call, CallEnd, Change, PlanLine, Report, Review, Turn, Worker
+from app.reading import forget
 from app.sites import any_site, this_site
 from app.workers import Found
 
@@ -92,8 +93,18 @@ def has_namesake(session: Session, worker: Worker, name: str) -> bool:
     return bool(session.exec(select(Worker.id).where(Worker.name == name, Worker.id != worker.id)).first())
 
 
+def all_words(session: Session, worker: Worker, calls) -> set[str]:
+    turns = session.exec(select(Turn.said, Turn.reply).where(Turn.call_id.in_(calls))).all()
+    transcripts = session.exec(select(CallEnd.transcript).where(CallEnd.call_id.in_(calls))).all()
+    reports = session.exec(select(Report.summary, Report.summary_en).where(Report.worker_id == worker.id)).all()
+    alerts = session.exec(select(Alert.said).where(Alert.worker_id == worker.id)).all()
+    lines = [line["text"] for transcript in transcripts for line in transcript]
+    return {text for pair in (*turns, *reports) for text in pair} | {*lines, *alerts}
+
+
 def remove_words(session: Session, worker: Worker) -> None:
     calls = select(Call.id).where(Call.worker_id == worker.id)
+    forget(session, all_words(session, worker, calls))
     session.exec(update(Turn).where(Turn.call_id.in_(calls)).values(said="", reply="", record=None))
     session.exec(update(CallEnd).where(CallEnd.call_id.in_(calls)).values(transcript=[]))
     session.exec(

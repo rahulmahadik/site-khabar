@@ -110,6 +110,6 @@ def add_turn(
             "call": call,
             "turn": turn,
             "clips": speak(sarvam, turn.reply, call.language),
-            "saved": saved_records(session, call.id),
+            "saved": saved_records(session, request.state.reader, call.id, call.language),
         },
     )

@@ -7,6 +7,7 @@ from sqlmodel import Session, select
 from app import hours, rules
 from app.config import SITE_TIMEZONE
 from app.models import Attendance, DayTimes, Payment, Report, Ride, Worker
+from app.reading import Reader
 from app.sites import this_site
 from app.topics import LABELS, NEED_ANSWER
 
@@ -85,7 +86,7 @@ def money_items(session: Session, worker: Worker) -> list[dict]:
     ]
 
 
-def report_items(session: Session, worker: Worker, asked: bool) -> list[dict]:
+def report_items(session: Session, reader: Reader, worker: Worker, asked: bool) -> list[dict]:
     is_request = Report.topic.in_(NEED_ANSWER)
     rows = session.exec(
         select(Report).where(Report.worker_id == worker.id, is_request if asked else ~is_request)
@@ -98,7 +99,7 @@ def report_items(session: Session, worker: Worker, asked: bool) -> list[dict]:
                 "at": report.created_at,
                 "icon": "inbox" if asked else "triangle-alert" if report.danger else "file-text",
                 "title": title,
-                "text": report.summary_en or report.summary,
+                "words": reader.report(report, worker) if report.summary or report.summary_en else None,
                 "status": request_status(report) if asked else report_status(report),
                 "call_id": report.call_id,
                 "told_by": report.reported_by,
@@ -108,12 +109,12 @@ def report_items(session: Session, worker: Worker, asked: bool) -> list[dict]:
     return items
 
 
-def history(session: Session, worker: Worker, kind: str) -> list[dict]:
+def history(session: Session, reader: Reader, worker: Worker, kind: str) -> list[dict]:
     groups = {
         "attendance": lambda: attendance_items(session, worker) + time_items(session, worker),
         "money": lambda: money_items(session, worker),
-        "requests": lambda: report_items(session, worker, asked=True),
-        "reports": lambda: report_items(session, worker, asked=False),
+        "requests": lambda: report_items(session, reader, worker, asked=True),
+        "reports": lambda: report_items(session, reader, worker, asked=False),
     }
     wanted = groups if kind == "all" else {kind: groups[kind]}
     items = [item for make in wanted.values() for item in make()]

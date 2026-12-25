@@ -1,20 +1,21 @@
-{% macro lines(record) %}
-{% if record.urgent_en %}<p class="notice-bad"><strong>Urgent:</strong> {{ record.urgent_en }}</p>{% endif %}
+{% import "_ui.html" as ui with context %}
+{% macro lines(record) %}{% set reader = request.state.reader %}
+{% if record.urgent_en %}<p class="notice-bad"><strong>Urgent:</strong> {{ ui.words(reader.line(record.urgent_en)) }}</p>{% endif %}
 <div class="grid gap-4 sm:grid-cols-2">
   <div class="sm:col-span-2">
     <h3 class="text-sm text-muted">Work done</h3>
     <ul class="mt-1 divide-y divide-line">
-      {% for line in record.work %}<li class="flex justify-between gap-4 py-2"><span>{{ line.work_en }}{% if line.place_en %}<span class="block text-sm text-muted">{{ line.place_en }}</span>{% endif %}</span>{% if line.quantity %}<span class="shrink-0 font-medium">{{ "%.10g" | format(line.quantity) }} {{ line.unit_en }}</span>{% endif %}</li>
+      {% for line in record.work %}<li class="flex justify-between gap-4 py-2"><span>{{ ui.words(reader.line(line.work_en)) }}{% if line.place_en %}<span class="block text-sm text-muted">{{ ui.words(reader.line(line.place_en)) }}</span>{% endif %}</span>{% if line.quantity %}<span class="shrink-0 font-medium">{{ "%.10g" | format(line.quantity) }} {{ reader.line(line.unit_en).first }}</span>{% endif %}</li>
       {% else %}<li class="py-2 text-sm text-muted">None mentioned</li>{% endfor %}
     </ul>
   </div>
   <div>
     <h3 class="text-sm text-muted">People</h3>
-    <ul class="mt-1">{% for line in record.people %}<li class="py-1">{{ line.trade_en }}: {{ line.count }}</li>{% else %}<li class="py-1 text-sm text-muted">None mentioned</li>{% endfor %}</ul>
+    <ul class="mt-1">{% for line in record.people %}<li class="py-1">{{ reader.line(line.trade_en).first }}: {{ line.count }}</li>{% else %}<li class="py-1 text-sm text-muted">None mentioned</li>{% endfor %}</ul>
   </div>
   <div>
     <h3 class="text-sm text-muted">Blocked by</h3>
-    <ul class="mt-1">{% for line in record.blocked_by_en %}<li class="py-1">{{ line }}</li>{% else %}<li class="py-1 text-sm text-muted">Nothing</li>{% endfor %}</ul>
+    <ul class="mt-1">{% for line in record.blocked_by_en %}<li class="py-1">{{ ui.words(reader.line(line)) }}</li>{% else %}<li class="py-1 text-sm text-muted">Nothing</li>{% endfor %}</ul>
   </div>
 </div>
 {% endmacro %}

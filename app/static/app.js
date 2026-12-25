@@ -66,6 +66,20 @@ document.addEventListener("click", (event) => {
   if (dialog && (event.target === dialog || event.target.closest("[data-close]"))) dialog.close();
 });
 
+// Words that are still being translated are looked for again a few times. Nothing else on the page moves.
+(async () => {
+  for (let tries = 0; tries < 4 && document.querySelector("main [data-awaited]"); tries++) {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    const answer = await fetch(location.href).catch(() => null);
+    if (!answer?.ok) continue;
+    const page = new DOMParser().parseFromString(await answer.text(), "text/html");
+    for (const words of document.querySelectorAll("main [data-awaited]")) {
+      const newer = page.querySelector(`main [data-words="${words.dataset.words}"]:not([data-awaited])`);
+      if (newer) words.replaceWith(document.importNode(newer, true));
+    }
+  }
+})();
+
 // A form with a mistake opens again with its message.
 document.querySelectorAll("dialog[data-start-open]").forEach((dialog) => dialog.showModal());
 

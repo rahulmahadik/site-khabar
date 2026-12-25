@@ -6,6 +6,7 @@ from sqlmodel import Session, func, select
 
 from app import rules
 from app.models import Attendance, Change, Report, Worker
+from app.reading import Reader
 from app.topics import LABELS, NEED_ANSWER
 
 TREND_DAYS = 7
@@ -15,6 +16,17 @@ FEED_LENGTH = 10
 
 def last_days(today: date, count: int) -> list[date]:
     return [today - timedelta(days=ago) for ago in range(count - 1, -1, -1)]
+
+
+def first_day(session: Session) -> date | None:
+    """The first day with any record. Before it there is nothing to compare with or to draw."""
+    marked = session.exec(select(func.min(Attendance.day))).one()
+    reported = session.exec(select(func.min(Report.created_at))).one()
+    return min(filter(None, [marked, reported and rules.site_day(reported)]), default=None)
+
+
+def since(first: date | None, days: list[date]) -> list[date]:
+    return [day for day in days if first and day >= first]
 
 
 def attendance_by_day(session: Session, days: list[date]) -> list[dict]:
@@ -43,12 +55,28 @@ def open_at_the_end_of(day: date, reports: list[Report], done: tuple[str, ...]) 
     )
 
 
-def metric(label: str, icon: str, path: str, values: list[int], shown: str, more_is_good: bool | None):
-    change = values[-1] - values[-2]
-    tone = "off" if not change or more_is_good is None else "good" if (change > 0) == more_is_good else "bad"
+def metric(label: str, icon: str, path: str, values: list[int], shown: str, note: str, tone: str = "off"):
     return {
         "label": label, "icon": icon, "path": path, "values": values, "shown": shown,
-        "change": change, "tone": tone, "line": spark_line(values),
+        "note": note, "tone": tone, "line": spark_line(values) if len(values) > 1 else [],
+    }
+
+
+def so_far(yesterday: str | None) -> str:
+    """Today is not over, so it is never called more or less than a whole day."""
+    return "So far today" if yesterday is None else f"So far. Yesterday: {yesterday}"
+
+
+def compared(values: list[int]) -> dict:
+    """What is open now and what was open last night can be compared at any hour. Fewer is better."""
+    if len(values) < 2:
+        return {"note": "The first day on record"}
+    change = values[-1] - values[-2]
+    if not change:
+        return {"note": "Same as yesterday"}
+    return {
+        "note": f"{abs(change)} {'more' if change > 0 else 'fewer'} than yesterday",
+        "tone": "bad" if change > 0 else "good",
     }
 
 
@@ -63,7 +91,7 @@ def spark_line(values: list[int], width: int = 96, height: int = 32) -> list[tup
 
 
 def metrics(session: Session, today: date, workers: int) -> list[dict]:
-    days = last_days(today, TREND_DAYS)
+    days = since(first_day(session), last_days(today, TREND_DAYS)) or [today]
     came = attendance_by_day(session, days)
     reports = session.exec(select(Report).where(Report.status != "noted", Report.same_as.is_(None))).all()
     asked = [report for report in reports if report.topic in NEED_ANSWER]
@@ -73,14 +101,20 @@ def metrics(session: Session, today: date, workers: int) -> list[dict]:
     open_issues = [open_at_the_end_of(day, issues, ("closed", "cancelled")) for day in days]
     waiting = [open_at_the_end_of(day, asked, ("approved", "refused", "cancelled")) for day in days]
     return [
-        metric("Present today", "users", "/attendance", present, f"{present[-1]} of {workers}", True),
-        metric("Open issues", "triangle-alert", "/issues", open_issues, str(open_issues[-1]), False),
-        metric("Waiting for an answer", "inbox", "/requests", waiting, str(waiting[-1]), False),
-        metric("Overtime today", "clock", "/attendance", overtime, rules.hours_text(overtime[-1]), None),
+        metric(
+            "Present today", "users", "/attendance", present, f"{present[-1]} of {workers}",
+            so_far(str(present[-2]) if len(days) > 1 else None),
+        ),
+        metric("Open issues", "triangle-alert", "/issues", open_issues, str(open_issues[-1]), **compared(open_issues)),
+        metric("Waiting for an answer", "inbox", "/requests", waiting, str(waiting[-1]), **compared(waiting)),
+        metric(
+            "Overtime today", "clock", "/attendance", overtime, rules.hours_text(overtime[-1]),
+            so_far(rules.hours_text(overtime[-2]) if len(days) > 1 else None),
+        ),
     ]
 
 
-def feed(session: Session, link_calls: bool) -> list[dict]:
+def feed(session: Session, reader: Reader, link_calls: bool) -> list[dict]:
     """The newest things that happened, from calls and from the console."""
     items = []
     reported = session.exec(
@@ -96,7 +130,7 @@ def feed(session: Session, link_calls: bool) -> list[dict]:
                 "icon": "triangle-alert" if report.danger else "phone",
                 "tone": "bad" if report.danger else "wait" if report.topic in NEED_ANSWER else "off",
                 "title": f"{worker.label}: {LABELS[report.topic].lower()}",
-                "text": report.summary_en or report.summary,
+                "words": reader.report(report, worker),
                 "path": f"/calls/{report.call_id}" if report.call_id and link_calls else None,
             }
         )

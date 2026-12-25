@@ -4,6 +4,7 @@ import pytest
 
 from app import trends
 from app.models import Attendance, Change, Report
+from app.reading import Reader
 from tests.conftest import FRIDAY
 
 TODAY = FRIDAY.date()
@@ -24,8 +25,9 @@ def test_trends_count_real_records_for_each_day(db):
     db.commit()
     found = by_label(db)
     assert found["Present today"]["values"] == [1, 0, 0, 0, 0, 2, 1]
-    assert (found["Present today"]["shown"], found["Present today"]["change"]) == ("1 of 8", -1)
-    assert found["Present today"]["tone"] == "bad"
+    assert (found["Present today"]["shown"], found["Present today"]["note"]) == ("1 of 8", "So far. Yesterday: 2")
+    assert found["Present today"]["tone"] == "off"
+    assert found["Overtime today"]["note"] == "So far. Yesterday: 1 h"
     assert found["Overtime today"]["values"] == [0, 0, 0, 0, 0, 60, 30]
 
 
@@ -37,9 +39,31 @@ def test_open_issues_are_counted_as_they_stood_each_day(db):
     add_report(db, 4, created_at=ago[1], topic="advance", amount_paise=100)
     db.commit()
     found = by_label(db)
-    assert found["Open issues"]["values"] == [0, 1, 2, 2, 1, 1, 1]
-    assert found["Waiting for an answer"]["values"] == [0, 0, 0, 0, 0, 1, 1]
-    assert found["Open issues"]["tone"] == "off"
+    assert found["Open issues"]["values"] == [1, 2, 2, 1, 1, 1]
+    assert found["Waiting for an answer"]["values"] == [0, 0, 0, 0, 1, 1]
+    assert (found["Open issues"]["note"], found["Open issues"]["tone"]) == ("Same as yesterday", "off")
+
+
+def test_more_open_issues_than_last_night_is_worse(db):
+    add_report(db, 1, created_at=FRIDAY - timedelta(days=1))
+    add_report(db, 2, created_at=FRIDAY)
+    db.commit()
+    found = by_label(db)["Open issues"]
+    assert (found["values"], found["note"], found["tone"]) == ([1, 2], "1 more than yesterday", "bad")
+
+
+@pytest.mark.parametrize(("ago", "bars"), [(0, 1), (3, 4), (40, trends.CHART_DAYS)])
+def test_the_chart_starts_on_the_first_day_with_a_record(client, db, ago, bars):
+    db.add(Attendance(worker_id=1, day=TODAY - timedelta(days=ago), half_days=2))
+    db.commit()
+    assert client.get("/").text.count('<tr class="border-t border-line">') == bars
+
+
+def test_the_first_day_is_not_compared_with_nothing(client, db):
+    db.add(Attendance(worker_id=1, day=TODAY, half_days=2))
+    db.commit()
+    page = client.get("/").text
+    assert "So far today" in page and "The first day on record" in page and "Yesterday:" not in page
 
 
 def test_feed_is_newest_first_and_ends_at_its_limit(client, db):
@@ -49,8 +73,8 @@ def test_feed_is_newest_first_and_ends_at_its_limit(client, db):
     for number in range(12):
         db.add(Change(who="Manager", what=f"Old change {number}", at=FRIDAY - timedelta(days=2, minutes=-number)))
     db.commit()
-    feed = trends.feed(db, link_calls=True)
-    assert [item["text"] for item in feed[:3]] == ["Half day and 1 h overtime", "Issue 1", "Old change 11"]
+    feed = trends.feed(db, Reader(db, "en-IN", ready=False), link_calls=True)
+    assert [item.get("text") or item["words"].first for item in feed[:3]] == ["Half day and 1 h overtime", "Issue 1", "Old change 11"]
     assert len(feed) == trends.FEED_LENGTH
     page = client.get("/").text
     assert "1 h ago" in page and "3 h ago" in page and "2 days ago" in page
@@ -72,6 +96,4 @@ def test_empty_site_has_a_first_step(client):
 def test_chart_has_a_table_for_every_day(client, db):
     db.add(Attendance(worker_id=1, day=TODAY, half_days=2))
     db.commit()
-    page = client.get("/").text
-    assert "25 December: 1 full days, 0 half days" in page
-    assert page.count('<tr class="border-t border-line">') == trends.CHART_DAYS
+    assert "25 December: 1 full days, 0 half days" in client.get("/").text

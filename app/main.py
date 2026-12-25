@@ -152,6 +152,7 @@ def create_app(
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None)
     app.state.demo = demo
+    app.state.tried = {}
     app.middleware("http")(add_safety_headers)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     for module in ROUTED:

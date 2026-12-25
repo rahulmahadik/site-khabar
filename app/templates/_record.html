@@ -1,3 +1,4 @@
+{% import "_ui.html" as ui with context %}
 <section id="record" aria-live="polite" {% if turn is defined %}hx-swap-oob="true"{% endif %} class="flex min-w-0 flex-col gap-5">
   <div class="panel p-5">
     <h2 class="font-semibold">Waiting for a yes</h2>
@@ -9,7 +10,7 @@
   <div class="panel p-5">
     <h2 class="font-semibold">Saved from this call</h2>
     <ul class="mt-2 divide-y divide-line text-sm">
-      {% for label, text in saved | default([]) %}<li class="flex items-start gap-3 py-2.5"><span class="mt-0.5 text-good">{{ icon("check") }}</span><span><span class="block font-semibold">{{ label }}</span><span class="text-soft">{{ text }}</span></span></li>
+      {% for label, text, said in saved | default([]) %}<li class="flex items-start gap-3 py-2.5"><span class="mt-0.5 text-good">{{ icon("check") }}</span><span><span class="block font-semibold">{{ label }}</span><span class="block text-soft">{{ text }}</span>{% if said %}<span class="block text-soft">{{ ui.words(said) }}</span>{% endif %}</span></li>
       {% else %}<li class="py-1 text-muted">Nothing yet.</li>{% endfor %}
     </ul>
   </div>

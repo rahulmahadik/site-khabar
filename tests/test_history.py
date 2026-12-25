@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from app import history
 from app.models import Attendance, Payment, Report, Worker
+from app.reading import Reader
 from tests.conftest import FRIDAY
 
 TODAY = FRIDAY.date()
@@ -20,7 +21,7 @@ def fill(db):
 
 def test_history_has_only_this_worker_newest_first(client, db):
     fill(db)
-    items = history.history(db, db.get(Worker, 1), "all")
+    items = history.history(db, Reader(db, "en-IN", ready=False), db.get(Worker, 1), "all")
     assert [item["title"] for item in items] == ["Half day", "₹500 advance", "Paid", "Safety", "Work"]
     assert [item.get("status", ("",))[0] for item in items] == ["", "Refused", "", "Danger", "Progress"]
 

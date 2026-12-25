@@ -100,7 +100,7 @@ def show_one(
     request: Request, session: Session, now: datetime, worker: Worker, problems=None, kind="all", page=1
 ):
     shows_money = request.state.can_edit
-    items = history.history(session, worker, kind)
+    items = history.history(session, request.state.reader, worker, kind)
     if not shows_money:
         items = [item | {"side": ""} for item in items]
     start = (page - 1) * history.PAGE_SIZE

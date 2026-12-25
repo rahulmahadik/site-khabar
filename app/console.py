@@ -17,6 +17,7 @@ router = APIRouter(dependencies=[Depends(signed_in)])
 
 def board(request: Request, session: Session, now: datetime) -> dict:
     today, site = now.date(), this_site(session)
+    days = trends.since(trends.first_day(session), trends.last_days(today, trends.CHART_DAYS))
     workers = {worker.id: worker for worker in session.exec(select(Worker))}
     here = sum(worker.left_on is None for worker in workers.values())
     saved_today = session.exec(
@@ -28,8 +29,8 @@ def board(request: Request, session: Session, now: datetime) -> dict:
         "workers": workers,
         "here": here,
         "metrics": trends.metrics(session, today, here),
-        "chart": trends.attendance_by_day(session, trends.last_days(today, trends.CHART_DAYS)),
-        "feed": trends.feed(session, link_calls=request.state.can_edit),
+        "chart": trends.attendance_by_day(session, days) if days else [],
+        "feed": trends.feed(session, request.state.reader, link_calls=request.state.can_edit),
         "ago": trends.how_long_ago,
         "summary": on_day(session, today),
         "urgent": [report.record["urgent_en"] for report in saved_today if report.record["urgent_en"]],

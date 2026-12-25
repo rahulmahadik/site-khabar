@@ -24,7 +24,7 @@
         <td data-label="Earned" class="text-right">{{ line.earned | money }}</td>
         <td data-label="Paid" class="text-right">{{ line.paid | money }}</td>
         <td data-label="Still to pay" class="text-right font-semibold">{{ line.closing | money }}</td>
-        <td class="text-right @max-2xl:pt-3"><a href="/wages/{{ line.worker.id }}?month={{ month.strftime('%Y-%m') }}" class="button-quiet py-1.5 @max-2xl:w-full">Payslip</a></td>
+        <td class="text-right @max-3xl:pt-3"><a href="/wages/{{ line.worker.id }}?month={{ month.strftime('%Y-%m') }}" class="button-quiet py-1.5 @max-3xl:w-full">Payslip</a></td>
       </tr>
       {% endfor %}
     </tbody>

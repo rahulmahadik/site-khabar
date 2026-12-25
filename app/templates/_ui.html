@@ -20,3 +20,6 @@
 {% macro standing(worker) %}{% if worker.left_on %}<span class="tag {{ tone['off'] }}">Left {{ worker.left_on.strftime("%d %b %Y") }}</span>{% else %}<span class="tag {{ tone['good' if worker.verified else 'wait'] }}">{{ "Checked" if worker.verified else "Unverified" }}</span>{% endif %}{% endmacro %}
 
 {% macro by(word, who) %}{% if who %}<span class="block text-xs text-muted">{{ word }} by {{ who }}</span>{% endif %}{% endmacro %}
+
+{# What someone said: the reader's language first, their own words below. #}
+{% macro words(said, first="", original="text-sm text-muted") %}<span data-words="{{ said.key }}" {% if said.awaited %}data-awaited{% endif %} class="block break-words"><span class="block {{ first }}" lang="{{ said.first_in }}">{{ said.first }}</span>{% if said.original %}<span class="mt-0.5 block font-normal {{ original }}" lang="{{ said.original_in }}">{{ said.original }}</span>{% endif %}</span>{% endmacro %}

@@ -6,7 +6,7 @@
 {% block main %}
 {{ ui.header(title, "" if worker else "Workers can also register themselves by calling.") }}
 <form method="post" action="/workers{% if worker %}/{{ worker.id }}{% endif %}" class="panel max-w-3xl divide-y divide-line" data-busy="Saving">
-  {% macro part(title, about) %}<fieldset class="grid gap-4 p-5 sm:p-6 @2xl:grid-cols-[14rem_1fr] @2xl:gap-8"><legend class="sr-only">{{ title }}</legend><div aria-hidden="true"><p class="font-semibold">{{ title }}</p><p class="mt-1 text-sm text-muted">{{ about }}</p></div><div class="grid gap-4 sm:grid-cols-2">{{ caller() }}</div></fieldset>{% endmacro %}
+  {% macro part(title, about) %}<fieldset class="grid gap-4 p-5 sm:p-6 @3xl:grid-cols-[14rem_1fr] @3xl:gap-8"><legend class="sr-only">{{ title }}</legend><div aria-hidden="true"><p class="font-semibold">{{ title }}</p><p class="mt-1 text-sm text-muted">{{ about }}</p></div><div class="grid gap-4 sm:grid-cols-2">{{ caller() }}</div></fieldset>{% endmacro %}
   {% call part("Who they are", "The phone is how the line knows them. If several people share one, they are asked for their ID.") %}
   {{ form.text("name", "Name", given, problems, required=true, maxlength=80) }}
   {{ form.text("number", "Employee ID", given, problems, type="number", hint="Next free number") }}

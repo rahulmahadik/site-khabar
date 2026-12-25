@@ -5,12 +5,13 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, or_, select
 
-from app import records
+from app import records, rules
 from app.auth import not_for_guests, signed_in
 from app.deps import Db
 from app.models import Attendance, Call, CallEnd, DayTimes, Report, Ride, Turn, Worker
+from app.reading import Reader, Words
 from app.templating import templates
-from app.topics import LABELS
+from app.topics import LABELS, NEED_ANSWER
 
 router = APIRouter(prefix="/calls", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
@@ -37,17 +38,24 @@ def calls_page(request: Request, session: Db, show: Show = "all"):
     return templates.TemplateResponse(request, "calls.html", page)
 
 
-def saved_records(session: Session, call_id: str) -> list[tuple[str, str]]:
+def saved_records(session: Session, reader: Reader, call_id: str, language: str) -> list[tuple[str, str, Words | None]]:
     attendance = session.exec(select(Attendance).where(Attendance.call_id == call_id)).all()
     reports = session.exec(select(Report).where(Report.call_id == call_id, Report.status != "cancelled")).all()
     told = or_(DayTimes.came_call_id == call_id, DayTimes.left_call_id == call_id)
     times = session.exec(select(DayTimes).where(told)).all()
     rides = session.exec(select(Ride).where(Ride.call_id == call_id).order_by(Ride.id)).all()
     return [
-        *(("Attendance", records.describe(row).capitalize()) for row in attendance),
-        *((LABELS["times"], records.describe(row)) for row in times),
-        *((LABELS["transport"], records.describe(ride)) for ride in rides),
-        *((LABELS[report.topic], report.summary_en or report.summary) for report in reports),
+        *(("Attendance", records.describe(row).capitalize(), None) for row in attendance),
+        *((LABELS["times"], records.describe(row), None) for row in times),
+        *((LABELS["transport"], records.describe(ride), None) for ride in rides),
+        *(
+            (
+                LABELS[report.topic],
+                rules.describe_request(report) if report.topic in NEED_ANSWER else "",
+                reader.read(report.summary, report.summary_en, language) if report.summary or report.summary_en else None,
+            )
+            for report in reports
+        ),
     ]
 
 
@@ -58,14 +66,14 @@ def one_call(request: Request, session: Db, call_id: str):
         raise HTTPException(404, "No such call")
     end = session.get(CallEnd, call.id)
     turns = session.exec(select(Turn).where(Turn.call_id == call.id, Turn.said != "").order_by(Turn.started_at))
-    lines = end.transcript if end else []
+    reader, lines = request.state.reader, end.transcript if end else []
     for turn in turns:
         lines = [*lines, {"who": "worker", "text": turn.said}, {"who": "line", "text": turn.reply}]
     page = {
         "call": call,
         "worker": session.get(Worker, call.worker_id) if call.worker_id else None,
         "end": end,
-        "lines": lines,
-        "records": saved_records(session, call.id),
+        "lines": [(line["who"], reader.read(line["text"], spoken=call.language)) for line in lines],
+        "records": saved_records(session, reader, call.id, call.language),
     }
     return templates.TemplateResponse(request, "call.html", page)

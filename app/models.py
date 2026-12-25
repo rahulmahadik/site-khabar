@@ -370,3 +370,11 @@ class Turn(SQLModel, table=True):
     alerted: bool = False
     done: bool = False
     started_at: datetime = Field(default_factory=utc_now)
+
+
+class Translation(SQLModel, table=True):
+    """What someone said, in a language of the console. Kept so nothing is translated twice."""
+
+    said: str = Field(primary_key=True)
+    language: str = Field(primary_key=True)
+    text: str
