@@ -72,3 +72,69 @@ def test_two_taps_from_the_first_page_to_a_saved_record(page):
     # The danger also puts a mark in front of the title.
     expect(page).to_have_title(re.compile("Today, Site Khabar$"))
     expect(page.locator("#main")).to_contain_text("An electric wire is lying open")
+
+
+@pytest.mark.parametrize("size", [(1280, 600), (1024, 600), (700, 600), (390, 664), (360, 640), (320, 568)])
+@pytest.mark.parametrize("choice", ["Speak or type as a worker", "See the manager's screen"])
+def test_the_first_press_opens_what_was_chosen(chrome, address, size, choice):  # noqa: F811
+    """Both choices are in sight at once and stay in place while the fonts are still on their way."""
+    context = chrome.new_context(viewport={"width": size[0], "height": size[1]}, base_url=address)
+    page = context.new_page()
+    held = []
+    page.route("**/fonts/*", lambda route: held.append(route))
+    page.goto("/", wait_until="commit")
+    link = page.get_by_role("link", name=choice)
+    while not page.evaluate("performance.getEntriesByName('first-contentful-paint').length"):
+        page.wait_for_timeout(50)
+    before = link.bounding_box()
+    assert before["y"] + before["height"] <= size[1]
+    for route in held:
+        route.continue_()
+    page.unroute("**/fonts/*")
+    page.wait_for_timeout(300)
+    assert link.bounding_box() == before
+    page.mouse.click(before["x"] + before["width"] / 2, before["y"] + before["height"] / 2)
+    page.wait_for_url(re.compile("/(try|today)$"))
+    context.close()
+
+
+@pytest.mark.parametrize("size", [(1280, 850), (390, 844)])
+def test_a_slow_opening_says_so_and_needs_no_second_press(chrome, address, size):  # noqa: F811
+    width, height = size
+    context = chrome.new_context(viewport={"width": width, "height": height}, base_url=address, service_workers="block")
+    page = context.new_page()
+    page.goto("/")
+    held = []
+    page.route("**/today", held.append)
+    page.evaluate("""() => {
+        const label = document.querySelector('a[href="/today"] [data-label]');
+        new MutationObserver(() => localStorage.setItem("said", (localStorage.getItem("said") ?? "") + label.textContent)).observe(label, { childList: true });
+    }""")
+    page.locator('a[href="/today"]').click(no_wait_after=True)
+    page.wait_for_timeout(900)
+    held[0].continue_()
+    page.unroute("**/today")
+    expect(page).to_have_title(re.compile("Today, Site Khabar$"))
+    assert page.evaluate("localStorage.getItem('said')").startswith("Opening")
+    page.go_back()
+    expect(page.get_by_role("link", name="See the manager's screen")).to_be_visible()
+    page.get_by_role("link", name="Continue where you were").click()
+    expect(page).to_have_title(re.compile("Today, Site Khabar$"))
+    context.close()
+
+
+def test_the_walkthrough_can_be_closed_and_shown_again(page):
+    page.goto("/today")
+    tour, shown = page.locator("#tour"), page.get_by_role("link", name="Show the tour")
+    expect(shown).to_be_hidden()
+    tour.get_by_label("Close the walkthrough").click()
+    expect(tour).to_be_hidden()
+    page.goto("/issues")
+    expect(tour).to_be_hidden()
+    shown.click()
+    expect(tour).to_contain_text("Step 4")
+    page.goto("/help")
+    shown.click()
+    expect(tour).to_contain_text("Step 1")
+    page.locator("main").get_by_role("link", name="Start page").click()
+    expect(page).to_have_title("Site Khabar, live demo")

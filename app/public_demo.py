@@ -10,9 +10,10 @@ import hashlib
 import os
 import re
 import secrets
+import sqlite3
 import sys
 import tempfile
-from contextlib import suppress
+from contextlib import closing, suppress
 from dataclasses import dataclass
 from ipaddress import ip_address, ip_network
 from pathlib import Path
@@ -29,7 +30,9 @@ from starlette.responses import PlainTextResponse, RedirectResponse
 from app.budget import Budget, Metered, Replies
 from app.call_log import CallLog
 from app.config import Settings
+from app.db import make_engine
 from app.demo import blank_settings, fill_records
+from app.deps import site_now
 from app.health import Health
 from app.limits import Counts
 from app.main import create_app
@@ -46,6 +49,9 @@ IDLE_SECONDS = 2 * 60 * 60
 # A copy left alone this long may make room for someone new.
 SPARE_AFTER = 10 * 60
 CLEAN_EVERY = 60
+# The made-up weeks end today, so they are made again before they look old.
+NEW_WEEKS_EVERY = 60 * 60
+COOKIE_SECONDS = 24 * 60 * 60
 COPIES_AN_HOUR, REQUESTS_A_MINUTE = 30, 600
 MAX_RECORDS = 10 * MB
 SLOWEST_UPLOAD = 30
@@ -108,12 +114,31 @@ class PublicDemo:
         self.making = asyncio.Lock()
         self.new_copies = Counts(3600, COPIES_AN_HOUR)
         self.requests = Counts(60, REQUESTS_A_MINUTE)
-        # Shown to people who have no copy yet. Nobody can sign in to it.
+        self.pristine, self.made_for, self.made_at = folder / "pristine.db", None, 0.0
+        self.renew()
+
+    def renew(self) -> None:
+        """Makes the records that every copy starts from, and the pages for people who have no copy yet."""
+        self.pristine.unlink(missing_ok=True)
+        fill_records(self.pristine).dispose()
+        self.made_for, self.made_at = site_now().date(), self.clock()
         self.door = self.make_copy("door", "door")
+
+    def is_old(self) -> bool:
+        return self.made_for != site_now().date() or self.clock() - self.made_at > NEW_WEEKS_EVERY
+
+    async def renew_if_old(self) -> None:
+        async with self.making:
+            if self.is_old():
+                old = self.door
+                await run_in_threadpool(self.renew)
+                old.remove()
 
     def make_copy(self, visitor: str, address: str) -> Copy:
         file = self.folder / f"{secrets.token_hex(16)}.db"
-        engine = fill_records(file, poolclass=NullPool)
+        with closing(sqlite3.connect(self.pristine)) as made, closing(sqlite3.connect(file)) as new:
+            made.backup(new)
+        engine = make_engine(f"sqlite:///{file}", poolclass=NullPool)
         # The pages are the same for everyone. Only what they work with belongs to the visitor.
         app = copy.copy(self.site)
         meter = Metered(self.sarvam, self.budget, self.replies, visitor, address)
@@ -128,6 +153,7 @@ class PublicDemo:
                 "health": self.health,
                 "demo": True,
                 "door": visitor == "door",
+                "last_page": "",
                 "tried": {},
                 "undo": {},
                 "feedback_from": self.site.state.feedback_from,
@@ -150,6 +176,7 @@ class PublicDemo:
 
     async def open(self, visitor: str, address: str) -> str | None:
         """Gives a fresh copy. The visitor keeps their name, so the limit does not start again."""
+        await self.renew_if_old()
         async with self.making:
             if self.new_copies.is_too_many(address, self.clock()):
                 return None
@@ -169,9 +196,10 @@ class PublicDemo:
         if scope["type"] != "http":
             return None
         request = Request(scope, receive)
-        visitor = request.cookies.get(COOKIE, "")
-        visitor = visitor if visitor in self.copies else ""
-        opened = ""
+        asked_for = request.cookies.get(COOKIE, "")
+        visitor = asked_for if asked_for in self.copies else ""
+        is_gone, opened = bool(asked_for) and not visitor, ""
+        scope["state"] = {"copy_is_gone": is_gone}
         if scope["method"] == "HEAD":
             scope = scope | {"method": "GET"}
 
@@ -182,8 +210,14 @@ class PublicDemo:
                 headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
                 if opened:
                     secure = "; Secure" if scope["scheme"] == "https" else ""
-                    headers.append("Set-Cookie", f"{COOKIE}={opened}; Path=/; HttpOnly; SameSite=Lax{secure}")
+                    headers.append("Set-Cookie", f"{COOKIE}={opened}; Path=/; Max-Age={COOKIE_SECONDS}; HttpOnly; SameSite=Lax{secure}")
+                elif is_gone and path == "/":
+                    headers.append("Set-Cookie", f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")
             await send(message)
+
+        async def to_the_start():
+            back = {"HX-Redirect": "/"} if "hx-request" in request.headers else {}
+            await RedirectResponse("/", 200 if back else 303, back)(scope, receive, send_marked)
 
         async def refuse(title: str, advice: str, status: int):
             scope["app"] = self.door.app
@@ -204,12 +238,13 @@ class PublicDemo:
             return await refuse("That is too big", "The demo takes a recording of up to 2 minutes or a photo of up to 3 MB.", 413)
         except TimeoutError:
             return await refuse("That did not work", "The connection was too slow. Try again.", 408)
-        wants_a_copy = path == "/demo" or path not in AT_THE_DOOR
-        if (request.method == "POST" and wants_a_copy and (path == "/demo" or not visitor)) or (path in STARTS and not visitor):
+        if is_gone and path != "/":
+            return await to_the_start()
+        starts = path in STARTS or (request.method == "POST" and path not in AT_THE_DOOR)
+        if (starts and not visitor) or (visitor and path == "/logout"):
             if re.search(r"\d", path):
                 # What it belongs to was in a copy that is gone.
-                back = {"HX-Redirect": "/"} if "hx-request" in request.headers else {}
-                return await RedirectResponse("/", 303 if not back else 200, back)(scope, receive, send_marked)
+                return await to_the_start()
             opened = await self.open(visitor, address)
             if not opened and path != "/today":
                 return await refuse(*BUSY, 503)
@@ -217,8 +252,8 @@ class PublicDemo:
         # An open page looks for news by itself, which is not a person using it.
         if path != "/live":
             theirs.used_at = self.clock()
-        if request.method == "POST" and path not in ("/demo", "/logout") and theirs.file.stat().st_size > MAX_RECORDS:
-            return await refuse("Your copy is full", "Leave the demo and open it again for a fresh one.", 413)
+        if request.method == "POST" and path != "/logout" and theirs.file.stat().st_size > MAX_RECORDS:
+            return await refuse("Your copy is full", "Go back to the start page and choose Start fresh.", 413)
         given = False
 
         async def receive_again():
@@ -228,14 +263,25 @@ class PublicDemo:
             given = True
             return {"type": "http.request", "body": body, "more_body": False}
 
-        await theirs.app(scope, receive_again, send_marked)
-        if path == "/logout" and visitor:
-            self.copies.pop(visitor).remove()
+        is_missing = False
+
+        async def send_unless_missing(message):
+            """A link to something that is not in this copy leads to the start page, not to an error."""
+            nonlocal is_missing
+            if message["type"] == "http.response.start":
+                is_missing = message["status"] == 404
+            if not is_missing:
+                await send_marked(message)
+
+        await theirs.app(scope, receive_again, send_unless_missing)
+        if is_missing:
+            await to_the_start()
 
     async def keep_clean(self) -> None:
         while True:
             await asyncio.sleep(CLEAN_EVERY)
             self.clean()
+            await self.renew_if_old()
 
     async def live(self, receive, send) -> None:
         await receive()
@@ -245,6 +291,7 @@ class PublicDemo:
         cleaning.cancel()
         self.clean(idle=-1)
         self.door.remove()
+        self.pristine.unlink()
         await send({"type": "lifespan.shutdown.complete"})
 
 

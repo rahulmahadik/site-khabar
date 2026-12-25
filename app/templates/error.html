@@ -1,4 +1,4 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
 {% block title %}{{ title }}, Site Khabar{% endblock %}
-{% block main %}<div class="panel mx-auto mt-6 max-w-lg">{% call ui.empty("triangle-alert", title, advice) %}<a href="/" class="button">Go to today</a>{% endcall %}</div>{% endblock %}
+{% block main %}<div class="panel mx-auto mt-6 max-w-lg">{% call ui.empty("triangle-alert", title, advice) %}<a href="{{ today_at(request) }}" class="button">Go to today</a>{% endcall %}</div>{% endblock %}

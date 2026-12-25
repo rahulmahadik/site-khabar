@@ -30,7 +30,7 @@ for (const [family, script, only] of FONTS) {
   const range = only ?? css.slice(css.indexOf(file)).match(/unicode-range: ([^;]+)/)[1];
   faces += `@font-face {
   font-family: "Anek";
-  font-display: swap;
+  font-display: ${family === "latin" ? "optional" : "swap"};
   font-weight: 100 800;
   src: url("fonts/${file}") format("woff2");
   unicode-range: ${range};

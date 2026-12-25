@@ -1,7 +1,8 @@
 {% set step = tour_step(request.url.path) %}
 {% if step %}
-<aside aria-label="Walkthrough" class="mb-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-side px-5 py-4 text-white shadow-card print:hidden">
+<aside id="tour" aria-label="Walkthrough" class="mb-5 flex tour-closed:hidden flex-wrap items-center gap-x-4 gap-y-3 rounded-xl bg-side px-5 py-4 text-white shadow-card print:hidden">
   <p class="min-w-0 flex-1 basis-72"><span class="block text-xs font-semibold text-amber">Step {{ step.number }} of {{ step.of }}</span>{{ step.text }}</p>
   <a href="{{ step.next or '/help' }}" class="inline-flex items-center gap-2 rounded-lg bg-amber px-4 py-2.5 text-sm font-semibold text-slate-900 transition hover:brightness-105">{{ "Next" if step.next else "Open Help" }}{{ icon("chevron-right") }}</a>
+  <button type="button" data-tour="closed" aria-label="Close the walkthrough" class="-mr-2 grid size-11 cursor-pointer place-items-center rounded-lg text-lg text-slate-300 transition hover:bg-white/10 hover:text-white">{{ icon("x") }}</button>
 </aside>
 {% endif %}

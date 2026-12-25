@@ -3,6 +3,7 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant side-closed (&:where([data-side="closed"] *));
+@custom-variant tour-closed (&:where([data-tour="closed"] *));
 
 @theme {
   --font-sans: "Anek", ui-sans-serif, system-ui, sans-serif;

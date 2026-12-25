@@ -37,6 +37,7 @@ class Pages(Jinja2Templates):
 
     def TemplateResponse(self, request: Request, *args, **more):
         response = super().TemplateResponse(request, *args, **more)
+        remember_page(request, response.status_code)
         if request.cookies.get(LANGUAGE_COOKIE) == "hi":
             response.body = page_in_hindi(response.body.decode()).encode()
             response.headers["content-length"] = str(len(response.body))
@@ -101,7 +102,19 @@ TABS = [
 
 
 def is_here(current: str, path: str) -> bool:
-    return current == path or (path == "/" and current == "/today") or (path != "/" and current.startswith(f"{path}/"))
+    return current == path or (path != "/" and current.startswith(f"{path}/"))
+
+
+def today_at(request: Request) -> str:
+    """In the demo the main address is always the start page."""
+    return "/today" if request.app.state.demo else "/"
+
+
+def remember_page(request: Request, status: int) -> None:
+    """The page someone in the demo looks at, so that the start page can lead back to it."""
+    is_page = request.method == "GET" and status == 200 and "HX-Request" not in request.headers
+    if is_page and request.app.state.demo and getattr(request.state, "role", ""):
+        request.app.state.last_page = request.url.path + (f"?{request.url.query}" if request.url.query else "")
 
 
 @cache
@@ -149,6 +162,7 @@ templates.env.globals.update(
     languages=NAMES,
     need_answer=NEED_ANSWER,
     tour_step=step_at,
+    today_at=today_at,
     tone=TONES,
     menu=MENU,
     menu_counts=menu_counts,

@@ -190,6 +190,7 @@ def create_app(
     app.state.demo = demo
     # The first page of the demo is shown here. In the public demo a visitor's own copy is already past it.
     app.state.door = demo
+    app.state.last_page = ""
     # Only the public demo has visitors.
     app.state.visitor = None
     app.state.health = Health()

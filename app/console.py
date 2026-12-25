@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session, select
 
 from app import hours, trends
-from app.auth import is_outside, signed_in
+from app.auth import signed_in
 from app.callers import given_by, is_approved, to_confirm
 from app.deps import Db, Now
 from app.models import Alert, DailyReport, Emergency, Report, Worker
@@ -53,7 +53,7 @@ def board(request: Request, session: Session, now: datetime) -> dict:
 
 @router.get("/")
 def console(request: Request, session: Db, now: Now):
-    if is_outside(request, session, now):
+    if request.app.state.demo:
         # Without a role the page has no menu.
         del request.state.role
         return templates.TemplateResponse(request, "welcome.html")

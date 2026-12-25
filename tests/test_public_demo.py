@@ -1,10 +1,10 @@
 import re
-from datetime import date
+from datetime import date, timedelta
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlmodel import Session, select
+from sqlmodel import Session, func, select
 
 from app import budget, public_demo
 from app.budget import ONE_TURN, Budget, LimitReached
@@ -44,7 +44,7 @@ def site(tmp_path, service, clock, monkeypatch):
 
 def stranger(site, address="203.0.113.1"):
     client = TestClient(site, client=(address, 50000))
-    assert client.post("/demo").status_code == 200
+    assert client.get("/today").status_code == 200
     return client
 
 
@@ -116,7 +116,7 @@ def test_what_a_worker_tells_shows_on_the_managers_screen(site):
     said = SAYINGS["danger"]
     assert "Danger report recorded" in tell(client, call_id, said["words"]["hi-IN"]).text
     tell(client, call_id, SAYINGS["yes"]["words"]["hi-IN"])
-    assert said["english"] in client.get("/today").text and said["english"] in client.get("/").text
+    assert said["english"] in client.get("/today").text
     assert said["english"] not in no_cookies(site)("/today").text
 
 
@@ -132,7 +132,13 @@ def test_a_copy_that_is_gone_leads_back_to_the_first_page(site):
     path = f"/voice/calls/{uuid4()}/turns"
     assert client.post(path, headers=HTMX).headers["hx-redirect"] == "/"
     assert "live demo" in client.post(path).text
-    assert not site.copies
+    client.cookies.set(COOKIE, "gone", domain="testserver.local")
+    for path in ("/wages", "/today", "/try", "/workers/999", "/print/week"):
+        assert "live demo" in client.get(path).text, path
+        client.cookies.set(COOKIE, "gone", domain="testserver.local")
+    assert client.get("/live", headers=HTMX).headers["hx-redirect"] == "/"
+    assert "Your earlier copy was deleted" in client.get("/").text
+    assert COOKIE not in client.cookies and not site.copies
 
 
 def test_the_managers_screen_opens_even_when_no_copy_is_left(site):
@@ -142,14 +148,63 @@ def test_the_managers_screen_opens_even_when_no_copy_is_left(site):
     assert ask("/try").status_code == 503
 
 
-def test_opening_again_gives_a_fresh_copy_but_no_new_tries(site):
+def test_starting_fresh_gives_a_fresh_copy_but_no_new_tries(site):
     client = stranger(site)
     client.post("/stock/items", data={"name": "Pink paint", "unit": "tins", "low_at": "1"})
     spend_all(site, client)
-    client.post("/demo")
+    page = client.post("/logout").text
+    assert "live demo" in page and "Continue where you were" not in page
     assert "Pink paint" not in client.get("/stock").text
-    assert len(site.copies) == 1 and len(list(site.folder.glob("*.db"))) == 2
-    assert "You have used your free tries" in client.get("/").text
+    assert len(site.copies) == 1 and len(list(site.folder.glob("*.db"))) == 3
+    assert "You have used your free tries" in client.get("/today").text
+
+
+def test_the_main_address_is_always_the_start_page(site):
+    client = stranger(site)
+    client.post("/stock/items", data={"name": "Pink paint", "unit": "tins", "low_at": "1"})
+    for path in ("/today", "/wages?month=2026-12", "/stock", "/try"):
+        client.get(path)
+        page = client.get("/").text
+        assert "<title>Site Khabar, live demo</title>" in page and "Start fresh" in page
+        assert f'<a href="{path}" data-opening="Opening"' in page
+    client.get("/wages/export.csv")
+    client.get("/board", headers=HTMX)
+    assert '<a href="/try" data-opening' in client.get("/").text
+    assert "Pink paint" in client.get("/stock").text
+
+
+def test_every_page_leads_to_the_start_page(site):
+    client = stranger(site)
+    for path in ("/today", "/stock", "/help", "/workers/1"):
+        page = client.get(path).text
+        assert page.count('<a href="/"') >= 4 and "Start page" in page and "Back to start" in page, path
+        assert "Show the tour" in page and "Leave the demo" not in page
+
+
+def test_a_link_to_a_record_that_is_not_here_leads_to_the_start_page(site):
+    client = stranger(site)
+    assert "live demo" in client.get("/calls/of-another-copy").text
+    assert "live demo" in client.post("/stock/items/999", data={"kind": "used", "quantity": "1"}).text
+    assert "live demo" in client.get("/no-such-page", headers={"Accept": "text/html"}).text
+
+
+def test_after_a_restart_an_open_page_leads_to_the_start_page(site, service, clock, tmp_path):
+    client = stranger(site)
+    (tmp_path / "again").mkdir()
+    again = TestClient(PublicDemo(tmp_path / "again", tmp_path / "spent.json", service, clock), cookies=client.cookies)
+    assert again.get("/live", headers=HTMX).headers["hx-redirect"] == "/"
+    assert "live demo" in again.get("/wages").text and "<title>Today" in again.get("/today").text
+
+
+def test_the_made_up_weeks_are_made_again_each_day(site, monkeypatch):
+    early = stranger(site)
+    tomorrow = public_demo.site_now() + timedelta(days=1)
+    for module in ("public_demo", "demo"):
+        monkeypatch.setattr(f"app.{module}.site_now", lambda: tomorrow)
+    late = stranger(site)
+    with records(site, early) as one, records(site, late) as other:
+        last = [session.exec(select(func.max(Attendance.day))).one() for session in (one, other)]
+    assert last[1] - last[0] == timedelta(days=1)
 
 
 def test_quiet_copies_are_deleted_and_an_open_page_is_not_use(site, clock):
@@ -160,7 +215,7 @@ def test_quiet_copies_are_deleted_and_an_open_page_is_not_use(site, clock):
     clock.now += 10
     site.clean()
     assert list(site.copies) == [busy.cookies[COOKIE]]
-    assert len(list(site.folder.glob("*.db"))) == 2
+    assert len(list(site.folder.glob("*.db"))) == 3
     assert "live demo" in client.get("/").text
 
 
@@ -168,16 +223,16 @@ def test_there_is_a_most_of_copies(site, clock, monkeypatch):
     monkeypatch.setattr(public_demo, "MAX_COPIES", 1)
     first = stranger(site)
     second = TestClient(site)
-    assert second.post("/demo").status_code == 503
+    assert second.get("/try").status_code == 503
     clock.now += public_demo.SPARE_AFTER + 1
-    assert second.post("/demo").status_code == 200
+    assert second.get("/try").status_code == 200
     assert first.cookies[COOKIE] not in site.copies
 
 
 def test_one_address_cannot_take_everything(site, monkeypatch):
     site.new_copies.most, site.requests.most = 1, 6
     client = stranger(site)
-    assert client.post("/demo").status_code == 503
+    assert client.post("/logout").status_code == 503
     assert [client.get("/health").status_code for _ in range(8)][-1] == 429
     assert stranger(site, "203.0.113.2").get("/").status_code == 200
 
@@ -223,7 +278,6 @@ def test_a_full_copy_takes_no_more(site, monkeypatch):
     monkeypatch.setattr(public_demo, "MAX_RECORDS", 1)
     assert client.post("/stock/items", data={}).status_code == 413
     assert "live demo" in client.post("/logout").text
-    assert client.post("/demo").status_code == 200
 
 
 def test_search_engines_are_asked_not_to_list_it(site):
@@ -234,7 +288,7 @@ def test_search_engines_are_asked_not_to_list_it(site):
 
 def test_every_page_says_that_it_is_a_demo(site):
     client = stranger(site)
-    for path in ("/", "/voice", "/settings", "/help"):
+    for path in ("/today", "/voice", "/settings", "/help"):
         text = client.get(path).text
         assert "made-up people and data" in text and "given to the judges in the submission" in text
 

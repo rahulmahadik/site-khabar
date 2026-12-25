@@ -59,11 +59,35 @@ document.addEventListener("click", (event) => {
     localStorage.setItem("side", root.dataset.side);
     hideTip();
   }
+  const tour = event.target.closest("[data-tour]:not(html)");
+  if (tour) {
+    localStorage.setItem("tour", tour.dataset.tour);
+    document.documentElement.dataset.tour = tour.dataset.tour;
+    // A page that is not part of the walkthrough lets the link lead to its first step.
+    if (document.getElementById("tour")) event.preventDefault();
+  }
   if (event.target.closest("[data-print]")) window.print();
   const opener = event.target.closest("[data-open]");
   if (opener) document.getElementById(opener.dataset.open).showModal();
   const dialog = event.target.closest("dialog");
   if (dialog && (event.target === dialog || event.target.closest("[data-close]"))) dialog.close();
+});
+
+// A link that takes longer than half a second says that it is opening.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[data-opening]");
+  if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const label = link.querySelector("[data-label]") ?? link;
+  const words = label.textContent;
+  const timer = setTimeout(() => {
+    label.textContent = link.dataset.opening;
+    link.setAttribute("aria-busy", "true");
+  }, 500);
+  addEventListener("pagehide", () => {
+    clearTimeout(timer);
+    label.textContent = words;
+    link.removeAttribute("aria-busy");
+  }, { once: true });
 });
 
 // The menu is longer than most screens, so it opens at the page being read.

@@ -38,7 +38,6 @@ def test_the_demo_calls_nobody_and_keeps_agents_out(demo):
 
 
 def test_a_real_site_has_no_demo_door(visitor):
-    assert visitor.post("/demo").status_code == 404
     for path in ("/", "/today", "/try"):
         answer = visitor.get(path, follow_redirects=False)
         assert (answer.status_code, answer.headers["location"]) == (303, "/login"), path
@@ -64,11 +63,11 @@ def test_the_first_page_needs_no_cookie_no_script_and_no_sign_in(demo):
     assert (login.status_code, login.headers["location"]) == (303, "/")
 
 
-def test_after_leaving_the_first_page_is_back(demo):
-    demo.get("/today")
-    assert "<title>Today" in demo.get("/").text
-    assert "Sign out" not in demo.get("/").text
-    assert "live demo" in demo.post("/logout").text
+def test_coming_back_shows_the_first_page(demo):
+    page = demo.get("/today").text
+    assert "<title>Today" in page and "Sign out" not in page and "Back to start" in page
+    page = demo.get("/").text
+    assert "live demo" in page and "Continue where you were" in page
 
 
 def test_a_worker_can_tell_and_save_without_a_script(demo):

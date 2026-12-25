@@ -1,7 +1,7 @@
 """The walkthrough shown in the demo. Each step is a real page with made-up records."""
 
 STEPS = [
-    ("/", "A worker saw a loose railing and said so on the line. It came here at once, before anything else."),
+    ("/today", "A worker saw a loose railing and said so on the line. It came here at once, before anything else."),
     ("/voice", "This is the worker's side. Pick a worker and start the call. Speak, type or tap a ready sentence, then say yes to save it."),
     ("/calls", "Every call keeps its words, and shows which records came out of it."),
     ("/issues", "Two workers reported the same railing. It became one issue. When it is closed, both hear so on their next call."),
@@ -21,7 +21,6 @@ STEPS = [
 
 def step_at(path: str) -> dict | None:
     paths = [step[0] for step in STEPS]
-    path = "/" if path == "/today" else path
     if path not in paths:
         return None
     number = paths.index(path)

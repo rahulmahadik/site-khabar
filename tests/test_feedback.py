@@ -162,7 +162,7 @@ def test_the_demo_poster_never_has_a_number(site):  # noqa: F811
 
 def test_the_demo_page_keeps_nothing_from_strangers(site):  # noqa: F811
     phone = TestClient(site)
-    assert phone.get("/feedback/demo").status_code == 200 and phone.get("/feedback/other").status_code == 404
+    assert phone.get("/feedback/demo").status_code == 200 and "live demo" in phone.get("/feedback/other").text
     page = phone.post("/feedback/demo", data=fill()).text
     assert WORDS["hi-IN"]["demo"] in page and WORDS["hi-IN"]["thanks"] not in page
     visitor = stranger(site)

@@ -14,7 +14,7 @@ from app.deps import Db, Now
 from app.export import csv_file
 from app.models import Alert, Report, Worker
 from app.rules import site_day
-from app.templating import templates
+from app.templating import templates, today_at
 from app.topics import ISSUES, LABELS
 
 router = APIRouter(prefix="/issues", dependencies=[Depends(signed_in)])
@@ -85,7 +85,7 @@ def handle_alert(request: Request, session: Db, now: Now, who: Who, alert_id: in
     if alert is None:
         raise HTTPException(404, "No such danger report")
     if alert.handled_at is not None:
-        return RedirectResponse("/", 303)
+        return RedirectResponse(today_at(request), 303)
     step = undo.Step(session)
     step.watch((Alert, Alert.id == alert_id))
     alert.handled_at = now
@@ -93,7 +93,7 @@ def handle_alert(request: Request, session: Db, now: Now, who: Who, alert_id: in
     what = f"Marked a danger report as handled: {request.state.reader.read(alert.said).first}"
     note(session, who, what)
     session.commit()
-    return undo.offer(request, step, what, "/")
+    return undo.offer(request, step, what, today_at(request))
 
 
 @router.post("/{report_id}", dependencies=[Depends(staff_only)])

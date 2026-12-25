@@ -14,6 +14,7 @@ from app.callers import UNKNOWN, is_blocked, to_confirm
 from app.deps import Db, Now, follow_up
 from app.models import Alert, Call, Report, Worker
 from app.sites import this_site
+from app.templating import today_at
 
 router = APIRouter(prefix="/review/dangers", dependencies=[Depends(signed_in)])
 
@@ -81,7 +82,7 @@ def decide(
     what = f"Confirmed a danger: {shown}" if decision == "real" else f"Closed a danger as not real: {shown}. Reason: {reason}"
     note(session, who, what)
     session.commit()
-    return undo.offer(request, step, what, "/" if decision == "real" else "/review")
+    return undo.offer(request, step, what, today_at(request) if decision == "real" else "/review")
 
 
 def as_issue(session: Session, alert: Alert, words: str, draft_id: str, now) -> Report:

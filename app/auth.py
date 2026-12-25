@@ -17,7 +17,7 @@ from app.languages import ENGLISH, HINDI
 from app.models import LoginFailure, LoginSession, Supervisor
 from app.passwords import is_password, same_name
 from app.reading import Reader
-from app.templating import LANGUAGE_COOKIE, templates
+from app.templating import LANGUAGE_COOKIE, templates, today_at
 
 router = APIRouter()
 
@@ -191,21 +191,13 @@ def begin_session(
     )
 
 
-@router.post("/demo")
-def open_demo(request: Request, session: Db, now: Now):
-    """One tap in, only when the app was started as the demo with made-up records."""
-    if not request.app.state.demo:
-        raise HTTPException(404, "This is not the demo")
-    return start_session(request, session, now, "manager")
-
-
 @router.post("/site", dependencies=[Depends(signed_in)])
 def change_site(request: Request, session: Db, site_id: Annotated[int, Form()]):
     if site_id not in [site.id for site in request.state.sites]:
         raise HTTPException(404, "No such site")
     show_site(request, session, site_id)
     session.commit()
-    return RedirectResponse("/", 303)
+    return RedirectResponse(today_at(request), 303)
 
 
 def show_site(request: Request, session: Session, site_id: int) -> None:
