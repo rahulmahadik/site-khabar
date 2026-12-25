@@ -44,6 +44,8 @@ Open http://localhost:8010, choose **Open the demo** and follow the steps. To sp
 When a worker only tells someone about a day's work, a leave or a danger, it can be forgotten.<br>
 I want speaking to be enough, with no form, no app and no menu.
 
+For a danger, forgetting can cost a life. A study of police records in Delhi counted [356 deaths in 929 construction site accidents](https://pmc.ncbi.nlm.nih.gov/articles/PMC9306058) from 2016 to 2018. Site Khabar does not make a site safe. It makes sure a spoken warning is written down with a time, and stays open until a person closes it. [Why it matters](docs/why-it-matters.md).
+
 That is why I chose the Stop Procrastinating track. On a site the small jobs get put off: marking the register, answering a leave, writing the daily report. Here one sentence does the job at once, and what still needs a person stays on the Today page until someone deals with it.
 
 ![The Today page of a made-up site](docs/images/today.webp)
@@ -195,6 +197,7 @@ Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backu
 
 | Guide | For |
 | --- | --- |
+| [Why it matters](docs/why-it-matters.md) | What goes wrong on sites, with sources, and what this can and cannot do |
 | [User guide](docs/user-guide.md) | The manager, the supervisor and the worker. The worker's part is also in Hindi |
 | [Setup](docs/setup.md) | Running it yourself |
 | [Phone agent](docs/phone-agent.md) | Connecting your own Sarvam Voice Agent, step by step |
