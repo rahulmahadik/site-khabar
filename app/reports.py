@@ -43,15 +43,13 @@ def reports_page(request: Request, session: Db, day: date | None = None):
     present = dict(
         session.exec(select(Attendance.day, func.count()).group_by(Attendance.day)).all()
     )
-    progress = session.exec(
+    noted = session.exec(
         select(Report, Worker)
         .join(Worker, Worker.id == Report.worker_id)
         .where(Report.status == "noted")
         .order_by(Report.id.desc())
-        .limit(LIST_LENGTH)
-    ).all()
-    if day:
-        progress = [pair for pair in progress if site_day(pair[0].created_at) == day]
+    )
+    progress = [pair for pair in noted if day in (None, site_day(pair[0].created_at))][:LIST_LENGTH]
     page = {"reports": reports, "present": present, "progress": progress, "day": day}
     return templates.TemplateResponse(request, "reports.html", page)
 

@@ -1,11 +1,12 @@
 import re
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
 from sqlmodel import select
 
-from app.models import DailyReport
-from tests.conftest import PIN
+from app.models import DailyReport, Report
+from tests.conftest import FRIDAY, PIN
 
 RECORD = {
     "summary": "तीसरी मंज़िल पर 200 ईंटें लगीं", "summary_en": "200 bricks were laid on the third floor",
@@ -93,3 +94,16 @@ def test_guests_cannot_report(client, speak):
     assert client.get("/reports").status_code == 200
     assert client.get("/reports/new").status_code == 403
     assert speak().status_code == 403
+
+
+def test_progress_of_an_older_day_is_found_among_many(client, db):
+    day = FRIDAY - timedelta(days=3)
+    for number in range(40):
+        db.add(
+            Report(
+                draft_id=str(number), worker_id=1, topic="work_update", routed_to="supervisor", status="noted",
+                said="", summary_en=f"Wall {number}", created_at=FRIDAY if number else day,
+            )
+        )  # fmt: skip
+    db.commit()
+    assert "Wall 0" in client.get(f"/reports?day={day.date()}").text
