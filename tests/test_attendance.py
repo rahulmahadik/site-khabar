@@ -60,7 +60,7 @@ def test_export_has_only_the_chosen_days(client, db):
     lines = list(csv.reader(io.StringIO(response.text.removeprefix("\ufeff"))))
     assert lines[0] == [
         "Date", "Worker", "Employee ID", "Trade", "Days", "Overtime hours", "Came in", "Told by",
-    ]  # fmt: skip
+    ]
     assert lines[1] == ["2026-12-24", "'=HYPERLINK(1)", "101", "Mason", "1.0", "1.5", "In the console", ""]
     assert len(lines) == 3
     assert client.get("/attendance/export.csv?start=2026-12-25&end=2026-12-24").status_code == 422
@@ -72,7 +72,7 @@ def test_approved_leave_shows_on_the_register(client, db):
             draft_id="1", worker_id=2, topic="leave", routed_to="manager", said="", status="approved",
             leave_from=date(2026, 12, 25), leave_to=date(2026, 12, 26),
         )
-    )  # fmt: skip
+    )
     db.commit()
     assert "On leave" in client.get("/attendance").text
     assert "On leave" not in client.get("/attendance?day=2026-12-24").text

@@ -15,7 +15,7 @@ MONEY = ("advance", "wages")
 DayWord = Literal[
     "not_said", "today", "tomorrow", "day_after_tomorrow", "monday", "tuesday", "wednesday",
     "thursday", "friday", "saturday", "sunday", "date",
-]  # fmt: skip
+]
 
 
 class Shape(BaseModel):

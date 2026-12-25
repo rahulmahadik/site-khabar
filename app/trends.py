@@ -49,7 +49,7 @@ def metric(label: str, icon: str, path: str, values: list[int], shown: str, more
     return {
         "label": label, "icon": icon, "path": path, "values": values, "shown": shown,
         "change": change, "tone": tone, "line": spark_line(values),
-    }  # fmt: skip
+    }
 
 
 def spark_line(values: list[int], width: int = 96, height: int = 32) -> list[tuple[float, float]]:

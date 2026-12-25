@@ -94,7 +94,7 @@ def create_app(
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     pages = (
         auth, console, morning, plan, attendance, review, requests, issues, reports, stock, gear, notices, search, printing, settings_page, help, workers, leaving, wages, calls, emergency, audit, voice,
-    )  # fmt: skip
+    )
     for module in (*pages, tools, hooks):
         app.include_router(module.router)
 

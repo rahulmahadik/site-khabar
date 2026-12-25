@@ -45,9 +45,6 @@ def decide(client, review, decision, **more):
     return client.post(f"/review/{review.id}", data={"decision": decision, **more})
 
 
-# Who is calling
-
-
 def test_ids_are_unique_on_a_site_but_can_repeat_on_another(db, client):
     other = Site(name="Peepal House")
     db.add(other)
@@ -111,9 +108,6 @@ def test_same_id_on_two_sites_asks_for_the_site(stranger, db):
     assert "आप Asha हैं" in reply
 
 
-# Claiming to be someone else
-
-
 @pytest.mark.parametrize(
     ("topic", "record"), [("attendance", FULL), ("advance", ADVANCE), ("wages", None)]
 )
@@ -173,9 +167,6 @@ def test_new_worker_waits_until_checked(stranger, db, client):
     assert "New worker, not checked yet" in client.get("/review").text
 
 
-# Speaking for someone else
-
-
 def test_reporting_for_a_coworker_is_recorded_as_such(call, db, client):
     phone = call()
     reply = phone.speak("107 कमला का पूरा दिन लगाओ", person(employee_id="107"), FULL, topic="attendance", for_other=0.9)
@@ -210,9 +201,6 @@ def test_own_id_is_just_oneself(call, db):
     assert len(rows(db, Attendance)) == 1 and rows(db, Review) == []
 
 
-# The queue
-
-
 def hold(db, number, **changes):
     fields = {"day": "2026-12-25", "half_days": 2, "overtime_minutes": 0} | changes.pop("fields", {})
     draft = {"id": str(number), "topic": "attendance", "said": ["x"], "danger": False, "fields": fields}
@@ -238,7 +226,7 @@ def test_duplicates_and_conflicts_are_flagged(client, db):
     db.commit()
     page = client.get("/review").text
     for flag in ("Sent twice", "Another report for this day differs", "The register says half day",
-                 "Already on the register", "On approved leave that day", "Not from their phone"):  # fmt: skip
+                 "Already on the register", "On approved leave that day", "Not from their phone"):
         assert flag in page, flag
 
 
@@ -260,9 +248,6 @@ def test_queue_shows_on_the_front_page_and_guests_only_look(client, db):
     client.post("/login", data={"password": PIN})
     assert "Approve</button>" not in client.get("/review").text
     assert decide(client, review, "approved").status_code == 403
-
-
-# The phone agent
 
 
 def test_agent_settles_who_is_calling(tool, db):
@@ -303,9 +288,6 @@ def test_agent_safety_from_an_unknown_phone_is_on_the_console(tool, db):
     result = tool("safety", summary="रेलिंग ढीली है", danger="false")
     assert result["status"] == "ask"
     assert len(rows(db, Alert)) == 1
-
-
-# Older databases
 
 
 def test_older_database_gets_ids_and_shared_phones(tmp_path):

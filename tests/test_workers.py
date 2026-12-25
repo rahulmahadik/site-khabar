@@ -7,7 +7,7 @@ from tests.conftest import PIN
 NEW = {
     "name": "Asha", "phone": "98765 00000", "language": "bn-IN", "trade": "Mason",
     "home_state": "West Bengal", "daily_wage": "700", "overtime_hour": "100", "verified": "true",
-}  # fmt: skip
+}
 
 
 def find(db, name):

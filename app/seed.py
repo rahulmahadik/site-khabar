@@ -14,7 +14,6 @@ SITE = "Neem Tower"
 
 # name, language, home state, trade, daily wage and overtime hour in rupees, today's work
 WORKERS = [
-    # fmt: off
     ("Ramesh Yadav", "hi-IN", "Bihar", "Mason", 800, 120, "Brick work, third floor", "तीसरी मंज़िल पर ईंट की चिनाई"),
     ("Sunita Devi", "hi-IN", "Jharkhand", "Helper", 500, 80, "Carry sand and cement, second floor", "दूसरी मंज़िल पर रेत और सीमेंट पहुँचाना"),
     ("Imran Ali", "hi-IN", "Uttar Pradesh", "Electrician", 900, 140, "Fix electrical pipes, first floor", "पहली मंज़िल पर बिजली की पाइप लगाना"),
@@ -23,7 +22,6 @@ WORKERS = [
     ("Prakash Behera", "od-IN", "Odisha", "Carpenter", 850, 130, "Centering work, fourth floor", "ଚତୁର୍ଥ ମହଲାରେ ସେଣ୍ଟରିଂ କାମ"),
     ("Kamla Sahu", "hi-IN", "Madhya Pradesh", "Helper", 500, 80, "Carry bricks, second floor", "दूसरी मंज़िल पर ईंट पहुँचाना"),
     ("Ganesh Pawar", "mr-IN", "Maharashtra", "Plumber", 900, 140, "Lay the water pipeline, second floor", "दुसऱ्या मजल्यावर पाण्याची पाइपलाइन बसवणे"),
-    # fmt: on
 ]
 
 # Worker 7 uses the phone of worker 5.

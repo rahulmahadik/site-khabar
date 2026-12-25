@@ -43,7 +43,7 @@ def test_removing_details_leaves_no_trace_of_the_person(client, call, db):
     fill(db, FRIDAY)
     client.post("/workers/1", data={
         "name": "Ramesh Yadav", "language": "hi-IN", "daily_wage": "800", "overtime_hour": "120", "verified": "true",
-    })  # fmt: skip
+    })
     phone = call.by_id(1)
     phone.speak("मुझे बुखार है", {"summary": "बुखार है", "summary_en": "Has a fever", "blocked": True, "finished_task": False}, topic="work_update")
     phone.yes()
@@ -56,7 +56,7 @@ def test_removing_details_leaves_no_trace_of_the_person(client, call, db):
     everything = json.dumps(
         [list(row) for table in SQLModel.metadata.sorted_tables for row in db.connection().execute(select(table))],
         default=str, ensure_ascii=False,
-    )  # fmt: skip
+    )
     for trace in ("Ramesh", "+910000000001", "बुखार", "fever"):
         assert trace not in everything, trace
     assert db.get(Worker, 1).number == 101 and db.exec(select(Attendance).where(Attendance.worker_id == 1)).all()

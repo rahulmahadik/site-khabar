@@ -239,8 +239,6 @@ class Conversation:
             danger = {"topic": "safety", "said": self.turn.said, "danger": True, "about": None}
             self.call.waiting = [danger, *self.call.waiting]
 
-    # Who is calling
-
     def hear_safety_first(self) -> None:
         """A safety report is accepted at once, whoever is calling."""
         answers = self.ask({"safety": SAFETY_QUESTION})
@@ -327,8 +325,6 @@ class Conversation:
         )
         return self.fill_shape("message", note, [self.turn.said], new_id(), False)
 
-    # Reporting for someone else
-
     def find_whose(self, said: list[str]) -> str:
         shape = self.sarvam.extract(
             instructions("coworker", self.language_name()), "\n".join(said), IdentityShape
@@ -354,8 +350,6 @@ class Conversation:
             self.call.waiting = [item for item in self.call.waiting if item["about"] != "ask"]
             return f"{self.say('dropped')} {self.next_topic()}"
         return self.find_whose([*self.call.draft["said"], self.turn.said])
-
-    # Topics
 
     def hear_topics(self) -> str:
         questions = {
@@ -425,7 +419,7 @@ class Conversation:
         """Works out the record and reads it back, or asks for what is missing."""
         self.call.draft = {
             "id": draft_id, "topic": topic, "said": said, "danger": danger, "about": about, "fields": {}
-        }  # fmt: skip
+        }
         try:
             return getattr(self, f"fill_{topic}", self.fill_note)(shape)
         except rules.Missing as missing:
@@ -586,8 +580,6 @@ class Conversation:
         )
         return self.read_back("confirm_note", summary=summary[:600])
 
-    # Follow-ups
-
     def hear_missing_detail(self) -> str:
         answers = self.ask({"cancel": CANCEL_QUESTION}, self.last_reply())
         if answers["cancel"] >= SURE:
@@ -650,8 +642,6 @@ class Conversation:
             self.call.misses = 0
             return self.drop()
         return f"{self.say('gave_up')} {self.next_topic()}"
-
-    # State
 
     def set_fields(self, fields: dict, shown: dict) -> None:
         self.call.draft = {**self.call.draft, "fields": fields, "shown": shown}

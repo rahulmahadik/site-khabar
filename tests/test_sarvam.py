@@ -46,14 +46,14 @@ def test_decide():
             },
             "usage": {"input_tokens": 1, "output_tokens": 0},
         }
-    )  # fmt: skip
+    )
     questions = {"danger": {"type": "noul", "instructions": "Danger?"}}
     answers = sarvam.decide({"worker_said": "हाँ"}, questions)
     assert answers == {"danger": 0.9, "answer": {"yes": 0.9, "no": 0.1}}
     assert seen[0].url == "https://api.sarvam.ai/v2/systemone"
     assert json.loads(seen[0].content) == {
         "model": "sarvam-prism", "state": {"worker_said": "हाँ"}, "questions": questions,
-    }  # fmt: skip
+    }
 
 
 def chat_answer(content):
@@ -91,7 +91,7 @@ def test_speak():
         "text": "ନମସ୍କାର", "language_code": "od-IN", "model": "bulbul:v4-flash",
         "speaker": "subhashree_or_customer", "enable_preprocessing": True,
         "output_audio_codec": "wav",
-    }  # fmt: skip
+    }
 
 
 def test_failure_never_logs_the_key(caplog):
@@ -114,7 +114,7 @@ def test_translate():
     assert json.loads(seen[0].content) == {
         "input": "Come out", "source_language_code": "en-IN", "target_language_code": "hi-IN",
         "model": "mayura:v1",
-    }  # fmt: skip
+    }
 
 
 TIMES = {"created_at": "2026-12-25T00:00:00Z", "updated_at": "2026-12-25T00:00:05Z"}
@@ -144,7 +144,7 @@ def test_challan_that_is_ready():
     job = {
         "job_id": "job-1", "status": "completed", "type": "extract", "usage": usage, "result": result,
         "annotations": {"supplier": {"confidence": 0.9, "sources": []}}, "version": 1, **TIMES,
-    }  # fmt: skip
+    }
     sarvam, seen = connect(job)
     assert sarvam.challan_result("job-1").result == result
     assert seen[1].url.path == "/doc-ai/v1/job/job-1/results"
@@ -155,7 +155,7 @@ def test_dictate_uses_its_own_code_for_odia():
     answer = {
         "request_id": "1", "model": "dictate-v1", "transcript": "x", "text": " x. ", "usage": usage,
         "language_code": "or-IN", "corrections": [], "degraded": None,
-    }  # fmt: skip
+    }
     sarvam, seen = connect(answer)
     heard = sarvam.dictate(b"sound", "audio/webm")
     assert (heard.text, heard.language) == ("x.", "od-IN")

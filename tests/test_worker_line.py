@@ -170,7 +170,7 @@ def test_leave_dates_are_worked_out_in_code(call, db):
         "first_day": "tomorrow", "first_date": 0, "first_month": 0,
         "last_day": "not_said", "last_date": 0, "last_month": 0,
         "number_of_days": 7, "summary": "घर जाना है", "summary_en": "Going home",
-    }  # fmt: skip
+    }
     phone = call()
     reply = phone.speak("कल से सात दिन छुट्टी", leave, topic="leave")
     assert "26 दिसंबर से 1 जनवरी तक, 7 दिन" in reply

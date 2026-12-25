@@ -27,7 +27,7 @@ HELP = [
         ("There is no sound", "Read the reply on the screen. The record is still saved after a yes."),
         ("Someone is in danger now", "Go to them or phone them. This console is a record. It does not replace emergency services, 112."),
     ]),
-]  # fmt: skip
+]
 
 
 @router.get("")

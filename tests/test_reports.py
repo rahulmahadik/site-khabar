@@ -13,7 +13,7 @@ RECORD = {
     "work": [{"work_en": "Brick laying", "place_en": "Third floor", "quantity": 200, "unit_en": "bricks"}],
     "people": [{"trade_en": "Mason", "count": 2}, {"trade_en": "Helper", "count": 3}],
     "blocked_by_en": ["No cement"], "urgent_en": "",
-}  # fmt: skip
+}
 
 
 @pytest.fixture
@@ -104,6 +104,6 @@ def test_progress_of_an_older_day_is_found_among_many(client, db):
                 draft_id=str(number), worker_id=1, topic="work_update", routed_to="supervisor", status="noted",
                 said="", summary_en=f"Wall {number}", created_at=FRIDAY if number else day,
             )
-        )  # fmt: skip
+        )
     db.commit()
     assert "Wall 0" in client.get(f"/reports?day={day.date()}").text

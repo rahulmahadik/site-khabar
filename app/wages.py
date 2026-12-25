@@ -114,7 +114,7 @@ def export(session: Db, month: Month):
     titles = [
         "Worker", "Employee ID", "Trade", "Full days", "Half days", "Overtime hours",
         "Owed before", "Earned", "Paid", "Still to pay",
-    ]  # fmt: skip
+    ]
     rows = (
         [
             line["worker"].name,

@@ -15,7 +15,6 @@ STEPS = [
 
 
 def step_at(path: str) -> dict | None:
-    """What to say on this page, and where to go next."""
     paths = [step[0] for step in STEPS]
     if path not in paths:
         return None

@@ -363,7 +363,6 @@ def confirm(body: ConfirmBody, session: Db, now: Now) -> dict:
 
 @router.post("/alert-answer")
 def alert_answer(body: AlertAnswerBody, session: Db) -> dict:
-    """What a worker says during an emergency call."""
     call = session.get(EmergencyCall, body.emergency_call_id)
     if call is None:
         raise HTTPException(404, "No such emergency call")

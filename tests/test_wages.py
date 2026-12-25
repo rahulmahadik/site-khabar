@@ -13,7 +13,7 @@ def money(db):
     for day, half_days, overtime, earned in [
         (date(2026, 11, 30), 2, 0, 80_000), (date(2026, 12, 1), 2, 90, 98_000), (date(2026, 12, 31), 1, 0, 40_000),
         (date(2027, 1, 1), 2, 0, 80_000),
-    ]:  # fmt: skip
+    ]:
         db.add(Attendance(worker_id=1, day=day, half_days=half_days, overtime_minutes=overtime, earned_paise=earned))
     for day, amount in [(date(2026, 11, 30), 30_000), (date(2026, 12, 10), 50_000), (date(2027, 1, 5), 1_000)]:
         db.add(Payment(worker_id=1, day=day, amount_paise=amount))

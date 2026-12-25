@@ -13,7 +13,7 @@ def report(client, db):
         body = {
             "interaction_id": f"{worker}{summary}", "phone": f"+91{worker:010d}",
             "summary_en": summary, "danger": danger,
-        }  # fmt: skip
+        }
         draft = client.post("/tools/safety", json=body, headers=BEARER).json()
         yes = body | {"draft_id": draft["draft_id"], "answer": "yes"}
         client.post("/tools/confirm", json=yes, headers=BEARER)

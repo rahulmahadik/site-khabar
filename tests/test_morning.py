@@ -32,7 +32,7 @@ def busy_day(db):
                 summary_en=f"Issue {number}", danger=danger, status=status,
                 created_at=FRIDAY - timedelta(days=3), decided_at=FRIDAY,
             )
-        )  # fmt: skip
+        )
     db.commit()
 
 

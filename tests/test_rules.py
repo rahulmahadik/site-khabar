@@ -18,7 +18,7 @@ def leave(**said):
     blank = dict(
         first_day="not_said", first_date=0, first_month=0, last_day="not_said", last_date=0,
         last_month=0, number_of_days=0, summary="", summary_en="",
-    )  # fmt: skip
+    )
     return LeaveShape(**{**blank, **said})
 
 

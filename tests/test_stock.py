@@ -33,7 +33,7 @@ LINES = {
     "supplier": "Shree Traders", "number": "118", "day": "2026-12-24",
     "name-0": "cement", "quantity-0": "50", "unit-0": "bags",
     "name-1": "Sand", "quantity-1": "2.5", "unit-1": "tonnes",
-}  # fmt: skip
+}
 
 
 def left(db, name):
