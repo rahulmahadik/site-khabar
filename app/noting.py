@@ -7,12 +7,12 @@ from datetime import datetime, timedelta
 from textwrap import shorten
 from uuid import NAMESPACE_URL, uuid5
 
-from sqlmodel import Session, or_, select
+from sqlmodel import Session, and_, or_, select
 
 from app import alarms, records
 from app import parts as parts_of
 from app.languages import say_date, say_overtime, ways
-from app.models import Call, Review, Worker, utc_now
+from app.models import Call, Review, Turn, Worker, utc_now
 from app.own_records import as_record
 from app.repeats import same_problem
 from app.sarvam import SarvamUnavailable
@@ -164,9 +164,12 @@ def go_on(session: Session, call: Call) -> None:
 
 
 def end_quiet_calls(session: Session, now: datetime, phone: str = "", but: str = "") -> None:
-    """Calls that nobody has said a word in for a while, or the earlier calls of a phone that rings again."""
+    """Calls that went quiet a while ago, or the earlier calls of a phone that rings again. A call in which nothing was
+    said yet is not quiet, it has only just begun."""
     going_on = select(Call).where(Call.state != "ended", Call.id != but)
-    over = going_on.where(Call.phone == phone) if phone else going_on.where(or_(Call.last_at < now - QUIET_FOR, Call.last_at.is_(None)))
+    # A call from an older version has no time of its last words.
+    without_time = and_(Call.last_at.is_(None), Call.id.in_(select(Turn.call_id).where(Turn.done)))
+    over = going_on.where(Call.phone == phone) if phone else going_on.where(or_(Call.last_at < now - QUIET_FOR, without_time))
     for call in session.exec(over):
         end_call(session, call, now)
     session.commit()

@@ -1,5 +1,6 @@
 """Calls that drop, silence, noise, and a voice service or an app that does not answer."""
 
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -7,6 +8,7 @@ from sqlmodel import select
 
 from app.languages import LANGUAGES, names_a_danger, say
 from app.models import Alert, Attendance, Call, Report, Review
+from app.watch import look
 from tests.test_hooks import send
 from tests.test_worker_line import ADVANCE, FULL, HALF, ONLY_OVERTIME
 
@@ -141,3 +143,14 @@ def test_a_call_that_was_cut_short_is_marked(call, db, client):
     row = rows(db, Call)[0]
     assert "Ended before the last yes" in client.get("/calls").text
     assert "Advance" in client.get(f"/calls/{row.id}").text
+
+
+def test_a_call_in_which_nothing_was_said_yet_is_not_over(call, client, db):
+    phone = call()
+    look(client.app.state, 1)
+    waited = rows(db, Call)[0]
+    waited.created_at -= timedelta(hours=1)
+    db.add(waited)
+    db.commit()
+    look(client.app.state, 1)
+    assert phone.state == "listening" and "2000" in phone.speak("दो हज़ार चाहिए", ADVANCE, topic="advance")
