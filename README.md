@@ -21,9 +21,9 @@ Solo entry · Stop Procrastinating track
 
 </div>
 
-[![Watch the film, 75 seconds](docs/images/film.webp)](docs/film.mp4)
+[![Watch the film, 75 seconds](docs/images/film.webp)](https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@main/docs/film.mp4)
 
-*One evening on a made-up site, with made-up people. The product's own lines are its real voice, and the narrator and the worker are computer voices.*
+*One evening on a made-up site, with made-up people. The product's own lines are its real voice, and the narrator and the worker are computer voices. [The file](docs/film.mp4) is in this repository too.*
 
 ## Try the demo
 
