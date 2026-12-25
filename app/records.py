@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time
 
 from sqlalchemy.dialects.sqlite import insert
-from sqlmodel import Session, select, update
+from sqlmodel import Session, and_, or_, select, update
 
 from app import hours, rules
 from app.config import SITE_TIMEZONE
@@ -197,6 +197,21 @@ def save_record(
             .where(PlanLine.id == fields["finished_plan_id"], PlanLine.done_at.is_(None))
             .values(done_at=now, done_in_call=origin.call_id)
         )
+
+
+def touched(worker: Worker, draft: dict) -> list:
+    """Everything that saving this draft can change, as pairs of a table and a condition."""
+    fields, draft_id = draft["fields"], draft["id"]
+    kind, old = fields.get("what", draft["topic"]), fields.get("replaces") or 0
+    if kind in ("attendance", "times"):
+        table = Attendance if kind == "attendance" else DayTimes
+        return [(table, and_(table.worker_id == worker.id, table.day == date.fromisoformat(fields["day"])))]
+    if kind == "transport":
+        return [(Ride, or_(Ride.draft_id == draft_id, Ride.id == old))]
+    return [
+        (Report, or_(Report.draft_id == draft_id, Report.id == old, Report.same_as == old)),
+        (PlanLine, PlanLine.worker_id == worker.id),
+    ]
 
 
 def hold_for_review(

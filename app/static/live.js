@@ -1,0 +1,73 @@
+// Keeps the numbers in the menu true, and shows a danger on whichever page is open.
+(() => {
+  const live = document.getElementById("live");
+  const alarm = document.getElementById("alarm");
+  const title = document.title;
+
+  live.addEventListener("htmx:afterSwap", () => {
+    for (const now of live.querySelectorAll("[data-now]")) {
+      for (const badge of document.querySelectorAll(`[data-count="${now.dataset.now}"]`)) {
+        badge.firstElementChild.textContent = now.textContent;
+        badge.hidden = now.textContent === "0";
+      }
+    }
+    const danger = live.querySelector("[data-danger]");
+    const at = Number(danger.dataset.danger);
+    const key = `danger-seen-${danger.dataset.site}`;
+    // On the first visit from this browser the older ones are on Today already.
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, at);
+    const isNew = at > Number(localStorage.getItem(key));
+    document.title = isNew ? `(!) ${title}` : title;
+    if (!isNew) return alarm.replaceChildren();
+    // The same alert is not put in twice, or it would be read aloud every few seconds.
+    const words = danger.textContent;
+    if (alarm.dataset.words === words && alarm.childElementCount) return;
+    alarm.dataset.words = words;
+    alarm.replaceChildren(...danger.children);
+    alarm.querySelectorAll("[data-seen]").forEach((button) =>
+      button.addEventListener("click", () => {
+        localStorage.setItem(key, at);
+        alarm.replaceChildren();
+        document.title = title;
+      }),
+    );
+  });
+
+  // A part of the page that refreshes itself keeps what is open, chosen and focused in it.
+  const last = new WeakMap();
+  const parts = (panel) => [...panel.querySelectorAll("a, button, summary, select")];
+  const sameAs = (old) => (part) => part.tagName === old.tagName && part.textContent === old.textContent && part.href === old.href;
+
+  document.addEventListener("htmx:beforeSwap", (event) => {
+    const panel = event.detail.target;
+    if (!("refreshes" in panel.dataset)) return;
+    const answer = event.detail.xhr.responseText;
+    const choosing = [...panel.querySelectorAll("select")].some((select) => select.value || select === document.activeElement);
+    if (choosing || last.get(panel) === answer) return (event.detail.shouldSwap = false);
+    last.set(panel, answer);
+    const focused = panel.contains(document.activeElement) ? document.activeElement : null;
+    const twins = focused ? parts(panel).filter(sameAs(focused)).indexOf(focused) : 0;
+    const open = [...panel.querySelectorAll("details")].map((details) => details.open);
+    panel.addEventListener(
+      "htmx:afterSwap",
+      () => {
+        panel.querySelectorAll("details").forEach((details, number) => (details.open = open[number] ?? false));
+        if (focused) parts(panel).filter(sameAs(focused))[twins]?.focus({ preventScroll: true });
+      },
+      { once: true },
+    );
+  });
+
+  // Undo stays for a while, and as long as someone is on it.
+  const offer = document.querySelector("[data-offer]");
+  if (!offer) return;
+  let timer;
+  const leaveIn = (seconds) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => offer.remove(), seconds * 1000);
+  };
+  leaveIn(Number(offer.dataset.offer));
+  for (const type of ["pointerenter", "focusin"]) offer.addEventListener(type, () => clearTimeout(timer));
+  for (const type of ["pointerleave", "focusout"]) offer.addEventListener(type, () => leaveIn(5));
+  offer.querySelector("[data-dismiss]").addEventListener("click", () => offer.remove());
+})();

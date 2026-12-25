@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, func, select, update
 
-from app import hours, records, rules
+from app import hours, records, rules, undo
 from app.attendance import on_leave
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
@@ -172,6 +172,7 @@ def review_page(request: Request, session: Db, show: Show = "waiting"):
 
 @router.post("/{review_id}", dependencies=[Depends(staff_only), Depends(follow_up)])
 def decide(
+    request: Request,
     session: Db,
     now: Now,
     who: Who,
@@ -187,30 +188,34 @@ def decide(
     worker = session.get(Worker, worker_id if unknown else review.worker_id) if worker_id or not unknown else None
     if decision == "approved" and (worker is None or (unsorted and topic is None)):
         raise HTTPException(422, "Choose the worker and what it is about")
+    step = undo.Step(session)
+    step.watch((Review, Review.id == review_id))
     claimed = session.exec(
         update(Review)
         .where(Review.id == review_id, Review.status == "waiting")
         .values(status=decision, decided_at=now, decided_by=who)
     )
-    if claimed.rowcount:
-        what = describe(review)
-        if decision == "approved":
-            if unsorted:
-                review.worker_id = worker.id
-                review.topic = topic
-                review.draft = review.draft | {"topic": topic}
-                review.draft["fields"] = review.draft["fields"] | {"blocked": True}
-                session.add(review)
-            records.save_record(
-                session,
-                worker,
-                review.draft,
-                records.Origin(review.source, review.call_id, review.phone, review.reporter_id, told_at=review.created_at),
-                now,
-                who,
-            )
-        name = worker.label if worker else "an unknown caller"
-        note(session, who, f"{decision.capitalize()} a report for {name}: {what}")
+    if not claimed.rowcount:
+        return RedirectResponse("/review", 303)
+    what = describe(review)
+    if decision == "approved":
+        if unsorted:
+            review.worker_id = worker.id
+            review.topic = topic
+            review.draft = review.draft | {"topic": topic}
+            review.draft["fields"] = review.draft["fields"] | {"blocked": True}
+            session.add(review)
+        step.watch(*records.touched(worker, review.draft))
+        records.save_record(
+            session,
+            worker,
+            review.draft,
+            records.Origin(review.source, review.call_id, review.phone, review.reporter_id, told_at=review.created_at),
+            now,
+            who,
+        )
+    name = worker.label if worker else "an unknown caller"
+    what = f"{decision.capitalize()} a report for {name}: {what}"
+    note(session, who, what)
     session.commit()
-    return RedirectResponse("/review", 303)
-
+    return undo.offer(request, step, what, "/review")

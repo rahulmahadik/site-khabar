@@ -7,5 +7,5 @@
 <a href="/emergency" class="button-danger">{{ icon("siren") }}Emergency alert</a>
 {% endcall %}
 <p id="board-problem" role="alert" hidden class="notice-bad mb-4">Not connected. What you see may be old. Trying again every few seconds.</p>
-<div id="board" hx-get="/board" hx-trigger="every 5s">{% include "_board.html" %}</div>
+<div id="board" data-refreshes hx-get="/board" hx-trigger="every 5s">{% include "_board.html" %}</div>
 {% endblock %}

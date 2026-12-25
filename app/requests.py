@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import select, update
 
-from app import rules
+from app import rules, undo
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
@@ -59,6 +59,7 @@ def pay(session: Db, now: Now, who: Who, report_id: int):
 
 @router.post("/{report_id}", dependencies=[Depends(manager_only)])
 def decide(
+    request: Request,
     session: Db,
     now: Now,
     who: Who,
@@ -68,13 +69,17 @@ def decide(
     report = session.get(Report, report_id)
     if report is None or report.topic not in NEED_ANSWER:
         raise HTTPException(404, "No such request")
+    step = undo.Step(session)
+    step.watch((Report, Report.id == report_id))
     decided = session.exec(
         update(Report)
         .where(Report.id == report_id, Report.status == "open")
         .values(status=decision, decided_at=now, decided_by=who)
     )
-    if decided.rowcount:
-        worker = session.get(Worker, report.worker_id)
-        note(session, who, f"{decision.capitalize()} {worker.label}: {rules.describe_request(report)}")
+    if not decided.rowcount:
+        return RedirectResponse("/requests", 303)
+    worker = session.get(Worker, report.worker_id)
+    what = f"{decision.capitalize()} {worker.label}: {rules.describe_request(report)}"
+    note(session, who, what)
     session.commit()
-    return RedirectResponse("/requests", 303)
+    return undo.offer(request, step, what, "/requests")

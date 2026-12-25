@@ -1,0 +1,17 @@
+{% import "_ui.html" as ui with context %}
+{% for path, count in counts.items() %}<span data-now="{{ path }}">{{ count }}</span>{% endfor %}
+<span data-now="more">{{ counts["/review"] + counts["/requests"] }}</span>
+<div data-danger="{{ alert.created_at.timestamp() if alert else 0 }}" data-site="{{ request.state.site.id }}">
+  {% if alert %}
+  <div class="pointer-events-auto flex w-full max-w-lg items-start gap-3 rounded-xl bg-alarm p-4 text-white shadow-pop animate-enter">
+    <span class="mt-0.5 text-xl">{{ icon("triangle-alert") }}</span>
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-semibold">New danger report</p>
+      <div class="mt-1 text-lg font-semibold">{{ ui.words(request.state.reader.read(alert.said, spoken=worker.language if worker else ""), "", "text-sm") }}</div>
+      <p class="mt-1 text-sm">{{ worker.label if worker else "Unknown number " ~ (alert.phone | mask) }}</p>
+      <a href="/#alerts" data-seen class="button-base mt-3 bg-white py-2 text-slate-900 hover:bg-slate-100">See it on Today</a>
+    </div>
+    <button type="button" data-seen aria-label="Close" class="-mt-1 -mr-1 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-xl hover:bg-white/15">{{ icon("x") }}</button>
+  </div>
+  {% endif %}
+</div>

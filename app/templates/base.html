@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="{{ asset('app.css') }}">
   <script src="{{ asset('htmx.min.js') }}" defer></script>
   <script src="{{ asset('app.js') }}" defer></script>
-  {% if request.state.role %}<script src="{{ asset('search.js') }}" defer></script>{% endif %}
+  {% if request.state.role %}<script src="{{ asset('search.js') }}" defer></script><script src="{{ asset('live.js') }}" defer></script>{% endif %}
   {% block scripts %}{% endblock %}
 </head>
 <body class="min-h-dvh bg-canvas font-sans text-base text-ink antialiased">
@@ -61,6 +61,15 @@
   {% endfor %}
   <button type="button" data-open="more" class="flex cursor-pointer flex-col items-center gap-0.5 py-2.5 text-xs font-medium text-muted"><span class="relative text-lg">{{ icon("ellipsis") }}{{ badge("more", counts["/review"] + counts["/requests"], "absolute -top-1 left-4") }}</span>More</button>
 </nav>
+<div id="live" hidden hx-get="/live" hx-trigger="load, every 5s"></div>
+<div id="alarm" role="alert" class="pointer-events-none fixed inset-x-3 top-3 z-40 flex justify-center print:hidden"></div>
+{% with offer = undo_offer(request) %}{% if offer %}
+<div data-offer="{{ offer.seconds }}" role="status" class="fixed inset-x-3 bottom-24 z-30 mx-auto flex max-w-xl items-center gap-3 rounded-xl bg-primary py-2.5 pr-2.5 pl-5 text-sm text-on-primary shadow-pop animate-enter md:bottom-6 print:hidden">
+  <p class="line-clamp-2 min-w-0 flex-1">{{ offer.what }}</p>
+  <form method="post" action="/undo"><button class="cursor-pointer rounded-lg border border-current px-4 py-2 font-semibold transition hover:opacity-80">Undo</button></form>
+  <button type="button" data-dismiss aria-label="Close" class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-lg transition hover:opacity-80">{{ icon("x") }}</button>
+</div>
+{% endif %}{% endwith %}
 <dialog id="more" aria-label="All pages" class="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-2xl bg-side p-4 pb-8 text-white backdrop:bg-slate-950/60 open:animate-enter md:hidden">
   <div class="flex items-center justify-between"><h2 class="text-lg font-semibold">{{ request.state.site.name }}</h2><button type="button" data-close class="cursor-pointer rounded-lg p-2 text-xl text-slate-300" aria-label="Close">{{ icon("x") }}</button></div>
   <div class="mt-2 grid grid-cols-2 gap-1">{% for _, pages in menu %}{% for path, label, icon_name in pages if request.state.can_edit or path not in closed_to_guests %}{{ item(path, label, icon_name, true, counts.get(path)) }}{% endfor %}{% endfor %}</div>

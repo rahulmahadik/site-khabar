@@ -22,6 +22,7 @@ from app import (
     identity,
     issues,
     leaving,
+    live,
     logins,
     morning,
     notices,
@@ -34,6 +35,7 @@ from app import (
     settings_page,
     stock,
     tools,
+    undo,
     voice,
     wages,
     workers,
@@ -60,6 +62,8 @@ ROUTED = (
     gear,
     notices,
     search,
+    live,
+    undo,
     printing,
     settings_page,
     logins,
@@ -153,6 +157,8 @@ def create_app(
     app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None)
     app.state.demo = demo
     app.state.tried = {}
+    app.state.undo = {}
+    templates.env.globals["undo_offer"] = undo.on_offer
     app.middleware("http")(add_safety_headers)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     for module in ROUTED:

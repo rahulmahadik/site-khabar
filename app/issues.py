@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, select, update
 
+from app import undo
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now
@@ -82,12 +83,16 @@ def handle_alert(request: Request, session: Db, now: Now, who: Who, alert_id: in
     alert = session.get(Alert, alert_id)
     if alert is None:
         raise HTTPException(404, "No such danger report")
-    if alert.handled_at is None:
-        alert.handled_at = now
-        session.add(alert)
-        note(session, who, f"Marked a danger report as handled: {request.state.reader.read(alert.said).first}")
-        session.commit()
-    return RedirectResponse("/", 303)
+    if alert.handled_at is not None:
+        return RedirectResponse("/", 303)
+    step = undo.Step(session)
+    step.watch((Alert, Alert.id == alert_id))
+    alert.handled_at = now
+    session.add(alert)
+    what = f"Marked a danger report as handled: {request.state.reader.read(alert.said).first}"
+    note(session, who, what)
+    session.commit()
+    return undo.offer(request, step, what, "/")
 
 
 @router.post("/{report_id}", dependencies=[Depends(staff_only)])
