@@ -239,7 +239,7 @@ def claim_turn(session: Session, call: Call, turn_id: str) -> Turn | None:
 
 
 def take_turn(
-    session: Session, sarvam: Sarvam, call: Call, turn_id: str, audio: bytes, mime: str, now: datetime, typed: str = ""
+    session: Session, sarvam: Sarvam, call: Call, turn_id: str, parts: list[tuple[bytes, str]], now: datetime, typed: str = ""
 ) -> Turn:
     finished = claim_turn(session, call, turn_id)
     if finished:
@@ -250,7 +250,11 @@ def take_turn(
             raise CallEnded
         turn = session.get(Turn, turn_id)
         known = call.language if call.worker_id else "unknown"
-        heard = Heard(typed, language_of(typed, call.language)) if typed else sarvam.transcribe(audio, mime, known)
+        if typed:
+            heard = Heard(typed, language_of(typed, call.language))
+        for audio, mime in parts:
+            more = sarvam.transcribe(audio, mime, known)
+            heard = heard.then(more) if heard else more
         if not call.worker_id and heard.text:
             call.language = supported(heard.language)
         turn.said = heard.text

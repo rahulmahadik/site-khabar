@@ -1,7 +1,11 @@
 (() => {
-  const MAX_SECONDS = 28;
-  let recorder = null;
-  let timer = null;
+  // Sarvam hears up to 30 seconds at a time, so a longer recording is cut into parts, in a pause where it can be.
+  const PART_SECONDS = 28;
+  const PAUSE_AFTER = 20;
+  const MAX_SECONDS = 120;
+  const QUIET_CHECKS = 3;
+  const BITS_A_SECOND = 48000;
+  let recording = null;
   let player = null;
   let sentAt = 0;
   let sentAgain = false;
@@ -52,6 +56,17 @@
     }
   }
 
+  function recordPart(stream) {
+    const recorder = new MediaRecorder(stream, { audioBitsPerSecond: BITS_A_SECOND });
+    const pieces = [];
+    recorder.ondataavailable = (event) => pieces.push(event.data);
+    const file = new Promise((done) => {
+      recorder.onstop = () => done(new File(pieces, "speech", { type: recorder.mimeType }));
+    });
+    recorder.start();
+    return { file, stop: () => recorder.stop() };
+  }
+
   async function record() {
     stopPlaying();
     const talk = form();
@@ -62,24 +77,47 @@
       status("allow");
       return;
     }
-    const pieces = [];
-    recorder = new MediaRecorder(stream);
-    recorder.ondataavailable = (event) => pieces.push(event.data);
-    recorder.onstop = () => {
-      clearTimeout(timer);
+    const context = new AudioContext();
+    const meter = context.createAnalyser();
+    context.createMediaStreamSource(stream).connect(meter);
+    const sound = new Float32Array(meter.fftSize);
+    const parts = [recordPart(stream)];
+    const began = Date.now();
+    let partBegan = began;
+    let usual = 0;
+    let quiet = 0;
+    const timer = setInterval(() => {
+      const now = Date.now();
+      if (now - began >= MAX_SECONDS * 1000) return finish();
+      meter.getFloatTimeDomainData(sound);
+      const level = Math.sqrt(sound.reduce((sum, value) => sum + value * value, 0) / sound.length);
+      usual = usual ? usual * 0.98 + level * 0.02 : level;
+      quiet = level < usual / 3 ? quiet + 1 : 0;
+      const seconds = (now - partBegan) / 1000;
+      if (seconds < PART_SECONDS && (seconds < PAUSE_AFTER || quiet < QUIET_CHECKS)) return;
+      // The next part starts before this one ends, so no word is lost between them.
+      parts.push(recordPart(stream));
+      parts.at(-2).stop();
+      partBegan = now;
+    }, 100);
+
+    async function finish() {
+      part("mic").disabled = true;
+      clearInterval(timer);
+      parts.at(-1).stop();
+      const files = new DataTransfer();
+      for (const file of await Promise.all(parts.map((one) => one.file))) files.items.add(file);
       stream.getTracks().forEach((track) => track.stop());
-      const type = recorder.mimeType;
-      recorder = null;
+      context.close();
+      recording = null;
       if (talk !== form()) return;
       part("mic").classList.remove("animate-ring");
-      const files = new DataTransfer();
-      files.items.add(new File(pieces, "speech", { type }));
       talk.elements.audio.files = files.files;
       if (talk.elements.words) talk.elements.words.value = "";
       start();
-    };
-    recorder.start();
-    timer = setTimeout(() => recorder?.stop(), MAX_SECONDS * 1000);
+    }
+
+    recording = { finish };
     part("mic").classList.add("animate-ring");
     status("listening");
   }
@@ -91,7 +129,7 @@
   }
 
   function sendWords(words) {
-    if (recorder || part("mic").disabled || !words.trim()) return;
+    if (recording || part("mic").disabled || !words.trim()) return;
     stopPlaying();
     form().elements.audio.value = "";
     form().elements.words.value = words;
@@ -112,7 +150,7 @@
       stopPlaying();
       send();
     }
-    if (event.target.closest("[data-mic]")) recorder ? recorder.stop() : record();
+    if (event.target.closest("[data-mic]")) recording ? recording.finish() : record();
     const ready = event.target.closest("[data-say]");
     if (ready) sendWords(ready.dataset.say);
     if (event.target.closest("[data-send]")) sendWords(form().elements.words.value);
@@ -127,7 +165,7 @@
   document.addEventListener("htmx:beforeRequest", (event) => {
     if (event.target.id === "caller") {
       stopPlaying();
-      if (recorder) recorder.stop();
+      if (recording) recording.finish();
     }
   });
 

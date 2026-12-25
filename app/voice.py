@@ -5,7 +5,7 @@ from collections import Counter
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from sqlmodel import Session, select
 
 from app import rules
@@ -13,7 +13,7 @@ from app.auth import signed_in, staff_only
 from app.calls import saved_records
 from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
-from app.forms import Typed, read_recording
+from app.forms import Typed, read_parts
 from app.models import Call, Turn, Worker
 from app.own_voice import speak_with_own_voice
 from app.sarvam import Sarvam, SarvamUnavailable
@@ -99,15 +99,15 @@ def add_turn(
     call_id: UUID,
     turn_id: Annotated[UUID, Form()],
     typed: Typed,
-    audio: UploadFile | None = None,
+    audio: Annotated[list[UploadFile], File()] = (),
 ):
     call = session.get(Call, str(call_id))
     if call is None:
         raise HTTPException(404, "No such call")
     stay_on_their_sites(request, session, call.phone)
-    recording, mime = (b"", "") if typed else read_recording(audio)
+    recording = [] if typed else read_parts(audio)
     try:
-        turn: Turn = take_turn(session, sarvam, call, str(turn_id), recording, mime, now, typed)
+        turn: Turn = take_turn(session, sarvam, call, str(turn_id), recording, now, typed)
     except TurnInProgress:
         raise HTTPException(409, "This recording is already being handled") from None
     except CallEnded:

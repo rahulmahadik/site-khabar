@@ -207,7 +207,7 @@ class PublicDemo:
         try:
             body = await read_body(request, most_bytes(path))
         except TooBig:
-            return await refuse("That is too big", "The demo takes a recording of 28 seconds or a photo of up to 3 MB.", 413)
+            return await refuse("That is too big", "The demo takes a recording of up to 2 minutes or a photo of up to 3 MB.", 413)
         except TimeoutError:
             return await refuse("That did not work", "The connection was too slow. Try again.", 408)
         if path == "/demo" and request.method == "POST":

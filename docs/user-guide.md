@@ -124,11 +124,11 @@ Write the task and the place in English. It is translated when you save. A worke
 
 ![Saved daily reports](images/reports.webp)
 
-Choose **Speak a report** and talk for up to 28 seconds: what was done, where, how many people came, and what is stuck. Check what was written, then save. To correct something, speak again before saving.
+Choose **Speak a report** and talk for up to 2 minutes: what was done, where, how many people came, and what is stuck. Check what was written, then save. To correct something, speak again before saving.
 
 ### Announce something
 
-Open **Announcements**, then **New announcement**. Speak for up to 28 seconds in English or any of the ten languages, or type it.
+Open **Announcements**, then **New announcement**. Speak for up to 2 minutes in English or any of the ten languages, or type it.
 
 1. Read your words and each translation. Correct any line. If you change the message itself, it is translated again for you to check.
 2. Choose the whole site or some workers, and the last day it should play.

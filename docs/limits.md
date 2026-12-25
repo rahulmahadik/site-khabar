@@ -22,7 +22,7 @@
 - An extra +91 in front of a foreign number can look like a real Indian number. If both belong to workers, the line asks for an ID. If only the foreign one does, that worker is assumed.
 - Someone who registers by calling from abroad can have an extra +91 in front of their number. The app takes it off when no Indian number looks like that. When both are possible, it warns on their page before you check them.
 - The browser line needs internet and a microphone. There is no offline mode.
-- One recording is up to 28 seconds.
+- One recording is up to 2 minutes. A long one is cut into parts in a pause where there is one.
 - Asking again the same day for leave or the same tool changes the first request. For an advance or the same material, the line asks whether to change the first one, and after a no it offers the new one beside it.
 - By voice, a worker can change or cancel only what they told themselves that day, from their own phone. What is still waiting in To check, and older reports, are for a supervisor. A corrected danger goes on the console at once, and the first report changes only after a check.
 - Approving a change to an advance that is already paid does not change the payment.

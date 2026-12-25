@@ -2,9 +2,11 @@ import json
 import logging
 import time
 from base64 import b64decode
+from collections.abc import Callable
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
+from functools import reduce
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
@@ -59,6 +61,14 @@ class SarvamUnavailable(Exception):
 class Heard:
     text: str
     language: str | None
+
+    def then(self, more: Heard) -> Heard:
+        """Joins the next part of a long recording. The language is the first one that was recognised."""
+        return Heard(f"{self.text} {more.text}".strip(), self.language if self.text else more.language)
+
+
+def hear_parts(hear: Callable[[bytes, str], Heard], parts: list[tuple[bytes, str]]) -> Heard:
+    return reduce(Heard.then, (hear(audio, mime) for audio, mime in parts))
 
 
 @dataclass

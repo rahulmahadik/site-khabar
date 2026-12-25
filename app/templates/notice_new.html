@@ -4,7 +4,7 @@
 {% block scripts %}<script src="{{ asset('voice.js') }}" defer></script>{% endblock %}
 {% block main %}
 <div class="mx-auto max-w-2xl">
-  {{ ui.header("New announcement", "Say it once in your own language, for up to 28 seconds. Each worker hears it in theirs. Nothing is saved until you confirm.") }}
+  {{ ui.header("New announcement", "Say it once in your own language, for up to 2 minutes. Each worker hears it in theirs. Nothing is saved until you confirm.") }}
   {% if not ready %}<p class="notice-warn mb-4">Set SARVAM_API_KEY in .env and restart. Until then you can type, but nothing is heard or translated.</p>{% endif %}
   <section class="panel overflow-hidden">
     <div id="log" class="border-b border-line p-5">{% include "_notice_draft.html" %}</div>

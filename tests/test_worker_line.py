@@ -5,6 +5,7 @@ import pytest
 from sqlmodel import select
 
 from app.models import Alert, Attendance, Payment, Report, Review, Turn, Worker
+from app.sarvam import Heard, SarvamUnavailable
 from app.topics import in_order
 from tests.conftest import person
 
@@ -327,6 +328,37 @@ def test_bad_requests(client, call):
         phone.path, data={"turn_id": str(uuid4())}, files={"audio": ("a", b"0" * (5 * 1024 * 1024 + 1))}
     )
     assert big.status_code == 413
+
+
+def send_parts(client, phone, count):
+    files = [("audio", ("speech", f"part {number}".encode(), "audio/webm")) for number in range(count)]
+    return client.post(phone.path, data={"turn_id": str(uuid4())}, files=files)
+
+
+def test_the_parts_of_a_long_recording_are_joined(client, call, db, sarvam, monkeypatch):
+    phone = call()
+    said = {b"part 0": "मुझे दो", b"part 1": "", b"part 2": "दस्ताने चाहिए"}
+    monkeypatch.setattr(sarvam, "transcribe", lambda audio, mime, language: Heard(said[audio], "hi-IN"))
+    sarvam.script = {"tools": 0.95}
+    sarvam.records = [
+        {"item": "Gloves", "name_said": "दस्ताने", "count": 2, "summary": "दस्ताने चाहिए", "summary_en": "Gloves are needed"}
+    ]
+    assert send_parts(client, phone, 3).status_code == 200
+    assert rows(db, Turn)[-1].said == "मुझे दो दस्ताने चाहिए"
+    assert send_parts(client, phone, 7).status_code == 413
+
+
+def test_a_danger_in_the_first_part_is_kept_when_a_later_part_fails(client, call, db, sarvam, monkeypatch):
+    phone = call()
+
+    def hear(audio, mime, language):
+        if audio == b"part 1":
+            raise SarvamUnavailable("speech to text")
+        return Heard("यहाँ आग लगी है", "hi-IN")
+
+    monkeypatch.setattr(sarvam, "transcribe", hear)
+    assert send_parts(client, phone, 2).status_code == 200
+    assert rows(db, Alert)
 
 
 def test_danger_from_an_unknown_number_is_not_held_up(call, db):

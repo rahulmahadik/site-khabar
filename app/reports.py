@@ -4,7 +4,7 @@ from datetime import date
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from sqlmodel import func, select
 
@@ -12,11 +12,11 @@ from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
 from app.export import csv_file
-from app.forms import Typed, read_recording
+from app.forms import Typed, read_parts
 from app.languages import NAMES, language_of, say, supported
 from app.models import Attendance, DailyReport, Report, Worker
 from app.rules import site_day
-from app.sarvam import Heard
+from app.sarvam import Heard, hear_parts
 from app.templating import templates
 from app.topics import DailyReportShape, instructions
 from app.voice import speak
@@ -69,7 +69,7 @@ def hear(
     now: Now,
     typed: Typed,
     turn_id: Annotated[UUID, Form()],
-    audio: UploadFile | None = None,
+    audio: Annotated[list[UploadFile], File()] = (),
     draft_id: Annotated[UUID | None, Form()] = None,
 ):
     """Speaking again adds to the same draft, so a correction needs no typing."""
@@ -77,7 +77,7 @@ def hear(
     if draft is None or draft.saved_at:
         draft = DailyReport(id=str(turn_id), day=now.date())
     if str(turn_id) not in draft.turns:
-        heard = Heard(typed, language_of(typed)) if typed else sarvam.dictate(*read_recording(audio))
+        heard = Heard(typed, language_of(typed)) if typed else hear_parts(sarvam.dictate, read_parts(audio))
         if not heard.text:
             page = {"draft": draft if draft.said else None, "clips": [], "silent": True}
             return templates.TemplateResponse(request, "_report_draft.html", page)
@@ -90,7 +90,7 @@ def hear(
         draft.turns = [*draft.turns, str(turn_id)]
         session.add(draft)
         session.commit()
-    spoken = say(draft.language, "confirm_report", summary=draft.record["summary"][:1500])
+    spoken = say(draft.language, "confirm_report", summary=draft.record["summary"][:1500].rstrip(" .।"))
     page = {"draft": draft, "spoken": spoken, "clips": speak(sarvam, spoken, draft.language)}
     return templates.TemplateResponse(request, "_report_draft.html", page)
 

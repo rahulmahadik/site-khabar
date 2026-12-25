@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from starlette.datastructures import FormData
 
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
+MAX_PARTS = 6
 WORDS = {
     "string_too_short": "Fill this in.",
     "missing": "Fill this in.",
@@ -47,6 +48,13 @@ def typed_words(request: Request, words: Annotated[str, Form(max_length=300)] = 
 
 
 Typed = Annotated[str, Depends(typed_words)]
+
+
+def read_parts(audio: list[UploadFile]) -> list[tuple[bytes, str]]:
+    """A long recording comes in parts, because Sarvam hears up to 30 seconds at a time."""
+    if len(audio) > MAX_PARTS:
+        raise HTTPException(413, "The recording is too long")
+    return [read_recording(part) for part in audio or [None]]
 
 
 def read_recording(audio: UploadFile | None) -> tuple[bytes, str]:
