@@ -38,12 +38,15 @@ from app import (
     undo,
     voice,
     wages,
+    watch,
     workers,
 )
+from app.call_log import CallLog
 from app.config import Settings
 from app.db import make_engine
 from app.deps import site_now
 from app.health import Health
+from app.missed import free_unfinished_turns
 from app.outbound import Outbound
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.seed import seed
@@ -78,6 +81,7 @@ ROUTED = (
     voice,
     tools,
     hooks,
+    watch,
 )
 
 HEADERS = {
@@ -143,17 +147,19 @@ def create_app(
         app.state.engine = engine or make_engine(settings.database_url)
         app.state.sarvam = sarvam or Sarvam(settings.sarvam_api_key.get_secret_value(), health=app.state.health)
         app.state.outbound = outbound or Outbound(settings)
+        app.state.call_log = CallLog(settings)
         with Session(app.state.engine) as session:
             seed(session, site_now().date())
             identity.give_numbers(session)
-        if settings.morning_summary != "on":
-            yield
-            return
-        mornings = asyncio.create_task(morning.every_morning(app.state.engine, app.state.sarvam))
+            free_unfinished_turns(session)
+        working = [asyncio.create_task(watch.keep_watch(app.state))]
+        if settings.morning_summary == "on":
+            working.append(asyncio.create_task(morning.every_morning(app.state.engine, app.state.sarvam)))
         yield
-        mornings.cancel()
-        with suppress(asyncio.CancelledError):
-            await mornings
+        for task in working:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None)
     app.state.demo = demo

@@ -16,5 +16,5 @@ router = APIRouter(dependencies=[Depends(signed_in)])
 def live(request: Request, session: Db):
     alert = session.exec(select(Alert).where(Alert.handled_at.is_(None)).order_by(Alert.id.desc())).first()
     worker = session.get(Worker, alert.worker_id) if alert and alert.worker_id else None
-    page = {"counts": waiting(session), "alert": alert, "worker": worker}
+    page = {"counts": waiting(session), "alert": alert, "worker": worker, "trouble": request.app.state.health.trouble()}
     return templates.TemplateResponse(request, "_live.html", page)

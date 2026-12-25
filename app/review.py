@@ -107,9 +107,10 @@ def attendance_flags(session: Session, review: Review) -> list[str]:
 
 
 def flags_for(session: Session, review: Review, worker: Worker | None) -> list[str]:
+    missed = ["The app was not answering during this call"] if review.draft["fields"].get("missed") else []
     if worker is None:
-        return ["Caller not known"]
-    flags = []
+        return ["Caller not known", *missed]
+    flags = [*missed]
     if worker.phone != review.phone:
         flags.append("Not from their phone")
         many = people_reported_from(session, review)
@@ -117,7 +118,7 @@ def flags_for(session: Session, review: Review, worker: Worker | None) -> list[s
             flags.append(f"This number reported for {many} people this week")
     if worker.left_on:
         flags.append("Has left the site")
-    if review.topic == "message":
+    if review.topic == "message" and not missed:
         flags.append("The line could not tell what it is about")
     if not worker.verified:
         flags.append("New worker, not checked yet")

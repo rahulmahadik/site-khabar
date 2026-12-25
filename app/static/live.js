@@ -11,6 +11,9 @@
         badge.hidden = now.textContent === "0";
       }
     }
+    const trouble = document.getElementById("trouble");
+    const words = live.querySelector("[data-trouble]");
+    if (trouble.textContent.trim() !== words.textContent.trim()) trouble.replaceChildren(...words.children);
     const danger = live.querySelector("[data-danger]");
     const at = Number(danger.dataset.danger);
     const key = `danger-seen-${danger.dataset.site}`;
@@ -20,9 +23,9 @@
     document.title = isNew ? `(!) ${title}` : title;
     if (!isNew) return alarm.replaceChildren();
     // The same alert is not put in twice, or it would be read aloud every few seconds.
-    const words = danger.textContent;
-    if (alarm.dataset.words === words && alarm.childElementCount) return;
-    alarm.dataset.words = words;
+    const report = danger.textContent;
+    if (alarm.dataset.words === report && alarm.childElementCount) return;
+    alarm.dataset.words = report;
     alarm.replaceChildren(...danger.children);
     alarm.querySelectorAll("[data-seen]").forEach((button) =>
       button.addEventListener("click", () => {

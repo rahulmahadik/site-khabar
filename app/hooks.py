@@ -2,15 +2,16 @@
 
 import hashlib
 import hmac
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
 from sqlmodel import Session
 
-from app import alerting, pins
+from app import alerting, identity, missed, pins
 from app.deps import Config, Db, Now, require_secret
+from app.health import Health
 from app.models import Call, CallEnd, Worker
 from app.passwords import is_password
 from app.spoken_numbers import digit_runs
@@ -41,14 +42,24 @@ class AttemptResult(BaseModel):
     connectivity_status: str | None = None
 
 
-def without_pin(session: Session, call: Call, line: SpokenLine) -> str:
+def spoke_for(session: Session, call: Call, lines: list[SpokenLine]) -> list[Worker]:
+    """Whose PIN may have been said: the known worker, or anyone whose ID was said if nobody was made out."""
+    if call.worker_id:
+        found = [session.get(Worker, call.worker_id)]
+    else:
+        said = {run for line in lines if line.role == "user" for run in digit_runs(f"{line.indic_text} . {line.en_text}")}
+        found = [worker for run in said for worker in identity.with_number(session, run)]
+    return [worker for worker in found if worker.pin_hash and worker.phone != call.phone]
+
+
+def without_pin(line: SpokenLine, workers: list[Worker]) -> str:
     """The transcript of a call from another phone can hold the worker's PIN, which is never kept."""
     text = line.indic_text or line.en_text
-    worker = session.get(Worker, call.worker_id) if call.worker_id else None
-    if line.role != "user" or worker is None or not worker.pin_hash or worker.phone == call.phone:
+    if line.role != "user" or not workers:
         return text
     heard = {run for said in (text, line.en_text) for run in digit_runs(said) if len(run) == pins.LENGTH}
-    return "•" * pins.LENGTH if any(is_password(run, worker.pin_hash) for run in heard) else text
+    hidden = any(is_password(run, worker.pin_hash) for run in heard for worker in workers)
+    return "•" * pins.LENGTH if hidden else text
 
 
 def is_signed(secret: str, timestamp: str, signature: str, raw_body: bytes, now: datetime) -> bool:
@@ -56,7 +67,7 @@ def is_signed(secret: str, timestamp: str, signature: str, raw_body: bytes, now:
         return False
     signed = f"{timestamp}.".encode() + raw_body
     expected = "sha256=" + hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected.encode(), signature.encode())
+    return hmac.compare_digest(expected.encode(), f"sha256={signature.removeprefix('sha256=')}".encode())
 
 
 def signed(shape: type[BaseModel], setting: str):
@@ -81,26 +92,43 @@ def signed(shape: type[BaseModel], setting: str):
 
 @router.post("/call-end")
 def call_end(
+    request: Request,
     result: Annotated[CallResult, signed(CallResult, "webhook_signing_secret")],
     session: Db,
     now: Now,
 ) -> dict:
-    """Closes the call. A delivery sent again changes nothing."""
+    finish(session, result, request.app.state.health, now)
+    return {"ok": True}
+
+
+def finish(session: Session, result: CallResult, health: Health, now: datetime) -> None:
+    """Closes the call. A result sent again changes nothing."""
+    ended = result.end_datetime or now
+    began = ended - timedelta(seconds=result.duration)
+    unheard = session.get(Call, result.interaction_id) is None or missed.was_out(session, health, began, ended)
     body = CallBody(interaction_id=result.interaction_id, phone=result.user_phone_number)
     call = find_call(session, body, now)
     if session.get(CallEnd, call.id) is None:
+        lines = result.interaction_transcript or []
+        workers = spoke_for(session, call, lines)
+        if unheard:
+            theirs = [line for line in lines if line.role == "user"]
+            words = " ".join(filter(None, (without_pin(line, workers).strip() for line in theirs)))
+            hidden = "•" in words
+            english = "" if hidden else " ".join(line.en_text.strip() for line in theirs).strip()
+            missed.keep_words(session, call.id, call.phone, words, english, began)
         session.merge(
             CallEnd(
                 call_id=call.id,
                 seconds=round(result.duration),
-                ended_at=result.end_datetime or now,
+                ended_at=ended,
                 unconfirmed=call.draft["topic"] if call.draft else "",
                 transcript=[
                     {
                         "who": "worker" if line.role == "user" else "line",
-                        "text": without_pin(session, call, line),
+                        "text": without_pin(line, workers),
                     }
-                    for line in result.interaction_transcript or []
+                    for line in lines
                 ],
             )
         )
@@ -108,7 +136,6 @@ def call_end(
         call.state = "ended"
         session.add(call)
         session.commit()
-    return {"ok": True}
 
 
 @router.post("/emergency-call")

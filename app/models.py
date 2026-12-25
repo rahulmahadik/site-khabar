@@ -381,3 +381,19 @@ class Translation(SQLModel, table=True):
     said: str = Field(primary_key=True)
     language: str = Field(primary_key=True)
     text: str
+
+
+class Alive(SQLModel, table=True):
+    """One row with the last time the app was known to be running."""
+
+    id: int = Field(primary_key=True)
+    at: datetime
+
+
+class Outage(SQLModel, table=True):
+    """A time when the app was off or its phone tools failed."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    began_at: datetime
+    ended_at: datetime
+    looked_up: bool = False

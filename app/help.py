@@ -12,6 +12,7 @@ HELP = [
         ("Which phone numbers can I add?", "From any country. Type + and the country code first, such as +91 or +65. A 10 digit number without it is taken as Indian."),
         ("When is it saved?", "Only after it is read back and the worker says a clear yes. A danger goes on the Today page at once, even before the yes."),
         ("What if the call drops?", "What was not confirmed is offered again on the worker's next call from the same phone. A danger is already on the Today page."),
+        ("What if the line says the site system is not answering?", "Nothing was saved. The worker should call again in a little while. For a danger they are told to move away and tell the supervisor now."),
         ("What if the line does not know the caller?", "It asks for the employee ID, or for the name and site of someone new, and reads it back. If it still cannot tell, it keeps a message under To check."),
     ]),
     ("Every day", "calendar-check", [
@@ -28,6 +29,7 @@ HELP = [
     ]),
     ("If something is wrong", "triangle-alert", [
         ("The line does not hear", "Allow the microphone for this page, then speak close to the phone. If it still fails, check the Sarvam key in Settings."),
+        ("A yellow message says something is failing", "It says what still works. Fill in attendance by hand until it goes away by itself. What was saved before is safe."),
         ("There is no sound", "Read the reply on the screen. The record is still saved after a yes."),
         ("Someone is in danger now", "Go to them or phone them. This console is a record. It does not replace emergency services, 112."),
     ]),
