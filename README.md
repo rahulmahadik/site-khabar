@@ -81,6 +81,12 @@ sequenceDiagram
 | Takes a message from an unknown caller | Yes | Yes |
 | Times, the ride, wages, advance, leave, material, tools, work updates, today's task, cancelling, PINs | Built and tested in the app, not connected to the phone yet | Yes |
 
+| A real danger report | A new danger, on whichever page is open |
+| --- | --- |
+| <img src="docs/images/real-danger.webp" alt="The danger report as said in Marathi, with its English translation" width="400"><br>From a real phone call, said in Marathi | <img src="docs/images/danger-alert.webp" alt="A red alert with a new danger report over the attendance page" width="400"><br>From the demo, with made-up people |
+
+If the app does not answer during a call, the worker is told that nothing is saved and to call again in a little while. For a danger, they are told to move away and tell the supervisor now. [What happens when something is down](docs/limits.md#when-something-is-down).
+
 I have tried it with real calls in Hindi and Marathi. To connect your own agent, follow the [phone agent guide](docs/phone-agent.md).
 
 ## Try the demo
@@ -95,7 +101,9 @@ Open http://localhost:8010, choose **Open the demo** and follow the twelve steps
 
 ## What works today
 
-> **Not tried by workers on a site yet.** I made the real phone calls myself. More than 1,100 automated tests use faked Sarvam calls, and I checked the browser line against the real Sarvam service in four languages with computer-made speech. See [known limits](docs/limits.md).
+> **Tested with a real phone call.** I registered myself as a worker and called the line from my own phone. It knew me and greeted me in Marathi. It took a full day with 2 hours of overtime, and a loose railing on the third floor. It read both back and saved both after my yes, and the danger showed on the Today page with its English translation.
+>
+> More than 1,300 automated tests use faked Sarvam calls, and I checked the browser line against the real Sarvam service in four languages with computer-made speech. See [known limits](docs/limits.md).
 
 **For the worker**
 
@@ -105,6 +113,7 @@ In the browser. The table above shows what the phone line can do.
 - **Change your mind.** "No, half day" is read back again, and a report from today can be changed or cancelled by voice. What is already approved or paid goes to a person first.
 - **Nothing half done is lost.** If the call drops, the line offers the report again on the next call.
 - **Danger goes first.** It is on the console before the yes. The worker is told to move away and tell the supervisor in person.
+- **A warm hello** by the site's clock, in the worker's own language: good morning, good afternoon or good evening.
 - **News on the next call:** the manager's answers, problems that were closed, and announcements.
 - **Today's task** in their own language, and a way to say it is finished.
 
@@ -124,6 +133,7 @@ In the browser. The table above shows what the phone line can do.
 - **Search as you type** from any page with `/` or Ctrl+K, and a menu that folds away and counts what waits.
 - **New dangers show on every page** within seconds, and handling, approving or refusing can be undone for a short time.
 - **Phones from any country.** A worker's number can be Indian or foreign, and the line still knows them.
+- **A clear message when something is down.** The console says what still works, and takes the message away by itself.
 - **Several sites**, and the whole console in Hindi or English. A worker's words show in the reader's language first, with the original below.
 
 ## Run your own site
