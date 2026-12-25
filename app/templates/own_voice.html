@@ -16,6 +16,7 @@
       <input type="file" name="audio" class="hidden" tabindex="-1" aria-hidden="true">
       <button type="button" data-record aria-label="Record" aria-describedby="consent" class="grid size-20 cursor-pointer place-items-center rounded-full bg-amber text-3xl text-slate-900 shadow-pop transition hover:brightness-105 active:scale-95 disabled:cursor-default disabled:opacity-40">{{ icon("mic") }}</button>
       <p data-status role="status" class="min-h-5 text-center text-sm text-muted">Tap to record</p>
+      {% include "_microphone_help.html" %}
       <ul hidden>{% for key, words in [("ready", "Tap to record"), ("allow", "Allow the microphone to speak"), ("listening", "Listening. Tap to stop"), ("working", "Making it in your voice. This can take half a minute")] %}<li data-say-{{ key }}>{{ words }}</li>{% endfor %}</ul>
     </form>
     <ul class="mt-6 grid list-disc gap-1.5 border-t border-line pt-5 pl-5 text-sm text-soft">

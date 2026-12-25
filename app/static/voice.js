@@ -15,7 +15,10 @@
 
   const form = () => document.getElementById("talk");
   const part = (name) => form().querySelector(`[data-${name}]`);
-  const status = (key) => (part("status").textContent = part(`say-${key}`).textContent);
+  const status = (key) => {
+    form().dataset.state = key;
+    part("status").textContent = part(`say-${key}`).textContent;
+  };
 
   function stopPlaying() {
     if (player) player.pause();
@@ -39,6 +42,15 @@
     }
   }
 
+  const clipsOf = (reply) =>
+    JSON.parse(reply.dataset.clips).map((clip) => `data:audio/${clip.startsWith("UklG") ? "wav" : "mpeg"};base64,${clip}`);
+
+  async function speak(reply, then) {
+    status("speaking");
+    await play(clipsOf(reply));
+    if (form()?.dataset.state === "speaking" && reply === lastReply() && (!player || player.paused)) status(then);
+  }
+
   const playReady = (address) => play(ready.has(address) ? [ready.get(address)] : []);
 
   async function play(clips) {
@@ -49,6 +61,7 @@
       try {
         await audio.play();
       } catch {
+        if (player === audio) player = null;
         return;
       }
       await new Promise((done) => (audio.onended = audio.onpause = audio.onerror = done));
@@ -73,10 +86,13 @@
     let stream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    } catch {
-      status("allow");
+    } catch (problem) {
+      const missing = problem.name === "NotFoundError";
+      part("blocked").hidden = missing || !window.isSecureContext;
+      status(!window.isSecureContext ? "insecure" : missing ? "none" : "allow");
       return;
     }
+    part("blocked").hidden = true;
     const context = new AudioContext();
     const meter = context.createAnalyser();
     context.createMediaStreamSource(stream).connect(meter);
@@ -111,14 +127,12 @@
       context.close();
       recording = null;
       if (talk !== form()) return;
-      part("mic").classList.remove("animate-ring");
       talk.elements.audio.files = files.files;
       if (talk.elements.words) talk.elements.words.value = "";
       start();
     }
 
     recording = { finish };
-    part("mic").classList.add("animate-ring");
     status("listening");
   }
 
@@ -150,6 +164,7 @@
       stopPlaying();
       send();
     }
+    if (event.target.closest("[data-replay]") && !recording) speak(lastReply(), part("mic").disabled ? "ended" : "ready");
     if (event.target.closest("[data-mic]")) recording ? recording.finish() : record();
     const ready = event.target.closest("[data-say]");
     if (ready) sendWords(ready.dataset.say);
@@ -194,9 +209,11 @@
     part("mic").disabled = ended;
     const clock = document.querySelector("[data-timer]");
     if (ended && clock) clock.dataset.stopped = "yes";
-    status(ended ? "ended" : "limit" in reply.dataset ? "limit" : clips.length ? "ready" : "silent");
+    const rest = ended ? "ended" : "limit" in reply.dataset ? "limit" : clips.length ? "ready" : "silent";
+    status(rest);
     if (form().elements.words) form().elements.words.value = "";
-    if (clips.length) play(clips.map((clip) => `data:audio/${clip.startsWith("UklG") ? "wav" : "mpeg"};base64,${clip}`));
+    part("replay").hidden = !clips.length;
+    if (clips.length) speak(reply, rest);
     else playReady(reply.dataset.noVoice);
     keepReady(reply);
   });

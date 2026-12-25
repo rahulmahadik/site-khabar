@@ -43,8 +43,10 @@
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       say("allow");
+      form.querySelector("[data-blocked]").hidden = false;
       return;
     }
+    form.querySelector("[data-blocked]").hidden = true;
     const pieces = [];
     recorder = new MediaRecorder(stream);
     const timer = setTimeout(() => recorder?.stop(), LONGEST_SECONDS * 1000);

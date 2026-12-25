@@ -1,0 +1,249 @@
+"""The pages in a real browser at phone and tablet sizes, with a faked microphone and faked Sarvam calls."""
+
+import base64
+import io
+import os
+import socket
+import threading
+import time
+import wave
+
+import pytest
+import uvicorn
+from playwright.sync_api import Error, expect, sync_playwright
+from sqlmodel import Session
+
+from app.config import Settings
+from app.db import make_engine
+from app.deps import site_now
+from app.main import create_app
+from app.models import Site
+from app.sample_week import fill
+from app.seed import seed
+from tests.conftest import PASSWORD, FakeOutbound, FakeSarvam
+
+PAGES = (
+    "/", "/summary", "/attendance", "/review", "/plan", "/requests", "/visitors", "/workers", "/workers/1", "/workers/new",
+    "/wages", "/wages/1", "/issues", "/reports", "/reports/new", "/stock", "/gear", "/announcements", "/announcements/new",
+    "/voice", "/calls", "/changes", "/print/week", "/print/incident/1", "/settings", "/settings/supervisors", "/help",
+    "/emergency", "/search?q=railing",
+)
+
+# What a finger could miss. A link inside a sentence is left out, and a tick box counts with its words.
+SMALL = """() => [...document.querySelectorAll("a, button, summary, select, textarea, input:not([type=hidden])")]
+  .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest("footer") && !e.matches(".sr-only"))
+  .filter((e) => !(e.tagName === "A" && getComputedStyle(e).display === "inline"))
+  .map((e) => [(/radio|checkbox/.test(e.type) && e.closest("label")) || e, e])
+  .map(([box, e]) => [box.getBoundingClientRect(), e])
+  .filter(([box]) => box.width > 1 && (box.height < 43.5 || box.width < 40))
+  .map(([box, e]) => `${Math.round(box.width)}x${Math.round(box.height)} ${e.name || e.textContent.trim().slice(0, 30)}`)"""
+
+
+def a_second_of_silence():
+    file = io.BytesIO()
+    with wave.open(file, "wb") as sound:
+        sound.setparams((1, 2, 8000, 8000, "NONE", ""))
+        sound.writeframes(bytes(16000))
+    return base64.b64encode(file.getvalue()).decode()
+
+
+class SpeakingSarvam(FakeSarvam):
+    broken_sound = False
+
+    def speak(self, text, language, codec="wav"):
+        return ["UklGRg=="] if self.broken_sound else [a_second_of_silence()]
+
+
+@pytest.fixture(scope="module")
+def chrome():
+    with sync_playwright() as playwright:
+        try:
+            browser = playwright.chromium.launch(
+                channel="chrome",
+                args=["--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"],
+            )
+        except Error:
+            if os.environ.get("CI"):
+                raise
+            pytest.skip("Chrome is not installed")
+        yield browser
+        browser.close()
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory):
+    engine = make_engine(f"sqlite:///{tmp_path_factory.mktemp('site') / 'week.db'}")
+    settings = Settings(_env_file=None, agent_secret="agent-test", console_password=PASSWORD, morning_summary="off")
+    app = create_app(settings, engine=engine, sarvam=SpeakingSarvam(), outbound=FakeOutbound())
+    with Session(engine) as session:
+        seed(session, site_now().date())
+        fill(session, site_now())
+        session.get(Site, 1).line_number = "+15550100000"
+        session.commit()
+    listener = socket.create_server(("127.0.0.1", 0))
+    server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [listener]}, daemon=True)
+    thread.start()
+    while not server.started:
+        time.sleep(0.05)
+    yield f"http://localhost:{listener.getsockname()[1]}", app
+    server.should_exit = True
+    thread.join(10)
+
+
+@pytest.fixture
+def open_at(chrome, site):
+    address, _ = site
+    opened = []
+
+    def use(width, height=800, language="en", theme="light", microphone=True):
+        context = chrome.new_context(
+            base_url=address, viewport={"width": width, "height": height}, has_touch=True, is_mobile=True, reduced_motion="reduce",
+            permissions=["microphone"] if microphone else [],
+        )
+        context.set_default_timeout(8000)
+        context.add_init_script(f"localStorage.setItem('theme', '{theme}')")
+        context.add_cookies([{"name": "site_khabar_language", "value": language, "url": address}])
+        opened.append(context)
+        page = context.new_page()
+        page.goto("/login")
+        page.fill("[name=password]", PASSWORD)
+        page.click("main form button")
+        page.wait_for_url(f"{address}/")
+        return page
+
+    yield use
+    for context in opened:
+        context.close()
+
+
+@pytest.mark.parametrize(("width", "language", "theme"), [(360, "hi", "dark"), (390, "en", "light"), (430, "hi", "light"), (768, "en", "dark")])
+def test_every_page_fits_and_can_be_tapped(open_at, width, language, theme):
+    page = open_at(width, language=language, theme=theme)
+    problems = []
+    for path in PAGES:
+        answer = page.goto(path)
+        assert answer.status == 200, path
+        sideways = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+        if sideways > 0:
+            problems.append(f"{path} scrolls {sideways} sideways")
+        problems += [f"{path} {small}" for small in page.evaluate(SMALL)]
+    assert problems == []
+
+
+def test_the_menu_and_the_danger_alert_fit_a_small_phone(open_at):
+    page = open_at(360, 640)
+    page.evaluate("localStorage.setItem('danger-seen-1', 0)")
+    page.reload()
+    alarm = page.locator("#alarm > div")
+    expect(alarm).to_be_visible()
+    box = alarm.bounding_box()
+    assert box["x"] >= 0 and box["x"] + box["width"] <= 360 and box["y"] + box["height"] <= 640
+    alarm.get_by_role("button", name="Close").click()
+    page.get_by_role("button", name="More").click()
+    menu = page.locator("#more")
+    expect(menu).to_be_visible()
+    page.wait_for_timeout(400)
+    box = menu.bounding_box()
+    assert box["y"] >= 0 and box["y"] + box["height"] <= 640.5
+    menu.get_by_role("link", name="Settings").click()
+    expect(page.get_by_role("heading", name="Settings", exact=True)).to_be_visible()
+
+
+@pytest.mark.parametrize("height", [640, 844])
+def test_a_call_fills_the_phone_and_shows_each_state(open_at, site, height):
+    site[1].state.sarvam.script = {"said": "हाँ जी"}
+    page = open_at(360, height)
+    page.goto("/voice")
+    start = page.get_by_role("button", name="Start call")
+    bar = page.get_by_role("navigation", name="Quick").bounding_box()
+    assert start.bounding_box()["y"] + start.bounding_box()["height"] <= bar["y"]
+    start.click()
+    talk, button = page.locator("#talk"), page.get_by_role("button", name="Speak", exact=True)
+    expect(talk).to_have_attribute("data-state", "speaking")
+    expect(talk).to_have_attribute("data-state", "ready")
+    line, big = page.locator("#line").bounding_box(), button.bounding_box()
+    assert (line["x"], line["y"], line["width"], line["height"]) == (0, 0, 360, height)
+    assert big["width"] >= 100 and big["y"] + big["height"] < height
+    assert page.locator("#log").bounding_box()["height"] > 150
+    button.click()
+    expect(talk).to_have_attribute("data-state", "listening")
+    page.wait_for_timeout(300)
+    button.click()
+    expect(page.locator("#log .bubble")).to_have_count(3)
+    expect(talk).to_have_attribute("data-state", "ready")
+    page.get_by_role("button", name="Hear it again").click()
+    expect(talk).to_have_attribute("data-state", "speaking")
+    page.get_by_role("link", name="Hang up").click()
+    expect(page.get_by_text("Who is calling?")).to_be_visible()
+
+
+def test_a_reply_that_cannot_be_played_does_not_hold_up_the_call(open_at, site, monkeypatch):
+    monkeypatch.setattr(site[1].state.sarvam, "broken_sound", True)
+    page = open_at(390)
+    page.goto("/voice")
+    page.get_by_role("button", name="Start call").click()
+    expect(page.locator("#talk")).to_have_attribute("data-state", "ready")
+
+
+def test_a_blocked_microphone_says_what_to_do(open_at):
+    page = open_at(390, microphone=False)
+    page.goto("/voice")
+    page.get_by_role("button", name="Start call").click()
+    page.evaluate("() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('', 'NotAllowedError')) }")
+    page.get_by_role("button", name="Speak", exact=True).click()
+    expect(page.get_by_text("The microphone is blocked")).to_be_visible()
+    expect(page.locator("#talk [data-status]")).to_have_text("Allow the microphone to speak")
+
+
+def test_without_internet_nothing_is_shown_as_saved(open_at):
+    page = open_at(390)
+    page.goto("/voice")
+    page.evaluate("navigator.serviceWorker.ready.then(() => true)")
+    page.get_by_role("button", name="Start call").click()
+    expect(page.locator("#talk")).to_have_attribute("data-state", "ready")
+    page.context.set_offline(True)
+    expect(page.locator("#offline")).to_be_visible()
+    button = page.get_by_role("button", name="Speak", exact=True)
+    button.click()
+    page.wait_for_timeout(300)
+    button.click()
+    expect(page.locator("#talk")).to_have_attribute("data-state", "offline")
+    expect(page.locator("#log .bubble")).to_have_count(1)
+    page.goto("/attendance")
+    expect(page.get_by_role("heading", name="No internet")).to_be_visible()
+    page.context.set_offline(False)
+    page.get_by_role("link", name="Try again").click()
+    expect(page.get_by_role("heading", name="Today on site")).to_be_visible()
+
+
+def test_the_language_of_an_unknown_caller_is_kept(open_at):
+    page = open_at(390)
+    page.goto("/voice")
+    choice = page.locator("select[name=language]")
+    expect(choice).to_be_hidden()
+    page.get_by_text("Unknown number").click()
+    choice.select_option("ta-IN")
+    page.reload()
+    page.get_by_text("Unknown number").click()
+    expect(choice).to_have_value("ta-IN")
+    page.get_by_role("button", name="Start call").click()
+    expect(page.locator("#log .bubble")).to_have_attribute("lang", "ta")
+
+
+def test_the_call_button_shows_only_when_a_number_is_set_and_never_in_the_demo(client, db):
+    assert "tel:" not in client.get("/voice").text
+    db.get(Site, 1).line_number = "+15550100000"
+    db.commit()
+    assert 'href="tel:+15550100000"' in client.get("/voice").text
+    client.app.state.demo = True
+    assert "tel:" not in client.get("/voice").text
+
+
+def test_the_console_can_be_put_on_the_home_screen(client):
+    page = client.get("/").text
+    assert 'rel="manifest"' in page and 'rel="apple-touch-icon"' in page
+    app = client.get("/static/app.webmanifest").json()
+    assert (app["name"], app["display"]) == ("Site Khabar", "standalone")
+    assert all(client.get(icon["src"]).headers["content-type"] == "image/png" for icon in app["icons"])
+    assert client.get("/static/sw.js").headers["service-worker-allowed"] == "/"

@@ -140,7 +140,7 @@ Stop the app and copy `site_khabar.db`. A database made by an older version is b
 uv run pytest
 ```
 
-There are more than 1,700. They use faked Sarvam calls, so they need no key and cost nothing. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
+There are more than 1,800. They use faked Sarvam calls, so they need no key and cost nothing. The ones for phone screens open the pages in Chrome, and are left out if Chrome is not installed. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
 
 ## Changing the look
 

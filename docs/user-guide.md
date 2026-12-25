@@ -17,6 +17,19 @@ What a worker said shows in the language you read, with their own words below it
 
 ![Search results for "railing", grouped by type](images/search.webp)
 
+### On a smartphone
+
+| The worker line | Today | Attendance in Hindi, dark |
+| --- | --- | --- |
+| ![A call on a phone, with one big microphone button](images/phone-call.webp) | ![The Today page on a phone](images/phone-today.webp) | ![Attendance on a phone, in Hindi and dark](images/phone-attendance.webp) |
+
+- **Worker line.** Tap the big button and speak, then tap again to stop. It is amber when it is your turn, red while it listens, and turns while it works. The small button on its left says the last answer again.
+- **Unknown number** lets you choose the language of the first words. The choice is kept in that browser.
+- **If the microphone is blocked**, the page says how to allow it.
+- **Call from this phone** shows on the worker line only when the site's own number is filled in under **Settings**.
+- **Put it on the home screen.** Open the browser's menu and choose **Install** or **Add to Home Screen**. It needs an HTTPS address.
+- **Without internet** the page says so. Nothing is kept on the phone to be sent later, so send it again when the internet is back.
+
 **The menu** folds down to icons with the button at its top, and stays that way until you open it. The numbers on **To check**, **Requests** and **Issues** are what is waiting.
 
 ## Site manager
@@ -177,7 +190,7 @@ Write the message once and check it in every language before anyone is called. T
 
 ## Worker
 
-Site Khabar is a voice AI agent that listens and answers aloud. You need no app and no reading. If your site has a phone line, call its number. You can also speak in the browser on the site's phone or computer.
+Site Khabar is a voice AI agent that listens and answers aloud. You need no app and no reading. If your site has a phone line, call its number. A keypad phone is enough for that. You can also speak in the browser on the site's smartphone or computer.
 
 The line greets you by name if it knows your phone, with good morning, good afternoon or good evening in your language.
 

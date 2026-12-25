@@ -6,7 +6,7 @@
 
 Site Khabar is a voice AI agent. It listens, works out what the worker needs, asks for what is missing, reads it back, and gets the task done after a clear yes.
 
-Workers can phone in through a Sarvam Voice Agent, or speak in the browser.
+It works with any phone: a keypad phone by calling, a smartphone by calling or in the browser.
 
 <img src="docs/hackathon-badge.gif" alt="My participant badge for the Sarvam Year-End Hackathon" width="360">
 
@@ -35,7 +35,7 @@ You need [uv](https://docs.astral.sh/uv/). This starts a made-up site with a wee
 uv run python -m app.demo
 ```
 
-Open http://localhost:8010, choose **Open the demo** and follow the twelve steps. To speak on the worker line as well, put a Sarvam API key in `.env` first. Everything else works without one.
+Open http://localhost:8010, choose **Open the demo** and follow the steps. To speak on the worker line as well, put a Sarvam API key in `.env` first. Everything else works without one.
 
 **For the judges:** the number of my real phone line is in my submission.
 
@@ -124,6 +124,8 @@ sequenceDiagram
 If the app does not answer during a call, the worker is told that nothing is saved and to call again in a little while. For a danger, they are told to move away and tell the supervisor now. [What happens when something is down](docs/troubleshooting.md#when-something-is-down).
 
 I have tried it with real calls in Hindi and Marathi. To connect your own agent, follow the [phone agent guide](docs/phone-agent.md).
+
+The browser pages were checked at phone and tablet screen sizes in a browser on a computer, not on real phones yet. [How it looks on a phone](docs/user-guide.md#on-a-smartphone).
 
 ## What works today
 

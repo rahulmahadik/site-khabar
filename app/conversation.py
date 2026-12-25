@@ -235,8 +235,8 @@ def open_call(session: Session, phone: str, language: str = DEFAULT, **more) -> 
     )
 
 
-def start_call(session: Session, phone: str, now: datetime) -> tuple[Call, str]:
-    call = open_call(session, phone, created_at=now)
+def start_call(session: Session, phone: str, now: datetime, language: str = DEFAULT) -> tuple[Call, str]:
+    call = open_call(session, phone, language, created_at=now)
     session.add(call)
     session.flush()
     worker = session.get(Worker, call.worker_id) if call.worker_id else None

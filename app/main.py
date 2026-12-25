@@ -106,6 +106,8 @@ HEADERS = {
     ),
     "Referrer-Policy": "same-origin",
     "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
+    # The page for when there is no internet has to work on every address.
+    "Service-Worker-Allowed": "/",
 }
 
 

@@ -27,7 +27,7 @@
 
 {% if rides %}
 <section class="panel mb-5 overflow-hidden" aria-labelledby="rides">
-  <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-4"><h2 id="rides" class="font-semibold">Pick-up and drop</h2><a href="/attendance#times" class="link text-sm">See the day</a></div>
+  <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-4"><h2 id="rides" class="font-semibold">Pick-up and drop</h2><a href="/attendance#times" class="inline-block link text-sm">See the day</a></div>
   <ul class="divide-y divide-line">
     {% for row in rides %}
     {% set ride, worker = row.ride, workers[row.ride.worker_id] %}

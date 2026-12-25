@@ -274,3 +274,40 @@
     }
   }
 }
+
+/* On a phone the small words are larger. */
+@media (width < 48rem) {
+  :root {
+    --text-xs: 0.85rem;
+    --text-sm: 0.95rem;
+    scroll-padding-bottom: 7rem;
+  }
+}
+
+/* A finger needs more room than a mouse, and a phone zooms in on a field with small words. */
+@media (pointer: coarse) {
+  :is(button, summary, select, textarea, input:not([type="radio"], [type="checkbox"], [type="file"]), label:has([type="radio"], [type="checkbox"])),
+  a:is(.flex, .inline-flex, .grid, .chip, .inline-block, [class*="button"]) {
+    min-height: 2.75rem;
+  }
+  button,
+  a:is(.grid, .chip, [class*="button"]) {
+    min-width: 2.75rem;
+  }
+  a.inline-block {
+    display: inline-flex;
+    align-items: center;
+  }
+  summary {
+    padding-block: 0.65rem;
+  }
+  select,
+  textarea,
+  input {
+    font-size: 1rem;
+  }
+}
+
+body {
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}

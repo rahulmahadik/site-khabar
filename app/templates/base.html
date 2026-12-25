@@ -8,6 +8,7 @@
   <title>{% block title %}Site Khabar{% endblock %}</title>
   <script src="{{ asset('theme.js') }}"></script>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23131c29'/><path d='M7 20a9 9 0 0 1 18 0zM5 22h22v3H5z' fill='%23f5a300'/></svg>">
+  {% block install %}<link rel="manifest" href="{{ asset('app.webmanifest') }}"><link rel="apple-touch-icon" href="{{ asset('icons/app-180.png') }}"><script src="{{ asset('install.js') }}" data-worker="{{ asset('sw.js') }}" defer></script>{% endblock %}
   <link rel="preload" href="{{ asset('fonts/anek-latin-latin-wght-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ asset('app.css') }}">
   <script src="{{ asset('htmx.min.js') }}" defer></script>
@@ -27,9 +28,9 @@
 </a>
 {% endmacro %}
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2">Skip to the page</a>
-<aside class="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col bg-side side-closed:w-18 md:flex print:hidden">
+<aside class="fixed inset-y-0 left-[env(safe-area-inset-left)] z-20 hidden w-60 flex-col bg-side side-closed:w-18 md:flex print:hidden">
   <div class="flex shrink-0 items-center justify-between gap-2 py-4 pr-3 pl-5 side-closed:flex-col side-closed:px-0">
-    <a href="/" data-tip="Site Khabar" class="flex items-center gap-3 rounded-lg text-white"><span class="grid size-8 place-items-center rounded-lg bg-amber text-lg text-slate-900">{{ icon("hard-hat") }}</span><span class="text-lg font-semibold tracking-tight side-closed:sr-only">Site Khabar</span></a>
+    <a href="/" data-tip="Site Khabar" class="flex items-center gap-3 rounded-lg side-closed:min-w-11 side-closed:justify-center text-white"><span class="grid size-8 place-items-center rounded-lg bg-amber text-lg text-slate-900">{{ icon("hard-hat") }}</span><span class="text-lg font-semibold tracking-tight side-closed:sr-only">Site Khabar</span></a>
     <button type="button" data-side-toggle data-tip="Open the menu" class="grid size-9 cursor-pointer place-items-center rounded-lg text-lg text-slate-400 transition hover:bg-white/5 hover:text-white">
       <span class="side-closed:hidden">{{ icon("panel-left-close") }}<span class="sr-only">Close the menu</span></span><span class="hidden side-closed:inline">{{ icon("panel-left-open") }}<span class="sr-only">Open the menu</span></span>
     </button>
@@ -55,14 +56,15 @@
   {% include "_footer.html" %}
 </div>
 
-<nav aria-label="Quick" class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
+<nav aria-label="Quick" class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
   {% for path, label, icon_name in tabs %}
   <a href="{{ path }}" {% if is_here(request.url.path, path) %}aria-current="page"{% endif %} class="flex flex-col items-center gap-0.5 py-2.5 text-xs font-medium text-muted aria-[current=page]:text-accent"><span class="relative text-lg">{{ icon(icon_name) }}{% if path in counts %}{{ badge(path, counts[path], "absolute -top-1 left-4") }}{% endif %}</span>{{ label }}</a>
   {% endfor %}
   <button type="button" data-open="more" class="flex cursor-pointer flex-col items-center gap-0.5 py-2.5 text-xs font-medium text-muted"><span class="relative text-lg">{{ icon("ellipsis") }}{{ badge("more", counts["/review"] + counts["/requests"], "absolute -top-1 left-4") }}</span>More</button>
 </nav>
 <div id="live" hidden hx-get="/live" hx-trigger="load, every 5s"></div>
-<div id="alarm" role="alert" class="pointer-events-none fixed inset-x-3 top-3 z-40 flex justify-center print:hidden"></div>
+<div id="alarm" role="alert" class="pointer-events-none fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex justify-center print:hidden"></div>
+<p id="offline" role="alert" hidden class="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-50 mx-auto max-w-lg rounded-xl bg-amber px-4 py-3 text-center font-semibold text-slate-900 shadow-pop print:hidden">No internet. Nothing can be saved until it is back.</p>
 {% with offer = undo_offer(request) %}{% if offer %}
 <div data-offer="{{ offer.seconds }}" role="status" class="fixed inset-x-3 bottom-24 z-30 mx-auto flex max-w-xl items-center gap-3 rounded-xl bg-primary py-2.5 pr-2.5 pl-5 text-sm text-on-primary shadow-pop animate-enter md:bottom-6 print:hidden">
   <p class="line-clamp-2 min-w-0 flex-1">{{ offer.what }}</p>
@@ -70,7 +72,7 @@
   <button type="button" data-dismiss aria-label="Close" class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-lg transition hover:opacity-80">{{ icon("x") }}</button>
 </div>
 {% endif %}{% endwith %}
-<dialog id="more" aria-label="All pages" class="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-2xl bg-side p-4 pb-8 text-white backdrop:bg-slate-950/60 open:animate-enter md:hidden">
+<dialog id="more" aria-label="All pages" class="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-2xl bg-side p-4 pb-[max(2rem,env(safe-area-inset-bottom))] text-white backdrop:bg-slate-950/60 open:animate-enter md:hidden">
   <div class="flex items-center justify-between"><h2 class="text-lg font-semibold">{{ request.state.site.name }}</h2><button type="button" data-close class="cursor-pointer rounded-lg p-2 text-xl text-slate-300" aria-label="Close">{{ icon("x") }}</button></div>
   <div class="mt-2 grid grid-cols-2 gap-1">{% for _, pages in menu %}{% for path, label, icon_name in pages if request.state.can_edit or path not in closed_to_guests %}{{ item(path, label, icon_name, true, counts.get(path)) }}{% endfor %}{% endfor %}</div>
   <a href="/emergency" class="mt-4 flex items-center justify-center gap-3 rounded-lg bg-alarm px-3 py-3 font-semibold">{{ icon("siren") }}Emergency alert</a>

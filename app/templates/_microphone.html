@@ -1,13 +1,20 @@
-<form id="talk" hx-post="{{ action }}" hx-target="#log" hx-swap="{{ swap }}" hx-encoding="multipart/form-data" {% if longest_wait is defined %}hx-request='{"timeout": {{ longest_wait }}}'{% endif %} class="flex flex-col items-center gap-3 px-5 pt-6 pb-5">
+<form id="talk" data-state="ready" hx-post="{{ action }}" hx-target="#log" hx-swap="{{ swap }}" hx-encoding="multipart/form-data" {% if longest_wait is defined %}hx-request='{"timeout": {{ longest_wait }}}'{% endif %} class="group/talk flex flex-col items-center gap-3 px-5 pt-6 pb-5">
   <input type="hidden" name="turn_id">
   <input type="file" name="audio" multiple class="hidden" tabindex="-1" aria-hidden="true">
-  <button type="button" data-mic aria-label="Speak" class="grid size-20 cursor-pointer place-items-center rounded-full bg-amber text-3xl text-slate-900 shadow-pop transition hover:brightness-105 active:scale-95 disabled:cursor-default disabled:opacity-40">{{ icon("mic") }}</button>
+  <div class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4">
+    <span class="justify-self-end">{% if typing is defined %}<button type="button" data-replay hidden aria-label="Hear it again" title="Hear it again" class="grid size-12 cursor-pointer place-items-center rounded-full bg-white/15 text-xl transition hover:bg-white/25">{{ icon("volume-2") }}</button>{% endif %}</span>
+    <button type="button" data-mic aria-label="Speak" class="grid size-20 cursor-pointer place-items-center rounded-full bg-amber text-3xl text-slate-900 shadow-pop transition group-data-[state=listening]/talk:animate-ring group-data-[state=listening]/talk:bg-alarm group-data-[state=listening]/talk:text-white hover:brightness-105 active:scale-95 disabled:cursor-default disabled:opacity-60 max-md:size-28 max-md:text-5xl">
+      <span class="group-data-[state=listening]/talk:hidden group-data-[state=working]/talk:hidden">{{ icon("mic") }}</span><span class="hidden group-data-[state=listening]/talk:inline">{{ icon("square") }}</span><span class="hidden animate-spin group-data-[state=working]/talk:inline">{{ icon("loader-circle") }}</span>
+    </button>
+    {% if typing is defined %}<a href="/voice" class="grid size-12 place-items-center rounded-full bg-alarm text-xl text-white transition hover:brightness-110" aria-label="Hang up" title="Hang up">{{ icon("phone-off") }}</a>{% endif %}
+  </div>
   {% if typing is defined and request.app.state.demo %}<div class="order-last flex w-full gap-2 pr-1">
     <input name="words" maxlength="300" autocomplete="off" aria-label="Type instead of speaking" placeholder="Or type here" class="min-w-0 flex-1 rounded-full border border-current/25 bg-transparent px-4 py-2 text-base">
     <button type="button" data-send aria-label="Send" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-current/25 text-lg disabled:opacity-40">{{ icon("chevron-right") }}</button>
   </div>
   {% elif example is defined and request.app.state.demo %}<input type="hidden" name="words"><button type="button" data-say="{{ example }}" class="button-quiet order-last">Use a ready example</button>{% endif %}
-  <p data-status role="status" class="min-h-5 text-center text-sm opacity-75">Tap to speak</p>
+  <p data-status role="status" class="min-h-5 text-center text-sm opacity-75 max-md:text-xl max-md:font-semibold max-md:opacity-100">Tap to speak</p>
+  {% include "_microphone_help.html" %}
   <button type="button" data-retry hidden class="cursor-pointer rounded-full border border-current px-4 py-1.5 text-sm font-medium">Send again</button>
-  <ul hidden>{% for key, words in [("ready", "Tap to speak"), ("allow", "Allow the microphone to speak"), ("listening", "Listening. Tap to stop"), ("working", "Working on it"), ("ended", "Call ended"), ("silent", "No sound this time. Read the reply, then tap to speak"), ("limit", "Tap a ready sentence"), ("failed", "That did not go through. Send it again"), ("offline", "No connection")] %}<li data-say-{{ key }}>{{ words }}</li>{% endfor %}</ul>
+  <ul hidden>{% for key, words in [("ready", "Tap to speak"), ("allow", "Allow the microphone to speak"), ("listening", "Listening. Tap to stop"), ("working", "Working on it"), ("speaking", "Speaking. Tap to answer"), ("none", "No microphone was found on this device"), ("insecure", "The microphone works only on a secure web address"), ("ended", "Call ended"), ("silent", "No sound this time. Read the reply, then tap to speak"), ("limit", "Tap a ready sentence"), ("failed", "That did not go through. Send it again"), ("offline", "No internet, so it did not go through. Send it again")] %}<li data-say-{{ key }}>{{ words }}</li>{% endfor %}</ul>
 </form>

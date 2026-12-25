@@ -83,6 +83,13 @@ document.querySelector("aside nav [aria-current]")?.scrollIntoView({ block: "nea
   }
 })();
 
+// A choice that stays the same in this browser.
+for (const field of document.querySelectorAll("[data-keep]")) {
+  const kept = localStorage.getItem(field.dataset.keep);
+  if ([...field.options].some((option) => option.value === kept)) field.value = kept;
+  field.addEventListener("change", () => localStorage.setItem(field.dataset.keep, field.value));
+}
+
 // A form with a mistake opens again with its message.
 document.querySelectorAll("dialog[data-start-open]").forEach((dialog) => dialog.showModal());
 

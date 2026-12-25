@@ -13,11 +13,12 @@ from app.calls import saved_records
 from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
 from app.forms import Typed, read_parts
+from app.languages import DEFAULT, LANGUAGES
 from app.models import Call, Turn, Worker
 from app.own_voice import speak_with_own_voice
 from app.records import waits_to_be_confirmed
 from app.sarvam import Sarvam, SarvamUnavailable
-from app.sites import any_site
+from app.sites import any_site, this_site
 from app.templating import templates
 
 router = APIRouter(prefix="/voice", dependencies=[Depends(signed_in)])
@@ -50,7 +51,11 @@ def voice_page(request: Request, session: Db, sarvam: Voice):
     phones = Counter(worker.phone for worker in workers)
     shared = {phone for phone, owners in phones.items() if owners > 1}
     return templates.TemplateResponse(
-        request, "voice.html", {"workers": workers, "shared": shared, "ready": sarvam.ready}
+        request, "voice.html", {
+            "workers": workers, "shared": shared, "ready": sarvam.ready,
+            "number": "" if request.app.state.demo else this_site(session).line_number,
+            "languages": {DEFAULT: LANGUAGES[DEFAULT]["name"]} | {code: words["name"] for code, words in LANGUAGES.items()},
+        }
     )
 
 
@@ -67,7 +72,9 @@ def stay_on_their_sites(request: Request, session: Session, phone: str) -> None:
 
 
 @router.post("/calls", dependencies=[Depends(staff_only), Depends(like_a_phone)])
-def begin_call(request: Request, session: Db, sarvam: Voice, now: Now, caller: Annotated[str, Form()]):
+def begin_call(
+    request: Request, session: Db, sarvam: Voice, now: Now, caller: Annotated[str, Form()], language: Annotated[str, Form()] = DEFAULT
+):
     if caller == "unknown":
         phone = unused_phone(session)
     else:
@@ -76,7 +83,7 @@ def begin_call(request: Request, session: Db, sarvam: Voice, now: Now, caller: A
             raise HTTPException(404, "No such worker")
         phone = worker.phone
         stay_on_their_sites(request, session, phone)
-    call, greeting = start_call(session, phone, now)
+    call, greeting = start_call(session, phone, now, language)
     worker = session.get(Worker, call.worker_id) if call.worker_id else None
     return templates.TemplateResponse(
         request,
