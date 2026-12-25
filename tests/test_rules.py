@@ -121,7 +121,7 @@ def test_every_language_is_complete():
 
 
 def test_words_file_covers_every_topic():
-    assert SHAPES.keys() | {"wages", "todays_work"} == WORDS["topics"].keys()
+    assert SHAPES.keys() | {"wages", "todays_work", "help"} == WORDS["topics"].keys()
     assert len(WORDS["key_terms"]) <= 50
     assert all(len(term) <= 64 for term in WORDS["key_terms"])
 

@@ -177,6 +177,8 @@ By phone, the line takes your attendance with overtime and reports of danger for
 | No, half day | The line corrects what it read back and reads it to you again |
 | Make my advance 1,000, or cancel my leave | What you asked for today is changed or cancelled after your yes |
 | My work is finished | Your task is marked as done after your yes |
+| What can you do? | You hear a few examples. Say "tell me more" for the rest |
+| Was my leave approved? Is my attendance marked? What did I report today? | You hear what is on record, only on your own phone |
 
 You can change or cancel what you reported yourself today. If it is already approved or paid, or it is about safety, it waits in To check, and nothing changes until someone approves it. The old value stays in the change log.
 
@@ -226,6 +228,8 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 | हेलमेट चाहिए, या सीमेंट ख़त्म है | साइट के लिए दर्ज होगा |
 | आज मेरा काम क्या है? | आप अपना काम और जगह सुनेंगे |
 | मेरा काम पूरा हो गया | आपके हाँ के बाद काम पूरा लिखा जाएगा |
+| तुम क्या कर सकते हो? | आप कुछ उदाहरण सुनेंगे। बाक़ी के लिए बोलिए: और बताइए |
+| छुट्टी मंज़ूर हुई? हाज़िरी लगी? आज मैंने क्या बताया? | जो दर्ज है वह सुनेंगे, सिर्फ़ अपने दर्ज फ़ोन पर |
 
 किसी और के फ़ोन से बोल रहे हैं तो लाइन आपकी कर्मचारी आईडी पूछेगी। आपकी बात दर्ज होगी, पर पहले सुपरवाइज़र जाँच करेगा। पैसे की बात दूसरे के फ़ोन पर कभी नहीं बताई जाती।
 

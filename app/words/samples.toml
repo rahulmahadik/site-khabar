@@ -132,6 +132,18 @@ od-IN = "ବାସ୍, ଏତିକି"
 mr-IN = "बस, एवढंच"
 
 [[say]]
+key = "help"
+label = "Ask what it can do"
+finds = { help = 1.0 }
+english = "What can you do?"
+record = {}
+[say.words]
+hi-IN = "तुम क्या कर सकते हो?"
+bn-IN = "তুমি কী করতে পারো?"
+od-IN = "ତୁମେ କଣ କରିପାରିବ?"
+mr-IN = "तू काय करू शकतोस?"
+
+[[say]]
 key = "yes"
 label = "Yes"
 finds = { yes = 1.0 }

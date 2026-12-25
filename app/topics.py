@@ -109,6 +109,14 @@ class CancelShape(Shape):
     ]
 
 
+class RecordsShape(Shape):
+    what: Literal[
+        "everything", "attendance", "times", "transport", "advance", "leave", "material", "tools", "work_update",
+        "safety", "wages",
+    ]
+    day: Literal["today", "yesterday"]
+
+
 class WorkLine(Shape):
     work_en: str
     place_en: str
@@ -139,6 +147,7 @@ SHAPES = {
     "material": MaterialShape,
     "work_update": WorkUpdateShape,
     "cancel": CancelShape,
+    "my_records": RecordsShape,
 }
 
 SUMMARY = (
@@ -191,6 +200,11 @@ HINTS = {
     "cancel": "what is the kind of report they want to cancel, or not_said if they do not name it. "
     "attendance is a day of work or overtime, times is when they came or left, transport is the vehicle to or from "
     "the site, tools is a tool or safety gear, work_update is how the work is going.",
+    "my_records": "They ask about something already told. what is the kind of thing they ask about: attendance is a day "
+    "of work or overtime, times is when they came or left, transport is the vehicle, advance is money asked for early, "
+    "material is cement and the like, tools is a tool or safety gear, work_update is how the work is going, safety is a "
+    "danger or something unsafe, wages is a question about pay. It is everything if they ask what they reported, or if "
+    "no kind is clear. day is yesterday only if they say so, else today.",
     "daily_report": "Every field ending in _en is in simple English, translated if needed. "
     "work has one line for each activity, with the place, the quantity and its unit. Use 0 and an "
     "empty string if not said. people has one line for each trade with how many came, never a total. "

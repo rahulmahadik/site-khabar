@@ -256,3 +256,24 @@ def stranger(call, client, sarvam, monkeypatch):
     """A call from a phone that belongs to nobody."""
     monkeypatch.setattr("app.voice.unused_phone", lambda _session: OTHER_PHONE)
     return call("unknown")
+
+
+@pytest.fixture
+def tell(tool, sarvam):
+    def use(words, *records, topic=None, **script):
+        more = {key: script.pop(key) for key in ("phone", "interaction") if key in script}
+        if topic:
+            script[topic] = 0.95
+        sarvam.script, sarvam.records = script, list(records)
+        return tool("request", words=words, **more)
+
+    return use
+
+
+@pytest.fixture
+def yes(tool, sarvam):
+    def use(draft, *records, **more):
+        sarvam.script, sarvam.records = {}, list(records)
+        return tool("confirm", draft_id=draft["draft_id"] if isinstance(draft, dict) else draft, answer="yes", **more)
+
+    return use

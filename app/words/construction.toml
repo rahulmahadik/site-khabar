@@ -75,6 +75,16 @@ means = "wants to cancel or take back something they reported or asked for earli
 label = "Cancel"
 goes_to = "supervisor"
 
+[topics.my_records]
+means = "asks whether something they told or asked for earlier was approved, recorded or settled, or what they have reported, without telling anything new"
+label = "Own records"
+goes_to = "supervisor"
+
+[topics.help]
+means = "asks what this phone line can do, how it works or what can be said here, and does not call for help in a danger"
+label = "Help"
+goes_to = "supervisor"
+
 [topics.todays_work]
 means = "asks what work they have to do today"
 label = "Today's work"

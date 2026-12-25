@@ -6,7 +6,7 @@ from textwrap import shorten
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import hours, identity, pins, records, rules
+from app import hours, identity, own_records, pins, records, rules
 from app import parts as parts_of
 from app.languages import (
     DEFAULT,
@@ -95,6 +95,13 @@ FINISHED_QUESTION = {
 # Words such as "today" in these mean another day once the day is over.
 OF_ONE_DAY = ("attendance", "times", "transport", "leave")
 
+MORE_QUESTION = {
+    "type": "noul",
+    "instructions": "The line has just said what it can do and offered to tell more. Does the caller want to hear more?",
+}
+HELP_QUESTION = {"type": "noul", "instructions": f"Is this true of the caller: {TOPICS['help']}?"}
+# These are answered at once, and there is nothing to save.
+ANSWERED = ("todays_work", "help", "my_records")
 CANCEL_QUESTION = {
     "type": "noul",
     "instructions": "Does the worker want to cancel instead of answering the question?",
@@ -134,14 +141,7 @@ def decisions_text(session: Session, call: Call, today: date) -> str:
     """Answers and closed issues, spoken the next time the worker calls."""
     language, spoken = call.language, []
     for report in rules.new_decisions(session, call.worker_id, call.id):
-        if report.topic == "advance":
-            values = {"amount": rules.rupees(report.amount_paise)}
-        elif report.topic == "material":
-            values = {"item": report.spoken or rules.describe_request(report)}
-        else:
-            days = report.leave_from, report.leave_to
-            values = dict(zip(("start", "end"), (say_date(language, day) for day in days), strict=True))
-        spoken.append(say(language, f"{report.topic}_{report.status}", **values) + " ")
+        spoken.append(own_records.decision(language, report) + " ")
     for report in rules.newly_closed(session, call.worker_id, call.id, today):
         summary = shorten(report.summary, 120, placeholder="").strip(" .।,")
         spoken.append(say(language, "issue_closed", summary=summary) + " ")
@@ -481,14 +481,18 @@ class Conversation:
             danger = {"topic": "safety", "said": self.turn.said, "danger": True, "about": None}
             self.call.waiting = [danger, *self.call.waiting]
 
-    def hear_safety_first(self) -> None:
-        """A safety report is accepted at once, whoever is calling."""
-        answers = self.ask({"safety": SAFETY_QUESTION})
+    def hear_safety_first(self) -> str:
+        """A safety report is accepted at once, whoever is calling. Returns what the line can do, if they ask that."""
+        answers = self.ask({"safety": SAFETY_QUESTION, "help": HELP_QUESTION})
         if answers["safety"] >= LIKELY and not self.turn.alerted and not self.told_before(self.turn.said):
             self.alert()
+        asks = answers["help"] >= LIKELY and not self.turn.alerted and not digit_runs(self.turn.said)
+        return self.say("help_unknown") if asks else ""
 
     def hear_identity(self) -> str:
-        self.hear_safety_first()
+        what_it_does = self.hear_safety_first()
+        if what_it_does:
+            return f"{what_it_does} {ask_who(self.session, self.call)}"
         before = self.call.draft["said"] if self.call.draft else []
         return self.fill_identity([*before, self.turn.said])
 
@@ -650,12 +654,16 @@ class Conversation:
         return self.find_whose([*self.call.draft["said"], self.turn.said])
 
     def hear_topics(self) -> str:
-        questions = topic_questions()
-        answers = self.ask_or_guess(questions)
+        questions, offer = topic_questions(), self.offered_more()
+        answers = self.ask_or_guess(questions | ({"more": MORE_QUESTION} if offer else {}), offer)
         if answers is None:
             # Splitting names the topics too, and it has a backup model.
             answers = dict.fromkeys(questions, 0.0)
             self.take_parts([])
+        elif offer and answers["more"] >= LIKELY and max(answers[topic] for topic in TOPICS if topic != "help") < SURE:
+            # "Tell me more" on its own can sound a little like many things.
+            more = {"topic": "help", "said": self.turn.said, "danger": False, "about": None}
+            self.call.waiting = [*self.call.waiting, more]
         else:
             self.take_found(answers)
         if not self.call.waiting:
@@ -694,6 +702,9 @@ class Conversation:
             raise self.not_sorted
         if parts is None or (found and not any(part.topic in TOPICS for part in parts)):
             parts = parts_of.without_split(self.turn.said, found or [parts_of.NOT_CLEAR])
+        if "my_records" in sure and len(parts) == 1 and parts[0].topic not in ("safety", "cancel"):
+            # "Was my advance approved?" is not a new request for one.
+            parts[0].topic = "my_records"
         missing = parts_of.missing_from(parts, sure)
         if missing:
             # Better read back from the whole sentence than passed over in silence.
@@ -776,9 +787,13 @@ class Conversation:
         return self.say("left_out", said=", ".join(words)[:300])
 
     def fill(self, topic: str, said: list[str], draft_id: str, danger: bool, about: int | None) -> str:
-        if topic == "todays_work":
-            self.call.draft = {"topic": topic, "about": about}
-            return f"{self.todays_work()} {self.next_topic()}"
+        if topic in ANSWERED:
+            self.call.draft = {"topic": topic, "about": about, "said": said, "danger": False}
+            text = getattr(self, topic)()
+            if topic == "help" and not self.call.waiting:
+                self.clear()
+                return f"{text} {self.say('ask_topic')}"
+            return f"{text} {self.next_topic()}"
         shape = None
         if topic in SHAPES:
             shape = self.sarvam.extract(
@@ -849,6 +864,28 @@ class Conversation:
             return self.say("private")
         line = self.plan_line()
         return self.say("work", work=self.spoken_task(line)) if line else self.say("no_work")
+
+    def help(self) -> str:
+        """Two or three examples that fit the caller. The rest only when they ask for more."""
+        own = self.worker.phone == self.call.phone
+        if self.offered_more():
+            return self.say("help_more_own" if own else "help_more_other")
+        day = rules.find_attendance(self.session, self.worker.id, self.shift_day) if own else None
+        example = self.say("help_try_leave" if day else "help_try_day")
+        return f"{self.say('help_own' if own else 'help_other')} {example} {self.say('help_offer')}"
+
+    def offered_more(self) -> str:
+        """The last reply, if it told what the line can do and offered to tell the rest."""
+        turns = select(Turn).where(Turn.call_id == self.call.id, Turn.done, Turn.id != self.turn.id)
+        last = self.session.exec(turns.order_by(Turn.started_at.desc())).first()
+        return last.reply if last and self.say("help_offer") in last.reply else ""
+
+    def my_records(self) -> str:
+        if not self.may_hear_private:
+            return self.say("private")
+        said = in_order(self.call.draft["said"])
+        shape = self.sarvam.extract(instructions("my_records", self.language_name()), said, SHAPES["my_records"])
+        return own_records.tell(self, shape)
 
     def plan_line(self) -> PlanLine | None:
         return self.session.exec(
@@ -1223,9 +1260,10 @@ class Conversation:
         return f"{self.say('danger')} {text}" if self.turn.alerted else text
 
     def hear_stranger(self) -> str:
-        """Before the caller is known, only a danger is taken."""
+        """Before the caller is known, only a danger is taken, and what the line can do is told."""
+        what_it_does = ""
         try:
-            self.hear_safety_first()
+            what_it_does = self.hear_safety_first()
         except SarvamUnavailable:
             if names_a_danger(self.turn.said) and not self.turn.alerted:
                 self.hear_danger()
@@ -1233,8 +1271,10 @@ class Conversation:
             self.refused = "dropped"
             return self.say("dropped")
         if self.call.state == "confirming":
-            return self.call.draft["read_back"]
-        return self.say("ask_message") if self.call.state == "message" else ask_who(self.session, self.call)
+            text = self.call.draft["read_back"]
+        else:
+            text = self.say("ask_message") if self.call.state == "message" else ask_who(self.session, self.call)
+        return f"{what_it_does} {text}".strip()
 
     def hear_beside(self) -> str:
         """Something said while a question is still open: a correction, the same thing again, or something new."""

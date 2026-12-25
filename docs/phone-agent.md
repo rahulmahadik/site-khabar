@@ -21,7 +21,7 @@ Workers can phone in through a [Sarvam Voice Agent](https://docs.sarvam.ai/voice
 - The app running at an HTTPS address that Sarvam can reach, with `AGENT_SECRET` set in `.env`. See [Setup](setup.md).
 - A Sarvam account with Voice Agents and an Indian phone number, rented from Sarvam or your own.
 
-**Eight tools do everything.** `find_caller`, `settle_identity`, `check_pin`, `leave_message`, `record_attendance`, `record_safety`, `other_request` and `confirm`. The agent passes the caller's own words to `other_request`, and the app sorts them the same way as on the browser line: times, the ride, wages, an advance, leave, material, tools, work updates, today's task, cancelling, and several things in one sentence. Without PINs you can leave out `check_pin`.
+**Eight tools do everything.** `find_caller`, `settle_identity`, `check_pin`, `leave_message`, `record_attendance`, `record_safety`, `other_request` and `confirm`. The agent passes the caller's own words to `other_request`, and the app sorts them the same way as on the browser line: times, the ride, wages, an advance, leave, material, tools, work updates, today's task, cancelling, and several things in one sentence. It also answers what the line can do and what the caller has told before. Without PINs you can leave out `check_pin`.
 
 **Or one tool for each kind of report.** The other ten tools below do the same with fields that the agent fills. They need no model on the app's side, so they are a little quicker and also work when Sarvam's models are down. You can use both.
 
@@ -82,7 +82,7 @@ OBJECTIVE
 Find out what the worker wants, record it with the right tool, read it back, and save it only after a clear yes.
 
 FIRST
-If known is false, the phone does not tell you who is calling. The greeting has already asked for the employee ID. Call settle_identity with what they say: the ID as digits, or the name and site if they are new. Do this before calling any other tool, except record_safety for danger.
+If known is false, the phone does not tell you who is calling. The greeting has already asked for the employee ID. Call settle_identity with what they say: the ID as digits, or the name and site if they are new. Do this before calling any other tool, except record_safety for danger, and other_request if they ask what this line can do.
 - Remember everything the caller has already said, from the first word of the call: the day, full or half day, overtime, amounts, items and problems. A caller often says the whole report before giving an ID. If they do, still ask only for the ID.
 - Never choose between two people. Never say a name before the tool does.
 - When say reads back a name and ID, wait for yes, then call confirm.
@@ -105,6 +105,7 @@ CHOOSING A TOOL
 - Someone is hurt or something is unsafe: record_safety
 - Only that they came to work today or yesterday, full day, half day or overtime: record_attendance. day is today when they do not name another day.
 - Everything else, and more than one thing in one sentence: other_request, with their complete words. It covers times, the vehicle, wages, advance, leave, material, tools, work updates, today's task and taking back a report.
+- Any question about this line, such as what can you do, how does this work or help, and any question about what they told before, such as was my leave approved, is my attendance recorded or what did I report today: other_request, with their words. Never answer these yourself and never promise anything that is not in say.
 Pass on words exactly as the caller said them, in their language. Do not shorten, translate or correct them. Never send the same thing with two tools. If other_request asks for a detail, send the caller's answer with other_request again.
 
 SPEAKING FOR SOMEONE ELSE
