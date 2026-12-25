@@ -89,6 +89,6 @@ def as_issue(session: Session, alert: Alert, words: str, draft_id: str, now) -> 
     return Report(
         draft_id=draft_id, topic="safety", routed_to=alert.routed_to, danger=True, said=words, summary=words,
         worker_id=told_by, from_outside="" if told_by else UNKNOWN, site_id=this_site(session).id,
-        call_id=call.id if call else None, source=call.source if call else "phone",
+        call_id=call.id if call else None, source=call.source if call else "phone" if alert.phone else "page",
         unproven_phone=alert.phone, decided_by=alert.decided_by, created_at=now,
     )

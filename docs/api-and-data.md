@@ -48,7 +48,7 @@ A call the app did not hear, or one from a time when it was failing, also puts t
 
 ## Console parts that renew themselves
 
-These need a signed in console, like the pages.
+These need a signed in console, like the pages. Only `/feedback/<code>`, the page for visitors, does not.
 
 | Path | What it does |
 | --- | --- |
@@ -68,7 +68,7 @@ Everything is in one SQLite file.
 | `ride` | Everything told about the ride to and from the site |
 | `report` | Everything reported or asked for, with its status and the worker's words |
 | `review` | Reports waiting for someone to check who sent them |
-| `visit` | What people from outside told, with their name or company and a mark from 1 to 5 if they gave one |
+| `visit` | What people from outside told on the line or on the feedback page, with their name or company and a mark from 1 to 5 if they gave one |
 | `blocked` | Phone numbers the manager has blocked |
 | `alert` | Danger reports, live or waiting to be confirmed |
 | `call`, `turn`, `callend` | Each call, what was said and answered, and how it ended |

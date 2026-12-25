@@ -26,6 +26,10 @@ class Site(SQLModel, table=True):
     keep_months: int = 0
     # How often a number that belongs to no approved worker may call or report in a day.
     unknown_calls: int = 10
+    # The number people call. It is printed on the poster.
+    line_number: str = ""
+    # In the address of the feedback page. The page is closed while this is empty.
+    feedback_code: str = ""
 
 
 class Blocked(SQLModel, table=True):

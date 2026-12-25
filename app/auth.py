@@ -62,10 +62,15 @@ def full_name(settings: Settings, role: str, person: Supervisor | None) -> str:
     return f"{name}, {role}" if name else role.capitalize()
 
 
-def signed_in(request: Request, session: Db, settings: Config, now: Now) -> None:
+def login_of(request: Request, session: Session, now: datetime) -> LoginSession | None:
     token = request.cookies.get(COOKIE, "")
     found = session.get(LoginSession, digest(token)) if token else None
-    if found is None or found.expires_at <= now.timestamp():
+    return found if found and found.expires_at > now.timestamp() else None
+
+
+def signed_in(request: Request, session: Db, settings: Config, now: Now) -> None:
+    found = login_of(request, session, now)
+    if found is None:
         raise SignInNeeded
     person = session.get(Supervisor, found.supervisor_id) if found.supervisor_id else None
     if (found.role == "supervisor" and person is None) or (person and not person.active):

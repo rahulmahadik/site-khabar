@@ -1,5 +1,6 @@
 """What the manager can change here, and what is set up in the .env file."""
 
+import secrets
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Request
@@ -15,8 +16,9 @@ from app.blocking import everyone_blocked
 from app.config import Settings
 from app.deps import Config, Db, Phones, Voice
 from app.forms import ConsoleForm, Given, check
+from app.languages import HINDI, NAMES
 from app.models import Change, Site
-from app.phones import is_full
+from app.phones import UnclearPhone, is_full, spaced, typed_phone
 from app.sites import this_site
 from app.templating import templates
 
@@ -74,6 +76,12 @@ def show(request: Request, session: Session, settings, sarvam, outbound, status=
         "adding": {},
         "keep_choices": old_records.CHOICES,
         "blocked": everyone_blocked(session),
+        "posters": {
+            "line_number": spaced(site.line_number),
+            "language": "bn-IN",
+            "is_open": bool(site.feedback_code),
+            "languages": [(code, name) for code, name in NAMES.items() if code != HINDI],
+        },
         "problems": {},
         "parts": set_up(settings, sarvam.ready, outbound.ready, request.app.state.call_log.ready),
     }
@@ -137,3 +145,57 @@ def add_site(
     show_site(request, session, site.id)
     session.commit()
     return RedirectResponse("/settings", 303)
+
+
+class PosterForm(ConsoleForm):
+    language: str
+    line_number: str = Field(default="", max_length=40)
+
+    @field_validator("language")
+    @classmethod
+    def third_language(cls, language: str) -> str:
+        if language not in NAMES or language == HINDI:
+            raise ValueError("Choose one from the list.")
+        return language
+
+    @field_validator("line_number")
+    @classmethod
+    def full_number(cls, line_number: str) -> str:
+        try:
+            return typed_phone(line_number) if line_number else ""
+        except UnclearPhone as error:
+            raise ValueError(str(error)) from None
+
+
+@router.post("/poster", dependencies=[Depends(manager_only)])
+def make_poster(
+    request: Request, session: Db, settings: Config, sarvam: Voice, outbound: Phones, who: Who, given: Given
+):
+    form, problems = check(PosterForm, given)
+    if problems:
+        typed = {"line_number": given.get("line_number", ""), "language": given.get("language", "")}
+        return show(request, session, settings, sarvam, outbound, 422, poster_given=typed, problems=problems)
+    # The demo has one address for everyone and never keeps a number.
+    if not request.app.state.demo:
+        site = this_site(session)
+        if form.line_number != site.line_number:
+            site.line_number = form.line_number
+            note(session, who, "Changed the number of the phone line" if form.line_number else "Removed the number of the phone line")
+        if not site.feedback_code:
+            site.feedback_code = secrets.token_urlsafe(9)
+            note(session, who, "Opened the feedback page for visitors")
+        session.add(site)
+        session.commit()
+    return RedirectResponse(f"/print/poster?language={form.language}", 303)
+
+
+@router.post("/poster/off", dependencies=[Depends(manager_only)])
+def close_feedback_page(session: Db, who: Who):
+    """The posters on the wall stop working. A new poster gets a new address."""
+    site = this_site(session)
+    if site.feedback_code:
+        site.feedback_code = ""
+        session.add(site)
+        note(session, who, "Closed the feedback page for visitors")
+        session.commit()
+    return RedirectResponse("/settings#poster", 303)

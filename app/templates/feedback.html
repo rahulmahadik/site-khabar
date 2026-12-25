@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ words.headline }}{% endblock %}
+{% block outside %}
+<main lang="{{ words.html }}" class="mx-auto max-w-lg px-4 pt-6 pb-10">
+  <p class="flex items-center gap-3 text-lg font-semibold"><span class="grid size-9 shrink-0 place-items-center rounded-lg bg-amber text-xl text-slate-900">{{ icon("hard-hat") }}</span>{{ site.name }}</p>
+  {% if done %}
+  <div role="status" class="panel mt-6 p-6 text-center"><span class="flex justify-center text-3xl text-good">{{ icon("check") }}</span>{% if kept %}<h1 class="mt-2 text-xl font-semibold">{{ words.thanks }}</h1>{% endif %}{% if request.app.state.demo %}<p class="mt-3 text-soft">{{ words.demo }}</p>{% endif %}</div>
+  {% else %}
+  <nav aria-label="Language" class="mt-5 flex flex-wrap gap-2">{% for code, own_name in names.items() %}<a href="?language={{ code }}" lang="{{ code[:2] }}" hreflang="{{ code[:2] }}" {% if code == language %}aria-current="true"{% endif %} class="chip min-h-11">{{ own_name }}</a>{% endfor %}</nav>
+  <h1 class="mt-6 text-2xl font-semibold tracking-tight">{{ words.headline }}</h1>
+  {% if problem %}<p role="alert" class="notice-bad mt-4">{{ words[problem] }}</p>{% endif %}
+  <form method="post" class="mt-5 grid gap-6">
+    <input type="hidden" name="draft" value="{{ draft }}"><input type="hidden" name="language" value="{{ language }}">
+    <div hidden><input name="website" tabindex="-1" autocomplete="off"></div>
+    <label class="block font-medium">{{ words.name }}<input name="name" value="{{ given.name }}" required maxlength="80" autocomplete="name" class="field py-3"></label>
+    <fieldset><legend class="font-medium">{{ words.about }}</legend><div class="mt-2 grid grid-cols-2 gap-2">{% for key, label in words.choices.items() %}<label class="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-line bg-surface px-3 has-checked:border-primary has-checked:bg-fill"><input type="radio" name="about" value="{{ key }}" required class="size-5 shrink-0 accent-full" {% if given.about == key %}checked{% endif %}>{{ label }}</label>{% endfor %}</div></fieldset>
+    <label class="block font-medium">{{ words.words }}<textarea name="words" required maxlength="600" rows="4" class="field">{{ given.words }}</textarea></label>
+    <fieldset><legend class="font-medium">{{ words.rating }}</legend><div class="mt-2 grid grid-cols-5 gap-2">{% for mark in range(1, 6) %}<label class="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg border border-line bg-surface font-semibold has-checked:border-primary has-checked:bg-fill"><input type="radio" name="rating" value="{{ mark }}" class="size-5 accent-full" {% if given.rating == mark %}checked{% endif %}>{{ mark }}</label>{% endfor %}</div></fieldset>
+    <button class="button w-full py-3.5 text-base">{{ words.send }}</button>
+    <p class="text-sm text-muted">{{ words.kept }}</p>
+  </form>
+  {% endif %}
+  <p class="notice-bad mt-6">{{ words.danger }}</p>
+</main>
+{% endblock %}

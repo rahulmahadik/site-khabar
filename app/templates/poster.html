@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Poster for visitors, Site Khabar{% endblock %}
+{% block scripts %}<style>@page { size: A4; margin: 0 }</style>{% endblock %}
+{% block main %}
+<div class="mb-4 flex items-center justify-between gap-3 print:hidden"><a href="/settings#poster" class="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Settings</a><button type="button" data-print class="button">{{ icon("printer") }}Print</button></div>
+{% if not reachable %}<p role="status" class="notice-bad mb-4 print:hidden">This page was opened with an address that only this network knows, so other phones cannot open the code. Open the console with its public address, then print.</p>{% endif %}
+<section data-as-is aria-label="Poster" class="mx-auto flex aspect-[210/297] w-full max-w-3xl flex-col bg-white text-slate-900 shadow-card @container print:fixed print:inset-0 print:aspect-auto print:h-full print:max-w-none print:shadow-none">
+  <div class="flex items-center gap-[3cqw] bg-side px-[6cqw] py-[4cqw] text-white [print-color-adjust:exact]"><span class="grid size-[9cqw] shrink-0 place-items-center rounded-[2cqw] bg-amber text-[6cqw] text-slate-900">{{ icon("hard-hat") }}</span><p class="text-[5cqw] leading-tight font-semibold">{{ site.name }}</p></div>
+  <div class="flex flex-1 flex-col justify-evenly px-[6cqw]">{% for words in languages_shown %}<p lang="{{ words.html }}" class="text-[5.4cqw] leading-snug font-semibold text-balance">{{ words.headline }}</p>{% endfor %}</div>
+  <div class="flex items-center gap-[5cqw] border-t-[0.6cqw] border-amber px-[6cqw] py-[5cqw]">
+    <div class="w-[32cqw] shrink-0 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full">{{ square }}</div>
+    <div class="min-w-0 flex-1">{% for words in languages_shown %}<p lang="{{ words.html }}" class="text-[2.9cqw] leading-relaxed">{{ words.scan }}</p>{% endfor %}
+      {% if number or request.app.state.demo %}<p class="mt-[2.5cqw] flex flex-wrap gap-x-[2cqw] text-[2.9cqw]">{% for words in languages_shown %}<span lang="{{ words.html }}">{{ words.call }}</span>{% endfor %}</p><p class="text-[6cqw] leading-tight font-bold">{{ number or "your number here" }}</p>{% endif %}</div>
+  </div>
+</section>
+{% endblock %}

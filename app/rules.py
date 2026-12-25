@@ -19,6 +19,7 @@ SOURCES = {
     "phone": "By phone",
     "browser": "By browser voice",
     "console": "In the console",
+    "page": "On the feedback page",
     "challan": "From a challan photo",
 }
 

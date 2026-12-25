@@ -9,7 +9,7 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 - It all sits in one SQLite file on the machine that runs the app. The file is not encrypted, so protect the machine and its backups.
 - Nothing is deleted by itself unless the manager chooses a time under **Settings**, from 3 months to 2 years. Then old calls with their words, checked reports, closed issues, closed visitor entries, summaries and old announcements are deleted for good. Attendance, wages, payments, stock, the change log and anything still open stay. Backups keep what they had. When a worker has left, the manager can remove their name, phone and words from their profile. Days, wages and payments stay without a name. A daily report or summary that mentions them has to be dealt with by hand.
 
-**People from outside**, such as a driver, a supplier, a neighbour or a client: their name or company, their phone number, what it was about, their words, and a mark if they gave one. If the manager has chosen a time under **Settings**, closed entries older than that are deleted. Without a time they stay. The manager can delete one at any moment, and the words of that call go with it. An issue made from it stays until it is removed as an issue.
+**People from outside**, such as a driver, a supplier, a neighbour or a client: their name or company, their phone number if they called, what it was about, their words, and a mark if they gave one. If the manager has chosen a time under **Settings**, closed entries older than that are deleted. Without a time they stay. The manager can delete one at any moment, and the words of that call go with it. An issue made from it stays until it is removed as an issue.
 
 ## What is sent to Sarvam
 
@@ -63,9 +63,9 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 - Ten wrong tries for one name lock that name for ten minutes. Signing in without a name is counted separately.
 - Turning off a login, or giving a new password, ends that person's sessions at once.
 - A sign in lasts 12 hours. Only a hash of it is stored. The cookie cannot be read by scripts.
-- Every page needs a sign in. Only `/health` is open, and it says nothing about the site. The agent endpoints need a bearer secret and stay closed without one. Webhooks also need a fresh signature.
+- Every page needs a sign in. Two things are open. `/health` says nothing about the site. The feedback page for visitors shows the name of the site, and opens only with the code on the poster, which does not exist until the manager makes one. It takes 5 messages an hour from one internet address and 100 a day in all, and shows nothing that others wrote. The internet address is not saved. The agent endpoints need a bearer secret and stay closed without one. Webhooks also need a fresh signature.
 - Pages run only the app's own scripts, and cannot be shown inside another site.
-- Phone numbers are masked on every page. Logs hold no speech, names or numbers.
+- Phone numbers are masked in lists and reports. The number of your own phone line is shown on the poster. Logs hold no speech, names or numbers.
 - Secrets are read from `.env`, which is not in the repository. The Settings page shows only whether each is set.
 - Every change made in the console is listed under Changes, with the name or role of the person who made it.
 

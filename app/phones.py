@@ -77,6 +77,11 @@ def typed_phone(given: str) -> str:
     raise UnclearPhone(NO_COUNTRY if re.fullmatch(r"[689]\d{7}", tidy(given)) else NOT_FULL)
 
 
+def spaced(phone: str) -> str:
+    """Easier to read and to dial from a poster."""
+    return format_number(parse(phone), PhoneNumberFormat.INTERNATIONAL) if phone else ""
+
+
 def is_full(given: str) -> bool:
     try:
         return bool(typed_phone(given))

@@ -17,6 +17,7 @@ from app import (
     calls,
     console,
     emergency,
+    feedback,
     gear,
     help,
     hooks,
@@ -51,6 +52,7 @@ from app.config import Settings
 from app.db import make_engine
 from app.deps import site_now
 from app.health import Health
+from app.limits import Counts
 from app.missed import free_unfinished_turns
 from app.outbound import Outbound
 from app.samples import WithSamples
@@ -77,6 +79,7 @@ ROUTED = (
     live,
     undo,
     printing,
+    feedback,
     settings_page,
     logins,
     help,
@@ -186,12 +189,14 @@ def create_app(
     app.state.health = Health()
     app.state.tried = {}
     app.state.undo = {}
+    app.state.feedback_from = Counts(feedback.AN_HOUR, feedback.FROM_ONE_ADDRESS)
     templates.env.globals["undo_offer"] = undo.on_offer
     app.middleware("http")(add_safety_headers)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     for module in ROUTED:
         app.include_router(module.router)
     app.include_router(logins.own)
+    app.include_router(feedback.public)
 
     app.add_exception_handler(auth.SignInNeeded, auth.sign_in_needed)
 

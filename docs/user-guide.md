@@ -119,6 +119,10 @@ A delivery driver, a supplier, a neighbour or a client can use the same line wit
 
 **Visitors** shows it with their own words and the translation. Complaints and marks of 1 or 2 start under **To follow up**. **Make it an issue** and **Note the delivery** are one tap each, and nothing else changes attendance, wages, stock or issues. A noted delivery is listed on the **Stock** page as a reminder, so add the material there yourself. The manager can delete an entry with its words.
 
+![The poster with a square code, in English, Hindi and Tamil](images/poster.webp)
+
+**A poster for the gate.** Under **Settings**, type the number of your phone line if you have one, choose a third language and press **Make the poster**. The square code opens a short feedback page in the phone's browser, in ten Indian languages and English, without a sign in. What is sent there also lands under **Visitors**. Open the console with its public address before you print, because the code holds that address. **Close the feedback page** makes printed posters stop working, and the next poster gets a new code.
+
 ### Attendance
 
 ![The week, one row for each worker](images/attendance.webp)

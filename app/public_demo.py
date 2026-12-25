@@ -10,7 +10,6 @@ import hashlib
 import secrets
 import sys
 import tempfile
-from collections import Counter
 from contextlib import suppress
 from dataclasses import dataclass
 from ipaddress import ip_address, ip_network
@@ -30,6 +29,7 @@ from app.call_log import CallLog
 from app.config import Settings
 from app.demo import blank_settings, fill_records
 from app.health import Health
+from app.limits import Counts
 from app.main import create_app
 from app.outbound import Outbound
 from app.samples import WithSamples
@@ -63,20 +63,6 @@ class Copy:
     def remove(self) -> None:
         self.app.state.engine.dispose()
         self.file.unlink(missing_ok=True)
-
-
-class Counts:
-    """How often each address did something in the current stretch of time."""
-
-    def __init__(self, seconds: int, most: int):
-        self.seconds, self.most = seconds, most
-        self.began, self.seen = 0.0, Counter()
-
-    def is_too_many(self, address: str, now: float) -> bool:
-        if now - self.began > self.seconds:
-            self.began, self.seen = now, Counter()
-        self.seen[address] += 1
-        return self.seen[address] > self.most
 
 
 def most_bytes(path: str) -> int:
@@ -139,6 +125,7 @@ class PublicDemo:
                 "demo": True,
                 "tried": {},
                 "undo": {},
+                "feedback_from": self.site.state.feedback_from,
             }
         )
         return Copy(app, file, self.clock())
