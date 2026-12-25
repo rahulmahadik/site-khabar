@@ -2,14 +2,14 @@
 
 ## Endpoints for a phone agent
 
-All are `POST` with JSON and need `Authorization: Bearer <AGENT_SECRET>`. Without a secret in `.env` they answer 503. Every body can carry the call's `interaction_id`, `phone` and `language_name`.
+[Connect a phone agent](phone-agent.md) shows how to set these up in Sarvam. All are `POST` with JSON and need `Authorization: Bearer <AGENT_SECRET>`. Without a secret in `.env` they answer 503. Every body can carry the call's `interaction_id`, `phone` and `language_name`.
 
 Every field may arrive as text, such as `"true"` or `"2.0"`, or be empty or missing. A clear value is understood in any letter case. An empty one counts as not said. For anything unclear, and for an amount or a day that is missing, the status is `ask` and `say` asks for it again. A danger that is not a clear `false` or `no` counts as danger. Without an `interaction_id`, the newest open call from the same phone in the last hour is used.
 
 | Path | What it does |
 | --- | --- |
 | `/tools/caller` | Starts the call. Says who is calling, what to greet them with, and their language by name in `first_language` |
-| `/tools/identity` | Takes a name and site, or an employee ID, and reads the name back |
+| `/tools/identity` | For a phone that is not known. Takes a name and site, or an employee ID, and reads the name back |
 | `/tools/pin` | Checks a worker's PIN on another phone, if the site uses PINs |
 | `/tools/message` | Keeps the caller's words when it cannot tell who they are |
 | `/tools/attendance` | Today's attendance and overtime |
@@ -25,6 +25,8 @@ Every field may arrive as text, such as `"true"` or `"2.0"`, or be empty or miss
 | `/tools/alert-answer` | Safe, or needs help, on an emergency call |
 
 Each topic answers with a `status` and a `say` text in the caller's language. That is the language on their worker page, until `language_name` changes during the call. A caller who is not known gets the language the call starts in, and then the one they switch to. The agent speaks `say` as it is. The status `identified` means the caller is now known, and the agent goes on with what they already said. If the app fails, the status is `failed` and `say` asks the caller to say it again.
+
+A worker is found by their phone number, with or without the plus sign. If an extra +91 or 0 stands in front of a foreign number, the worker is still found when exactly one fits. If two could fit, the caller has to say their ID.
 
 `/tools/caller` sends a `draft_id` when the greeting reads back a report left half done in an earlier call. `/tools/confirm` sends the same thing as `next_draft_id`.
 

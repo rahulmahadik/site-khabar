@@ -11,7 +11,8 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 
 ## What is sent to Sarvam
 
-- Recordings of the worker line, the daily report and announcements, to turn them into text.
+- Phone calls. The Sarvam Voice Agent hears and speaks the whole call, and gets the caller's number. It keeps its own call log in your Sarvam account, so check there what is kept and for how long.
+- Recordings of the browser line, the daily report and announcements, to turn them into text.
 - That text, to sort it, fill in records and join repeat reports.
 - Replies to be spoken. A reply can hold the worker's name, and their wages if they asked.
 - Plans, announcements, alerts and summaries, to be translated or spoken.
@@ -39,6 +40,7 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 ## Who is calling
 
 - Only a registered phone is proof. A name or an ID is a claim.
+- Numbers from any country are kept in one form, with + and the country code. If a number could belong to two workers, the line asks for an ID.
 - A site can turn on 4 digit worker PINs. They are off by default. The right PIN on another phone is enough for reports about work, tools and material. Attendance, wages and advances still wait for a check, and money is still not told.
 - Three wrong tries lock a PIN for 30 minutes, counted over all calls. The PIN is compared by code and kept as a salted hash. Four digits are easy to guess for someone who has the database file, so do not reuse a bank PIN.
 - The PIN is removed from the words of a call before they are stored here. Sarvam still hears it, and a phone agent's own transcript can hold it.

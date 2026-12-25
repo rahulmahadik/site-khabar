@@ -1,7 +1,7 @@
 [project]
 name = "site-khabar"
 version = "0.1.0"
-description = "Construction site records by voice, in the browser"
+description = "A voice AI agent for construction sites"
 readme = "README.md"
 requires-python = ">=3.15"
 dependencies = [

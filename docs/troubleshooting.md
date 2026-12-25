@@ -13,11 +13,17 @@
 | The line keeps asking for yes or no | Say a clear yes, or say what is wrong. A hum does not count |
 | The line asks for an employee ID | The phone is not registered, or several workers share it. The ID is on the worker's profile |
 | The line says the PIN is off for a while | It was wrong three times. Wait 30 minutes, or let the manager set a new one on the worker's page |
+| "The country code is missing" when adding a worker | Type + and the country code first, such as +65 8123 4567 |
+| The phone line does not know a registered worker | Check the number on their page, with its country code. If two workers fit, the line has to ask |
+| The phone line greets in the wrong language | Check the language on the worker's page. In Sarvam, `first_language` has to be saved into **First language**, and the greeting translations generated again |
+| The phone agent only says it is not sure the words arrived | The app cannot be reached. Check that it runs and that the address in the tools is right |
+| Phone calls stay open in the call log | The [webhook](phone-agent.md#7-webhook) is not connected |
 | A report does not show in attendance or requests | Look under **To check**. It came from another phone or a new worker |
 | A plan says "Not translated yet" | Save the plan again |
 | A challan could not be read | Take a sharper photo in good light, or add the material by hand |
 | "Not connected" on Today | The app stopped or the network dropped. It tries again by itself |
 | `/tools` answers 503 | `AGENT_SECRET` is not set in `.env` |
+| `/tools` answers 401 | The secret in Sarvam is not the `AGENT_SECRET` in `.env` |
 | `/hooks` answers 401 | Check the bearer secret and the signing secret, and that the machine's clock is right |
 | Another program uses the port | Add `--port 8001`, or for the demo `uv run python -m app.demo 8011` |
 | A line in `app/words/languages` was changed and is no longer heard when speech fails | Run `uv run python -m app.spoken_clips`. It records only what changed, with your Sarvam key |

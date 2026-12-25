@@ -6,7 +6,7 @@
 
 Site Khabar is a voice AI agent. It listens, works out what the worker needs, asks for what is missing, reads it back, and gets the task done after a clear yes.
 
-It works in the browser today. A phone number is not connected yet.
+Workers can phone in through a Sarvam Voice Agent, or speak in the browser.
 
 <img src="docs/hackathon-badge.gif" alt="My participant badge for the Sarvam Year-End Hackathon" width="360">
 
@@ -48,7 +48,40 @@ One example, from the first call to a finished task. Ramesh needs an advance.
 | 6. Act | He says yes. The request is saved and waits for the manager, who approves it | **Decisions API** makes sure the yes is clear. Code saves it |
 | 7. Follow up | His next call begins with the answer. The manager pays him and marks it as paid, and it comes off what he is owed | Code keeps the answer. **Bulbul** says it |
 
-Plain code does the arithmetic and never saves the same recording twice. In the console, **Dictate** writes down the supervisor's speech, **Mayura** translates and **Document AI** reads delivery challans. [Which model does what, and why](docs/sarvam.md).
+Plain code does the arithmetic and never saves the same report twice. In the console, **Dictate** writes down the supervisor's speech, **Mayura** translates and **Document AI** reads delivery challans. [Which model does what, and why](docs/sarvam.md).
+
+### On the phone
+
+A worker needs only a phone that can call. A **Sarvam Voice Agent** answers, and Site Khabar does the checking and saving.
+
+```mermaid
+sequenceDiagram
+    participant W as Worker
+    participant A as Sarvam Voice Agent
+    participant K as Site Khabar
+    W->>A: Calls the line
+    A->>K: Who has this number?
+    K-->>A: The name, and a greeting in their language
+    A->>W: Greets them by name
+    W->>A: Full day today, two hours overtime
+    A->>K: Attendance
+    K-->>A: The words to read back
+    A->>W: Reads it back and asks if it is right
+    W->>A: Yes
+    A->>K: Confirmed
+    K-->>A: Saved, now on the console
+```
+
+| | On my phone line | In the browser |
+| --- | --- | --- |
+| Knows the caller, or asks for their ID | Yes | Yes |
+| Attendance with overtime | Yes | Yes |
+| Danger reports | Yes | Yes |
+| Reads back, and saves after a yes | Yes | Yes |
+| Takes a message from an unknown caller | Yes | Yes |
+| Times, the ride, wages, advance, leave, material, tools, work updates, today's task, cancelling, PINs | Built and tested in the app, not connected to the phone yet | Yes |
+
+I have tried it with real calls in Hindi and Marathi. To connect your own agent, follow the [phone agent guide](docs/phone-agent.md).
 
 ## Try the demo
 
@@ -62,9 +95,11 @@ Open http://localhost:8010, choose **Open the demo** and follow the twelve steps
 
 ## What works today
 
-> **Not tried with real workers yet.** My tests use faked Sarvam calls. I also ran a small check against the real Sarvam service in Hindi, Bengali, Odia and Marathi, using computer-made speech. See [known limits](docs/limits.md).
+> **Not tried by workers on a site yet.** I made the real phone calls myself. More than 1,100 automated tests use faked Sarvam calls, and I checked the browser line against the real Sarvam service in four languages with computer-made speech. See [known limits](docs/limits.md).
 
 **For the worker**
+
+In the browser. The table above shows what the phone line can do.
 
 - **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in eight Indian languages.
 - **Change your mind.** "No, half day" is read back again, and a report from today can be changed or cancelled by voice. What is already approved or paid goes to a person first.
@@ -83,11 +118,12 @@ Open http://localhost:8010, choose **Open the demo** and follow the twelve steps
 - **Requests, issues, stock, safety gear and plans.** Repeat reports of one problem become one issue. A photo of a delivery challan fills the stock list.
 - **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.
 - **Weekly and incident reports** to print.
-- **Emergency alert**, written once, checked in every language, then called out. Tested with faked calls only.
+- **Emergency alert**, written once, checked in every language, then called out. No real emergency call has been made yet.
 - **Workers who leave** are no longer counted or called, and their personal details can be removed.
 - **A login for each supervisor**, added, limited to a site or turned off by the manager. Every change shows who made it.
 - **Search as you type** from any page with `/` or Ctrl+K, and a menu that folds away and counts what waits.
 - **New dangers show on every page** within seconds, and handling, approving or refusing can be undone for a short time.
+- **Phones from any country.** A worker's number can be Indian or foreign, and the line still knows them.
 - **Several sites**, and the whole console in Hindi or English. A worker's words show in the reader's language first, with the original below.
 
 ## Run your own site
@@ -106,6 +142,7 @@ Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backu
 | --- | --- |
 | [User guide](docs/user-guide.md) | The manager, the supervisor and the worker. The worker's part is also in Hindi |
 | [Setup](docs/setup.md) | Running it yourself |
+| [Phone agent](docs/phone-agent.md) | Connecting your own Sarvam Voice Agent, step by step |
 | [Architecture](docs/architecture.md) | How a spoken sentence becomes a record |
 | [Sarvam products](docs/sarvam.md) | Which model is used where |
 | [API and data](docs/api-and-data.md) | The phone agent endpoints and the tables |
@@ -120,7 +157,8 @@ Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backu
 
 ## What comes next
 
-- [ ] Connecting a phone number and agent, so a keypad phone is enough
+- [ ] Connecting the other actions to the phone line
+- [ ] Letting workers on a real site try it
 - [ ] A first real emergency call to test phones
 
 ## Good to know

@@ -49,7 +49,9 @@ To record money you paid, open the worker under **Workers** and use **Record a p
 
 Add workers under **Workers**, or let them register by calling. A worker who registered by voice is marked as unverified until you check the name and number and tick the box.
 
-Each worker gets a 4 digit employee ID that is unique on the site. Shorter IDs from before stay valid. It is printed on the payslip. Tell them the number, because the line asks for it when they call from another phone.
+**Phone numbers can be from any country.** Type + and the country code first, such as +91 81234 56789 or +65 8123 4567. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the line knows who is calling, and the language you choose is the one it speaks with them.
+
+Each worker gets a 4 digit employee ID that is unique on the site. It is printed on the payslip. Tell them the number, because the line asks for it when they call from another phone.
 
 If workers often call from another phone, turn on worker PINs under **Settings**. Then set a 4 digit PIN on each worker's page and tell it to them in person. PINs are off by default, and attendance and money still wait for your check.
 
@@ -143,11 +145,13 @@ Write the message once and check it in every language before anyone is called. T
 
 ## Worker
 
-Site Khabar is a voice AI agent that listens and answers aloud. You need no app and no reading. For now the line runs in the browser on the site's phone or computer. A phone number is not connected yet.
+Site Khabar is a voice AI agent that listens and answers aloud. You need no app and no reading. If your site has a phone line, call its number. You can also speak in the browser on the site's phone or computer.
 
 1. Say what you want in your own language. For example: "I worked a full day today and two hours overtime".
 2. Listen. The line repeats what it understood.
 3. Say **yes** if it is right. Say what is wrong if it is not. Nothing is saved without your yes.
+
+By phone, the line takes your attendance with overtime and reports of danger for now, or a message if it does not know you. Everything below works in the browser.
 
 | You can say | What happens |
 | --- | --- |
@@ -180,7 +184,9 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 
 ## मज़दूर के लिए
 
-साइट ख़बर एक वॉइस एआई एजेंट है, जो आपकी बात सुनता है और बोलकर जवाब देता है। कोई ऐप नहीं चाहिए और पढ़ना ज़रूरी नहीं है। अभी यह लाइन साइट के फ़ोन या कंप्यूटर के ब्राउज़र में चलती है। फ़ोन नंबर अभी जुड़ा नहीं है। आपकी बताई समस्या साइट बंद कर दे, तो अगली कॉल की शुरुआत में आप यह सुनेंगे। असल में न निपटी हो तो बताइए।
+साइट ख़बर एक वॉइस एआई एजेंट है, जो आपकी बात सुनता है और बोलकर जवाब देता है। कोई ऐप नहीं चाहिए और पढ़ना ज़रूरी नहीं है। आपकी साइट की फ़ोन लाइन हो तो उसके नंबर पर कॉल कीजिए। साइट के फ़ोन या कंप्यूटर के ब्राउज़र में भी बोल सकते हैं।
+
+आपकी बताई समस्या साइट बंद कर दे, तो अगली कॉल की शुरुआत में आप यह सुनेंगे। असल में न निपटी हो तो बताइए।
 
 1. अपनी भाषा में अपनी बात बोलिए। जैसे: "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"।
 2. सुनिए। लाइन वही बात दोहराएगी जो उसने समझी।
@@ -189,6 +195,8 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 आज अपनी बताई बात आप बोलकर बदल या रद्द कर सकते हैं। जो मंज़ूर हो चुकी है या जिसका पैसा मिल चुका है, उसे पहले सुपरवाइज़र जाँचेगा।
 
 हाँ बोलने से पहले कॉल कट जाए तो कुछ दर्ज नहीं होता। उसी फ़ोन से अगली कॉल पर लाइन वही बात फिर सुनाकर पूछेगी।
+
+फ़ोन पर अभी ओवरटाइम के साथ हाज़िरी और ख़तरे की ख़बर दर्ज होती है। लाइन आपको न पहचाने, तो आपका संदेश रख लेती है। नीचे लिखी हर बात ब्राउज़र में होती है।
 
 | आप बोल सकते हैं | क्या होगा |
 | --- | --- |

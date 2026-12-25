@@ -30,7 +30,7 @@ Fill in `.env` before starting. Then open http://localhost:8000 and sign in. The
 | `MANAGER_NAME` | Showing the manager's name on approvals and changes | Optional |
 | `SUPERVISOR_PASSWORD` | One shared login for supervisors | At least 12 characters. Optional. A login for each person is better, under **Settings** |
 | `GUEST_PIN` | Letting someone look without changing anything | At least 6 characters. Optional |
-| `AGENT_SECRET` | The phone agent endpoints | A long random value of your own |
+| `AGENT_SECRET` | The phone line | A long random value of your own. See [Connect a phone agent](phone-agent.md) |
 | `WEBHOOK_SIGNING_SECRET` | The end of each phone call | Shown by Sarvam when you save the webhook |
 | `OUTBOUND_CALLS` | Emergency calls to workers | Nobody is called unless this is `on` and the ids below are set |
 | `SARVAM_VOICE_AGENTS_API_KEY`, `VOICE_AGENTS_ORG_ID`, `VOICE_AGENTS_WORKSPACE_ID`, `EMERGENCY_CAMPAIGN_ID` | Emergency calls | From your Voice Agents campaign |
@@ -39,7 +39,7 @@ Fill in `.env` before starting. Then open http://localhost:8000 and sign in. The
 
 The **Settings** page shows which of these are switched on, never their values.
 
-The microphone works on `localhost` or over HTTPS. Browsers block it on any other address.
+A phone agent needs the app at an HTTPS address that Sarvam can reach. The microphone works on `localhost` or over HTTPS. Browsers block it on any other address.
 
 ## A made-up week
 
@@ -59,7 +59,7 @@ Stop the app and copy `site_khabar.db`. A database made by an older version is b
 uv run pytest
 ```
 
-They use faked Sarvam calls, so they need no key and cost nothing.
+There are more than 1,100. They use faked Sarvam calls, so they need no key and cost nothing. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
 
 ## Changing the look
 

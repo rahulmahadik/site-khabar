@@ -5,13 +5,13 @@ Site Khabar is a voice AI agent: one Python app, one SQLite file, and Sarvam for
 ```mermaid
 flowchart TB
     subgraph Speak
-        W([Worker]) --> V[Browser line<br>/voice]
-        W -. not connected yet .-> A[Sarvam Voice Agent]
+        W([Worker]) -->|phone call| A[Sarvam Voice Agent]
+        W -->|browser| V[Browser line<br>/voice]
         S([Supervisor]) --> R[Daily report<br>/reports]
     end
     subgraph App
         V --> C[Conversation<br>one turn at a time]
-        A -.-> T[Agent endpoints<br>/tools and /hooks]
+        A <-->|what was said, what to say| T[Agent endpoints<br>/tools and /hooks]
         T --> C
         C --> L[Rules<br>identity, wages, dates]
         L -->|own phone, clear yes| D[(SQLite)]
@@ -26,7 +26,7 @@ flowchart TB
     P --> M([Manager, supervisor, guest])
 ```
 
-## One turn on the line
+## One turn in the browser
 
 1. The browser sends a recording with an id. The same id sent twice gives the same answer and saves nothing twice.
 2. Saaras turns it into text.
@@ -36,10 +36,19 @@ flowchart TB
 6. Code checks the form, works out dates and money, and asks if something is missing.
 7. The record is read back. A clear yes saves it. Anything else does not.
 
+## One turn on the phone
+
+1. When the call starts, the agent sends the caller's number. The app finds the worker and answers with a greeting and their language.
+2. The agent listens, picks a tool, such as attendance, and fills in its fields.
+3. The app checks the fields with the same rules as the browser line. It answers with a status and the exact words to say.
+4. The agent speaks them. After a clear yes it calls `confirm`, and only then is the record saved. A danger is already on the console.
+
+If the app does not know the number, it asks for an employee ID before anything else except a danger. [Connect a phone agent](phone-agent.md) has the full setup.
+
 ## Rules worth knowing
 
 - **Models listen and word things. Code decides and counts.** No model adds up wages or picks who a caller is.
-- **Yes has to be clear.** The score for yes must be at least 0.9. A lower one asks again.
+- **Yes has to be clear.** In the browser, the score for yes must be at least 0.9, and a lower one asks again. On the phone, the agent is told to pass on only a clear yes.
 - **A phone is proof, a name is not.** `app/identity.py` holds that rule, and `app/review.py` holds what waits.
 - **Times never touch pay.** Late, early and hours on site are worked out each time they are shown. Only the days and overtime a person confirmed or approved count for wages.
 - **Each day keeps its wage.** What a day earned is saved with the day.
@@ -51,11 +60,13 @@ flowchart TB
 | --- | --- |
 | `app/conversation.py` | What the line says and does in a call |
 | `app/tools.py`, `app/hooks.py` | The same rules for a phone agent |
+| `app/agent_input.py` | Reads what the phone agent sends, and never guesses |
 | `app/rules.py` | Dates and wages |
 | `app/hours.py` | Site hours, night shifts, and who was late or left early |
 | `app/spoken_numbers.py`, `app/pins.py` | IDs and PINs said one digit at a time |
 | `app/records.py` | What a confirmed report turns into, and how one is changed or cancelled |
 | `app/identity.py`, `app/review.py` | Who is calling, and what needs a check |
+| `app/phones.py` | Phone numbers from any country, kept in one form |
 | `app/spoken_clips.py` | Two recorded lines in each language, for when speech or the network fails |
 | `app/sarvam.py` | Every call to Sarvam, in one file |
 | `app/words/` | The topics and every spoken line, one file for each language |

@@ -2,16 +2,21 @@
 
 ## Not tried yet
 
-- **Real workers and a real site.** Everything so far is my own testing.
-- **A phone number.** The endpoints are built and tested with faked requests. No real phone call has reached them.
+- **Workers on a real site.** Everything so far is my own testing.
+- **Most actions by phone.** I have tried real calls in Hindi and Marathi: knowing the caller, attendance with overtime, a danger report, and the yes. The line can also take a message from an unknown caller. Times, the ride, wages, advances, leave, material, tools, work updates, today's task, cancelling and PINs are built and tested in the app, but not connected to my phone line yet.
+- **The end of a phone call.** The webhook that closes a call and adds its transcript is tested with faked requests only. Without it, phone calls stay open in the call log.
+- **Other languages by phone.** Only Hindi and Marathi have been tried on a real call.
 - **Calling out.** Emergency calls and ringing the manager are tested with faked calls only.
-- **Real speech in Kannada, Tamil, Telugu and Gujarati.** I tried these with computer-made speech only, and only as far as turning it into text. Hindi, Bengali, Odia and Marathi went through the whole flow, also with computer-made speech.
+- **Real speech in Kannada, Tamil, Telugu and Gujarati.** In the browser I tried these with computer-made speech only, and only as far as turning it into text. Hindi, Bengali, Odia and Marathi went through the whole flow, also with computer-made speech.
 - **The newest topics with a real voice.** I tried times, the ride to the site, cancelling and a PIN with the real models, in Hindi and with computer-made speech. Other languages, and changing a report, are tested with faked answers only.
 - **A native reader.** The spoken lines and the Hindi console have not been checked by native speakers of each language.
 - **Safari.** I test in Chrome.
 
 ## How it works today
 
+- On the phone, the agent chooses what to record and speaks the app's words. It can mishear or word something differently. What it recorded is read back before it is saved.
+- An extra +91 in front of a foreign number can look like a real Indian number. If both belong to workers, the line asks for an ID. If only the foreign one does, that worker is assumed.
+- Someone who registers by calling from abroad can be saved with an extra +91 in front. Check the number on their page.
 - The browser line needs internet and a microphone. There is no offline mode.
 - One recording is up to 28 seconds.
 - Asking again the same day for an advance, leave, or the same material or tool changes the first request. It does not add a second one.
@@ -20,7 +25,7 @@
 - A report left half done is offered again only to the same worker on the same phone. What an unknown caller left half done stays in the call log.
 - When Sarvam cannot sort a sentence, danger is found by a short list of words in each language. That list will miss some and raise some false alarms.
 - If the network fails before a browser call has started, the message is only on the screen, because the line does not know the language yet.
-- If the app itself is down, nothing can be recorded, not even a danger. The browser still plays its ready-made line. The phone agent then only tells the worker to say it again and to tell the supervisor.
+- If the app itself is down, nothing can be recorded, not even a danger. The browser still plays its ready-made line. The phone agent only tells the worker to say it again and to tell the supervisor.
 - The line records attendance for today and yesterday. Yesterday waits for a supervisor's check. Older days are corrected in the console.
 - A site has one set of work hours, not one for each trade. Changing them also changes what is shown as late on past days.
 - Without work hours in Settings, a night shift is not recognised, and what is told after midnight counts for the new day.
