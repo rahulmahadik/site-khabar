@@ -134,6 +134,11 @@
     outline: 2px solid var(--full);
     outline-offset: 2px;
   }
+  mark {
+    border-radius: 0.2em;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
   h1,
   h2,
   h3 {
