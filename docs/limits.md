@@ -6,6 +6,7 @@
 - **A phone number.** The endpoints are built and tested with faked requests. No real phone call has reached them.
 - **Calling out.** Emergency calls and ringing the manager are tested with faked calls only.
 - **Real speech in Kannada, Tamil, Telugu and Gujarati.** I tried these with computer-made speech only, and only as far as turning it into text. Hindi, Bengali, Odia and Marathi went through the whole flow, also with computer-made speech.
+- **The newest topics with real speech.** Times, the ride to the site, changing or cancelling a report, and PINs are tested with faked Sarvam answers only.
 - **A native reader.** The spoken lines and the Hindi console have not been checked by native speakers of each language.
 - **Safari.** I test in Chrome.
 
@@ -18,7 +19,8 @@
 - Approving a change to an advance that is already paid does not change the payment.
 - A report left half done is offered again only to the same worker on the same phone. What an unknown caller left half done stays in the call log.
 - When Sarvam cannot sort a sentence, danger is found by a short list of words in each language. That list will miss some and raise some false alarms.
-- If the app itself is down, nothing can be recorded, not even a danger. The phone agent then only tells the worker to say it again and to tell the supervisor.
+- If the network fails before a browser call has started, the message is only on the screen, because the line does not know the language yet.
+- If the app itself is down, nothing can be recorded, not even a danger. The browser still plays its ready-made line. The phone agent then only tells the worker to say it again and to tell the supervisor.
 - The line records attendance for today and yesterday. Yesterday waits for a supervisor's check. Older days are corrected in the console.
 - A site has one set of work hours, not one for each trade. Changing them also changes what is shown as late on past days.
 - Without work hours in Settings, a night shift is not recognised, and what is told after midnight counts for the new day.

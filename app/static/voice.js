@@ -3,6 +3,11 @@
   let recorder = null;
   let timer = null;
   let player = null;
+  let sentAt = 0;
+  let sentAgain = false;
+  let heard = null;
+  // Fetched while the line works, so they can still be played when it does not.
+  const ready = new Map();
 
   const form = () => document.getElementById("talk");
   const part = (name) => form().querySelector(`[data-${name}]`);
@@ -13,10 +18,29 @@
     player = null;
   }
 
+  const lastReply = () => [...document.querySelectorAll("#log [data-clips]")].at(-1);
+
+  async function keepReady(reply) {
+    for (const address of [reply.dataset.tryAgain, reply.dataset.noVoice]) {
+      if (!address || ready.has(address)) continue;
+      try {
+        const response = await fetch(address);
+        if (!response.ok) continue;
+        const reader = new FileReader();
+        reader.onload = () => ready.set(address, reader.result);
+        reader.readAsDataURL(new Blob([await response.arrayBuffer()], { type: "audio/mpeg" }));
+      } catch {
+        // The words are on the screen as well.
+      }
+    }
+  }
+
+  const playReady = (address) => play(ready.has(address) ? [ready.get(address)] : []);
+
   async function play(clips) {
     stopPlaying();
     for (const clip of clips) {
-      const audio = new Audio(`data:audio/wav;base64,${clip}`);
+      const audio = new Audio(clip);
       player = audio;
       try {
         await audio.play();
@@ -52,6 +76,7 @@
       files.items.add(new File(pieces, "speech", { type }));
       talk.elements.audio.files = files.files;
       talk.elements.turn_id.value = crypto.randomUUID();
+      sentAgain = false;
       send();
     };
     recorder.start();
@@ -65,11 +90,15 @@
     part("mic").disabled = true;
     part("retry").hidden = true;
     status("working");
+    sentAt = Date.now();
     htmx.trigger(form(), "submit");
   }
 
   document.addEventListener("click", (event) => {
-    if (event.target.closest("[data-retry]")) send();
+    if (event.target.closest("[data-retry]")) {
+      stopPlaying();
+      send();
+    }
     if (event.target.closest("[data-mic]")) recorder ? recorder.stop() : record();
   });
 
@@ -92,22 +121,36 @@
     const log = document.getElementById("log");
     if (!log) return;
     log.scrollTop = log.scrollHeight;
-    const reply = [...log.querySelectorAll("[data-clips]")].at(-1);
+    const reply = lastReply();
     if (!reply) {
       part("mic").disabled = false;
       return status("ready");
     }
+    // The page can report one reply twice, because the record beside it is swapped too.
+    if (reply === heard) return;
+    heard = reply;
     const ended = "ended" in reply.dataset;
     const clips = JSON.parse(reply.dataset.clips);
     part("mic").disabled = ended;
     const clock = document.querySelector("[data-timer]");
     if (ended && clock) clock.dataset.stopped = "yes";
     status(ended ? "ended" : clips.length ? "ready" : "silent");
-    play(clips);
+    if (clips.length) play(clips.map((clip) => `data:audio/wav;base64,${clip}`));
+    else playReady(reply.dataset.noVoice);
+    keepReady(reply);
   });
 
   function failed(reason) {
-    if (!form()) return;
+    const talk = form();
+    if (!talk) return;
+    // A short break in the network heals by itself, so the first quick failure is sent again quietly.
+    if (!sentAgain && Date.now() - sentAt < 5000) {
+      sentAgain = true;
+      setTimeout(() => talk === form() && send(), 1500);
+      return;
+    }
+    const reply = lastReply();
+    if (reply) playReady(reply.dataset.tryAgain);
     status(reason);
     part("retry").hidden = false;
     part("mic").disabled = false;
@@ -119,5 +162,8 @@
   });
   document.addEventListener("htmx:sendError", (event) => {
     if (event.detail.elt.id === "talk") failed("offline");
+  });
+  document.addEventListener("htmx:timeout", (event) => {
+    if (event.detail.elt.id === "talk") failed("failed");
   });
 })();

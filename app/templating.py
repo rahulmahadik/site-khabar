@@ -8,15 +8,15 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
 from app import hours, rules
-from app.config import SITE_TIMEZONE
+from app.config import SITE_TIMEZONE, STATIC
 from app.hindi import page_in_hindi
 from app.languages import LANGUAGES, NAMES, supported
 from app.models import Call, CallEnd
+from app.spoken_clips import clip_address
 from app.topics import NEED_ANSWER, WHO
 from app.tour import step_at
 
 LANGUAGE_COOKIE = "site_khabar_language"
-STATIC = Path(__file__).resolve().parent / "static"
 
 
 def when(stored: datetime) -> str:
@@ -146,5 +146,6 @@ templates.env.globals.update(
     tabs=TABS,
     is_here=is_here,
     asset=asset,
+    clip_address=clip_address,
     icon=icon,
 )

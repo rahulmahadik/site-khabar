@@ -7,7 +7,7 @@
 | A supervisor cannot sign in | They need their name and password. If the login is off or the password is lost, the manager opens **Settings**, then **Manage logins** |
 | "Set SARVAM_API_KEY in .env" on the worker line | Add your key to `.env` and restart |
 | "Allow the microphone to speak" | Allow it in the browser. It works only on `localhost` or over HTTPS |
-| "That did not go through. Send it again" | Choose **Send again**. The same recording is never saved twice |
+| "That did not go through. Send it again" | The browser has already tried twice. Choose **Send again**. The same recording is never saved twice |
 | No sound, but the reply is on the screen | Speech could not be made just then. The record is still saved after a yes |
 | The call ends after a silence | Three silences in a row end the call. What was not confirmed is offered on the next call |
 | The line keeps asking for yes or no | Say a clear yes, or say what is wrong. A hum does not count |
@@ -20,4 +20,6 @@
 | `/tools` answers 503 | `AGENT_SECRET` is not set in `.env` |
 | `/hooks` answers 401 | Check the bearer secret and the signing secret, and that the machine's clock is right |
 | Another program uses the port | Add `--port 8001`, or for the demo `uv run python -m app.demo 8011` |
+| A line in `app/words/languages` was changed and is no longer heard when speech fails | Run `uv run python -m app.spoken_clips`. It records only what changed, with your Sarvam key |
+| Late or early is not shown | Fill in when work starts and ends under **Settings** |
 | Styles look broken after a change | Run `npm run css` |

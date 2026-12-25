@@ -113,7 +113,7 @@ Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backu
 
 ## Change the words
 
-- Each language is one file in `app/words/languages`. Adding a file adds a language, if Bulbul can speak it.
+- Each language is one file in `app/words/languages`. Adding a file adds a language, if Bulbul can speak it. Then run `uv run python -m app.spoken_clips` to record its two lines for when speech fails.
 - `app/words/construction.toml` holds what ties the app to a building site: the topics, who each one goes to, and the words to listen for.
 
 ## What comes next

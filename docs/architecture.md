@@ -56,6 +56,7 @@ flowchart TB
 | `app/spoken_numbers.py`, `app/pins.py` | IDs and PINs said one digit at a time |
 | `app/records.py` | What a confirmed report turns into, and how one is changed or cancelled |
 | `app/identity.py`, `app/review.py` | Who is calling, and what needs a check |
+| `app/spoken_clips.py` | Two recorded lines in each language, for when speech or the network fails |
 | `app/sarvam.py` | Every call to Sarvam, in one file |
 | `app/words/` | The topics and every spoken line, one file for each language |
 | `app/hindi.py` | Puts a finished console page into Hindi |
