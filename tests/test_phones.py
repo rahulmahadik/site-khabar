@@ -98,9 +98,9 @@ def test_a_number_that_fits_two_workers_names_nobody(client, db):
         client.post("/workers", data=NEW | {"name": name, "phone": phone})
     start = client.post("/tools/caller", json={"interaction_id": "1", "phone": "6581234567"}, headers=BEARER).json()
     assert start["known"] is False
-    for number, phone in (("2", "+6581234567"), ("3", "+916581234567")):
+    for number, phone, known in (("2", "+6581234567", True), ("3", "+916581234567", False)):
         body = {"interaction_id": number, "phone": phone}
-        assert client.post("/tools/caller", json=body, headers=BEARER).json()["known"] is True
+        assert client.post("/tools/caller", json=body, headers=BEARER).json()["known"] is known
 
 
 def test_sample_numbers_stay_as_they_are(db):
@@ -119,3 +119,44 @@ def test_the_manager_is_called_only_on_a_clear_number(client, phones, typed, cal
     assert dict((name, ready) for _, ready, name in set_up(client.app.state.settings, True, True))[
         "MANAGER_PHONE"
     ] is bool(called)
+
+
+def start(client, sent, number="1"):
+    return client.post("/tools/caller", json={"interaction_id": number, "phone": sent}, headers=BEARER).json()
+
+
+@pytest.mark.parametrize(
+    ("registered", "sent"),
+    [
+        *((SINGAPORE, sent) for sent in ("+916581234567", "916581234567", "00916581234567", "+91 65 8123 4567")),
+        ("+3725123456", "+913725123456"),
+    ],
+)
+def test_an_added_indian_code_still_finds_the_one_worker(client, db, registered, sent):
+    client.post("/workers", data=NEW | {"phone": registered})
+    assert start(client, sent)["name"] == "Asha"
+    assert db.exec(select(Call)).one().phone == registered
+    body = {"interaction_id": "1", "phone": sent, "day": "today", "part": "full"}
+    assert client.post("/tools/attendance", json=body, headers=BEARER).json()["status"] == "confirm"
+
+
+def test_an_added_code_never_picks_between_people(client, db):
+    client.post("/workers", data=NEW | {"phone": SINGAPORE})
+    client.post("/workers", data=NEW | {"name": "Bina", "phone": SINGAPORE})
+    assert start(client, "+916581234567")["known"] is False
+    asha, bina = find(db, "Asha"), find(db, "Bina")
+    client.post(f"/workers/{bina.id}", data=NEW | {"name": "Bina", "phone": "+916581234567"})
+    assert start(client, "+916581234567", "2")["known"] is False
+    assert start(client, SINGAPORE, "3")["employee_id"] == str(asha.number)
+
+
+@pytest.mark.parametrize("sent", ["+916581234568", "+656581234567", "+9181234567", "+446581234567", "81234567"])
+def test_nothing_else_is_matched_more_loosely(client, sent):
+    client.post("/workers", data=NEW | {"phone": SINGAPORE})
+    assert start(client, sent)["known"] is False
+
+
+def test_an_indian_worker_is_not_mistaken_for_a_foreign_one(client):
+    client.post("/workers", data=NEW | {"phone": "+916581234567"})
+    assert start(client, "+916581234567")["name"] == "Asha"
+    assert start(client, SINGAPORE, "2")["known"] is False

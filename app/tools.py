@@ -35,7 +35,7 @@ from app.languages import DEFAULT, NAMES, say
 from app.models import Call, EmergencyCall, Site, Turn, Worker, new_id, utc_now
 from app.phones import caller_phone
 from app.spoken_numbers import digit_runs
-from app.topics import SHAPES, DayWord, IdentityShape, PartOfDay
+from app.topics import SHAPES, WHO, DayWord, IdentityShape, PartOfDay
 
 log = logging.getLogger(__name__)
 
@@ -315,9 +315,11 @@ def answer(status: str, say: str, draft_id: str = "", next_draft_id: str = "") -
     return {"status": status, "say": say, "draft_id": draft_id, "next_draft_id": next_draft_id}
 
 
-def after_yes(call: Call) -> str:
-    """A caller who has just been named may still have to give their PIN."""
-    return "pin" if call.state == "pin" else "saved"
+def after_yes(call: Call, topic: str) -> str:
+    """A caller who has just been named may still have to give their PIN. Then the agent goes on with the report."""
+    if call.state == "pin":
+        return "pin"
+    return "identified" if topic in WHO else "saved"
 
 
 def draft_id_for(call: Call, topic: str, fields: dict) -> str:
@@ -424,7 +426,7 @@ def check_pin(body: Annotated[PinBody, sent(PinBody)], session: Db, now: Now) ->
     say = conversation.check_pin(given) if len(given) == pins.LENGTH else conversation.say("ask_pin")
     session.add(call)
     session.commit()
-    return answer("pin" if call.state == "pin" else "done", say, next_draft_id=waiting_for_yes(call))
+    return answer("pin" if call.state == "pin" else "identified", say, next_draft_id=waiting_for_yes(call))
 
 
 @router.post("/message")
@@ -531,7 +533,7 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, now: N
     conversation = talk(session, call, now)
     saved = session.get(Turn, body.draft_id)
     if saved and saved.call_id == call.id:
-        return answer(after_yes(call), saved.reply, body.draft_id, waiting_for_yes(call))
+        return answer(after_yes(call, saved.record["topic"]), saved.reply, body.draft_id, waiting_for_yes(call))
     waiting = waiting_for_yes(call)
     if waiting and (not body.draft_id or (body.draft_id == waiting and not body.answer)):
         # Without a clear answer to a known question, the question is asked again.
@@ -561,7 +563,7 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, now: N
     )
     session.add(call)
     session.commit()
-    return answer(after_yes(call), say, body.draft_id, waiting_for_yes(call))
+    return answer(after_yes(call, record["topic"]), say, body.draft_id, waiting_for_yes(call))
 
 
 @router.post("/alert-answer")

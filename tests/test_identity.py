@@ -5,6 +5,7 @@ from sqlmodel import Session, select, text
 
 from app import identity
 from app.db import make_engine
+from app.languages import NAMES, say
 from app.models import Alert, Attendance, Call, Payment, Report, Review, Site, Worker
 from app.sites import any_site
 from tests.conftest import BEARER, FRIDAY, OTHER_PHONE, PIN, person, sign_in_as
@@ -16,7 +17,7 @@ def as_ramesh(stranger):
     """Someone on another phone who says they are Ramesh, ID 1001."""
     assert "आप Ramesh Yadav हैं, आईडी 1 0 0 1" in stranger.speak("आईडी एक शून्य शून्य एक", person(employee_id="1001"))
     reply = stranger.yes()
-    assert "सुपरवाइज़र पहले जाँच करेगा" in reply
+    assert "सुपरवाइज़र इसे एक बार जाँच लेगा। बताइए, क्या बात है?" in reply
     return stranger
 
 
@@ -53,7 +54,7 @@ def test_two_people_with_one_name_and_one_phone_are_told_apart_by_id(call, db):
     assert "अपनी कर्मचारी आईडी बोलिए" in phone.speak("कमला साहू", person("कमला साहू", name_en="Kamla Sahu"))
     assert "Kamla Sahu हैं, आईडी 1 0 0 7" in phone.speak("एक शून्य शून्य सात", person(employee_id="1007"))
     reply = phone.yes()
-    assert "जाँच करेगा" not in reply
+    assert "जाँच" not in reply
     phone.speak("आधा दिन", HALF, topic="attendance")
     phone.yes()
     assert [row.worker_id for row in rows(db, Attendance)] == [7]
@@ -299,3 +300,27 @@ def test_older_database_gets_ids_and_shared_phones(tmp_path):
         assert [worker.number for worker in session.exec(select(Worker))] == [1001, 1002]
         session.add(Worker(name="C", phone="+15550100001", site_id=1, number=1003))
         session.commit()
+
+
+@pytest.mark.parametrize("language", NAMES)
+def test_the_agent_goes_on_as_soon_as_the_id_is_confirmed(tool, db, language):
+    in_language = {"language_name": NAMES[language]}
+    tool("caller", **in_language)
+    draft = tool("identity", employee_id="1001", **in_language)
+    known = tool("confirm", draft_id=draft["draft_id"], answer="yes", **in_language)
+    assert known == tool("confirm", draft_id=draft["draft_id"], answer="yes", **in_language)
+    assert (known["status"], known["next_draft_id"]) == ("identified", "")
+    assert known["say"] == say(language, "person_known", name="Ramesh Yadav", notice=say(language, "other_phone"))
+    assert "?" not in known["say"]
+    report = tool("attendance", day="today", part="full", overtime_said="true", overtime_hours="2", **in_language)
+    assert report["status"] == "confirm"
+    assert tool("confirm", draft_id=report["draft_id"], answer="yes", **in_language)["status"] == "saved"
+    [review] = rows(db, Review)
+    assert (review.worker_id, review.topic) == (1, "attendance")
+
+
+def test_the_agent_goes_on_with_a_new_worker(tool):
+    draft = tool("identity", name="आशा", name_en="Asha", site="नीम टावर")
+    known = tool("confirm", draft_id=draft["draft_id"], answer="yes")
+    assert known["status"] == "identified" and "?" not in known["say"]
+    assert tool("attendance", day="today", part="full")["status"] == "confirm"

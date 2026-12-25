@@ -112,7 +112,7 @@ def test_the_own_phone_is_never_asked(pins_on, call):
 def test_the_right_pin_saves_reports_but_never_pay(pins_on, stranger, db, client):
     assert "एक-एक अंक" in say_who(stranger)
     reply = stranger.speak("चार सात दो नौ")
-    assert "पिन सही है" in reply and "जाँच करेगा" not in reply
+    assert "पिन सही है" in reply and "जाँच लेगा" not in reply
     stranger.speak("हेलमेट चाहिए", TOOLS, topic="tools")
     assert "जाँच" not in stranger.yes()
     [report] = rows(db, Report)
@@ -145,7 +145,7 @@ def test_three_wrong_tries_lock_the_pin_across_calls(pins_on, stranger, call, db
     second = call("unknown")
     say_who(second)
     reply = second.speak("1 1 1 4")
-    assert "पिन कुछ देर के लिए बंद है" in reply and "जाँच करेगा" in reply
+    assert "पिन कुछ देर के लिए बंद है" in reply and "जाँच लेगा" in reply
     second.speak("हेलमेट चाहिए", TOOLS, topic="tools")
     assert "जाँच के बाद" in second.yes()
     third = call("unknown")
@@ -174,7 +174,7 @@ def test_someone_who_forgot_goes_on_without_it(pins_on, stranger, db):
     say_who(stranger)
     for _ in range(2):
         assert "एक-एक अंक" in stranger.speak("याद नहीं")
-    assert "जाँच करेगा" in stranger.speak("याद नहीं")
+    assert "जाँच लेगा" in stranger.speak("याद नहीं")
     assert db.get(Worker, 1).pin_failures == 0
 
 
@@ -213,7 +213,7 @@ def test_the_agent_checks_the_pin(pins_on, from_another_phone, db):
     assert from_another_phone("pin", pin="47")["status"] == "pin"
     assert from_another_phone("pin", pin="one one one two")["status"] == "pin"
     right = from_another_phone("pin", pin=4729)
-    assert right["status"] == "done" and "पिन सही है" in right["say"]
+    assert right["status"] == "identified" and "पिन सही है" in right["say"]
     draft = from_another_phone("equipment", summary="हेलमेट", item="Helmet", count=1)
     from_another_phone("confirm", draft_id=draft["draft_id"], answer="yes")
     assert len(rows(db, Report)) == 1

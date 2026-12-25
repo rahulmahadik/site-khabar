@@ -483,8 +483,13 @@ class Conversation:
         unfinished = "" if self.call.waiting else self.pick_up()
         if unfinished:
             return f"{self.say('hello', name=self.worker.name)} {notice}{unfinished}"
-        known = self.say("person_known", name=self.worker.name, notice=notice)
-        return f"{known} {self.next_topic()}" if self.call.waiting else known
+        return f"{self.say('person_known', name=self.worker.name, notice=notice)}{self.go_on()}".strip()
+
+    def go_on(self) -> str:
+        """The phone agent goes on by itself, because it may already have heard the report."""
+        if self.call.waiting:
+            return self.next_topic()
+        return "" if self.call.source == "phone" else self.say("ask_topic")
 
     def save_identity(self) -> str:
         fields = self.call.draft["fields"]
@@ -499,8 +504,7 @@ class Conversation:
         self.session.flush()
         self.call.worker_id = self.worker.id
         self.clear()
-        saved = self.say("identity_saved", name=self.worker.name)
-        return f"{saved} {self.next_topic()}" if self.call.waiting else saved
+        return f"{self.say('identity_saved', name=self.worker.name)} {self.go_on()}".strip()
 
     def hear_message(self) -> str:
         """The caller or the topic could not be made out, so the words are kept for a supervisor."""

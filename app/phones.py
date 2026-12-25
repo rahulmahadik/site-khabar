@@ -93,4 +93,18 @@ def caller_phone(session: Session, given: str) -> str:
             return ""
         # Phone companies send the country code, so an unknown number is taken as it came.
         return known.pop() if known else found[1]
-    return found[0] if found else ""
+    return without_added_code(session, found[0], tidy(given)) if found else ""
+
+
+def without_added_code(session: Session, phone: str, sent: str) -> str:
+    """Some phone lines put +91 in front of a number that already has its own country code."""
+    if not re.fullmatch(r"(\+|00)?91\d{10}", sent):
+        return phone
+    foreign = f"+{phone.removeprefix('+91')}"
+    owners = list(session.exec(select(Worker.phone).where(Worker.phone.in_([phone, foreign]))))
+    if foreign not in owners:
+        return phone
+    if phone in owners:
+        return ""
+    # Two people with the foreign number leave the caller unknown.
+    return foreign if len(owners) == 1 else phone
