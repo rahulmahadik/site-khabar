@@ -19,7 +19,7 @@
         <td class="max-w-md">{{ ui.words(request.state.reader.report(report, worker), "font-semibold") }}
           {% if report.item %}<p class="text-sm text-muted">Needed: {{ report.item }}{% if report.item_count %}, {{ report.item_count }}{% endif %}</p>{% endif %}
           {% if report.topic == "safety" %}<a href="/print/incident/{{ report.id }}" class="link inline-block py-1 text-xs">Incident report</a>{% endif %}
-          {% if others.get(report.id) %}<p class="text-sm text-accent">Also reported by {{ others[report.id] | unique | join(", ") }}</p>{% endif %}</td>
+          {% if others.get(report.id) %}<p class="text-sm text-accent"><span>Also reported by</span> {{ ui.people(others[report.id] | unique(attribute="id") | list) }}</p>{% endif %}</td>
         <td data-label="Topic"><span class="tag {{ tone['bad' if report.danger else 'off'] }}">{{ "Danger" if report.danger else topics[report.topic] }}</span></td>
         <td data-label="Reported by"><span class="@max-3xl:text-right"><a href="/workers/{{ worker.id }}" class="inline-block py-1 font-medium hover:underline">{{ worker.label }}</a><span class="block text-xs text-muted">{% if report.unproven_phone %}Caller not confirmed, {{ report.unproven_phone | mask }}. {% endif %}{% if report.call_id and request.state.can_edit %}<a href="/calls/{{ report.call_id }}" class="link inline-block py-1.5">{{ report.source | source }}</a>{% else %}{{ report.source | source }}{% endif %}</span></span></td>
         <td data-label="Age" class="text-muted">{% if not days %}Today{% else %}{{ days }} {{ "day" if days == 1 else "days" }} old{% endif %}{% if show != "open" %}{{ ui.by({"in_progress": "Started", "closed": "Closed"}[show], report.decided_by) }}{% endif %}</td>

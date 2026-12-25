@@ -9,7 +9,7 @@
 <ul class="mb-5 grid gap-3 sm:grid-cols-2 sm:gap-4">
   {% for item, people in missing %}
   <li class="panel p-5"><p class="flex items-center justify-between gap-3 font-semibold">{{ item }}<span class="tag {{ tone['good' if not people else 'bad'] }}">{{ "Everyone has one" if not people else (people | length) ~ " without" }}</span></p>
-  {% if people %}<p class="mt-2 text-sm text-muted">{{ people[:4] | map(attribute="label") | join("; ") }}{% if people | length > 4 %} and {{ (people | length) - 4 }} more{% endif %}</p>{% endif %}</li>
+  {% if people %}<p class="mt-2 text-sm text-muted">{{ ui.people(people, 4) }}</p>{% endif %}</li>
   {% endfor %}
 </ul>
 {% endif %}

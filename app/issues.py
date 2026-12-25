@@ -42,7 +42,7 @@ def issues_page(request: Request, session: Db, now: Now, topic: Topic = "all", s
     found = [pair for pair in everything if pair[0].same_as is None]
     others = {}
     for report, worker in everything:
-        others.setdefault(report.same_as, []).append(worker.label)
+        others.setdefault(report.same_as, []).append(worker)
     page = {
         "issues": [pair for pair in found if pair[0].status == show],
         "count": {status: sum(report.status == status for report, _ in found) for status in STATUSES},

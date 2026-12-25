@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 from app import history
-from app.models import Attendance, Payment, Report, Worker
+from app.models import Attendance, Call, Payment, Report, Turn, Worker
 from app.reading import Reader
 from tests.conftest import FRIDAY
 
@@ -48,3 +48,10 @@ def test_last_four_weeks(client, db):
     page = client.get("/workers/1").text
     assert "25 December: Half day" in page and "28 November: Not marked" in page
     assert "27 November" not in page
+
+
+def test_a_turn_without_an_answer_leaves_no_empty_line(client, db):
+    db.add(Call(id="quiet", phone="+910000000001", worker_id=1, language="hi-IN"))
+    db.add(Turn(id="quiet-1", call_id="quiet", said="मुझे छुट्टी चाहिए", done=True))
+    db.commit()
+    assert client.get("/calls/quiet").text.count('class="bubble') == 1

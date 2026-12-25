@@ -28,7 +28,7 @@ def test_the_same_problem_becomes_one_issue(client, db, sarvam, report):
     assert "Railing broken on floor 3" in sarvam.compared_with.values()
     assert second.same_as == first.id
     page = client.get("/issues").text
-    assert "Open 1" in page and "Also reported by Sunita Devi" in page and ">Danger</span>" in page
+    assert "Open 1" in page and "Also reported by</span> <span>Sunita Devi" in page and ">Danger</span>" in page
     client.post(f"/issues/{first.id}", data={"status": "closed"})
     db.expire_all()
     assert db.get(Report, second.id).status == "closed"

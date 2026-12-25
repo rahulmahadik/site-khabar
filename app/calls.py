@@ -73,7 +73,7 @@ def one_call(request: Request, session: Db, call_id: str):
         "call": call,
         "worker": session.get(Worker, call.worker_id) if call.worker_id else None,
         "end": end,
-        "lines": [(line["who"], reader.read(line["text"], spoken=call.language)) for line in lines],
+        "lines": [(line["who"], reader.read(line["text"], spoken=call.language)) for line in lines if line["text"]],
         "records": saved_records(session, reader, call.id, call.language),
     }
     return templates.TemplateResponse(request, "call.html", page)

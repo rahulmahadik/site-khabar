@@ -95,6 +95,10 @@ IN_HINDI = {
     "Second floor": "दूसरी मंज़िल",
     "Skilled": "कुशल",
     "Cement is running low": "सीमेंट कम है",
+    "Cement is running low, 15 bags left": "सीमेंट कम है, 15 बोरी बची हैं",
+    "Brick work, Third floor, 200 bricks": "ईंट का काम, तीसरी मंज़िल, 200 ईंटें",
+    "Water line finished, Second floor": "पानी की लाइन पूरी, दूसरी मंज़िल",
+    "Brick work, Third floor, 200 bricks. Water line finished, Second floor": "ईंट का काम, तीसरी मंज़िल, 200 ईंटें। पानी की लाइन पूरी, दूसरी मंज़िल",
 }
 
 MANAGER, SUPERVISOR = "Anita Rao", "Meera Nair"

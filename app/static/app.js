@@ -66,6 +66,9 @@ document.addEventListener("click", (event) => {
   if (dialog && (event.target === dialog || event.target.closest("[data-close]"))) dialog.close();
 });
 
+// The menu is longer than most screens, so it opens at the page being read.
+document.querySelector("aside nav [aria-current]")?.scrollIntoView({ block: "nearest" });
+
 // Words that are still being translated are looked for again a few times. Nothing else on the page moves.
 (async () => {
   for (let tries = 0; tries < 4 && document.querySelector("main [data-awaited]"); tries++) {

@@ -24,7 +24,7 @@
           <form method="post" action="/stock/items/{{ item.id }}" class="flex items-center gap-2" data-busy="Saving">
             <select name="kind" aria-label="What happened to {{ item.name }}" class="field mt-0 w-auto py-2 text-sm"><option value="used">Used</option><option value="received">Received</option></select>
             <input name="quantity" required inputmode="decimal" aria-label="How much {{ item.name }}" placeholder="{{ item.unit }}" class="field mt-0 w-full min-w-20 py-2 text-sm @3xl:w-24" {% if moving == item.id %}aria-invalid="true" aria-describedby="move-problem"{% endif %}>
-            <button class="button-quiet py-2">Save</button>
+            <button class="button-quiet py-2 whitespace-nowrap">Save</button>
           </form>
           {% if moving == item.id %}<p id="move-problem" role="alert" class="mt-1.5 text-sm text-danger">{{ move_problems.quantity or "Check this." }}</p>{% endif %}
         </td>{% endif %}
