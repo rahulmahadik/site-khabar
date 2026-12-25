@@ -1,0 +1,60 @@
+"""The first page of the demo in a real browser without cookies, on a desktop and on a phone."""
+
+import re
+import socket
+import threading
+import time
+
+import pytest
+import uvicorn
+from playwright.sync_api import expect
+
+from app.public_demo import PublicDemo
+from tests.conftest import FakeSarvam
+from tests.test_phone_screens import SMALL, chrome  # noqa: F401
+
+
+@pytest.fixture(scope="module")
+def address(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("demo")
+    (folder / "copies").mkdir()
+    app = PublicDemo(folder / "copies", folder / "spent.json", FakeSarvam())
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    server = uvicorn.Server(uvicorn.Config(app, port=port, log_level="warning"))
+    running = threading.Thread(target=server.run)
+    running.start()
+    while not server.started:
+        time.sleep(0.05)
+    yield f"http://127.0.0.1:{port}"
+    server.should_exit = True
+    running.join()
+
+
+@pytest.fixture(params=[(1280, 850), (390, 844)], ids=["desktop", "phone"])
+def page(chrome, address, request):  # noqa: F811
+    width, height = request.param
+    context = chrome.new_context(viewport={"width": width, "height": height}, base_url=address)
+    yield context.new_page()
+    context.close()
+
+
+def test_two_taps_from_the_first_page_to_a_saved_record(page):
+    page.goto("/")
+    expect(page).to_have_title("Site Khabar, live demo")
+    for choice in ("Speak or type as a worker", "See the manager's screen"):
+        expect(page.get_by_role("link", name=choice)).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.evaluate(SMALL) == []
+    page.get_by_role("link", name="Speak or type as a worker").click()
+    page.get_by_role("button", name="A danger", exact=True).click()
+    expect(page.locator("#log")).to_contain_text("Danger report recorded on the console")
+    page.get_by_label("Type instead of speaking").fill("हाँ")
+    page.get_by_label("Send", exact=True).click()
+    expect(page.locator("#record")).to_contain_text("An electric wire is lying open")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.get_by_role("link", name="See the manager's screen").click()
+    # The danger also puts a mark in front of the title.
+    expect(page).to_have_title(re.compile("Today, Site Khabar$"))
+    expect(page.locator("#main")).to_contain_text("An electric wire is lying open")

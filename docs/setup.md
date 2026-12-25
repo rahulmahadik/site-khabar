@@ -11,7 +11,7 @@
 uv run python -m app.demo
 ```
 
-Open http://localhost:8010 and choose **Open the demo**. It uses its own database, which is thrown away when you stop it. Ready sentences on the worker line work even without a key.
+Open http://localhost:8010 and choose the worker's side or the manager's screen. There is no sign in. It uses its own database, which is thrown away when you stop it. Ready sentences on the worker line work even without a key.
 
 ## A demo for strangers
 

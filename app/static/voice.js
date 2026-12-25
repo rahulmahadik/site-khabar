@@ -192,6 +192,13 @@
     clock.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
   }, 1000);
 
+  // A call can already be on the page when it opens. Nothing is spoken before the first tap.
+  if (form()) {
+    heard = lastReply();
+    status("ready");
+    keepReady(heard);
+  }
+
   document.addEventListener("htmx:afterSwap", () => {
     const log = document.getElementById("log");
     if (!log) return;

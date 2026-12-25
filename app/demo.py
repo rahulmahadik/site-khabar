@@ -46,7 +46,7 @@ def make_demo(folder: Path):
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
     with tempfile.TemporaryDirectory() as folder:
-        print(f"Open http://localhost:{port} and choose Open the demo. Stop it with Ctrl+C.")
+        print(f"Open http://localhost:{port} to try the demo. Stop it with Ctrl+C.")
         uvicorn.run(make_demo(Path(folder)), host="127.0.0.1", port=port, log_level="warning")
 
 

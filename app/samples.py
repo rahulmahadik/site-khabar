@@ -15,10 +15,10 @@ NEWS = [key for key, saying in SAYINGS.items() if key not in REPLIES and "label"
 
 
 def plain(text: str) -> str:
-    return " ".join(text.split()).strip(" .।")
+    return " ".join(text.split()).strip(" .।!").lower()
 
 
-BY_WORDS = {plain(words): saying for saying in SAYINGS.values() for words in saying["words"].values()}
+BY_WORDS = {plain(words): saying for saying in SAYINGS.values() for words in [*saying["words"].values(), *saying.get("also", [])]}
 # The same words in every language they are ready in, found by any one of them.
 READY = {
     plain(text): texts

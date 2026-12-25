@@ -26,7 +26,7 @@ You need [uv](https://docs.astral.sh/uv/). This starts a made-up site with a wee
 uv run python -m app.demo
 ```
 
-Open http://localhost:8010, choose **Open the demo** and follow the steps. To speak on the worker line as well, put a Sarvam API key in `.env` first. Everything else works without one.
+Open http://localhost:8010, choose the worker's side or the manager's screen, and look around. There is no sign in. To speak on the worker line as well, put a Sarvam API key in `.env` first. Everything else works without one.
 
 **For the judges:** the number of my real phone line is in my submission.
 

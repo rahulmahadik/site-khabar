@@ -17,7 +17,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from markupsafe import Markup
 from sqlmodel import Session, func, select
 
-from app.auth import login_of, not_for_guests, signed_in
+from app.auth import is_outside, not_for_guests, signed_in
 from app.config import SITE_TIMEZONE
 from app.deps import Db, Now
 from app.languages import ENGLISH, HINDI, LANGUAGES, language_of, names_a_danger, say
@@ -102,7 +102,7 @@ def send(
         given = {"name": name, "about": about, "words": words, "rating": rating}
         return show(request, site, language, 422, given=given, problem="missing")
     # Programs that fill in every field also fill in the one people do not see. A stranger to the demo has no copy to keep it in.
-    is_kept = not website and (not request.app.state.demo or login_of(request, session, now) is not None)
+    is_kept = not website and not is_outside(request, session, now)
     if is_kept and session.exec(select(Visit.id).where(Visit.draft_id == str(draft))).first() is None:
         address = request.client.host if request.client else ""
         if request.app.state.feedback_from.is_too_many(address, monotonic()) or told_today(session, now) >= A_DAY:

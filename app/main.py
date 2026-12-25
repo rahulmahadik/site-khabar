@@ -18,6 +18,7 @@ from app import (
     console,
     emergency,
     feedback,
+    front,
     gear,
     help,
     hooks,
@@ -63,6 +64,7 @@ from app.templating import STATIC, templates
 ROUTED = (
     auth,
     console,
+    front,
     morning,
     plan,
     attendance,
@@ -186,6 +188,8 @@ def create_app(
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None)
     app.state.demo = demo
+    # The first page of the demo is shown here. In the public demo a visitor's own copy is already past it.
+    app.state.door = demo
     # Only the public demo has visitors.
     app.state.visitor = None
     app.state.health = Health()

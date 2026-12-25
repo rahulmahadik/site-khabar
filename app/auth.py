@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from pydantic import SecretStr
 from sqlmodel import Session, delete, select
 
@@ -68,8 +68,15 @@ def login_of(request: Request, session: Session, now: datetime) -> LoginSession 
     return found if found and found.expires_at > now.timestamp() else None
 
 
+def is_outside(request: Request, session: Session, now: datetime) -> bool:
+    """Whether someone looks at the demo and has not chosen anything yet."""
+    return request.app.state.door and login_of(request, session, now) is None
+
+
 def signed_in(request: Request, session: Db, settings: Config, now: Now) -> None:
     found = login_of(request, session, now)
+    if found is None and request.app.state.demo:
+        found = LoginSession(role="manager")
     if found is None:
         raise SignInNeeded
     person = session.get(Supervisor, found.supervisor_id) if found.supervisor_id else None
@@ -128,6 +135,8 @@ def login_page(request: Request, settings: Settings, problem: str = "", status: 
 
 @router.get("/login")
 def show_login(request: Request, settings: Config):
+    if request.app.state.demo:
+        return RedirectResponse("/", 303)
     return login_page(request, settings)
 
 
@@ -156,6 +165,14 @@ def login(
 def start_session(
     request: Request, session: Session, now: datetime, role: str, person: Supervisor | None = None
 ) -> RedirectResponse:
+    response = RedirectResponse("/", 303)
+    begin_session(request, session, now, response, role, person)
+    return response
+
+
+def begin_session(
+    request: Request, session: Session, now: datetime, response: Response, role: str, person: Supervisor | None = None
+) -> None:
     token = secrets.token_urlsafe(32)
     session.exec(delete(LoginSession).where(LoginSession.expires_at <= now.timestamp()))
     expires_at = (now + SESSION_LENGTH).timestamp()
@@ -164,7 +181,6 @@ def start_session(
         LoginSession(token_hash=digest(token), role=role, supervisor_id=supervisor_id, expires_at=expires_at)
     )
     session.commit()
-    response = RedirectResponse("/", 303)
     response.set_cookie(
         COOKIE,
         token,
@@ -173,7 +189,6 @@ def start_session(
         samesite="lax",
         secure=request.url.scheme == "https",
     )
-    return response
 
 
 @router.post("/demo")
@@ -195,7 +210,9 @@ def change_site(request: Request, session: Db, site_id: Annotated[int, Form()]):
 
 def show_site(request: Request, session: Session, site_id: int) -> None:
     """The choice belongs to this sign in, so two people can look at two sites."""
-    found = session.get(LoginSession, digest(request.cookies[COOKIE]))
+    found = session.get(LoginSession, digest(request.cookies.get(COOKIE, "")))
+    if found is None:
+        return
     found.site_id = site_id
     session.add(found)
 
@@ -215,6 +232,6 @@ def logout(request: Request, session: Db):
     token_hash = digest(request.cookies.get(COOKIE, ""))
     session.exec(delete(LoginSession).where(LoginSession.token_hash == token_hash))
     session.commit()
-    response = RedirectResponse("/login", 303)
+    response = RedirectResponse("/" if request.app.state.demo else "/login", 303)
     response.delete_cookie(COOKIE)
     return response

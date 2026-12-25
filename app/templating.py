@@ -101,7 +101,7 @@ TABS = [
 
 
 def is_here(current: str, path: str) -> bool:
-    return current == path or (path != "/" and current.startswith(f"{path}/"))
+    return current == path or (path == "/" and current == "/today") or (path != "/" and current.startswith(f"{path}/"))
 
 
 @cache

@@ -148,6 +148,7 @@ key = "yes"
 label = "Yes"
 finds = { yes = 1.0 }
 english = "Yes, that is right"
+also = ["yes", "haan", "ha", "हाँ", "हां", "জি", "হ্যাঁ", "ହଁ", "हो", "હા", "ஆம்", "అవును", "ಹೌದು", "ਹਾਂ", "അതെ"]
 record = {}
 [say.words]
 hi-IN = "हाँ, सही है"
@@ -160,6 +161,7 @@ key = "no"
 label = "No"
 finds = { no = 1.0, cancel = 1.0 }
 english = "No, leave it"
+also = ["no", "nahi", "nahin", "नहीं", "না", "ନା", "नाही", "ના", "இல்லை", "కాదు", "ಇಲ್ಲ", "ਨਹੀਂ", "അല്ല"]
 record = {}
 [say.words]
 hi-IN = "नहीं, रहने दो"

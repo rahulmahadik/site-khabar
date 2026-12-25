@@ -8,6 +8,7 @@ import asyncio
 import copy
 import hashlib
 import os
+import re
 import secrets
 import sys
 import tempfile
@@ -23,7 +24,7 @@ from sqlalchemy.pool import NullPool
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders, State
 from starlette.requests import Request
-from starlette.responses import PlainTextResponse
+from starlette.responses import PlainTextResponse, RedirectResponse
 
 from app.budget import Budget, Metered, Replies
 from app.call_log import CallLog
@@ -48,6 +49,8 @@ CLEAN_EVERY = 60
 COPIES_AN_HOUR, REQUESTS_A_MINUTE = 30, 600
 MAX_RECORDS = 10 * MB
 SLOWEST_UPLOAD = 30
+# Choosing one of these gives a visitor their own copy. The others change no records.
+STARTS, AT_THE_DOOR = ("/today", "/try"), ("/language", "/logout", "/feedback/demo")
 BUSY = "The demo is busy", "Many people are trying it right now. Please come back in a few minutes."
 
 
@@ -75,7 +78,7 @@ def most_bytes(path: str) -> int:
 
 
 def is_closed(request: Request) -> bool:
-    """There is no phone agent here, and nobody signs in with a password."""
+    """There is no phone agent here, and nobody signs in."""
     path = request.url.path
     return path.startswith(("/tools", "/hooks")) or (path == "/login" and request.method == "POST")
 
@@ -124,6 +127,7 @@ class PublicDemo:
                 "call_log": CallLog(self.settings),
                 "health": self.health,
                 "demo": True,
+                "door": visitor == "door",
                 "tried": {},
                 "undo": {},
                 "feedback_from": self.site.state.feedback_from,
@@ -168,6 +172,8 @@ class PublicDemo:
         visitor = request.cookies.get(COOKIE, "")
         visitor = visitor if visitor in self.copies else ""
         opened = ""
+        if scope["method"] == "HEAD":
+            scope = scope | {"method": "GET"}
 
         async def send_marked(message):
             if message["type"] == "http.response.start":
@@ -198,16 +204,21 @@ class PublicDemo:
             return await refuse("That is too big", "The demo takes a recording of up to 2 minutes or a photo of up to 3 MB.", 413)
         except TimeoutError:
             return await refuse("That did not work", "The connection was too slow. Try again.", 408)
-        if path == "/demo" and request.method == "POST":
+        wants_a_copy = path == "/demo" or path not in AT_THE_DOOR
+        if (request.method == "POST" and wants_a_copy and (path == "/demo" or not visitor)) or (path in STARTS and not visitor):
+            if re.search(r"\d", path):
+                # What it belongs to was in a copy that is gone.
+                back = {"HX-Redirect": "/"} if "hx-request" in request.headers else {}
+                return await RedirectResponse("/", 303 if not back else 200, back)(scope, receive, send_marked)
             opened = await self.open(visitor, address)
-            if not opened:
+            if not opened and path != "/today":
                 return await refuse(*BUSY, 503)
         theirs = self.copies.get(opened or visitor, self.door)
         # An open page looks for news by itself, which is not a person using it.
         if path != "/live":
             theirs.used_at = self.clock()
         if request.method == "POST" and path not in ("/demo", "/logout") and theirs.file.stat().st_size > MAX_RECORDS:
-            return await refuse("Your copy is full", "Sign out and open the demo again for a fresh one.", 413)
+            return await refuse("Your copy is full", "Leave the demo and open it again for a fresh one.", 413)
         given = False
 
         async def receive_again():
@@ -218,6 +229,8 @@ class PublicDemo:
             return {"type": "http.request", "body": body, "more_body": False}
 
         await theirs.app(scope, receive_again, send_marked)
+        if path == "/logout" and visitor:
+            self.copies.pop(visitor).remove()
 
     async def keep_clean(self) -> None:
         while True:

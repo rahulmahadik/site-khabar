@@ -21,6 +21,7 @@ STEPS = [
 
 def step_at(path: str) -> dict | None:
     paths = [step[0] for step in STEPS]
+    path = "/" if path == "/today" else path
     if path not in paths:
         return None
     number = paths.index(path)

@@ -79,12 +79,67 @@ def test_two_strangers_never_see_each_other(site):
     assert "Pink paint" not in two.get("/stock").text
 
 
-def test_a_stranger_without_a_copy_only_sees_the_door(site):
+def no_cookies(site, address="203.0.113.1"):
+    """A simple page reader: it keeps no cookies and does not follow anything by itself."""
+    def ask(path, method="GET", **more):
+        client = TestClient(site, client=(address, 50000), follow_redirects=False)
+        return client.request(method, path, **more)
+
+    return ask
+
+
+def test_a_reader_without_cookies_gets_every_page_at_once(site):
+    ask = no_cookies(site)
+    for path, title in (("/", "Site Khabar, live demo"), ("/today", "Today, "), ("/try", "Speak or type as a worker"), ("/wages", "Wages")):
+        page = ask(path)
+        assert page.status_code == 200 and f"<title>{title}" in page.text, path
+        assert 'type="password"' not in page.text and "/login" not in page.text
+    assert ask("/", "HEAD").status_code == 200
+    assert (ask("/login").status_code, ask("/login").headers["location"]) == (303, "/")
+
+
+def test_only_a_choice_makes_a_copy(site):
     client = TestClient(site)
-    assert "Open the demo" in client.get("/wages").text
-    client.cookies.set(COOKIE, "guessed")
-    assert "Open the demo" in client.get("/").text
+    client.cookies.set(COOKIE, "guessed", domain="testserver.local")
+    assert "live demo" in client.get("/").text
+    client.get("/wages")
+    client.post("/language", data={"language": "hi"})
     assert not site.copies
+    client.get("/today")
+    assert len(site.copies) == 1 and COOKIE in client.cookies
+
+
+def test_what_a_worker_tells_shows_on_the_managers_screen(site):
+    client = TestClient(site)
+    page = client.get("/try").text
+    call_id = re.search(r"/voice/calls/([\w-]+)/turns", page)[1]
+    said = SAYINGS["danger"]
+    assert "Danger report recorded" in tell(client, call_id, said["words"]["hi-IN"]).text
+    tell(client, call_id, SAYINGS["yes"]["words"]["hi-IN"])
+    assert said["english"] in client.get("/today").text and said["english"] in client.get("/").text
+    assert said["english"] not in no_cookies(site)("/today").text
+
+
+def test_a_first_call_from_a_page_opened_directly_works(site):
+    client = TestClient(site)
+    client.get("/voice")
+    call_id, _ = call(client)
+    assert tell(client, call_id, SAYINGS["yes"]["words"]["hi-IN"]).status_code == 200
+
+
+def test_a_copy_that_is_gone_leads_back_to_the_first_page(site):
+    client = TestClient(site)
+    path = f"/voice/calls/{uuid4()}/turns"
+    assert client.post(path, headers=HTMX).headers["hx-redirect"] == "/"
+    assert "live demo" in client.post(path).text
+    assert not site.copies
+
+
+def test_the_managers_screen_opens_even_when_no_copy_is_left(site):
+    site.new_copies.most = 0
+    ask = no_cookies(site)
+    assert ask("/today").status_code == 200 and ask("/").status_code == 200
+    assert ask("/try").status_code == 503
 
 
 def test_opening_again_gives_a_fresh_copy_but_no_new_tries(site):
@@ -106,7 +161,7 @@ def test_quiet_copies_are_deleted_and_an_open_page_is_not_use(site, clock):
     site.clean()
     assert list(site.copies) == [busy.cookies[COOKIE]]
     assert len(list(site.folder.glob("*.db"))) == 2
-    assert "Open the demo" in client.get("/").text
+    assert "live demo" in client.get("/").text
 
 
 def test_there_is_a_most_of_copies(site, clock, monkeypatch):
@@ -167,7 +222,7 @@ def test_a_full_copy_takes_no_more(site, monkeypatch):
     client = stranger(site)
     monkeypatch.setattr(public_demo, "MAX_RECORDS", 1)
     assert client.post("/stock/items", data={}).status_code == 413
-    assert "Open the demo" in client.post("/logout").text
+    assert "live demo" in client.post("/logout").text
     assert client.post("/demo").status_code == 200
 
 

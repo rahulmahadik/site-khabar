@@ -1,8 +1,13 @@
+import re
+from html import unescape
+from uuid import uuid4
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.demo import make_demo
 from app.hindi import PHRASES
+from app.samples import SAYINGS
 from app.tour import STEPS
 
 
@@ -15,9 +20,8 @@ def demo(tmp_path, monkeypatch):
         yield client
 
 
-def test_one_tap_opens_the_demo_and_every_step_leads_to_the_next(demo):
-    assert "Open the demo" in demo.get("/login").text
-    page = demo.post("/demo").text
+def test_one_tap_opens_the_manager_side_and_every_step_leads_to_the_next(demo):
+    page = demo.get("/today").text
     for number, (path, text) in enumerate(STEPS, 1):
         assert f"Step {number} of {len(STEPS)}" in page, path
         assert text in PHRASES
@@ -35,5 +39,51 @@ def test_the_demo_calls_nobody_and_keeps_agents_out(demo):
 
 def test_a_real_site_has_no_demo_door(visitor):
     assert visitor.post("/demo").status_code == 404
-    assert "Open the demo" not in visitor.get("/login").text
-    assert visitor.get("/", follow_redirects=False).status_code == 303
+    for path in ("/", "/today", "/try"):
+        answer = visitor.get(path, follow_redirects=False)
+        assert (answer.status_code, answer.headers["location"]) == (303, "/login"), path
+    assert visitor.post("/try", data={"call_id": str(uuid4())}, follow_redirects=False).status_code == 303
+    page = visitor.get("/login").text
+    assert "live demo" not in page and 'type="password"' in page
+
+
+def test_the_signed_in_manager_of_a_real_site_has_no_demo_pages(client):
+    assert client.get("/today").status_code == client.get("/try").status_code == 404
+    assert "<title>Today" in client.get("/").text
+
+
+def test_the_first_page_needs_no_cookie_no_script_and_no_sign_in(demo):
+    first = demo.get("/", follow_redirects=False)
+    assert first.status_code == 200
+    assert "<title>Site Khabar, live demo</title>" in first.text
+    assert "No sign up. Made-up people. Try it now." in first.text
+    for path, words in (("/try", "Speak or type as a worker"), ("/today", "See the manager's screen")):
+        assert re.search(rf'<a href="{path}"[^>]*>.*?{words}.*?</a>', unescape(first.text), re.DOTALL)
+    assert "sign in" not in first.text.lower() and 'type="password"' not in first.text
+    login = demo.get("/login", follow_redirects=False)
+    assert (login.status_code, login.headers["location"]) == (303, "/")
+
+
+def test_after_leaving_the_first_page_is_back(demo):
+    demo.get("/today")
+    assert "<title>Today" in demo.get("/").text
+    assert "Sign out" not in demo.get("/").text
+    assert "live demo" in demo.post("/logout").text
+
+
+def test_a_worker_can_tell_and_save_without_a_script(demo):
+    page = demo.get("/try").text
+    call_id = re.search(r'name="call_id" value="([\w-]+)"', page)[1]
+    page = demo.post("/try", data={"call_id": call_id, "words": SAYINGS["danger"]["words"]["hi-IN"]}).text
+    assert "Danger report recorded" in page
+    page = demo.post("/try", data={"call_id": call_id, "words": SAYINGS["yes"]["words"]["hi-IN"]}).text
+    assert SAYINGS["danger"]["words"]["hi-IN"] in page
+    assert SAYINGS["danger"]["english"] in demo.get("/today").text
+
+
+@pytest.mark.parametrize(("answer", "is_saved"), [("Yes", True), ("haan", True), ("हाँ।", True), ("no", False)])
+def test_a_typed_yes_or_no_needs_no_key(demo, answer, is_saved):
+    call_id = re.search(r'name="call_id" value="([\w-]+)"', demo.get("/try").text)[1]
+    demo.post("/try", data={"call_id": call_id, "words": SAYINGS["advance"]["words"]["hi-IN"]})
+    page = demo.post("/try", data={"call_id": call_id, "words": answer}).text
+    assert ("Nothing yet." not in page.partition("Saved from this call")[2]) == is_saved

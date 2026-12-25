@@ -19,6 +19,7 @@
 <body class="min-h-dvh bg-canvas font-sans text-base text-ink antialiased">
 {% if request.state.role %}
 {% set counts = menu_counts(request) %}
+{% set sign_out = "Leave the demo" if request.app.state.demo else "Sign out" %}
 {% macro badge(path, count, classes="") %}<span data-count="{{ path }}" {% if not count %}hidden{% endif %} class="min-w-5 rounded-full bg-amber px-1.5 text-center text-xs font-bold text-slate-900 {{ classes }}"><span>{{ count }}</span><span class="sr-only"> waiting</span></span>{% endmacro %}
 {% macro item(path, label, icon_name, wide, count) %}
 <a href="{{ path }}" {% if is_here(request.url.path, path) %}aria-current="page"{% endif %} data-tip="{{ label }}"
@@ -47,7 +48,7 @@
     <a href="/emergency" data-tip="Emergency alert" class="flex items-center gap-3 rounded-lg bg-alarm px-3 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 side-closed:justify-center">{{ icon("siren") }}<span class="side-closed:sr-only">Emergency alert</span></a>
     <button type="button" data-theme-toggle data-tip="Change the theme" class="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white side-closed:justify-center"><span class="dark:hidden">{{ icon("moon") }}</span><span class="hidden dark:inline">{{ icon("sun") }}</span><span class="side-closed:sr-only"><span class="dark:hidden">Dark theme</span><span class="hidden dark:inline">Light theme</span></span></button>
     {% with language_button = "flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white side-closed:justify-center", language_label = "side-closed:sr-only" %}{% include "_language.html" %}{% endwith %}
-    <form method="post" action="/logout"><button data-tip="Sign out" class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white side-closed:justify-center">{{ icon("log-out") }}<span class="text-left side-closed:sr-only">{{ request.state.who }}<span class="block text-xs text-slate-400">Sign out</span></span></button></form>
+    <form method="post" action="/logout"><button data-tip="{{ sign_out }}" class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white side-closed:justify-center">{{ icon("log-out") }}<span class="text-left side-closed:sr-only">{{ request.state.who }}<span class="block text-xs text-slate-400">{{ sign_out }}</span></span></button></form>
   </div>
 </aside>
 
@@ -79,7 +80,7 @@
   <div class="mt-3 grid grid-cols-2 gap-3">
     <button type="button" data-theme-toggle class="cursor-pointer rounded-lg border border-white/15 px-3 py-2.5 text-sm font-medium"><span class="dark:hidden">Dark theme</span><span class="hidden dark:inline">Light theme</span></button>
     {% with language_button = "flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2.5 text-sm font-medium" %}{% include "_language.html" %}{% endwith %}
-    <form method="post" action="/logout" class="col-span-2"><button class="w-full cursor-pointer rounded-lg border border-white/15 px-3 py-2.5 text-sm font-medium">Sign out<span class="block text-xs text-slate-300">{{ request.state.who }}</span></button></form>
+    <form method="post" action="/logout" class="col-span-2"><button class="w-full cursor-pointer rounded-lg border border-white/15 px-3 py-2.5 text-sm font-medium">{{ sign_out }}<span class="block text-xs text-slate-300">{{ request.state.who }}</span></button></form>
   </div>
 </dialog>
 {% if request.url.path != "/search" %}

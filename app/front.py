@@ -1,0 +1,73 @@
+"""The first steps of the demo: the worker's side and the manager's screen, each one tap away and without a sign in."""
+
+from typing import Annotated
+from uuid import UUID, uuid4
+
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from sqlmodel import select
+
+from app.auth import begin_session, login_of, signed_in
+from app.calls import saved_records
+from app.console import board
+from app.conversation import CallEnded, start_call, take_turn
+from app.deps import Db, Now, Voice, follow_up
+from app.models import Call, Turn, Worker
+from app.records import waits_to_be_confirmed
+from app.templating import templates
+from app.voice import like_a_phone
+
+
+def only_in_the_demo(request: Request) -> None:
+    if not request.app.state.demo:
+        raise HTTPException(404, "This is not the demo")
+
+
+router = APIRouter(dependencies=[Depends(signed_in), Depends(only_in_the_demo)])
+
+
+def show(request: Request, session: Db, now: Now, page: str, more: dict):
+    response = templates.TemplateResponse(request, page, more)
+    if login_of(request, session, now) is None:
+        begin_session(request, session, now, response, "manager")
+    return response
+
+
+@router.get("/today")
+def today(request: Request, session: Db, now: Now):
+    return show(request, session, now, "console.html", board(request, session, now))
+
+
+def show_call(request: Request, session: Db, now: Now, sarvam: Voice, call: Call, greeting: str = ""):
+    turns = session.exec(select(Turn).where(Turn.call_id == call.id).order_by(Turn.started_at)).all()
+    more = {
+        "call": call, "worker": session.get(Worker, call.worker_id), "greeting": greeting, "turns": turns, "ready": sarvam.ready,
+        "to_confirm": waits_to_be_confirmed(session, call.id), "said_so_far": turns[-1] if turns else None,
+        "saved": saved_records(session, request.state.reader, call.id, call.language),
+    }
+    return show(request, session, now, "try.html", more)
+
+
+@router.get("/try", dependencies=[Depends(like_a_phone)])
+def speak_as_a_worker(request: Request, session: Db, now: Now, sarvam: Voice):
+    worker = session.exec(select(Worker).where(Worker.left_on.is_(None)).order_by(Worker.id)).first()
+    if worker is None:
+        raise HTTPException(404, "There is no worker to speak as")
+    call, greeting = start_call(session, worker.phone, now)
+    return show_call(request, session, now, sarvam, call, greeting)
+
+
+@router.post("/try", dependencies=[Depends(like_a_phone), Depends(follow_up)])
+def answer_without_a_script(
+    request: Request, session: Db, now: Now, sarvam: Voice, call_id: Annotated[UUID, Form()],
+    words: Annotated[str, Form(max_length=300)] = "",
+):
+    """For a browser without JavaScript: the whole page comes back with the answer."""
+    call = session.get(Call, str(call_id))
+    if call is None:
+        raise HTTPException(404, "No such call")
+    if words.strip():
+        try:
+            take_turn(session, sarvam, call, str(uuid4()), [], now, " ".join(words.split()))
+        except CallEnded:
+            raise HTTPException(409, "This call has ended") from None
+    return show_call(request, session, now, sarvam, call)
