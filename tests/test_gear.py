@@ -21,7 +21,7 @@ def test_gear_goes_out_and_comes_back_once(client, db):
     assert rows(db)[0].status == "back"
     assert "8 without" in client.get("/gear").text
     changes = client.get("/changes").text
-    assert "Gave 1 Helmet to Ramesh Yadav, ID 101" in changes and "Returned: 1 Helmet" in changes
+    assert "Gave 1 Helmet to Ramesh Yadav, ID 1001" in changes and "Returned: 1 Helmet" in changes
     assert "Helmet,1,Returned,2026-12-25" in client.get("/gear/export.csv").text
 
 

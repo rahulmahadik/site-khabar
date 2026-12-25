@@ -7,8 +7,10 @@ from sqlmodel import Session, func, select
 
 from app.models import Site, Worker
 from app.rules import digits_in
+from app.spoken_numbers import digit_runs
 
-FIRST_NUMBER = 101
+# Four digits are quick to say and to hear. Shorter IDs given out earlier stay valid.
+FIRST_NUMBER = 1001
 
 
 @dataclass
@@ -27,7 +29,7 @@ def with_phone(session: Session, phone: str) -> list[Worker]:
 
 def with_number(session: Session, spoken: str, site: str = "") -> list[Worker]:
     """Everyone with this employee ID. The same ID can exist on two sites."""
-    digits = digits_in(spoken)
+    digits = digits_in(spoken) or max(digit_runs(spoken), key=len, default="")
     if not digits or len(digits) > 9:
         return []
     found = list(session.exec(select(Worker).where(Worker.number == int(digits))))

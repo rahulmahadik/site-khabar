@@ -27,7 +27,7 @@ def test_manager_marks_changes_and_clears_a_day(client, db):
     client.post("/attendance/1?day=2026-12-24", data=FULL | {"half_days": "0"})
     assert rows(db) == []
     changes = client.get("/changes").text
-    assert "Set Ramesh Yadav, ID 101 on 24 Dec to full day, overtime 1 h 30 min" in changes
+    assert "Set Ramesh Yadav, ID 1001 on 24 Dec to full day, overtime 1 h 30 min" in changes
     assert "to not marked" in changes
 
 
@@ -61,7 +61,7 @@ def test_export_has_only_the_chosen_days(client, db):
     assert lines[0] == [
         "Date", "Worker", "Employee ID", "Trade", "Days", "Overtime hours", "Came in", "Told by",
     ]
-    assert lines[1] == ["2026-12-24", "'=HYPERLINK(1)", "101", "Mason", "1.0", "1.5", "In the console", ""]
+    assert lines[1] == ["2026-12-24", "'=HYPERLINK(1)", "1001", "Mason", "1.0", "1.5", "In the console", ""]
     assert len(lines) == 3
     assert client.get("/attendance/export.csv?start=2026-12-25&end=2026-12-24").status_code == 422
 

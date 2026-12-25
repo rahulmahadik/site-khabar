@@ -14,11 +14,12 @@ from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
-from app import alerting, identity, records, rules
+from app import alerting, identity, pins, records, rules
 from app.conversation import Conversation, greet, open_call
 from app.deps import Db, Now, follow_up, require_secret
 from app.languages import DEFAULT, NAMES, say
 from app.models import Call, EmergencyCall, Site, Turn, Worker, utc_now
+from app.spoken_numbers import digit_runs
 from app.topics import SHAPES, DayWord, IdentityShape
 
 log = logging.getLogger(__name__)
@@ -50,8 +51,13 @@ router = APIRouter(prefix="/tools", dependencies=[Depends(require_secret)], rout
 
 
 def id_as_text(given: Any) -> str:
-    """An agent may send 101, 101.0 or "101"."""
+    """An agent may send 1001, 1001.0 or "1001"."""
     return str(int(given)) if isinstance(given, float) else str(given)
+
+
+def pin_as_text(given: Any) -> str:
+    """A number loses its first zeros on the way."""
+    return f"{int(given):0{pins.LENGTH}d}" if isinstance(given, int | float) else str(given)
 
 
 SpokenId = Annotated[str, BeforeValidator(id_as_text)]
@@ -81,6 +87,10 @@ class TopicBody(CallBody):
     # Filled only when the caller is speaking for another worker.
     for_employee_id: SpokenId = ""
     for_another_worker: bool = False
+
+
+class PinBody(CallBody):
+    pin: Annotated[str, BeforeValidator(pin_as_text)] = ""
 
 
 class NoteBody(TopicBody):
@@ -209,6 +219,11 @@ def answer(status: str, say: str, draft_id: str = "", next_draft_id: str = "") -
     return {"status": status, "say": say, "draft_id": draft_id, "next_draft_id": next_draft_id}
 
 
+def after_yes(call: Call) -> str:
+    """A caller who has just been named may still have to give their PIN."""
+    return "pin" if call.state == "pin" else "saved"
+
+
 def draft_id_for(call: Call, topic: str, fields: dict) -> str:
     """The same request in the same call always gets the same id."""
     return str(uuid5(NAMESPACE_URL, repr((call.id, topic, sorted(fields.items())))))
@@ -289,6 +304,20 @@ def settle_identity(body: IdentityBody, session: Db, now: Now) -> dict:
     if call.state == "confirming":
         return answer("confirm", say, call.draft["id"])
     return answer("message" if call.state == "message" else "ask", say)
+
+
+@router.post("/pin")
+def check_pin(body: PinBody, session: Db, now: Now) -> dict:
+    """Checks the PIN of a caller on another phone. It never settles pay."""
+    call = find_call(session, body, now)
+    conversation = talk(session, call, now)
+    if call.state != "pin":
+        return answer("done", conversation.say("anything_else"))
+    given = "".join(digit_runs(body.pin))
+    say = conversation.check_pin(given) if len(given) == pins.LENGTH else conversation.say("ask_pin")
+    session.add(call)
+    session.commit()
+    return answer("pin" if call.state == "pin" else "done", say, next_draft_id=waiting_for_yes(call))
 
 
 @router.post("/message")
@@ -386,7 +415,7 @@ def confirm(body: ConfirmBody, session: Db, now: Now) -> dict:
     conversation = talk(session, call, now)
     saved = session.get(Turn, body.draft_id)
     if saved and saved.call_id == call.id:
-        return answer("saved", saved.reply, body.draft_id, waiting_for_yes(call))
+        return answer(after_yes(call), saved.reply, body.draft_id, waiting_for_yes(call))
     if call.draft is None or call.draft["id"] != body.draft_id or call.state != "confirming":
         return answer("not_saved", conversation.say("dropped"))
     if body.answer == "no":
@@ -410,7 +439,7 @@ def confirm(body: ConfirmBody, session: Db, now: Now) -> dict:
     )
     session.add(call)
     session.commit()
-    return answer("saved", say, body.draft_id, waiting_for_yes(call))
+    return answer(after_yes(call), say, body.draft_id, waiting_for_yes(call))
 
 
 @router.post("/alert-answer")

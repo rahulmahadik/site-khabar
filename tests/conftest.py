@@ -216,3 +216,13 @@ def tool(client):
         return response.json()
 
     return use
+
+
+OTHER_PHONE = "+15550107777"
+
+
+@pytest.fixture
+def stranger(call, client, sarvam, monkeypatch):
+    """A call from a phone that belongs to nobody."""
+    monkeypatch.setattr("app.voice.unused_phone", lambda _session: OTHER_PHONE)
+    return call("unknown")

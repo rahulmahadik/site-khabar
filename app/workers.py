@@ -7,7 +7,7 @@ from pydantic import Field, field_validator
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import history, identity, rules
+from app import history, identity, pins, rules
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
@@ -33,6 +33,8 @@ class WorkerForm(ConsoleForm):
     overtime_hour: int = Field(ge=0, le=MAX_RUPEES)
     verified: bool = False
     agreed_to_calls: bool = False
+    pin: str = ""
+    remove_pin: bool = False
 
     @field_validator("number", mode="before")
     @classmethod
@@ -85,6 +87,15 @@ def show_all(request: Request, session: Session, now: datetime, show: Show):
     return templates.TemplateResponse(request, "workers.html", page)
 
 
+def pin_status(session: Session, worker: Worker, now: datetime) -> str:
+    """Empty while the site does not use PINs."""
+    if not this_site(session).worker_pins:
+        return ""
+    if pins.is_locked(worker, now):
+        return "Locked for a while"
+    return "Set" if worker.pin_hash else "Not set"
+
+
 def show_one(
     request: Request, session: Session, now: datetime, worker: Worker, problems=None, kind="all", page=1
 ):
@@ -95,6 +106,7 @@ def show_one(
     start = (page - 1) * history.PAGE_SIZE
     details = {
         "worker": worker,
+        "pin": pin_status(session, worker, now),
         "sharing": [other for other in identity.with_phone(session, worker.phone) if other.id != worker.id],
         "wages": rules.work_out_wages(session, worker, now.date()),
         "days": history.recent_days(session, worker, now.date()),
@@ -111,8 +123,9 @@ def show_one(
     )
 
 
-def show_form(request: Request, given: dict, worker: Worker | None = None, problems=None):
-    page = {"given": given, "worker": worker, "problems": problems or {}}
+def show_form(request: Request, session: Session, given: dict, worker: Worker | None = None, problems=None):
+    uses_pins = this_site(session).worker_pins
+    page = {"given": given, "worker": worker, "problems": problems or {}, "uses_pins": uses_pins}
     status = 422 if problems else 200
     return templates.TemplateResponse(request, "worker_form.html", page, status_code=status)
 
@@ -129,8 +142,10 @@ def save(request: Request, session: Session, who: str, given, worker: Worker | N
     form, problems = check(WorkerForm, given)
     if form and not form.phone and worker is None:
         problems = {"phone": "Enter a full phone number."}
+    if form and form.pin and (wrong := pins.why_not(form.pin, form.number or (worker and worker.number))):
+        problems = {"pin": wrong}
     if problems:
-        return show_form(request, given, worker, problems)
+        return show_form(request, session, given, worker, problems)
     adding = worker is None
     worker = worker or Worker(name="", phone="")
     fill(worker, form)
@@ -145,10 +160,14 @@ def save(request: Request, session: Session, who: str, given, worker: Worker | N
     except IntegrityError:
         session.rollback()
         problems = {"number": "Another worker on this site has this ID."}
-        return show_form(request, given, None if adding else worker, problems)
+        return show_form(request, session, given, None if adding else worker, problems)
     if not adding:
         rules.price_unpriced_days(session, worker)
     note(session, who, f"{'Added' if adding else 'Edited'} worker {worker.label}")
+    if form.pin or form.remove_pin:
+        pins.set_pin(worker, form.pin)
+        session.add(worker)
+        note(session, who, f"{'Set' if form.pin else 'Removed'} the PIN of {worker.label}")
     session.commit()
     return RedirectResponse(f"/workers/{worker.id}", 303)
 
@@ -159,8 +178,8 @@ def everyone(request: Request, session: Db, now: Now, show: Show = "here"):
 
 
 @router.get("/new", dependencies=[Depends(manager_only)])
-def new_worker(request: Request):
-    return show_form(request, {"language": "hi-IN", "agreed_to_calls": False})
+def new_worker(request: Request, session: Db):
+    return show_form(request, session, {"language": "hi-IN", "agreed_to_calls": False})
 
 
 @router.post("", dependencies=[Depends(manager_only)])
@@ -181,12 +200,12 @@ def one_worker(
 
 
 @router.get("/{worker_id}/edit", dependencies=[Depends(manager_only)])
-def edit_worker(request: Request, worker: Found):
-    given = worker.model_dump(exclude={"phone"}) | {
+def edit_worker(request: Request, session: Db, worker: Found):
+    given = worker.model_dump(exclude={"phone", "pin_hash"}) | {
         "daily_wage": worker.daily_wage_paise // 100,
         "overtime_hour": worker.overtime_hour_paise // 100,
     }
-    return show_form(request, given, worker)
+    return show_form(request, session, given, worker)
 
 
 @router.post("/{worker_id}", dependencies=[Depends(manager_only)])

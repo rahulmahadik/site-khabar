@@ -30,7 +30,7 @@ def test_an_issue_moves_from_open_to_closed_and_back(client, report):
         client.post(f"/issues/{issue.id}", data={"status": status})
         assert "Needs helmets" in client.get(f"/issues?show={status}").text
     changes = client.get("/changes").text
-    assert "Moved tools and gear issue from Ramesh Yadav, ID 101 to in progress" in changes
+    assert "Moved tools and gear issue from Ramesh Yadav, ID 1001 to in progress" in changes
 
 
 def test_topic_filter_and_danger_first(client, report):

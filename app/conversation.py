@@ -6,12 +6,13 @@ from textwrap import shorten
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import identity, records, rules
+from app import identity, pins, records, rules
 from app.languages import DEFAULT, NAMES, names_a_danger, say, say_date, say_overtime, supported
 from app.models import Alert, Attendance, Call, PlanLine, Report, Site, Turn, Worker, new_id, utc_now
 from app.notices import news_for
 from app.sarvam import Sarvam
-from app.topics import SHAPES, TOPICS, WHO, IdentityShape, instructions
+from app.spoken_numbers import digit_runs, one_by_one, spoken_id
+from app.topics import PAY, SHAPES, TOPICS, WHO, IdentityShape, instructions
 
 SURE = 0.9
 LIKELY = 0.6
@@ -224,8 +225,13 @@ class Conversation:
         return subject is self.worker and subject is not None and subject.phone == self.call.phone
 
     @property
-    def is_proven(self) -> bool:
-        return self.may_hear_private and self.subject.verified and self.subject.left_on is None
+    def gave_pin(self) -> bool:
+        return self.call.pin_was_right and self.subject is self.worker and self.worker is not None
+
+    def is_proven(self, topic: str) -> bool:
+        """The right PIN on another phone is enough for everything but pay."""
+        known = self.may_hear_private or (self.gave_pin and topic not in PAY)
+        return known and self.subject.verified and self.subject.left_on is None
 
     def say(self, key: str, **values) -> str:
         return say(self.call.language, key, **values)
@@ -237,6 +243,7 @@ class Conversation:
         handler = {
             "identity": self.hear_identity,
             "message": self.hear_message,
+            "pin": self.hear_pin,
             "whose": self.hear_whose,
             "listening": self.hear_topics,
             "clarifying": self.hear_missing_detail,
@@ -319,8 +326,9 @@ class Conversation:
 
     @property
     def phone_owner_id(self) -> int | None:
-        """An alert names a worker only when the call comes from their own phone."""
-        return self.worker.id if self.worker and self.worker.phone == self.call.phone else None
+        """An alert names a worker only when it is known to be them."""
+        known = self.worker and (self.worker.phone == self.call.phone or self.gave_pin)
+        return self.worker.id if known else None
 
     def alert(self) -> None:
         records.raise_alert(self.session, self.turn.id, self.call.phone, self.phone_owner_id, self.turn.said)
@@ -354,6 +362,7 @@ class Conversation:
         shape = self.sarvam.extract(
             instructions("identity", self.language_name()), "\n".join(said), IdentityShape
         )
+        shape.employee_id = spoken_id(self.turn.said, shape.employee_id)
         return self.identify(shape, said)
 
     def identify(self, shape: IdentityShape, said: list[str]) -> str:
@@ -368,7 +377,7 @@ class Conversation:
             self.set_fields(
                 {"worker_id": worker.id}, {"Name": worker.name, "Employee ID": str(worker.number)}
             )
-            return self.read_back("confirm_person", name=worker.name, number=worker.number)
+            return self.read_back("confirm_person", name=worker.name, number=one_by_one(worker.number))
         if match.kind == "new":
             self.start_draft("identity", said)
             self.set_fields({"name": name, "site": site}, {"Name": name, "Site": site})
@@ -393,9 +402,44 @@ class Conversation:
         """The caller has said yes to a name and ID. That names them, but proves nothing."""
         self.worker = self.session.get(Worker, self.call.draft["fields"]["worker_id"])
         self.call.worker_id = self.worker.id
-        own_phone = self.worker.phone == self.call.phone
-        notice = "" if own_phone else self.say("other_phone") + " "
         self.clear()
+        if self.worker.phone == self.call.phone:
+            return self.welcome("")
+        if not pins.in_use(self.session, self.worker):
+            return self.welcome(self.say("other_phone") + " ")
+        if pins.is_locked(self.worker, self.now):
+            return self.go_on_without_pin("pin_locked")
+        self.call.state = "pin"
+        return self.say("ask_pin")
+
+    def hear_pin(self) -> str:
+        """Code compares the digits. They are never sent on to a model or kept with the words."""
+        given = "".join(digit_runs(self.turn.said))
+        words = " ".join(word for word in self.turn.said.split() if not digit_runs(word))
+        self.turn.said = words or "•" * pins.LENGTH
+        if words and (not given or names_a_danger(words)):
+            self.hear_safety_first()
+        if self.turn.alerted:
+            return self.go_on_without_pin()
+        if len(given) == pins.LENGTH:
+            return self.check_pin(given)
+        self.call.misses += 1
+        return self.go_on_without_pin() if self.call.misses >= MAX_MISSES else self.say("ask_pin")
+
+    def check_pin(self, given: str) -> str:
+        if pins.is_right(self.session, self.worker, given, self.now):
+            self.call.pin_was_right = True
+            self.clear()
+            return self.welcome(self.say("pin_right") + " ")
+        if pins.is_locked(self.worker, self.now):
+            return self.go_on_without_pin("pin_locked")
+        return self.say("pin_wrong")
+
+    def go_on_without_pin(self, *reason: str) -> str:
+        self.clear()
+        return self.welcome("".join(f"{self.say(key)} " for key in (*reason, "other_phone")))
+
+    def welcome(self, notice: str) -> str:
         notice += news_for(self.session, self.call, self.worker, self.today)
         unfinished = "" if self.call.waiting else self.pick_up()
         if unfinished:
@@ -431,7 +475,8 @@ class Conversation:
         shape = self.sarvam.extract(
             instructions("coworker", self.language_name()), "\n".join(said), IdentityShape
         )
-        other = identity.coworker(self.session, self.worker, shape.employee_id)
+        spoken = spoken_id(self.turn.said, shape.employee_id)
+        other = identity.coworker(self.session, self.worker, spoken)
         if other:
             about = None if other.id == self.worker.id else other.id
             self.call.waiting = [
@@ -539,7 +584,7 @@ class Conversation:
             return f"{self.say(refused.reason)} {self.next_topic()}"
 
     def todays_work(self) -> str:
-        if not self.may_hear_private:
+        if not (self.may_hear_private or self.gave_pin):
             return self.say("private")
         line = self.plan_line()
         return self.say("work", work=self.spoken_task(line)) if line else self.say("no_work")
@@ -735,7 +780,7 @@ class Conversation:
 
     def fill_work_update(self, shape) -> str:
         reply = self.fill_note(shape)
-        line = self.plan_line() if self.is_proven and not shape.blocked else None
+        line = self.plan_line() if self.is_proven("work_update") and not shape.blocked else None
         finished = line is not None and line.done_at is None and self.finishes(line, shape)
         self.set_fields(
             self.call.draft["fields"]
@@ -798,7 +843,7 @@ class Conversation:
         if draft["topic"] in WHO:
             return self.save_person() if draft["topic"] == "person" else self.save_identity()
         reporter_id = self.worker.id if self.worker and subject is not self.worker else None
-        origin = records.Origin(self.call.source, self.call.id, self.call.phone, reporter_id)
+        origin = records.Origin(self.call.source, self.call.id, self.call.phone, reporter_id, self.gave_pin)
         if draft["topic"] == "message":
             records.hold_for_review(self.session, self.worker, draft, origin, self.now)
             self.call.state, self.call.draft = "ended", None
@@ -807,7 +852,7 @@ class Conversation:
         late = draft["fields"].get("late", False)
         old = records.target(self.session, subject, draft["topic"], draft["fields"])
         settled = records.already_settled(self.session, old)
-        if (self.is_proven and not late and not settled) or draft["topic"] == "safety":
+        if (self.is_proven(draft["topic"]) and not late and not settled) or draft["topic"] == "safety":
             records.save_record(self.session, subject, draft, origin, self.now)
             return f"{self.say('cancelled' if draft['topic'] == 'cancel' else 'saved')} {self.next_topic()}"
         records.hold_for_review(self.session, subject, draft, origin, self.now)
@@ -839,7 +884,7 @@ class Conversation:
         text = self.say(key, **values)
         if self.call.draft.get("about"):
             other = self.subject
-            text = f"{self.say('about_other', name=other.name, number=other.number)} {text}"
+            text = f"{self.say('about_other', name=other.name, number=one_by_one(other.number))} {text}"
             self.call.draft = {**self.call.draft, "shown": {"For": other.label} | self.call.draft["shown"]}
         self.call.draft = {**self.call.draft, "read_back": text}
         self.call.state = "confirming"

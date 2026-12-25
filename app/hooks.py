@@ -7,10 +7,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
+from sqlmodel import Session
 
-from app import alerting
+from app import alerting, pins
 from app.deps import Config, Db, Now, require_secret
-from app.models import CallEnd
+from app.models import Call, CallEnd, Worker
+from app.passwords import is_password
+from app.spoken_numbers import digit_runs
 from app.tools import CallBody, find_call
 
 router = APIRouter(prefix="/hooks", dependencies=[Depends(require_secret)])
@@ -36,6 +39,16 @@ class AttemptResult(BaseModel):
     attempt_id: str = Field(min_length=1)
     user_identifier: str
     connectivity_status: str | None = None
+
+
+def without_pin(session: Session, call: Call, line: SpokenLine) -> str:
+    """The transcript of a call from another phone can hold the worker's PIN, which is never kept."""
+    text = line.indic_text or line.en_text
+    worker = session.get(Worker, call.worker_id) if call.worker_id else None
+    if line.role != "user" or worker is None or not worker.pin_hash or worker.phone == call.phone:
+        return text
+    heard = {run for said in (text, line.en_text) for run in digit_runs(said) if len(run) == pins.LENGTH}
+    return "•" * pins.LENGTH if any(is_password(run, worker.pin_hash) for run in heard) else text
 
 
 def is_signed(secret: str, timestamp: str, signature: str, raw_body: bytes, now: datetime) -> bool:
@@ -85,7 +98,7 @@ def call_end(
                 transcript=[
                     {
                         "who": "worker" if line.role == "user" else "line",
-                        "text": line.indic_text or line.en_text,
+                        "text": without_pin(session, call, line),
                     }
                     for line in result.interaction_transcript or []
                 ],

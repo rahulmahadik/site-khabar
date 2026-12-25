@@ -41,6 +41,7 @@ class Origin:
     call_id: str | None
     phone: str
     reporter_id: int | None = None
+    gave_pin: bool = False
 
 
 def write_down(session: Session, worker: Worker, who: str, what: str) -> None:
@@ -122,7 +123,7 @@ def save_record(
             danger=draft["danger"],
             source=origin.source,
             reported_by=origin.reporter_id,
-            unproven_phone="" if origin.phone == worker.phone else origin.phone,
+            unproven_phone="" if origin.gave_pin or origin.phone == worker.phone else origin.phone,
             created_at=now,
         )
         .on_conflict_do_nothing(index_elements=["draft_id"])

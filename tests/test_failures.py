@@ -89,16 +89,16 @@ def test_an_offer_that_no_longer_makes_sense_is_not_made(call, client, record, t
 
 def test_only_the_same_worker_on_the_same_phone_gets_the_offer(call, db):
     phone = call.by_id(7)
-    phone.speak("107", person(employee_id="107"))
+    phone.speak("1007", person(employee_id="1007"))
     phone.yes()
     phone.speak("दो हज़ार एडवांस", ADVANCE, topic="advance")
     assert "2000" not in call().greeting
     other = call.by_id(5)
     assert "2000" not in other.greeting
-    other.speak("105", person(employee_id="105"))
+    other.speak("1005", person(employee_id="1005"))
     assert "2000" not in other.yes()
     again = call.by_id(7)
-    again.speak("107", person(employee_id="107"))
+    again.speak("1007", person(employee_id="1007"))
     assert "2000 रुपये एडवांस" in again.yes()
 
 
@@ -115,10 +115,10 @@ def test_a_dropped_phone_call_is_offered_by_the_agent(tool, client, db):
 
 def test_the_agent_gets_the_draft_once_the_caller_is_known(tool, client):
     shared = {"phone": "+910000000005"}
-    known = tool("identity", employee_id="107", **shared)
+    known = tool("identity", employee_id="1007", **shared)
     tool("confirm", draft_id=known["draft_id"], answer="yes", **shared)
     first = tool("advance", amount_rupees=500, **shared)
-    known = tool("identity", interaction="next", employee_id="107", **shared)
+    known = tool("identity", interaction="next", employee_id="1007", **shared)
     saved = tool("confirm", interaction="next", draft_id=known["draft_id"], answer="yes", **shared)
     assert saved["next_draft_id"] == first["draft_id"] and "500 रुपये" in saved["say"]
 

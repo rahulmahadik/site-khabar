@@ -63,6 +63,7 @@ def erase(session: Db, who: Who, worker: Found):
     known_as, name = worker.label, worker.name
     worker.name, worker.phone = REMOVED, f"removed:{worker.id}"
     worker.home_state = worker.stated_site = ""
+    worker.pin_hash = ""
     worker.verified = worker.agreed_to_calls = False
     session.add(worker)
     for old, new in ((known_as, worker.label), (name, REMOVED)):

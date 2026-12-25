@@ -11,6 +11,8 @@ ROUTES = {topic: words["goes_to"] for topic, words in WORDS["topics"].items()}
 # A person has to say yes or no to these.
 NEED_ANSWER = [topic for topic, words in WORDS["topics"].items() if words.get("needs_answer")]
 MONEY = ("advance", "wages")
+# A PIN is not enough for these. They change pay, so a supervisor looks first.
+PAY = (*MONEY, "attendance")
 # Drafts that only settle who is calling.
 WHO = ("identity", "person")
 
@@ -122,9 +124,9 @@ SUMMARY = (
 HINTS = {
     "identity": "name is the caller's own name and site is the construction site they name, both in "
     "{language} script. name_en is the same name in English letters. employee_id is the employee ID "
-    "they say, as digits only, such as 101. Use an empty string for anything not said.",
+    "they say, as digits only, such as 1001. Use an empty string for anything not said.",
     "coworker": "The caller is speaking for another worker. name, name_en and employee_id are that other "
-    "worker's, never the caller's. employee_id is digits only, such as 101. Use an empty string for "
+    "worker's, never the caller's. employee_id is digits only, such as 1001. Use an empty string for "
     "anything not said, and always for site.",
     "attendance": "part is full if they say they came, are present or worked without saying half. "
     "part is not_said if they only mention overtime. overtime_said is true if they mention overtime, "

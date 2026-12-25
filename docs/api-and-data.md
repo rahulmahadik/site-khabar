@@ -8,6 +8,7 @@ All are `POST` with JSON and need `Authorization: Bearer <AGENT_SECRET>`. Withou
 | --- | --- |
 | `/tools/caller` | Starts the call. Says who is calling and what to greet them with |
 | `/tools/identity` | Takes a name and site, or an employee ID, and reads the name back |
+| `/tools/pin` | Checks a worker's PIN on another phone, if the site uses PINs |
 | `/tools/message` | Keeps the caller's words when it cannot tell who they are |
 | `/tools/attendance` | Today's attendance and overtime |
 | `/tools/wages` | What is earned and still to pay, only for the worker's own phone |

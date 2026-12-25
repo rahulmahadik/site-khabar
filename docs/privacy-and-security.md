@@ -38,6 +38,9 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 ## Who is calling
 
 - Only a registered phone is proof. A name or an ID is a claim.
+- A site can turn on 4 digit worker PINs. They are off by default. The right PIN on another phone is enough for reports about work, tools and material. Attendance, wages and advances still wait for a check, and money is still not told.
+- Three wrong tries lock a PIN for 30 minutes, counted over all calls. The PIN is compared by code and kept as a salted hash. Four digits are easy to guess for someone who has the database file, so do not reuse a bank PIN.
+- The PIN is removed from the words of a call before they are stored here. Sarvam still hears it, and a phone agent's own transcript can hold it.
 - What someone says from another phone waits for a check and does not count until it is approved.
 - Wages, plans and answers are told only on the worker's own phone. If several workers share a phone, any of them can say another's ID and hear it.
 

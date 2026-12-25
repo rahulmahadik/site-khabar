@@ -47,7 +47,7 @@ def other(engine, client):
         session.add(site)
         session.flush()
         work_in(session, site.id)
-        worker = Worker(name=f"{MARK} Asha", phone="+15550100001", site_id=site.id, number=101, verified=True)
+        worker = Worker(name=f"{MARK} Asha", phone="+15550100001", site_id=site.id, number=1001, verified=True)
         call = Call(phone=worker.phone)
         session.add_all([worker, call])
         session.flush()
@@ -116,7 +116,7 @@ def test_adding_a_site_opens_it(client):
     assert "Ramesh" not in client.get("/workers").text
     wages = {"daily_wage": "500", "overtime_hour": "80"}
     client.post("/workers", data={"name": "Meena", "phone": "+15550100009", "language": "hi-IN"} | wages)
-    assert "ID 101" in client.get("/workers").text
+    assert "ID 1001" in client.get("/workers").text
     assert client.post("/settings/sites", data={"new_name": "banyan court"}).status_code == 422
 
 

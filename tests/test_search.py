@@ -6,7 +6,7 @@ from tests.test_worker_line import ADVANCE
 
 
 @pytest.mark.parametrize(
-    ("words", "found"), [("kamla", ["ID 105", "ID 107"]), ("107", ["ID 107"]), ("0008", ["Ganesh Pawar"]), ("०००८", ["Ganesh Pawar"]), ("mason", ["Ramesh"])]
+    ("words", "found"), [("kamla", ["ID 1005", "ID 1007"]), ("1007", ["ID 1007"]), ("0008", ["Ganesh Pawar"]), ("०००८", ["Ganesh Pawar"]), ("mason", ["Ramesh"])]
 )
 def test_people_are_found_by_name_id_phone_or_trade(client, words, found):
     page = client.get("/search", params={"q": words}).text
@@ -24,7 +24,7 @@ def test_reports_calls_stock_and_gear(client, db, call):
     assert "₹2,000 advance" in client.get("/search?q=send home").text
     assert f"/calls/{phone.path.split('/')[3]}" in client.get("/search", params={"q": "एडवांस"}).text
     assert "In stock" in client.get("/search?q=cem").text
-    assert "With Sunita Devi, ID 102" in client.get("/search?q=helm").text
+    assert "With Sunita Devi, ID 1002" in client.get("/search?q=helm").text
 
 
 @pytest.mark.parametrize("words", ["%", "_", "zzz", "²", "'; DROP TABLE worker"])

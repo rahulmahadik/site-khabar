@@ -37,7 +37,7 @@ def test_request_waits_until_the_manager_decides(client, ask, db):
     db.expire_all()
     assert db.get(Report, report.id).status == "approved"
     assert "₹2,000 advance" in client.get("/requests?show=approved").text
-    assert "Approved Ramesh Yadav, ID 101: ₹2,000 advance" in client.get("/changes").text
+    assert "Approved Ramesh Yadav, ID 1001: ₹2,000 advance" in client.get("/changes").text
 
 
 def test_a_decision_is_final(client, ask, db):

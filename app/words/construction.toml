@@ -11,6 +11,9 @@ key_terms = [
   "mason", "helper", "bar bender", "carpenter", "electrician", "plumber", "painter",
 ]
 
+# English digits are used in every language. Each language file adds its own.
+digits = ["zero oh", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
+
 # Used only when Sarvam cannot sort a sentence. Each language file adds its own.
 danger_words = ["fire", "accident", "injured", "injury", "bleeding", "unconscious", "electric shock", "fell down", "danger", "emergency"]
 

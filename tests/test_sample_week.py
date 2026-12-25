@@ -10,7 +10,7 @@ def test_sample_week_fills_every_page(client, db):
         "/reports": "The second floor water line is finished",
         "/attendance?day=2026-12-24": "Present 8",
         "/requests": "₹2,000 advance",
-        "/issues": "Also reported by Imran Ali, ID 103",
+        "/issues": "Also reported by Imran Ali, ID 1003",
         "/review": "The register says full day",
         "/stock": ">Low</span>",
         "/gear": "5 without",

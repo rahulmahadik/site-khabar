@@ -12,6 +12,7 @@
 | The call ends after a silence | Three silences in a row end the call. What was not confirmed is offered on the next call |
 | The line keeps asking for yes or no | Say a clear yes, or say what is wrong. A hum does not count |
 | The line asks for an employee ID | The phone is not registered, or several workers share it. The ID is on the worker's profile |
+| The line says the PIN is off for a while | It was wrong three times. Wait 30 minutes, or let the manager set a new one on the worker's page |
 | A report does not show in attendance or requests | Look under **To check**. It came from another phone or a new worker |
 | A plan says "Not translated yet" | Save the plan again |
 | A challan could not be read | Take a sharper photo in good light, or add the material by hand |

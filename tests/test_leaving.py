@@ -59,7 +59,7 @@ def test_removing_details_leaves_no_trace_of_the_person(client, call, db):
     )
     for trace in ("Ramesh", "+910000000001", "बुखार", "fever"):
         assert trace not in everything, trace
-    assert db.get(Worker, 1).number == 101 and db.exec(select(Attendance).where(Attendance.worker_id == 1)).all()
+    assert db.get(Worker, 1).number == 1001 and db.exec(select(Attendance).where(Attendance.worker_id == 1)).all()
     assert db.exec(select(Report).where(Report.worker_id == 2)).first().summary_en == "To send home"
     for path in ("/", "/issues", "/calls", "/changes", "/print/week", "/workers?show=left", "/search?q=Removed"):
         assert client.get(path).status_code == 200
@@ -81,14 +81,14 @@ def test_moving_to_another_site_takes_the_record_along(client, db, engine):
     db.add(Report(draft_id="b", worker_id=2, same_as=1, **common))
     db.commit()
     with Session(engine) as anywhere:
-        anywhere.add(Worker(name="Asha", phone="+15550100001", site_id=2, number=101))
+        anywhere.add(Worker(name="Asha", phone="+15550100001", site_id=2, number=1001))
         anywhere.commit()
     assert "Ramesh" not in client.post("/workers/1/move", data={"site_id": 2}).text
     assert "Sunita" in client.get("/issues").text and "Ramesh" not in client.get("/issues").text
-    assert "Moved Ramesh Yadav, ID 101 to Peepal House" in client.get("/changes").text
+    assert "Moved Ramesh Yadav, ID 1001 to Peepal House" in client.get("/changes").text
     client.post("/site", data={"site_id": 2})
     assert "Ramesh Yadav" in client.get("/wages").text and "Loose railing" in client.get("/issues").text
-    assert "Ramesh Yadav, ID 102 moved here from" in client.get("/changes").text
+    assert "Ramesh Yadav, ID 1002 moved here from" in client.get("/changes").text
     with Session(engine) as anywhere:
         assert anywhere.exec(select(PlanLine).where(PlanLine.worker_id == 1)).first() is None
     client.post("/workers/1/move", data={"site_id": 1})

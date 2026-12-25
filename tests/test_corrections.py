@@ -50,7 +50,7 @@ def test_a_changed_day_leaves_the_old_value_in_the_log(call, db, client):
     assert changes(db) == []
     tell(call(), HALF | {"overtime_said": True}, "attendance")
     assert changes(db) == [
-        ("By voice", "Changed Ramesh Yadav, ID 101 on 25 Dec: full day, overtime 2 h 30 min. Now: half day, overtime none")
+        ("By voice", "Changed Ramesh Yadav, ID 1001 on 25 Dec: full day, overtime 2 h 30 min. Now: half day, overtime none")
     ]
     assert "overtime 2 h 30 min. Now: half day" in client.get("/changes").text
 
@@ -71,7 +71,7 @@ def test_asking_again_changes_the_same_request(call, db, topic, first, second, o
     assert "पहले यह दर्ज है" in reply and "बदल दूँ?" in reply
     phone.yes()
     assert len(rows(db, Report)) == 1
-    assert changes(db) == [("By voice", f"Changed for Ramesh Yadav, ID 101: {old}. Now: {new}")]
+    assert changes(db) == [("By voice", f"Changed for Ramesh Yadav, ID 1001: {old}. Now: {new}")]
 
 
 @pytest.mark.parametrize(
@@ -100,7 +100,7 @@ def test_a_request_is_cancelled_after_a_yes(call, db, client, topic, record, gon
     assert rows(db, Report)[0].status == "open"
     assert "रद्द हो गया" in phone.yes()
     assert rows(db, Report)[0].status == "cancelled"
-    assert changes(db) == [("By voice", f"Cancelled for Ramesh Yadav, ID 101: {gone}")]
+    assert changes(db) == [("By voice", f"Cancelled for Ramesh Yadav, ID 1001: {gone}")]
     for page in ("/requests", "/issues", "/print/week", "/issues/export.csv"):
         assert "Ramesh Yadav" not in client.get(page).text
     assert "Cancelled" in client.get("/workers/1").text
@@ -112,7 +112,7 @@ def test_a_day_is_cancelled_after_a_yes(call, db):
     assert "आज की हाज़िरी, आधा दिन, ओवरटाइम नहीं। इसे रद्द कर दूँ?" in take_back(phone)
     phone.yes()
     assert rows(db, Attendance) == []
-    assert changes(db)[0][1] == "Cancelled Ramesh Yadav, ID 101 on 25 Dec: half day, overtime none"
+    assert changes(db)[0][1] == "Cancelled Ramesh Yadav, ID 1001 on 25 Dec: half day, overtime none"
 
 
 def test_the_line_asks_which_one_and_no_keeps_it(call, db):
@@ -149,7 +149,7 @@ def test_another_phone_hears_and_cancels_nothing(stranger_as_ramesh, db):
 def stranger_as_ramesh(call, db):
     tell(call(), ADVANCE, "advance")
     phone = call("unknown")
-    phone.speak("101", person(employee_id="101"))
+    phone.speak("1001", person(employee_id="1001"))
     phone.yes()
     return phone
 
@@ -169,7 +169,7 @@ def test_an_approved_or_paid_request_waits_for_a_check(call, db, client):
     client.post("/review/1", data={"decision": "approved"})
     [report] = rows(db, Report)
     assert (report.amount_paise, report.status) == (100_000, "approved")
-    assert ("Manager", "Changed for Ramesh Yadav, ID 101: ₹2,000 advance. Now: ₹1,000 advance") in changes(db)
+    assert ("Manager", "Changed for Ramesh Yadav, ID 1001: ₹2,000 advance. Now: ₹1,000 advance") in changes(db)
     assert [payment.amount_paise for payment in rows(db, Payment)] == [200_000]
 
 
@@ -236,7 +236,7 @@ def test_cancelling_one_of_two_joined_reports_keeps_the_issue_open(call, db, cli
     take_back(phone, "tools")
     phone.yes()
     assert rows(db, Report)[1].same_as is None
-    assert "Sunita Devi, ID 102" in client.get("/issues").text
+    assert "Sunita Devi, ID 1002" in client.get("/issues").text
 
 
 def test_a_task_marked_done_by_mistake_is_open_again(call, db):

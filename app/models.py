@@ -17,6 +17,7 @@ class Site(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     name: str = Field(unique=True)
     pay_day: int = 0
+    worker_pins: bool = False
 
 
 class Worker(SQLModel, table=True):
@@ -38,6 +39,9 @@ class Worker(SQLModel, table=True):
     left_on: date | None = None
     daily_wage_paise: int = 0
     overtime_hour_paise: int = 0
+    pin_hash: str = ""
+    pin_failures: int = 0
+    pin_locked_until: datetime | None = None
 
     @property
     def label(self) -> str:
@@ -143,6 +147,7 @@ class Call(SQLModel, table=True):
     given_up: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     misses: int = 0
     silences: int = 0
+    pin_was_right: bool = False
     created_at: datetime = Field(default_factory=utc_now)
 
 

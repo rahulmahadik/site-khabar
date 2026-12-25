@@ -51,7 +51,7 @@
     <section class="panel p-5" aria-labelledby="details">
       <h2 id="details" class="font-semibold">Details</h2>
       <dl class="mt-2 divide-y divide-line text-sm">
-        {% for label, value in [("Employee ID", worker.number), ("Phone", worker.phone | mask), ("Same phone as", sharing | map(attribute="label") | join("; ")), ("Home state", worker.home_state), ("Daily wage", worker.daily_wage_paise | money), ("Overtime", (worker.overtime_hour_paise | money) ~ " an hour"), ("Site they named", worker.stated_site if not worker.verified else ""), ("Safety calls", "Agreed" if worker.agreed_to_calls else "Not agreed")] if (value or label not in ("Site they named", "Same phone as")) and (shows_money or label not in ("Daily wage", "Overtime")) %}
+        {% for label, value in [("Employee ID", worker.number), ("Phone", worker.phone | mask), ("PIN", pin), ("Same phone as", sharing | map(attribute="label") | join("; ")), ("Home state", worker.home_state), ("Daily wage", worker.daily_wage_paise | money), ("Overtime", (worker.overtime_hour_paise | money) ~ " an hour"), ("Site they named", worker.stated_site if not worker.verified else ""), ("Safety calls", "Agreed" if worker.agreed_to_calls else "Not agreed")] if (value or label not in ("Site they named", "Same phone as", "PIN")) and (shows_money or label not in ("Daily wage", "Overtime")) %}
         <div class="flex justify-between gap-4 py-2.5"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value or "Not set" }}</dd></div>
         {% endfor %}
       </dl>

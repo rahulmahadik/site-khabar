@@ -39,7 +39,9 @@ To record money you paid, open the worker under **Workers** and use **Record a p
 
 Add workers under **Workers**, or let them register by calling. A worker who registered by voice is marked as unverified until you check the name and number and tick the box.
 
-Each worker gets an employee ID that is unique on the site. It is printed on the payslip. Tell them the number, because the line asks for it when they call from another phone.
+Each worker gets a 4 digit employee ID that is unique on the site. Shorter IDs from before stay valid. It is printed on the payslip. Tell them the number, because the line asks for it when they call from another phone.
+
+If workers often call from another phone, turn on worker PINs under **Settings**. Then set a 4 digit PIN on each worker's page and tell it to them in person. PINs are off by default, and attendance and money still wait for your check.
 
 Under **Settings** you can change the site name and the pay day, and add another site. Each site has its own workers and records.
 
@@ -148,7 +150,7 @@ If the call drops or goes quiet before your yes, nothing is saved. On your next 
 
 If the site closes a problem you raised, you hear it at the start of your next call. If it is not really solved, say so.
 
-If you call from someone else's phone, the line asks for your employee ID. What you say is saved, but the supervisor checks it first. Money is never told on another person's phone.
+If you call from someone else's phone, the line asks for your employee ID. Say it one digit at a time. What you say is saved, but the supervisor checks it first. Money is never told on another person's phone.
 
 **If someone is in danger, move away and tell the people near you first. For an emergency, call 112.**
 

@@ -43,7 +43,7 @@ def second_site(client, db):
     site = Site(name="Peepal Court")
     db.add(site)
     db.flush()
-    worker = Worker(name="Asha", phone="+15550100001", site_id=site.id, number=101, verified=True)
+    worker = Worker(name="Asha", phone="+15550100001", site_id=site.id, number=1001, verified=True)
     db.add(worker)
     db.commit()
     return {"site": site.id, "worker": worker.id}
@@ -164,7 +164,7 @@ def test_a_new_limit_counts_at_once(client, give, second_site, engine):
 
 def test_the_worker_line_keeps_to_the_site_too(client, give, second_site, db, call):
     begun = call("Ramesh Yadav")
-    shares_a_phone = Worker(name="Dev", phone="+910000000001", site_id=second_site["site"], number=102)
+    shares_a_phone = Worker(name="Dev", phone="+910000000001", site_id=second_site["site"], number=1002)
     db.add(shares_a_phone)
     db.flush()
     callers = ("1", str(shares_a_phone.id))

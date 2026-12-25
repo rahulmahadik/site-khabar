@@ -21,7 +21,7 @@ def test_add_a_worker(client, db):
     assert (asha.phone, asha.daily_wage_paise, asha.verified) == ("+910000000099", 70_000, True)
     assert asha.agreed_to_calls is False
     assert "Asha" in page and "0000000099" not in page
-    assert "Added worker Asha, ID 109" in client.get("/changes").text
+    assert "Added worker Asha, ID 1009" in client.get("/changes").text
 
 
 @pytest.mark.parametrize(
@@ -30,7 +30,7 @@ def test_add_a_worker(client, db):
         ({"name": " "}, "Fill this in."),
         ({"phone": "123"}, "Enter a full phone number."),
         ({"phone": ""}, "Enter a full phone number."),
-        ({"number": "101"}, "Another worker on this site has this ID."),
+        ({"number": "1001"}, "Another worker on this site has this ID."),
         ({"number": "0"}, "Enter zero or more."),
         ({"daily_wage": "-1"}, "Enter zero or more."),
         ({"daily_wage": "abc"}, "Enter a whole number."),
@@ -50,7 +50,7 @@ def test_edit_keeps_the_number_when_left_empty(client, db):
     client.post(f"/workers/{ramesh.id}", data=NEW | {"name": "Ramesh Kumar", "phone": ""})
     changed = find(db, "Ramesh Kumar")
     assert (changed.id, changed.phone, changed.trade) == (ramesh.id, "+910000000001", "Mason")
-    assert "Edited worker Ramesh Kumar, ID 101" in client.get("/changes").text
+    assert "Edited worker Ramesh Kumar, ID 1001" in client.get("/changes").text
 
 
 def test_payment_lowers_the_balance(client, db):

@@ -12,6 +12,7 @@
     {{ form.text("name", "Site name", given, problems, required=true, maxlength=60) }}
     {{ form.text("pay_day", "Pay day of the month, 0 for none", given, problems, type="number", required=true) }}
     <p class="-mt-2 text-sm text-muted">Workers hear the next pay day when they ask about wages.</p>
+    <div>{{ form.tick("worker_pins", "Ask for a PIN when a worker calls from another phone", given) }}<p class="text-sm text-muted">Set each worker's 4 digit PIN on their page. Attendance and money still wait for a check.</p></div>
     <button class="button justify-self-start">Save</button>
   </form>
   {% else %}

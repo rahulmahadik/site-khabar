@@ -21,6 +21,7 @@ router = APIRouter(prefix="/settings", dependencies=[Depends(signed_in)])
 class SiteForm(ConsoleForm):
     name: str = Field(min_length=1, max_length=60)
     pay_day: int = Field(ge=0, le=31)
+    worker_pins: bool = False
 
 
 def set_up(settings: Settings, can_hear: bool, can_call: bool) -> list[tuple[str, bool, str]]:
@@ -40,7 +41,7 @@ def show(request: Request, session: Session, settings, sarvam, outbound, status=
     site = this_site(session)
     page = {
         "site": site,
-        "given": {"name": site.name, "pay_day": site.pay_day},
+        "given": {"name": site.name, "pay_day": site.pay_day, "worker_pins": site.worker_pins},
         "adding": {},
         "problems": {},
         "parts": set_up(settings, sarvam.ready, outbound.ready),
@@ -62,6 +63,9 @@ def save(
         site = this_site(session)
         site.name, site.pay_day = form.name, form.pay_day
         session.add(site)
+        if form.worker_pins != site.worker_pins:
+            site.worker_pins = form.worker_pins
+            note(session, who, f"Turned {'on' if form.worker_pins else 'off'} worker PINs")
         note(session, who, f"Changed settings: {form.name}, pay day {form.pay_day or 'not set'}")
         try:
             session.commit()

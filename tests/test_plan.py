@@ -66,7 +66,7 @@ def test_part_of_a_task_or_another_phone_does_not_finish_it(db, call):
     phone.speak("आधी दीवार हुई", DONE, topic="work_update", finished=0.6)
     phone.yes()
     other = call()
-    other.speak("107 का काम पूरा", person(employee_id="107"), DONE, topic="work_update", for_other=0.9, finished=0.99)
+    other.speak("1007 का काम पूरा", person(employee_id="1007"), DONE, topic="work_update", for_other=0.9, finished=0.99)
     other.yes()
     assert all(line.done_at is None for line in lines(db, "2026-12-25").values())
 

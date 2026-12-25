@@ -22,6 +22,12 @@
   {% call part("Checks", "Only people who agreed are ever called.") %}
   <div class="sm:col-span-2">{{ form.tick("verified", "Name and number are checked", given) }}{{ form.tick("agreed_to_calls", "Has agreed to get safety calls", given) }}</div>
   {% endcall %}
+  {% if uses_pins %}
+  {% call part("PIN for other phones", "Proves who is calling from a phone that is not theirs. Pay still waits for a check.") %}
+  {{ form.text("pin", "New PIN", {}, problems, hint="Leave empty to keep it" if worker and worker.pin_hash else "4 digits", maxlength=4) }}
+  {% if worker and worker.pin_hash %}<div class="self-end">{{ form.tick("remove_pin", "Remove the PIN", {}) }}</div>{% endif %}
+  {% endcall %}
+  {% endif %}
   <div class="flex flex-col-reverse gap-3 p-5 sm:flex-row sm:justify-end sm:px-6"><a href="/workers{% if worker %}/{{ worker.id }}{% endif %}" class="button-quiet">Cancel</a><button class="button">Save</button></div>
 </form>
 {% endblock %}
