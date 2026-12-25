@@ -142,10 +142,10 @@ SHAPES = {
 }
 
 SUMMARY = (
-    "summary is one short sentence in {language} with only the facts said about this topic. "
+    "summary is one short sentence in {language} with only the facts said about this topic, in the words they used. "
     "Keep to their own words and never add what should be done. Leave out who is speaking: a request for a helmet "
     "is One helmet is needed, not The user needs one helmet. "
-    "summary_en is the same sentence in English. "
+    "summary_en is the same sentence in English, with \"electric shock\" where they said current or करंट for it. "
 )
 
 CLOCK = (
