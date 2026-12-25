@@ -40,15 +40,6 @@ def digits_in(text: str) -> str:
     return "".join(str(int(character)) for character in text if character.isdecimal())
 
 
-def normal_phone(phone: str) -> str:
-    """Returns +countrycode and number, or nothing if it is not a phone number."""
-    digits = digits_in(phone)
-    if not phone.strip().startswith("+"):
-        digits = digits.removeprefix("0") if len(digits) == 11 else digits
-        digits = f"91{digits}" if len(digits) == 10 else digits
-    return f"+{digits}" if 11 <= len(digits) <= 15 else ""
-
-
 def mask_phone(phone: str) -> str:
     if not phone.startswith("+"):
         return "hidden"

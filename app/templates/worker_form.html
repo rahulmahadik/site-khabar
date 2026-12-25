@@ -10,7 +10,7 @@
   {% call part("Who they are", "The phone is how the line knows them. If several people share one, they are asked for their ID.") %}
   {{ form.text("name", "Name", given, problems, required=true, maxlength=80) }}
   {{ form.text("number", "Employee ID", given, problems, type="number", hint="Next free number") }}
-  {{ form.text("phone", "Phone number", given, problems, type="tel", hint="Keep " ~ (worker.phone | mask) if worker else "+91 and the number", required=not worker) }}
+  {{ form.text("phone", "Phone number", given, problems, type="tel", hint="Keep " ~ (worker.phone | mask) if worker else "Start with +91 or +65", required=not worker) }}
   {{ form.choose("language", "Language", languages.items(), given, problems) }}
   {{ form.text("home_state", "Home state", given, problems, maxlength=40) }}
   {% endcall %}

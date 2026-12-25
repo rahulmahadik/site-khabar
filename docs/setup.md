@@ -35,7 +35,7 @@ Fill in `.env` before starting. Then open http://localhost:8000 and sign in. The
 | `OUTBOUND_CALLS` | Emergency calls to workers | Nobody is called unless this is `on` and the ids below are set |
 | `SARVAM_VOICE_AGENTS_API_KEY`, `VOICE_AGENTS_ORG_ID`, `VOICE_AGENTS_WORKSPACE_ID`, `EMERGENCY_CAMPAIGN_ID` | Emergency calls | From your Voice Agents campaign |
 | `CAMPAIGN_SIGNING_SECRET` | Call results in the console | From the campaign's webhook |
-| `MANAGER_PHONE` | Ringing the manager about a danger | Needs calling to be set up |
+| `MANAGER_PHONE` | Ringing the manager about a danger | With + and the country code. Needs calling to be set up |
 
 The **Settings** page shows which of these are switched on, never their values.
 

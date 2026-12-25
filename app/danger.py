@@ -8,7 +8,7 @@ from app.config import Settings
 from app.languages import NAMES, say, supported
 from app.models import Alert, Worker
 from app.outbound import CallsNotSent, Outbound
-from app.rules import normal_phone
+from app.phones import is_full, typed_phone
 from app.sarvam import Sarvam, SarvamUnavailable
 
 
@@ -16,9 +16,9 @@ def call_manager(
     engine, sarvam: Sarvam, outbound: Outbound, settings: Settings, now: datetime
 ) -> None:
     """Each report rings once. A call that could not be sent is tried again with the next report."""
-    phone = normal_phone(settings.manager_phone)
-    if not outbound.ready or not phone:
+    if not outbound.ready or not is_full(settings.manager_phone):
         return
+    phone = typed_phone(settings.manager_phone)
     with Session(engine) as session:
         waiting = session.exec(
             select(Alert).where(Alert.called_at.is_(None), Alert.handled_at.is_(None))

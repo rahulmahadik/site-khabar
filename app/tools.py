@@ -33,6 +33,7 @@ from app.conversation import Conversation, greet, open_call
 from app.deps import Db, Now, follow_up, require_secret
 from app.languages import DEFAULT, NAMES, say
 from app.models import Call, EmergencyCall, Site, Turn, Worker, new_id, utc_now
+from app.phones import caller_phone
 from app.spoken_numbers import digit_runs
 from app.topics import SHAPES, DayWord, IdentityShape, PartOfDay
 
@@ -234,7 +235,7 @@ def language_code(name: Any) -> str:
 
 def call_going_on(session: Session, body: CallBody, now: datetime) -> Call | None:
     """For a request without an interaction ID: the call that made this draft, or the newest from this phone."""
-    phone = rules.normal_phone(body.phone)
+    phone = caller_phone(session, body.phone)
     since = select(Call).where(Call.source == "phone", Call.created_at > now - LONGEST_CALL)
     newest_first = session.exec(since.order_by(Call.created_at.desc(), sql("rowid DESC")))
     recent = [call for call in newest_first if phone in ("", call.phone)]
@@ -257,7 +258,7 @@ def find_call(session: Session, body: CallBody, now: datetime, starts: bool = Fa
     if call:
         return call
     call_id = body.interaction_id or new_id()
-    phone = rules.normal_phone(body.phone) or f"hidden:{call_id}"
+    phone = caller_phone(session, body.phone) or f"hidden:{call_id}"
     call = open_call(
         session, phone, language_code(body.language_name), id=call_id, source="phone", created_at=now
     )

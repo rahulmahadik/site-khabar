@@ -14,6 +14,7 @@ from app.deps import Db, Now
 from app.forms import ConsoleForm, Given, check
 from app.languages import NAMES
 from app.models import Payment, Worker
+from app.phones import NOT_FULL, typed_phone
 from app.sites import this_site
 from app.templating import templates
 
@@ -51,10 +52,7 @@ class WorkerForm(ConsoleForm):
     @field_validator("phone")
     @classmethod
     def real_phone(cls, given: str) -> str:
-        phone = rules.normal_phone(given)
-        if given and not phone:
-            raise ValueError("Enter a full phone number.")
-        return phone
+        return typed_phone(given) if given.strip() else ""
 
 
 class PaymentForm(ConsoleForm):
@@ -141,7 +139,7 @@ def fill(worker: Worker, form: WorkerForm) -> None:
 def save(request: Request, session: Session, who: str, given, worker: Worker | None):
     form, problems = check(WorkerForm, given)
     if form and not form.phone and worker is None:
-        problems = {"phone": "Enter a full phone number."}
+        problems = {"phone": NOT_FULL}
     if form and form.pin and (wrong := pins.why_not(form.pin, form.number or (worker and worker.number))):
         problems = {"pin": wrong}
     if problems:

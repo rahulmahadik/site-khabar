@@ -2,6 +2,7 @@ import pytest
 from sqlmodel import select
 
 from app.models import Payment, Worker
+from app.phones import NOT_FULL
 from tests.conftest import PIN, sign_in_as
 
 NEW = {
@@ -28,8 +29,8 @@ def test_add_a_worker(client, db):
     ("change", "message"),
     [
         ({"name": " "}, "Fill this in."),
-        ({"phone": "123"}, "Enter a full phone number."),
-        ({"phone": ""}, "Enter a full phone number."),
+        ({"phone": "123"}, NOT_FULL),
+        ({"phone": ""}, NOT_FULL),
         ({"number": "1001"}, "Another worker on this site has this ID."),
         ({"number": "0"}, "Enter zero or more."),
         ({"daily_wage": "-1"}, "Enter zero or more."),

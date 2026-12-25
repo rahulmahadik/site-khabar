@@ -9,7 +9,6 @@ from app.config import Settings
 from app.deps import site_now
 from app.main import create_app
 from app.models import Alert, Attendance, Call, Report, Worker
-from app.rules import normal_phone
 from tests.conftest import BEARER, FRIDAY, RAMESH
 
 
@@ -58,14 +57,6 @@ def test_hidden_numbers_do_not_share_a_caller(tool, db):
     assert not tool("caller", phone="", interaction="1")["known"]
     assert not tool("caller", phone="anonymous", interaction="2")["known"]
     assert len({call.phone for call in rows(db, Call)}) == 2
-
-
-@pytest.mark.parametrize(
-    ("given", "expected"),
-    [("00000000001", "+910000000001"), ("+14155550100", "+14155550100"), ("123", ""), ("", "")],
-)
-def test_normal_phone(given, expected):
-    assert normal_phone(given) == expected
 
 
 def test_attendance_is_saved_only_after_confirm(tool, db):
