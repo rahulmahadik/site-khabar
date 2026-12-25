@@ -26,6 +26,22 @@ flowchart TB
     P --> M([Manager, supervisor, guest])
 ```
 
+## One request, step by step
+
+Ramesh needs an advance. This is one example, from the first call to a finished task.
+
+| Step | What happens | Done by |
+| --- | --- | --- |
+| 1. Listen | He says in Hindi that he needs an advance | **Saaras** turns speech into text |
+| 2. Who is calling | His own phone names him. From an unknown phone, it asks for an employee ID | Code checks the phone. **Sarvam 105B** picks out a spoken ID or name |
+| 3. What he wants | An advance, and not a danger | **Decisions API** scores every topic, and danger, in one go |
+| 4. Details | He gave no amount, so it asks how much. He says two thousand | **Sarvam 105B** fills in the request. Code sees what is missing |
+| 5. Read back | "A request for an advance of 2000 rupees. This is not an approval. Shall I record it for the manager?" | **Bulbul** speaks every reply |
+| 6. Act | He says yes. The request is saved and waits for the manager, who approves it | **Decisions API** makes sure the yes is clear. Code saves it |
+| 7. Follow up | His next call begins with the answer. The manager pays him and marks it as paid, and it comes off what he is owed | Code keeps the answer. **Bulbul** says it |
+
+Plain code does the arithmetic and never saves the same report twice.
+
 ## One turn in the browser
 
 1. The browser sends a recording with an id. The same id sent twice gives the same answer and saves nothing twice.
@@ -38,10 +54,30 @@ flowchart TB
 
 ## One turn on the phone
 
+```mermaid
+sequenceDiagram
+    participant W as Worker
+    participant A as Sarvam Voice Agent
+    participant K as Site Khabar
+    W->>A: Calls the line
+    A->>K: Who has this number?
+    K-->>A: The name, and a greeting in their language
+    A->>W: Greets them by name
+    W->>A: Full day today, two hours overtime
+    A->>K: Attendance
+    K-->>A: The words to read back
+    A->>W: Reads it back and asks if it is right
+    W->>A: Yes
+    A->>K: Confirmed
+    K-->>A: Saved, now on the console
+```
+
 1. When the call starts, the agent sends the caller's number. The app finds the worker and answers with their language and a greeting that follows the site's clock.
 2. The agent listens, picks a tool, such as attendance, and fills in its fields.
 3. The app checks the fields with the same rules as the browser line. It answers with a status and the exact words to say.
 4. The agent speaks them. After a clear yes it calls `confirm`, and only then is the record saved. A danger is already on the console.
+
+If the app does not answer during a call, the worker is told that nothing is saved and to call again in a little while. For a danger, they are told to move away and tell the supervisor now. [What happens when something is down](troubleshooting.md#when-something-is-down).
 
 If the app does not know the number, it asks for an employee ID before anything else except a danger. [Connect a phone agent](phone-agent.md) has the full setup.
 

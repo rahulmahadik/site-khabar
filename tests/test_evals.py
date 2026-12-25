@@ -29,3 +29,9 @@ def test_records_are_right_only_with_every_topic_and_detail():
     assert wrong_fields(sentence, [cement, advance]) == []
     assert wrong_fields(sentence, [cement]) == ["no advance", "amount_rupees is missing, not 2000"]
     assert wrong_fields(sentence, [cement | {"quantity": "50 bags"}, advance]) == ["quantity is 50 bags, not 5"]
+
+
+def test_the_table_in_the_readme_matches_the_guide():
+    readme = Path("README.md").read_text("utf-8").partition("## How well it works")[2].partition("\n## ")[0]
+    rows = [line for line in readme.splitlines() if line.startswith("| ")][2:]
+    assert len(rows) == 6 and set(rows) <= set(tables().splitlines())

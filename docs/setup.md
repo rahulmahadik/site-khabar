@@ -61,6 +61,8 @@ To fill an empty database with a week of records:
 uv run python -m app.sample_week
 ```
 
+The eight workers, their wages and work, and the site are made up. Two of them share a name and a phone on purpose, so only the employee ID tells them apart. Their phone numbers are not valid Indian numbers.
+
 ## Keep it running
 
 If the app stops, phone calls cannot be saved. Let the computer start it again by itself, keep the computer awake, and do the same for the program that gives it an HTTPS address. After a crash the app can start again at once. A report is saved completely or not at all.
@@ -141,6 +143,11 @@ uv run pytest
 ```
 
 There are more than 1,800. They use faked Sarvam calls, so they need no key and cost nothing. The ones for phone screens open the pages in Chrome, and are left out if Chrome is not installed. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
+
+## Change the words
+
+- Each language is one file in `app/words/languages`. Adding a file adds a language, if Bulbul can speak it. Then run `uv run python -m app.spoken_clips` to record its two lines for when speech fails.
+- `app/words/construction.toml` holds what ties the app to a building site: the topics, who each one goes to, and the words to listen for.
 
 ## Changing the look
 
