@@ -4,12 +4,14 @@ import tomllib
 from pathlib import Path
 
 from app.languages import DEFAULT
+from app.parts import SMALL_TALK, PartsShape
+from app.topics import TOPICS
 
 WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/samples.toml").read_text("utf-8"))
 SAYINGS = {saying["key"]: saying for saying in WORDS["say"]}
 REPORT, ANNOUNCEMENT, CHALLAN = WORDS["report"], WORDS["announcement"], WORDS["challan"]
 REPLIES = ("yes", "no", "done", "identity")
-NEWS = [key for key in SAYINGS if key not in REPLIES]
+NEWS = [key for key, saying in SAYINGS.items() if key not in REPLIES and "label" in saying]
 
 
 def plain(text: str) -> str:
@@ -27,6 +29,21 @@ READY = {
     ]
     for text in texts.values()
 }
+
+
+def split(words: str) -> dict:
+    """The parts of a ready sentence, each with its topic."""
+    saying = BY_WORDS[plain(words)]
+    language = next(code for code, text in saying["words"].items() if plain(text) == plain(words))
+    parts = [SAYINGS[key] for key in saying.get("parts", [saying["key"]])]
+    topics = [next((topic for topic in TOPICS if topic in part["finds"]), SMALL_TALK) for part in parts]
+    return {
+        "things": len(parts),
+        "parts": [
+            {"words": part["words"][language], "topic": topic, "for_other": False}
+            for part, topic in zip(parts, topics, strict=True)
+        ]
+    }
 
 
 def to_say(state: str, language: str) -> list[tuple[str, str]]:
@@ -63,6 +80,8 @@ class WithSamples:
         return self._sarvam.decide(state, questions)
 
     def extract(self, instructions: str, said: str, shape, **more):
+        if shape is PartsShape and plain(said) in BY_WORDS:
+            return shape(**split(said))
         if plain(said) == plain(REPORT["said"]):
             return shape(**REPORT["record"])
         words = said.splitlines()[-1] if said else ""

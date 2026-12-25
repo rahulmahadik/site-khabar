@@ -208,6 +208,8 @@ def test_ready_sentences_work_from_start_to_finish_without_spending(site, servic
         return
     page = tell(client, call_id, SAYINGS["yes"]["words"][language]).text
     assert "Nothing yet." not in page
+    if key == "both":
+        page = tell(client, call_id, SAYINGS["yes"]["words"][language]).text
     with records(site, client) as session:
         after = len(session.exec(select(Report)).all()) + len(session.exec(select(Attendance)).all())
     assert after >= before and service.calls == []

@@ -43,7 +43,7 @@ def test_known_caller_is_found_by_number(tool, phone):
 
 def test_unknown_caller_keeps_the_agents_language(tool):
     assert tool("caller", phone="+910000099999", language_name="Odia")["language"] == "od-IN"
-    other = tool("caller", phone="+910000099999", language_name="Punjabi", interaction="2")
+    other = tool("caller", phone="+910000099999", language_name="Assamese", interaction="2")
     assert (other["known"], other["language"]) == (False, "hi-IN")
     assert "नाम और साइट" in other["greeting"]
 
@@ -210,3 +210,20 @@ def test_calls_at_the_same_moment_do_not_mix(client, db):
     db.expire_all()
     marked = {row.worker_id: row.overtime_minutes // 60 for row in db.exec(select(Attendance))}
     assert marked == {number: number for number in phones}
+
+
+def test_three_reports_in_one_breath_are_saved_one_after_another(tool, db):
+    ladder = {"summary": "दूसरी मंज़िल की सीढ़ी टूटी है", "summary_en": "The ladder on the second floor is broken"}
+    drafts = [tool("safety", **ladder)]
+    assert ladder["summary"] in drafts[0]["say"]
+    assert tool("confirm", draft_id=drafts[0]["draft_id"], answer="yes")["status"] == "saved"
+    for name, fields in {
+        "attendance": {"day": "today", "part": "half"},
+        "advance": {"amount_rupees": 2000, "summary": "दवा के लिए", "summary_en": "For medicine"},
+    }.items():
+        drafts.append(tool(name, **fields))
+        assert ladder["summary"] not in drafts[-1]["say"]
+        assert tool("confirm", draft_id=drafts[-1]["draft_id"], answer="yes")["status"] == "saved"
+    assert len({draft["draft_id"] for draft in drafts}) == 3
+    assert [report.topic for report in rows(db, Report)] == ["safety", "advance"]
+    assert len(rows(db, Attendance)) == len(rows(db, Alert)) == 1

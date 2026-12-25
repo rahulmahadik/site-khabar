@@ -12,6 +12,7 @@ from app.deps import site_now
 from app.main import create_app
 from app.models import Worker
 from app.outbound import CallsNotSent
+from app.parts import PartsShape
 from app.sarvam import Heard, SarvamUnavailable
 from app.sites import work_in
 from app.topics import TOPICS
@@ -65,12 +66,25 @@ class FakeSarvam:
                 answers[key] = self.same or {"none": 1.0}
             else:
                 answers[key] = self.script.get(key, 0.0)
+        if state.get("worker_said") in self.script.get("dangers", {}):
+            answers["danger"] = self.script["dangers"][state["worker_said"]]
         return answers
 
     def extract(self, instructions, said, shape, seconds=12):
+        if shape is PartsShape:
+            return self._split(said, shape)
         self._step("extract")
         self.said_to_extract = said
         return shape(**self.records.pop(0))
+
+    def _split(self, said, shape):
+        """The parts of the script, or one part for the only topic. With more topics the split fails."""
+        self._step("split")
+        topics = [topic for topic in TOPICS if self.script.get(topic, 0) >= 0.6] or ["not_clear"]
+        parts = self.script.get("parts") or [(topic, said) for topic in topics]
+        if "parts" not in self.script and len(topics) > 1:
+            raise SarvamUnavailable("chat")
+        return shape(things=len(parts), parts=[dict(zip(("topic", "words", "for_other"), (*part, False), strict=False)) for part in parts])
 
     def translate(self, text, source, target):
         self._step("translate")
@@ -180,6 +194,10 @@ class Phone:
 
     def yes(self, **more):
         return self.speak("हाँ", answer={"yes": 0.97}, **more)
+
+    def yes_then(self, *records, **more):
+        """A yes, and then the next report in line is filled in."""
+        return self.speak("हाँ", *records, answer={"yes": 0.97}, **more)
 
     def no(self):
         return self.speak("नहीं", answer={"no": 0.97})

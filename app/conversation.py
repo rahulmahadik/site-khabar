@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app import hours, identity, pins, records, rules
+from app import parts as parts_of
 from app.languages import (
     DEFAULT,
     NAMES,
@@ -36,7 +37,7 @@ from app.notices import news_for
 from app.reading import language_of
 from app.sarvam import Heard, Sarvam, SarvamUnavailable
 from app.spoken_numbers import digit_runs, one_by_one, spoken_id
-from app.topics import PAY, SHAPES, TOPICS, WHO, IdentityShape, instructions
+from app.topics import ISSUES, PAY, SHAPES, TOPICS, WHO, IdentityShape, instructions
 
 SURE = 0.9
 LIKELY = 0.6
@@ -528,7 +529,8 @@ class Conversation:
         )
         return self.fill_shape("message", note, [self.turn.said], new_id(), False)
 
-    def find_whose(self, said: list[str]) -> str:
+    def is_told_whose(self, said: list[str]) -> bool:
+        """Finds the other worker the waiting reports are about, if their ID was said."""
         shape = self.sarvam.extract(
             instructions("coworker", self.language_name()), "\n".join(said), IdentityShape
         )
@@ -539,7 +541,14 @@ class Conversation:
             self.call.waiting = [
                 {**item, "about": about} if item["about"] == "ask" else item for item in self.call.waiting
             ]
+        return other is not None
+
+    def find_whose(self, said: list[str]) -> str:
+        if self.is_told_whose(said):
             return self.next_topic()
+        return self.ask_whose(said)
+
+    def ask_whose(self, said: list[str]) -> str:
         self.call.misses += 1
         if self.call.misses >= MAX_MISSES:
             self.forget_the_other()
@@ -569,24 +578,9 @@ class Conversation:
         }
         questions["for_other"] = FOR_OTHER_QUESTION
         answers = self.ask(questions)
-        for_other = answers["for_other"] >= LIKELY
-        found = [topic for topic in TOPICS if answers[topic] >= LIKELY]
-        # Taking something back comes first, so the words about it are not also saved as new.
-        found.sort(key=lambda topic: (topic != "cancel", -answers[topic]))
-        if self.turn.alerted:
-            found = [topic for topic in found if topic != "safety"]
-        self.call.waiting = [
-            *self.call.waiting,
-            *(
-                {
-                    "topic": topic,
-                    "said": self.turn.said,
-                    "danger": False,
-                    "about": "ask" if for_other and topic not in ("safety", "cancel") else None,
-                }
-                for topic in found
-            ),
-        ]
+        found = sorted((topic for topic in TOPICS if answers[topic] >= LIKELY), key=lambda topic: -answers[topic])
+        if found or answers["finished"] < SURE:
+            self.take_parts(found, answers["for_other"] >= LIKELY, is_safety="safety" in found)
         if not self.call.waiting:
             if answers["finished"] >= SURE:
                 self.call.state = "ended"
@@ -597,16 +591,77 @@ class Conversation:
             self.call.state, self.call.misses = "message", 0
             return self.say("ask_note")
         self.call.misses = 0
-        if any(item["about"] == "ask" for item in self.call.waiting):
-            return self.find_whose([self.turn.said])
         return self.next_topic()
 
+    def take_parts(
+        self, found: list[str], for_other: bool = False, asked: dict | None = None, is_safety: bool = False
+    ) -> None:
+        """Puts each thing that was said in line, with only its own words. Danger comes first."""
+        parts = parts_of.split(self.sarvam, self.turn.said)
+        if parts is None or (found and not any(part.topic in TOPICS for part in parts)):
+            parts = parts_of.without_split(self.turn.said, found or [parts_of.NOT_CLEAR])
+        if asked:
+            parts = [part for part in parts if not self.is_answered(part, asked)]
+        if (self.turn.alerted or is_safety) and parts and all(part.topic != "safety" for part in parts):
+            self.most_dangerous(parts).topic = "safety"
+        dangers = [part.words for part in parts if part.topic == "safety"]
+        if dangers:
+            self.alert_about(dangers)
+        for_other = for_other and not any(part.for_other for part in parts)
+        rest = [part for part in parts if part.topic in TOPICS and part.topic != "safety"]
+        # Taking something back comes before anything new.
+        rest.sort(key=lambda part: part.topic != "cancel")
+        # Something that was not understood is only worth a question next to something that was.
+        unclear = [part for part in parts if part.topic == parts_of.NOT_CLEAR] if rest or dangers or asked else []
+        new = [{"topic": part.topic, "said": part.words, "danger": False, "about": None} for part in [*rest, *unclear]]
+        for item, part in zip(new, rest, strict=False):
+            if part.topic != "cancel" and (part.for_other or for_other):
+                item["about"] = "ask"
+        # A new list each time, because the database does not see a change inside the old one.
+        self.call.waiting = [*self.call.waiting, *new]
+        if any(item["about"] == "ask" for item in new):
+            self.is_told_whose([self.turn.said])
+
+    def most_dangerous(self, parts: list):
+        """The danger was heard in the whole sentence. This finds the part that it is in."""
+        if len(parts) == 1:
+            return parts[0]
+        asked = {"danger": DANGER_QUESTION}
+        return max(parts, key=lambda part: self.sarvam.decide({"worker_said": part.words}, asked)["danger"])
+
+    def alert_about(self, dangers: list[str]) -> None:
+        """The whole sentence may already be on the console. Now it holds only the words about the danger."""
+        if not self.turn.alerted:
+            self.alert()
+        records.narrow_alert(self.session, self.turn.id, ", ".join(dangers))
+        whole = {"topic": "safety", "said": self.turn.said, "danger": True, "about": None}
+        others = [item for item in self.call.waiting if item != whole]
+        self.call.waiting = [*(whole | {"said": words} for words in dangers), *others]
+
+    def is_answered(self, part, asked: dict) -> bool:
+        """The words with a yes or a no can repeat what was just read back."""
+        same = part.topic == asked["topic"] and part.topic not in ISSUES
+        return same or parts_of.is_within(part.words, f"{asked['read_back']} {' '.join(asked['said'])}")
+
+    def hear_more(self) -> None:
+        """A yes can carry something new, such as: yes, and I need an advance."""
+        if len(parts_of.words_of(self.turn.said)) > parts_of.WORTH_ASKING and self.call.draft["topic"] not in WHO:
+            self.take_parts([], asked=self.call.draft)
+
     def next_topic(self) -> str:
+        unclear = [item["said"] for item in self.call.waiting if item["topic"] == parts_of.NOT_CLEAR]
+        if unclear and len(unclear) == len(self.call.waiting):
+            self.clear()
+            self.call.waiting = []
+            return self.say("left_out", said=", ".join(words.strip(" .।") for words in unclear)[:300])
         if not self.call.waiting:
             self.clear()
             return self.say("anything_else")
-        first, *rest = self.call.waiting
-        self.call.waiting = rest
+        first = next(item for item in self.call.waiting if item["topic"] != parts_of.NOT_CLEAR)
+        if first["about"] == "ask":
+            self.call.misses = 0
+            return self.ask_whose([first["said"]])
+        self.call.waiting = [item for item in self.call.waiting if item is not first]
         self.call.misses = 0
         return self.fill(first["topic"], [first["said"]], new_id(), first["danger"], first["about"])
 
@@ -964,10 +1019,12 @@ class Conversation:
         answers = self.ask({"answer": question}, self.call.draft["read_back"])
         answer = answers["answer"]
         if answer["yes"] >= SURE:
+            self.hear_more()
             return self.save()
         if answer["change"] >= MAY_BE_A_CHANGE:
             return self.refill()
         if answer["no"] >= LIKELY:
+            self.hear_more()
             return self.drop()
         self.call.misses += 1
         if self.call.misses >= MAX_MISSES:

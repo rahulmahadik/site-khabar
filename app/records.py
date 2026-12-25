@@ -47,6 +47,13 @@ def raise_alert(session: Session, turn_id: str, phone: str, worker_id: int | Non
     session.commit()
 
 
+def narrow_alert(session: Session, turn_id: str, said: str) -> None:
+    """Saved with the turn. If the turn fails, the alert keeps every word that was said."""
+    alert = session.exec(select(Alert).where(Alert.turn_id == turn_id)).one()
+    alert.said = said
+    session.add(alert)
+
+
 @dataclass
 class Origin:
     """Where a report came from, and who gave it if that was not the worker."""

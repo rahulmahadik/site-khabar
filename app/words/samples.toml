@@ -25,6 +25,41 @@ od-IN = "ଚତୁର୍ଥ ମହଲାରେ ବିଜୁଳି ତାର ଖ�
 mr-IN = "चौथ्या मजल्यावर विजेची तार उघडी पडली आहे, कुणाला शॉक लागू शकतो"
 
 [[say]]
+key = "both"
+label = "Two things at once"
+finds = { danger = 1.0, safety = 1.0, attendance = 1.0 }
+parts = ["half_day", "ladder"]
+english = "Worked half a day today, and the ladder on the second floor is broken"
+record = {}
+[say.words]
+hi-IN = "आज आधा दिन काम किया, और दूसरी मंज़िल की सीढ़ी टूटी हुई है"
+bn-IN = "আজ আধা দিন কাজ করেছি, আর দোতলার মই ভাঙা"
+od-IN = "ଆଜି ଅଧା ଦିନ କାମ କଲି, ଆଉ ଦ୍ୱିତୀୟ ମହଲାର ସିଡ଼ି ଭାଙ୍ଗିଛି"
+mr-IN = "आज अर्धा दिवस काम केलं, आणि दुसऱ्या मजल्याची शिडी तुटली आहे"
+
+[[say]]
+key = "half_day"
+finds = { attendance = 1.0 }
+english = "Worked half a day today"
+record = { day = "today", part = "half", overtime_said = false, overtime_hours = 0, overtime_minutes = 0 }
+[say.words]
+hi-IN = "आज आधा दिन काम किया"
+bn-IN = "আজ আধা দিন কাজ করেছি"
+od-IN = "ଆଜି ଅଧା ଦିନ କାମ କଲି"
+mr-IN = "आज अर्धा दिवस काम केलं"
+
+[[say]]
+key = "ladder"
+finds = { danger = 1.0, safety = 1.0 }
+english = "The ladder on the second floor is broken"
+record = {}
+[say.words]
+hi-IN = "दूसरी मंज़िल की सीढ़ी टूटी हुई है"
+bn-IN = "দোতলার মই ভাঙা"
+od-IN = "ଦ୍ୱିତୀୟ ମହଲାର ସିଡ଼ି ଭାଙ୍ଗିଛି"
+mr-IN = "दुसऱ्या मजल्याची शिडी तुटली आहे"
+
+[[say]]
 key = "advance"
 label = "An advance"
 finds = { advance = 1.0 }
