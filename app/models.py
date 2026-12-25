@@ -266,6 +266,8 @@ class Emergency(SQLModel, table=True):
     texts: dict = Field(sa_column=Column(JSON))
     untranslated: list = Field(default_factory=list, sa_column=Column(JSON))
     state: str = "draft"
+    # Empty for real calls, or "test" or "demo".
+    mode: str = ""
     created_at: datetime = Field(default_factory=utc_now)
     started_at: datetime | None = None
     ended_at: datetime | None = None
@@ -280,8 +282,12 @@ class EmergencyCall(SQLModel, table=True):
     language: str
     status: str
     answer: str = ""
-    batch: str = Field(default="", index=True)
-    sent_at: datetime | None = None
+    # On the site when the alert was written, so called first.
+    here: bool = False
+    sends: int = 0
+    sent_at: datetime | None = Field(default=None, index=True)
+    # Only Sarvam gets this. It comes back with the result.
+    proof: str = ""
 
 
 class EmergencyAttempt(SQLModel, table=True):

@@ -173,7 +173,7 @@ Each worker hears it once, in their own language, at the start of their next cal
 
 ### Emergency alert
 
-Write the message once and check it in every language before anyone is called. The page then shows who is safe, who needs help and who did not answer. Calls go out only when calling is set up, and none has been made for real yet.
+Write the message once and check it in every language before anyone is called. The page then shows who is safe, who needs help and who did not answer. Those marked present today are called first. Whoever has not said that they are safe is called once more. **Stop the alert** stops everyone still waiting. Calls go out only when calling is set up, and none has been made for real yet. [Emergency calls](emergency-calls.md) explains the setup and how to try it with only your own number.
 
 ## Worker
 

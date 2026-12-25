@@ -45,9 +45,9 @@ def held(db, worker_id):
 def test_a_danger_from_an_unknown_phone_waits_without_an_alarm(client, danger, phones, db):
     assert danger().startswith(say("hi-IN", "danger_to_check"))
     [alert] = rows(db, Alert)
-    assert alert.state == "to_confirm" and phones.batches == [] and rows(db, Report) == []
+    assert alert.state == "to_confirm" and phones.calls == [] and rows(db, Report) == []
     look(client.app.state, 0)
-    assert phones.batches == []
+    assert phones.calls == []
     assert 'data-danger="0"' in client.get("/live").text
     today = client.get("/").text
     assert "1 danger report to confirm" in today and "Danger reports" not in today
@@ -58,14 +58,14 @@ def test_a_danger_from_an_unknown_phone_waits_without_an_alarm(client, danger, p
 
 def test_a_danger_from_someone_waiting_for_approval_waits_too(client, danger, ratan, phones, db):
     danger()
-    assert rows(db, Alert)[0].state == "to_confirm" and phones.batches == []
+    assert rows(db, Alert)[0].state == "to_confirm" and phones.calls == []
     page = client.get("/review").text
     assert "Ratan" in page and "waiting for approval" in page
 
 
 def test_an_approved_worker_on_their_own_phone_starts_the_alarm(client, danger, phones, db):
     assert danger(phone=RAMESH).startswith(say("hi-IN", "danger"))
-    assert rows(db, Alert)[0].state == "live" and len(phones.batches) == 1
+    assert rows(db, Alert)[0].state == "live" and len(phones.calls) == 1
     assert "please confirm" not in client.get("/").text
 
 
@@ -95,7 +95,7 @@ def test_confirming_makes_it_a_real_danger(client, danger, phones, db):
     page = confirm(client, rows(db, Alert)[0], decision="real")
     assert page.status_code == 200 and "Unknown caller" in page.text and "confirmed by" in page.text
     [alert], [report] = rows(db, Alert), rows(db, Report)
-    assert alert.state == "live" and alert.decided_by and alert.handled_at is None and len(phones.batches) == 1
+    assert alert.state == "live" and alert.decided_by and alert.handled_at is None and len(phones.calls) == 1
     assert (report.topic, report.danger, report.worker_id, report.from_outside) == ("safety", True, None, "Unknown caller")
     assert 'data-danger="0"' not in client.get("/live").text
     for path in ("/issues", f"/print/incident/{report.id}", "/search/results?q=wire", "/print/week", "/issues/export.csv", "/"):
@@ -111,7 +111,7 @@ def test_an_old_danger_still_rings_when_it_is_confirmed(client, danger, phones, 
     db.add(alert)
     db.commit()
     confirm(client, alert, decision="real")
-    assert len(phones.batches) == 1
+    assert len(phones.calls) == 1
 
 
 def test_not_real_needs_a_reason_and_closes_it(client, danger, phones, db):
@@ -121,7 +121,7 @@ def test_not_real_needs_a_reason_and_closes_it(client, danger, phones, db):
     assert "Reason: A drill" in confirm(client, alert, decision="not_real", reason="A drill").text
     [alert] = rows(db, Alert)
     assert (alert.state, alert.reason) == ("not_real", "A drill")
-    assert phones.batches == [] and rows(db, Report) == []
+    assert phones.calls == [] and rows(db, Report) == []
     assert "Danger to confirm" not in client.get("/review").text
 
 
@@ -147,7 +147,7 @@ def test_many_reports_from_one_number_are_one_item(client, danger, phones, db):
     assert "2 danger reports to confirm" in client.get("/").text
     confirm(client, rows(db, Alert)[0], decision="real")
     assert sorted(alert.state for alert in rows(db, Alert)) == ["joined"] * 6 + ["live", "to_confirm"]
-    assert len(rows(db, Report)) == 1 and len(phones.batches) == 1
+    assert len(rows(db, Report)) == 1 and len(phones.calls) == 1
     assert "Wire 0 is open / Wire 1 is open" in rows(db, Report)[0].said
 
 

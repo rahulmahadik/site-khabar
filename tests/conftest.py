@@ -21,7 +21,6 @@ from app.topics import TOPICS
 SECRET = "agent-test"
 BEARER = {"Authorization": f"Bearer {SECRET}"}
 SIGNING_SECRET = "whsec_test"
-CAMPAIGN_SECRET = "whsec_campaign"
 PASSWORD = "manager-password"
 SUPERVISOR = "supervisor-password"
 SUPERVISOR_HASH = hash_password(SUPERVISOR)
@@ -122,12 +121,17 @@ class FakeOutbound:
     def __init__(self):
         self.ready = True
         self.broken = False
-        self.batches = []
+        self.test_numbers = None
+        self.at_once, self.a_minute, self.most_for_an_alert = 10, 40, 100
+        self.calls = []
 
-    def call(self, name, people):
+    def may_call(self, phone):
+        return self.test_numbers is None or phone in self.test_numbers
+
+    def call(self, phone, language, message, variables, proof=None):
         if self.broken:
             raise CallsNotSent
-        self.batches.append(people)
+        self.calls.append({"phone": phone, "language": language, "message": message, "variables": variables, "proof": proof})
 
 
 @pytest.fixture
@@ -155,7 +159,6 @@ def visitor(engine, sarvam, phones, monkeypatch):
         console_password=PASSWORD,
         guest_pin=PIN,
         manager_phone="+15550109999",
-        campaign_signing_secret=CAMPAIGN_SECRET,
         morning_summary="off",
     )
     app = create_app(settings, engine=engine, sarvam=sarvam, outbound=phones)

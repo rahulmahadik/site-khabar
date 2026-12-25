@@ -138,7 +138,7 @@ def test_the_browser_line_lets_a_worker_leave_a_visit(call):
 def test_a_danger_from_a_visitor_waits_and_comes_first(tell, phones, db):
     reply = tell("बाहर से आया हूँ, गेट पर तार खुला है", danger=0.9)
     assert reply["say"].startswith(say("hi-IN", "danger_to_check"))
-    assert [alert.state for alert in rows(db, Alert)] == ["to_confirm"] and phones.batches == [] and rows(db, Visit) == []
+    assert [alert.state for alert in rows(db, Alert)] == ["to_confirm"] and phones.calls == [] and rows(db, Visit) == []
 
 
 def test_a_visitor_hears_nothing_about_the_site(tool, tell, answer):

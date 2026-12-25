@@ -39,7 +39,12 @@ def match_columns(engine) -> None:
     with all_or_nothing(engine) as connection:
         for table in SQLModel.metadata.sorted_tables:
             present = {column["name"] for column in inspect(connection).get_columns(table.name)}
-            for name in present - set(table.columns.keys()):
+            gone = present - set(table.columns.keys())
+            for index in inspect(connection).get_indexes(table.name):
+                # SQLite does not drop a column that an index still uses.
+                if gone & set(index["column_names"]):
+                    connection.execute(text(f"DROP INDEX {index['name']}"))
+            for name in gone:
                 connection.execute(text(f"ALTER TABLE {table.name} DROP COLUMN {name}"))
             for column in table.columns:
                 if column.name in present:

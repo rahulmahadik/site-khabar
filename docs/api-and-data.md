@@ -33,12 +33,12 @@ A worker is found by their phone number, with or without the plus sign. If an ex
 
 `/tools/caller` sends a `draft_id` when the greeting reads back a report left half done in an earlier call. `/tools/confirm` sends the next thing to answer as `next_draft_id`, such as the second of two things said at once.
 
-Two webhooks also need the bearer secret, and a signature no older than five minutes in `Sarvam-Timestamp` and `Sarvam-Signature`:
+The first webhook also needs the bearer secret, and a signature no older than five minutes in `Sarvam-Timestamp` and `Sarvam-Signature`:
 
 | Path | What it does |
 | --- | --- |
 | `/hooks/call-end` | The transcript and length of a finished call |
-| `/hooks/emergency-call` | Whether an emergency call was answered |
+| `/hooks/alert-call` | Whether an emergency call was answered. Needs the random key of that call instead of the secret |
 
 A call the app did not hear, or one from a time when it was failing, also puts the worker's words under To check.
 

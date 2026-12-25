@@ -89,7 +89,7 @@ def test_a_day_has_a_limit_for_everyone_together(outside, code, db):
 def test_a_danger_waits_to_be_confirmed(client, outside, code, phones, db):
     outside.post(f"/feedback/{code}", data=fill(words="गेट पर आग लगी है"))
     [alert] = rows(db, Alert)
-    assert alert.state == "to_confirm" and phones.batches == [] and rows(db, Report) == []
+    assert alert.state == "to_confirm" and phones.calls == [] and rows(db, Report) == []
     assert "Danger to confirm" in client.get("/review").text
     client.post(f"/review/dangers/{alert.id}", data={"decision": "real"})
     assert rows(db, Report)[0].source == "page"

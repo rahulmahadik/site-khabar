@@ -22,13 +22,22 @@ class Settings(BaseSettings):
     # Writes the morning summary by itself after six.
     morning_summary: str = "on"
 
-    # Real calls go out only when this is "on" and every id below is set.
+    # Real calls go out only when this is "on" and everything below is set.
     outbound_calls: str = "off"
     sarvam_voice_agents_api_key: SecretStr = SecretStr("")
     voice_agents_org_id: str = ""
     voice_agents_workspace_id: str = ""
-    emergency_campaign_id: str = ""
-    campaign_signing_secret: SecretStr = SecretStr("")
+    outbound_app_id: str = ""
+    outbound_app_version: str = ""
+    outbound_connection_id: str = ""
+    outbound_number: str = ""
+    # Where Sarvam sends the result of a call.
+    public_address: str = ""
+    # While this has anything in it, no other number is ever called.
+    outbound_test_numbers: str = ""
+    # The smallest plan allows four calls at once, and one is left for people who call in.
+    outbound_at_once: int = 3
+    emergency_calls_limit: int = 100
     # Rung when a danger report comes in.
     manager_phone: str = ""
     manager_language: str = "hi-IN"

@@ -54,7 +54,8 @@ def set_up(settings: Settings, can_hear: bool, can_call: bool, can_fetch: bool) 
         ("End of phone calls", bool(settings.webhook_signing_secret.get_secret_value()), "WEBHOOK_SIGNING_SECRET"),
         ("Fetching missed phone calls", can_fetch, "FETCH_MISSED_CALLS and VOICE_AGENTS_APP_ID"),
         ("Guest login", bool(settings.guest_pin.get_secret_value()), "GUEST_PIN"),
-        ("Calling workers", can_call, "OUTBOUND_CALLS and the Voice Agents ids"),
+        ("Calling workers", can_call, "OUTBOUND_CALLS and the settings below it"),
+        ("Test list, only these numbers are called", bool(settings.outbound_test_numbers.strip()), "OUTBOUND_TEST_NUMBERS"),
         ("Ringing the manager about danger", can_call and is_full(settings.manager_phone), "MANAGER_PHONE"),
     ]
 

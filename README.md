@@ -128,7 +128,7 @@ I have tried it with real calls in Hindi and Marathi. To connect your own agent,
 
 > **Tested with a real phone call.** I registered myself as a worker and called the line from my own phone. It knew me and greeted me in Marathi. It took a full day with 2 hours of overtime, and a loose railing on the third floor. It read both back and saved both after my yes, and the danger showed on the Today page with its English translation.
 >
-> More than 1,700 automated tests use faked Sarvam calls, and I checked the browser line against the real Sarvam service in all ten languages with computer-made speech. See [known limits](docs/limits.md).
+> More than 1,800 automated tests use faked Sarvam calls, and I checked the browser line against the real Sarvam service in all ten languages with computer-made speech. See [known limits](docs/limits.md).
 
 **For the worker**
 
@@ -179,6 +179,7 @@ Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backu
 | [User guide](docs/user-guide.md) | The manager, the supervisor and the worker. The worker's part is also in Hindi |
 | [Setup](docs/setup.md) | Running it yourself |
 | [Phone agent](docs/phone-agent.md) | Connecting your own Sarvam Voice Agent, step by step |
+| [Emergency calls](docs/emergency-calls.md) | Setting up calls to workers, and trying them with only your own number |
 | [Architecture](docs/architecture.md) | How a spoken sentence becomes a record |
 | [Sarvam products](docs/sarvam.md) | Which model is used where |
 | [API and data](docs/api-and-data.md) | The phone agent endpoints and the tables |

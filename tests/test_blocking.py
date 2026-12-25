@@ -125,7 +125,7 @@ def test_a_danger_from_a_blocked_number_is_taken_and_marked(client, tool, block,
     reply = tool(path, interaction="a", **said)
     assert (reply["status"], reply["say"]) == ("done", say("hi-IN", "danger_to_check"))
     [alert] = rows(db, Alert)
-    assert (alert.state, alert.said) == ("to_confirm", "आग लगी है") and phones.batches == []
+    assert (alert.state, alert.said) == ("to_confirm", "आग लगी है") and phones.calls == []
     assert "blocked number" in client.get("/review").text
 
 

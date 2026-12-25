@@ -21,7 +21,7 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 - For an announcement in someone's own voice: one short recording of the consent sentence, to check the words and to copy the voice. The app does not store it and saves no voice at Sarvam. The finished announcement is deleted when it stops or when someone deletes it.
 - What workers said, to be translated for whoever reads the console.
 - Photos of delivery challans.
-- For emergency calls, when they are switched on: phone numbers and the message.
+- For emergency calls, when they are switched on: the phone numbers of approved workers who agreed to be called, and the message.
 
 ## Who can do what
 

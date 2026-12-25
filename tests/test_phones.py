@@ -120,7 +120,7 @@ def test_the_manager_is_called_only_on_a_clear_number(client, phones, typed, cal
     client.app.state.settings.manager_phone = typed
     body = {"interaction_id": "1", "phone": "+910000000001", "summary": "रेलिंग टूटी है"}
     client.post("/tools/safety", json=body, headers=BEARER)
-    assert [person["user_phone_number"] for batch in phones.batches for person in batch] == called
+    assert [call["phone"] for call in phones.calls] == called
     assert dict((name, ready) for _, ready, name in set_up(client.app.state.settings, True, True, True))[
         "MANAGER_PHONE"
     ] is bool(called)

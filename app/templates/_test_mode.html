@@ -1,0 +1,2 @@
+{% if demo %}<p class="notice-warn mb-4">This is the demo. Nobody is called, and the results are made up.</p>
+{% elif test_numbers is not none %}<p class="notice-warn mb-4 font-semibold">Test mode, calls only {{ test_numbers }} {{ "number" if test_numbers == 1 else "numbers" }}. Everyone else is only shown.</p>{% endif %}

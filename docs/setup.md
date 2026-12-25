@@ -43,9 +43,8 @@ Fill in `.env` before starting. Then open http://localhost:8000 and sign in. The
 | `GUEST_PIN` | Letting someone look without changing anything | At least 6 characters. Optional |
 | `AGENT_SECRET` | The phone line | A long random value of your own. See [Connect a phone agent](phone-agent.md) |
 | `WEBHOOK_SIGNING_SECRET` | The end of each phone call | Shown by Sarvam when you save the webhook |
-| `OUTBOUND_CALLS` | Emergency calls to workers | Nobody is called unless this is `on` and the ids below are set |
-| `SARVAM_VOICE_AGENTS_API_KEY`, `VOICE_AGENTS_ORG_ID`, `VOICE_AGENTS_WORKSPACE_ID`, `EMERGENCY_CAMPAIGN_ID` | Emergency calls | From your Voice Agents campaign |
-| `CAMPAIGN_SIGNING_SECRET` | Call results in the console | From the campaign's webhook |
+| `OUTBOUND_CALLS` and the settings below it | Emergency calls to workers | Nobody is called unless this is `on` and the rest is filled in. See [Emergency calls](emergency-calls.md) |
+| `OUTBOUND_TEST_NUMBERS` | Trying the calls safely | While it is filled in, no other number is ever called |
 | `MANAGER_PHONE` | Ringing the manager about a danger | With + and the country code. Needs calling to be set up |
 | `SITE_TIMEZONE` | The clock for days, times and greetings | A name such as `Asia/Kolkata`, which is used if this is empty. All sites share it |
 | `FETCH_MISSED_CALLS`, `VOICE_AGENTS_APP_ID` | Fetching calls that came while the app was off | Off unless the first is `on`. See [below](#calls-while-the-app-was-off) |

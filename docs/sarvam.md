@@ -17,7 +17,7 @@ Every call to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.py). Calling 
 
 ## Built, not tried for real yet
 
-- **Voice Agents, calls out.** Used for emergency calls and for ringing the manager. Tested with faked calls only.
+- **Voice Agents, calls out.** Used for [emergency calls](emergency-calls.md) and for ringing the manager, one call at a time through the instant outbound API. Tested with faked calls only.
 
 ## When Sarvam cannot be reached
 

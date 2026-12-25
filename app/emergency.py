@@ -1,16 +1,17 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlmodel import Session, func, select
+from sqlmodel import Session, select
 
 from app import alerting
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Phones, Voice
 from app.languages import VOICES
-from app.models import Emergency, EmergencyAttempt, EmergencyCall
+from app.models import Emergency, EmergencyCall
+from app.outbound import Outbound
 from app.templating import templates
 
 router = APIRouter(prefix="/emergency", dependencies=[Depends(signed_in)])
@@ -22,6 +23,7 @@ STATUS = {
     "failed": ("Call failed", "bad"),
     "no_answer": ("No answer", "bad"),
     "busy": ("Busy", "bad"),
+    "over_limit": ("Not called, the limit is reached", "bad"),
     "no_result": ("No result yet", "bad"),
     "answered": ("Answered, not confirmed", "wait"),
     "sending": ("Sending", "wait"),
@@ -29,6 +31,8 @@ STATUS = {
     "waiting": ("Will be called", "wait"),
     "no_consent": ("Not called, has not agreed to calls", "off"),
     "sample": ("Not called, sample number", "off"),
+    "not_on_test_list": ("Not called, this is a test. Would be called in real use", "off"),
+    "stopped": ("Not called, the alert was stopped", "off"),
     "safe": ("Safe", "good"),
 }
 
@@ -43,23 +47,23 @@ def find(session: Db, emergency_id: str) -> Emergency:
 Found = Annotated[Emergency, Depends(find)]
 
 
-def shown_status(call: EmergencyCall, now: datetime) -> str:
+def shown_status(call: EmergencyCall, emergency: Emergency, full: bool, now: datetime) -> str:
     if call.answer:
         return call.answer
+    if call.status == "waiting" and emergency.state in ("ended", "cancelled"):
+        return "stopped"
+    if call.status == "waiting" and full:
+        return "over_limit"
     if call.status in ("sending", "calling") and call.sent_at < now - alerting.NO_RESULT_AFTER:
         return "no_result"
     return call.status
 
 
-def details(session: Session, emergency: Emergency, ready: bool, now: datetime) -> dict:
+def details(request: Request, session: Session, emergency: Emergency, outbound: Outbound, now: datetime) -> dict:
     calls = alerting.calls_of(session, emergency)
-    tries = dict(
-        session.exec(
-            select(EmergencyAttempt.call_id, func.count()).group_by(EmergencyAttempt.call_id)
-        ).all()
-    )
+    full = emergency.state == "calling" and emergency.mode != "demo" and alerting.placed(session, emergency) >= outbound.most_for_an_alert
     rows = [
-        {"worker": worker, "key": shown_status(call, now), "tries": tries.get(call.id, 0)}
+        {"worker": worker, "key": shown_status(call, emergency, full, now), "tries": call.sends, "here": call.here}
         for call, worker in calls
     ]
     rows.sort(key=lambda row: list(STATUS).index(row["key"]))
@@ -68,16 +72,23 @@ def details(session: Session, emergency: Emergency, ready: bool, now: datetime) 
         "rows": rows,
         "status": STATUS,
         "count": alerting.summary(calls),
-        "left": alerting.how_many_left(session, emergency, now),
-        "ready": ready,
-    }
+        "to_call": sum(call.status == "waiting" for call, _ in calls),
+        "not_sent": sum(call.status == "not_sent" for call, _ in calls),
+        "limit": outbound.most_for_an_alert if full else 0,
+    } | how_it_calls(request, outbound)
+
+
+def how_it_calls(request: Request, outbound: Outbound) -> dict:
+    demo = request.app.state.demo
+    listed = None if demo else outbound.test_numbers
+    return {"demo": demo, "ready": demo or outbound.ready, "test_numbers": None if listed is None else len(listed)}
 
 
 @router.get("")
 def emergency_page(request: Request, session: Db, outbound: Phones, now: Now):
     emergency = alerting.latest(session)
     if emergency:
-        page = details(session, emergency, outbound.ready, now)
+        page = details(request, session, emergency, outbound, now)
     else:
         past = session.exec(
             select(Emergency)
@@ -85,7 +96,7 @@ def emergency_page(request: Request, session: Db, outbound: Phones, now: Now):
             .order_by(Emergency.created_at.desc())
             .limit(5)
         ).all()
-        page = {"past": past, "ready": outbound.ready}
+        page = {"past": past} | how_it_calls(request, outbound)
     return templates.TemplateResponse(request, "emergency.html", page)
 
 
@@ -95,7 +106,7 @@ def one_emergency(
 ):
     """The whole page, or just the changing part when the page asks for an update."""
     template = "_emergency.html" if "HX-Request" in request.headers else "emergency.html"
-    page = details(session, emergency, outbound.ready, now)
+    page = details(request, session, emergency, outbound, now)
     return templates.TemplateResponse(request, template, page)
 
 
@@ -107,28 +118,38 @@ def back_to(emergency: Emergency) -> RedirectResponse:
 def write(
     session: Db,
     sarvam: Voice,
+    outbound: Phones,
+    now: Now,
     text: Annotated[str, Form(min_length=1, max_length=300)],
     language: Annotated[str, Form()],
 ):
     if language not in VOICES:
         raise HTTPException(422, "Choose a language from the list")
-    emergency = alerting.latest(session) or alerting.write_draft(session, sarvam, text, language)
+    emergency = alerting.latest(session) or alerting.write_draft(session, sarvam, outbound, text, language, now)
     return back_to(emergency)
 
 
 @router.post("/{emergency_id}/call", dependencies=[Depends(staff_only)])
-def call(session: Db, outbound: Phones, now: Now, who: Who, emergency: Found):
-    if not outbound.ready:
+def call(request: Request, session: Db, outbound: Phones, now: Now, who: Who, emergency: Found, background: BackgroundTasks):
+    demo = request.app.state.demo
+    if not outbound.ready and not demo:
         raise HTTPException(409, "Calling is not set up")
-    alerting.start(session, outbound, emergency, now, who)
+    mode = "demo" if demo else "test" if outbound.test_numbers is not None else ""
+    if alerting.start(session, emergency, now, who, mode):
+        if demo:
+            alerting.make_up_results(session, emergency, now)
+        else:
+            background.add_task(alerting.place_calls, request.app.state.engine, outbound, now)
     return back_to(emergency)
 
 
 @router.post("/{emergency_id}/again", dependencies=[Depends(staff_only)])
-def call_again(session: Db, outbound: Phones, now: Now, who: Who, emergency: Found):
-    if emergency.state == "calling":
+def call_again(request: Request, session: Db, outbound: Phones, now: Now, who: Who, emergency: Found, background: BackgroundTasks):
+    """For calls that could not be sent. Everyone who does not answer is called once more without this."""
+    if emergency.state == "calling" and alerting.send_again(session, emergency):
         note(session, who, f"Called again for the emergency alert: {emergency.text}")
-        alerting.call_everyone_left(session, outbound, emergency, now)
+        session.commit()
+        background.add_task(alerting.place_calls, request.app.state.engine, outbound, now)
     return back_to(emergency)
 
 

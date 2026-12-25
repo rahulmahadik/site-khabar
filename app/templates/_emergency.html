@@ -1,5 +1,6 @@
 {% set can_edit = request.state.can_edit %}
 {% set badge = {"draft": ("Not sent yet", "wait"), "calling": ("Alert is on", "bad"), "ended": ("Ended", "off"), "cancelled": ("Cancelled", "off")}[emergency.state] %}
+{% if emergency.state in ("draft", "calling") %}{% include "_test_mode.html" %}{% elif emergency.mode == "demo" %}<p class="notice-warn mb-4">This was the demo. Nobody was called, and the results are made up.</p>{% elif emergency.mode == "test" %}<p class="notice-warn mb-4">This was a test. Only the numbers on the test list were called.</p>{% endif %}
 <div class="flex flex-wrap items-start justify-between gap-3">
   <div class="min-w-0">
     <span class="tag {{ tone[badge[1]] }}">{{ badge[0] }}</span>
@@ -7,8 +8,8 @@
     {% if emergency.started_at %}<p class="mt-1 text-sm text-muted">Started {{ emergency.started_at | when }}{% if emergency.state == "ended" %}, ended {{ emergency.ended_at | when }}{% endif %}</p>{% endif %}
   </div>
   {% if can_edit and emergency.state == "calling" %}
-  <form method="post" action="/emergency/{{ emergency.id }}/end" data-confirm="End this alert? Nobody else will be called.">
-    <button class="button-quiet">End alert</button>
+  <form method="post" action="/emergency/{{ emergency.id }}/end" data-confirm="Stop this alert? Nobody else will be called. A call that is already ringing goes on.">
+    <button class="button-quiet">Stop the alert</button>
   </form>
   {% endif %}
 </div>
@@ -26,12 +27,12 @@
   </dl>
 </section>
 {% if not ready %}<p class="notice-warn mt-4">Calling is not set up, so this alert cannot be sent.</p>{% endif %}
-{% if ready and not left %}<p class="notice-warn mt-4">None of these workers can be called. See the reasons below.</p>{% endif %}
+{% if ready and not demo and not to_call %}<p class="notice-warn mt-4">None of these workers can be called. See the reasons below.</p>{% endif %}
 {% if can_edit %}
 <div class="mt-5 flex flex-col gap-3 sm:flex-row">
-  {% if ready and left %}
+  {% if ready and (to_call or demo) %}
   <form method="post" action="/emergency/{{ emergency.id }}/call" data-busy="Calling">
-    <button class="button-danger w-full">Call {{ left }} {{ "worker" if left == 1 else "workers" }} now</button>
+    <button class="button-danger w-full">{% if demo %}Show made-up results{% else %}Call {{ to_call }} {{ "worker" if to_call == 1 else "workers" }} now{% endif %}</button>
   </form>
   {% endif %}
   <form method="post" action="/emergency/{{ emergency.id }}/end"><button class="button-quiet w-full">Cancel, call no one</button></form>
@@ -43,9 +44,11 @@
   <div class="panel p-5"><dt class="text-sm text-muted">{{ label }}</dt><dd class="mt-1 text-3xl font-semibold tracking-tight {{ colour if count[key] }}">{{ count[key] }}</dd></div>
   {% endfor %}
 </dl>
-{% if can_edit and emergency.state == "calling" and left %}
+{% if emergency.state == "calling" and limit %}<p role="alert" class="notice-bad mt-5">The limit of {{ limit }} calls for one alert is reached. Reach the others yourself.</p>{% endif %}
+{% if emergency.state == "calling" %}<p class="mt-4 text-sm text-muted">Those who are on the site today are called first. Whoever has not said that they are safe is called once more. Go to people who still do not answer, or phone them.</p>{% endif %}
+{% if can_edit and emergency.state == "calling" and not_sent and not demo %}
 <form method="post" action="/emergency/{{ emergency.id }}/again" class="mt-5" data-busy="Calling">
-  <button class="button-danger w-full sm:w-auto">Call {{ left }} not confirmed again</button>
+  <button class="button-danger w-full sm:w-auto">Try {{ not_sent }} calls again that were not sent</button>
 </form>
 {% endif %}
 {% endif %}
@@ -57,6 +60,7 @@
     <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3 text-sm">
       <span class="font-semibold">{{ row.worker.label }} <span class="ml-1 font-normal text-muted">{{ row.worker.language | language }}, {{ row.worker.phone | mask }}</span></span>
       <span class="flex items-center gap-2">
+        {% if row.here %}<span class="text-muted">On site today</span>{% endif %}
         {% if row.tries > 1 %}<span class="text-muted">{{ row.tries }} tries</span>{% endif %}
         <span class="tag {{ tone[status[row.key][1]] }}">{{ status[row.key][0] }}</span>
       </span>

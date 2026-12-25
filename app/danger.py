@@ -31,7 +31,7 @@ def call_manager(
         ).all()
         for alert in waiting:
             # Worded first, so that almost nothing can go wrong between the mark and the call.
-            who = person(session, sarvam, settings, phone, alert)
+            language, message = supported(settings.manager_language), message_for(session, sarvam, settings, alert)
             claimed = session.exec(
                 update(Alert)
                 .where(Alert.id == alert.id, Alert.called_at.is_(None))
@@ -41,14 +41,14 @@ def call_manager(
             if not claimed.rowcount:
                 continue
             try:
-                outbound.call(f"Danger {alert.id}", [who])
+                outbound.call(phone, NAMES[language], message, {"emergency_call_id": ""})
             except CallsNotSent:
                 alert.called_at = None
                 session.add(alert)
                 session.commit()
 
 
-def person(session: Session, sarvam: Sarvam, settings: Settings, phone: str, alert: Alert) -> dict:
+def message_for(session: Session, sarvam: Sarvam, settings: Settings, alert: Alert) -> str:
     language = supported(settings.manager_language)
     told_by = alert.worker_id or alert.claimed_by
     worker = session.get(Worker, told_by) if told_by else None
@@ -58,12 +58,4 @@ def person(session: Session, sarvam: Sarvam, settings: Settings, phone: str, ale
             said = sarvam.retell(said, "auto", language)
         except SarvamUnavailable:
             pass
-    return {
-        "user_phone_number": phone,
-        "user_identifier": f"danger-{alert.id}",
-        "app_variables": {"emergency_call_id": ""},
-        "app_overrides": {
-            "initial_language_name": NAMES[language],
-            "initial_bot_message": say(language, "danger_call", said=said.strip(" .।")),
-        },
-    }
+    return say(language, "danger_call", said=said.strip(" .।"))

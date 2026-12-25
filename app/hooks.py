@@ -5,7 +5,7 @@ import hmac
 from datetime import datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
 from sqlmodel import Session
 
@@ -13,12 +13,13 @@ from app import alerting, identity, missed, pins
 from app.callers import held_back
 from app.deps import Config, Db, Now, require_secret
 from app.health import Health
-from app.models import Call, CallEnd, Worker
+from app.models import Call, CallEnd, EmergencyCall, Worker
 from app.passwords import is_password
 from app.spoken_numbers import digit_runs
 from app.tools import CallBody, any_call
 
 router = APIRouter(prefix="/hooks", dependencies=[Depends(require_secret)])
+results = APIRouter(prefix="/hooks")
 
 MAX_AGE_SECONDS = 5 * 60
 
@@ -37,10 +38,19 @@ class CallResult(BaseModel):
     interaction_transcript: list[SpokenLine] | None = None
 
 
-class AttemptResult(BaseModel):
-    attempt_id: str = Field(min_length=1)
-    user_identifier: str
-    connectivity_status: str | None = None
+class Proof(BaseModel):
+    emergency_call_id: str
+    proof: str = Field(min_length=20)
+
+
+class SentBack(BaseModel):
+    metadata: Proof
+
+
+class AlertCallResult(BaseModel):
+    attempt_id: str = Field(min_length=1, max_length=200)
+    status: str | None = None
+    webhook_config: SentBack
 
 
 def spoke_for(session: Session, call: Call, lines: list[SpokenLine]) -> list[Worker]:
@@ -142,13 +152,13 @@ def finish(session: Session, result: CallResult, health: Health, now: datetime) 
         session.commit()
 
 
-@router.post("/emergency-call")
-def emergency_call(
-    result: Annotated[AttemptResult, signed(AttemptResult, "campaign_signing_secret")],
-    session: Db,
-) -> dict:
-    """One try to reach one worker, whether or not it connected."""
-    alerting.record_attempt(
-        session, result.attempt_id, result.user_identifier, result.connectivity_status
-    )
+@results.post("/alert-call")
+def alert_call(result: AlertCallResult, request: Request, session: Db, now: Now, background: BackgroundTasks) -> dict:
+    """One try to reach one worker, whether or not it connected. Sarvam does not sign these, so the proof is checked."""
+    given = result.webhook_config.metadata
+    call = session.get(EmergencyCall, given.emergency_call_id)
+    if call is None or not hmac.compare_digest(given.proof.encode(), call.proof.encode()):
+        raise HTTPException(401, "Not a result of our call")
+    alerting.record_attempt(session, result.attempt_id, call, result.status)
+    background.add_task(alerting.place_calls, request.app.state.engine, request.app.state.outbound, now)
     return {"ok": True}

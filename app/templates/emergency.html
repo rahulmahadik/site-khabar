@@ -8,6 +8,7 @@
 {% else %}
 <div class="mx-auto max-w-2xl">
   {{ ui.header("Emergency alert", "Write it once. Each worker gets a call in their own language. You see every message before anyone is called.") }}
+  {% include "_test_mode.html" %}
   {% if not ready %}<p class="notice-warn mb-4">Calling is not set up, so no one can be called. You can still write an alert and check the messages.</p>{% endif %}
   {% if request.state.can_edit %}
   <form method="post" action="/emergency" class="panel flex flex-col gap-4 p-5" data-busy="Preparing messages">

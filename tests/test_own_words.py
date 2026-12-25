@@ -180,7 +180,7 @@ def test_a_danger_is_on_the_console_before_any_yes(tell, yes, db, phones):
     assert draft["status"] == "confirm" and draft["say"].startswith("ख़तरे की ख़बर")
     [alert] = rows(db, Alert)
     assert (alert.said, alert.worker_id) == ("चौथी मंज़िल पर तार खुला है", 1)
-    assert len(phones.batches) == 1
+    assert len(phones.calls) == 1
     yes(draft)
     [report] = rows(db, Report)
     assert report.danger and report.routed_to == "manager"
@@ -208,7 +208,7 @@ def test_a_danger_from_two_tools_is_one_alert_and_one_report(tool, tell, yes, sa
         assert again["draft_id"] == draft["draft_id"]
         yes(again)
     [alert] = rows(db, Alert)
-    assert " / " in alert.said and len(phones.batches) == 1
+    assert " / " in alert.said and len(phones.calls) == 1
     assert len(rows(db, Report)) == 1
 
 
