@@ -1,6 +1,6 @@
 """Rings the manager as soon as a danger report comes in."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from sqlmodel import Session, select, update
 
@@ -11,19 +11,26 @@ from app.outbound import CallsNotSent, Outbound
 from app.phones import is_full, typed_phone
 from app.sarvam import Sarvam, SarvamUnavailable
 
+# A call about something older would only confuse. It is still on the console.
+RING_WITHIN = timedelta(hours=1)
+
 
 def call_manager(
     engine, sarvam: Sarvam, outbound: Outbound, settings: Settings, now: datetime
 ) -> None:
-    """Each report rings once. A call that could not be sent is tried again with the next report."""
+    """Each report rings once. A call that was not sent is tried again a few minutes later, also after a restart."""
     if not outbound.ready or not is_full(settings.manager_phone):
         return
     phone = typed_phone(settings.manager_phone)
     with Session(engine) as session:
         waiting = session.exec(
-            select(Alert).where(Alert.called_at.is_(None), Alert.handled_at.is_(None))
+            select(Alert).where(
+                Alert.called_at.is_(None), Alert.handled_at.is_(None), Alert.created_at >= now - RING_WITHIN
+            )
         ).all()
         for alert in waiting:
+            # Worded first, so that almost nothing can go wrong between the mark and the call.
+            who = person(session, sarvam, settings, phone, alert)
             claimed = session.exec(
                 update(Alert)
                 .where(Alert.id == alert.id, Alert.called_at.is_(None))
@@ -33,7 +40,7 @@ def call_manager(
             if not claimed.rowcount:
                 continue
             try:
-                outbound.call(f"Danger {alert.id}", [person(session, sarvam, settings, phone, alert)])
+                outbound.call(f"Danger {alert.id}", [who])
             except CallsNotSent:
                 alert.called_at = None
                 session.add(alert)

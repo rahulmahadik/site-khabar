@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="{{ asset('app.css') }}">
   <script src="{{ asset('htmx.min.js') }}" defer></script>
   <script src="{{ asset('app.js') }}" defer></script>
-  {% if request.state.role %}<script src="{{ asset('search.js') }}" defer></script><script src="{{ asset('live.js') }}" defer></script>{% endif %}
+  {% if request.state.role %}<script src="{{ asset('search.js') }}" defer></script><script src="{{ asset('alarm.js') }}" defer></script><script src="{{ asset('live.js') }}" defer></script>{% endif %}
   {% block scripts %}{% endblock %}
 </head>
 <body class="min-h-dvh bg-canvas font-sans text-base text-ink antialiased">

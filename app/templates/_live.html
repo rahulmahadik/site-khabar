@@ -1,7 +1,7 @@
 {% import "_ui.html" as ui with context %}
 {% for path, count in counts.items() %}<span data-now="{{ path }}">{{ count }}</span>{% endfor %}
 <span data-now="more">{{ counts["/review"] + counts["/requests"] }}</span>
-<div data-danger="{{ alert.created_at.timestamp() if alert else 0 }}" data-site="{{ request.state.site.id }}">
+<div data-danger="{{ alert.created_at.timestamp() if alert else 0 }}" data-site="{{ request.state.site.id }}" data-place="{{ request.state.site.name }}">
   {% if alert %}
   <div class="pointer-events-auto flex w-full max-w-lg items-start gap-3 rounded-xl bg-alarm p-4 text-white shadow-pop animate-enter">
     <span class="mt-0.5 text-xl">{{ icon("triangle-alert") }}</span>

@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 import pytest
 
-from app.models import Alert
+from app.models import Alert, utc_now
+from app.watch import look
 from tests.conftest import BEARER
 from tests.test_worker_line import NOTE, rows
 
@@ -48,3 +51,16 @@ def test_no_call_without_danger_or_when_calling_is_off(report, phones):
     phones.ready = False
     report("रेलिंग टूटी है")
     assert phones.batches == []
+
+
+def test_a_danger_nobody_was_called_about_rings_after_a_restart(client, phones, db, engine):
+    db.add(Alert(turn_id="new", phone="", said="तार खुला है"))
+    db.add(Alert(turn_id="old", phone="", said="रास्ता बंद है", created_at=utc_now() - timedelta(hours=2)))
+    db.add(Alert(turn_id="done", phone="", said="आग लगी है", handled_at=utc_now()))
+    db.commit()
+    look(client.app.state, 1)
+    assert phones.batches == []
+    look(client.app.state, 0)
+    look(client.app.state, 0)
+    [[person]] = phones.batches
+    assert "तार खुला है" in person["app_overrides"]["initial_bot_message"]

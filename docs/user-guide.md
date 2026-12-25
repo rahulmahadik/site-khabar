@@ -27,7 +27,7 @@ What a worker said shows in the language you read, with their own words below it
 
 From top to bottom: danger reports, reports that need checking, today's counts, and what is waiting for someone. Before the day is over, a count is compared with yesterday only as "so far".
 
-**Today** and **To check** renew themselves every few seconds. A new danger also shows an alert at the top of whichever page is open. When you have dealt with a danger, choose **Mark as handled**. After that, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake.
+**Today** and **To check** renew themselves every few seconds. A new danger also shows an alert at the top of whichever page is open, with a sound. Under **Settings** you can turn the sound off, or allow a notification that shows over other windows. Both need a page of the console open in a browser. When you have dealt with a danger, choose **Mark as handled**. After that, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake.
 
 ![A new danger shows on whichever page is open](images/danger-alert.webp)
 

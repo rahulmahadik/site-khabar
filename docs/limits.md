@@ -45,7 +45,7 @@
 - An announcement counts as heard when it plays at the start of a call. The line cannot tell if the worker was listening.
 - What workers said is translated for the reader by a model, so the original always stays below it. Until the translation arrives, or if Sarvam cannot be reached, only the original shows. Material names, plans and announcements stay as staff wrote them.
 - Undo shows for 20 seconds and only to the person who did it. It is lost if the app restarts, and refused if someone changed the record since.
-- The danger alert needs a console page open. It makes no sound and sends no message.
+- The danger alert, its sound and its notification need a console page open. No message is sent.
 - "Yes, that is right" to "Shall I cancel it?" can mean two things, so the line asks once more. A plain yes is enough.
 - The morning summary is written in English and can be heard in Hindi.
 - Wages are days and overtime at a fixed rate. There is no tax, provident fund or other deduction, so a payslip here is a record and not a legal document.
@@ -69,7 +69,6 @@ Nothing is called saved unless it is saved, and the same report sent again is no
 - **Calls while the app was off.** Sarvam's docs do not say that a finished call is sent again by itself. It can be sent again by hand in Sarvam, or the app can fetch it from the call log if you [switch that on](setup.md#calls-while-the-app-was-off). Its words then wait under **To check** and never count by themselves. Without either, those words stay only in Sarvam's call log.
 - **The phone agent must have the lines** from the [phone agent guide](phone-agent.md#5-instructions). The app cannot speak when it is off.
 - The ready-made line in the browser says to tell the supervisor about a danger, but not to move away.
-- If the app stops at the moment it was about to ring the manager about a danger, that one call is not made later. The danger is on the console.
 - The docs do not say what a caller hears if the tool that runs before the greeting fails. The default greeting should play, but I have not tried it.
 
 ## When many people call at once

@@ -22,6 +22,8 @@
     const isNew = at > Number(localStorage.getItem(key));
     document.title = isNew ? `(!) ${title}` : title;
     if (!isNew) return alarm.replaceChildren();
+    const { site, place } = danger.dataset;
+    document.dispatchEvent(new CustomEvent("danger", { detail: { at, site, place, title: danger.querySelector("p").textContent } }));
     // The same alert is not put in twice, or it would be read aloud every few seconds.
     const report = danger.textContent;
     if (alarm.dataset.words === report && alarm.childElementCount) return;
@@ -32,6 +34,7 @@
         localStorage.setItem(key, at);
         alarm.replaceChildren();
         document.title = title;
+        document.dispatchEvent(new Event("danger-seen"));
       }),
     );
   });
