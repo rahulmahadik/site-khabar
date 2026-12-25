@@ -8,7 +8,7 @@ from pydantic import BaseModel, ValidationError
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
-from app.health import Health
+from app.health import BACKUP, Health
 from app.languages import VOICES, from_dictate
 from app.topics import WORDS
 
@@ -151,13 +151,24 @@ class Sarvam:
         }
 
     def extract[T: BaseModel](self, instructions: str, said: str, shape: type[T], seconds: int = QUICK) -> T:
+        """Fills in the form with Sarvam 105B, or with an open model on Token Factory if that fails."""
+        try:
+            return self._fill("chat", "sarvam-105b", instructions, said, shape, seconds)
+        except SarvamUnavailable:
+            if not self.ready:
+                raise
+            return self._fill(BACKUP, "gemma4", instructions, said, shape, seconds)
+
+    def _fill[T: BaseModel](
+        self, name: str, model: str, instructions: str, said: str, shape: type[T], seconds: int
+    ) -> T:
         # Without the schema in the prompt the model often leaves fields empty.
         schema = plain_schema(shape)
         fields = f"Reply with JSON that fills every field of this schema: {json.dumps(schema)}"
         response = self._call(
-            "chat",
+            name,
             self._client.chat.completions_v2,
-            model="sarvam-105b",
+            model=model,
             messages=[
                 {"role": "system", "content": f"{instructions}\n{fields}"},
                 {"role": "user", "content": said},
@@ -178,8 +189,8 @@ class Sarvam:
         try:
             return shape.model_validate(json.loads(response.choices[0].message.content))
         except (ValueError, TypeError, IndexError):
-            log.warning("Sarvam chat returned an unusable record")
-            raise SarvamUnavailable("chat") from None
+            log.warning("Sarvam %s returned an unusable record", name)
+            raise SarvamUnavailable(name) from None
 
     def translate(self, text: str, source: str, target: str) -> str:
         response = self._call(

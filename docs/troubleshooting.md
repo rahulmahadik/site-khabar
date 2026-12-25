@@ -20,6 +20,7 @@
 | `/health` answers 503 | Nothing can be saved. Another program holds the database, or the disk is nearly full |
 | "The phone line could not save something just now" on every page | Look at `/health` and the app's log. Fill in attendance by hand until it goes away. It leaves after the next phone report that works, or after ten minutes |
 | "Sarvam is not answering just now" on every page | Attendance and danger by phone still work. Check the key, your credits and your internet. It goes away by itself |
+| "A backup model is filling in the records just now" on every page | Nothing to do. Sarvam 105B is not answering, and the app tries it again by itself every half minute |
 | The greeting says the wrong time of day | Set `SITE_TIMEZONE` in `.env`, such as `Asia/Kolkata`, and restart |
 | The greeting never says good morning on the phone | The agent used its own default greeting. `find_caller` failed or did not save `greeting` |
 | "The app was not answering during this call" under To check | The words came from the call's transcript. Ask the worker, then fill it in |

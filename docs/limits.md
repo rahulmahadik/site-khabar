@@ -58,6 +58,7 @@ Nothing is called saved unless it is saved, and the same report sent again is no
 | The app, before the call starts | The agent's own plain hello, which asks for the employee ID. After that, the site system is not answering, nothing is saved, call again in a little while. For a danger, move away and tell the supervisor now | Nothing while the app is off. The call can come in later, see below |
 | The app, in the middle of a call | The same line. What was saved before stays saved | The same |
 | Sarvam's models, while the phone line works | No difference for attendance, danger or any other report by phone. The app asks no model for them | The worker's own words, translated later. A calm message on every page after a few failures in a row |
+| Only Sarvam 105B, which fills in the records | No difference, except that the first few answers can be slower. An open model, Gemma 4 on Sarvam's Token Factory, gets the same request and the same checks | A calm message that the backup is in use, after a few failures in a row |
 | Sarvam's models, on the browser line | A ready-made line to say it again, or the reply as text only. A danger word that was heard still goes on the console | The same message |
 | The Sarvam Voice Agent or the phone network | I do not know. The docs do not say, and the app cannot see it | Nothing. The browser line and filling in by hand still work |
 | The database is locked, or the disk is full | A line within a few seconds to say it again, then to call later | A message on every page, if the pages still open |

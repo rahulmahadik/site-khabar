@@ -10,6 +10,7 @@ REST_SECONDS = 30
 OLD_AFTER_SECONDS = 600
 PHONE = "phone tools"
 ONE_CALL = "call "
+BACKUP = "backup chat"
 
 
 class Health:
@@ -36,10 +37,12 @@ class Health:
         return in_a_row >= STOP_AFTER and self._clock() - at < REST_SECONDS
 
     def trouble(self) -> str:
-        """What the console should say is not working: the phone tools, Sarvam, or nothing."""
+        """What the console should say is not working. With the backup, only the main model is."""
         now = self._clock()
         recent = {name: times for name, (times, at) in self._failures.items() if now - at < OLD_AFTER_SECONDS}
         if PHONE in recent:
             return "phone"
         broken = [name for name, times in recent.items() if times >= STOP_AFTER and not name.startswith(ONE_CALL)]
+        if broken == ["chat"]:
+            return "backup"
         return "sarvam" if broken else ""
