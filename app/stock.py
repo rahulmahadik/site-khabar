@@ -238,10 +238,13 @@ def save_challan(request: Request, session: Db, now: Now, who: Who, challan: Fou
     number = str(given.get("number", "")).strip()[:40]
     if not lines and not problems:
         problems["all"] = "There is nothing to add."
+    units = {}
     for name, _quantity, unit in lines:
         item = find_item(session, name)
-        if item and item.unit.lower() != unit.lower():
-            problems["all"] = f"{item.name} is counted in {item.unit}, not {unit}. Change the line to match."
+        counted_in = units.setdefault(name.lower(), item.unit if item else unit)
+        if counted_in.lower() != unit.lower():
+            known_as = item.name if item else name
+            problems["all"] = f"{known_as} is counted in {counted_in}, not {unit}. Change the line to match."
     if already_saved(session, supplier, number):
         problems["all"] = "This challan number from this supplier is already in stock."
     if problems:

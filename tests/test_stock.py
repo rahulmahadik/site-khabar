@@ -152,3 +152,11 @@ def test_guests_cannot_change_stock(client):
     assert "Add a material" not in client.get("/stock").text
     assert client.post("/stock/items", data=CEMENT).status_code == 403
     assert client.post("/stock/challans", files={"photo": ("a.jpg", JPEG)}).status_code == 403
+
+
+def test_a_new_material_cannot_come_in_two_units(client, db, challan):
+    path = challan()
+    client.get(path)
+    response = client.post(path, data=LINES | {"name-1": "Cement"})
+    assert response.status_code == 422 and "is counted in bags, not tonnes" in response.text
+    assert db.exec(select(StockUpdate)).all() == []
