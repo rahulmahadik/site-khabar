@@ -91,3 +91,13 @@ def test_supervisor_can_open_a_task_again_and_a_new_task_starts_open(client, db)
     client.post("/plan?day=2026-12-25", data={"work-1": "A new task"})
     assert lines(db, "2026-12-25")[1].done_at is None
     assert client.post("/plan/999/done", data={"done": "true"}).status_code == 404
+
+
+def test_a_finished_task_stays_finished_when_translated_again(client, db, sarvam):
+    sarvam.fail_on = {"translate"}
+    client.post(TOMORROW, data={"work-1": "Plaster"})
+    client.post(f"/plan/{lines(db, '2026-12-26')[1].id}/done", data={"done": "true"})
+    sarvam.fail_on = set()
+    client.post(TOMORROW, data={"work-1": "Plaster"})
+    line = lines(db, "2026-12-26")[1]
+    assert line.spoken == "[hi-IN] Plaster" and line.done_at is not None

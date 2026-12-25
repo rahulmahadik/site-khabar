@@ -64,9 +64,10 @@ def save(session: Db, sarvam: Voice, now: Now, who: Who, given: Given, day: date
         if not text:
             session.delete(line)
             continue
-        line = line or PlanLine(worker_id=worker.id, day=day, text=text)
-        line.text, line.spoken = text, in_their_language(sarvam, text, worker.language)
-        line.done_at = line.done_in_call = None
+        if line is None or line.text != text:
+            line = line or PlanLine(worker_id=worker.id, day=day, text=text)
+            line.text, line.done_at, line.done_in_call = text, None, None
+        line.spoken = in_their_language(sarvam, text, worker.language)
         session.add(line)
     if changed:
         note(session, who, f"Changed the plan for {day:%d %b}, {changed} {'line' if changed == 1 else 'lines'}")
