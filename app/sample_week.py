@@ -19,6 +19,8 @@ from app.models import (
     DailyReport,
     GearIssue,
     MorningSummary,
+    Notice,
+    NoticeHeard,
     Payment,
     Report,
     Review,
@@ -43,6 +45,29 @@ ISSUES = [
     (6, 1, "tools", False, "Helmet", 2, "Needs two helmets", "ଦୁଇଟି ହେଲମେଟ୍ ଦରକାର"),
     (8, 1, "work_update", False, "", 0, "The second floor water line is finished", "दुसऱ्या मजल्याची पाण्याची लाइन पूर्ण झाली"),
 ]
+
+
+# what was said in Hindi, for which workers (none means everyone), what the others hear
+NOTICES = [
+    (
+        "दूसरी मंज़िल की सीढ़ी ख़ाली रखें। वहाँ सामान ऊपर जा रहा है।",
+        [],
+        {
+            "bn-IN": "দোতলার সিঁড়ি খালি রাখুন। ওখান দিয়ে মাল উপরে যাচ্ছে।",
+            "mr-IN": "दुसऱ्या मजल्याचा जिना मोकळा ठेवा. तिथून सामान वर जात आहे.",
+            "od-IN": "ଦ୍ୱିତୀୟ ମହଲାର ସିଡ଼ି ଖାଲି ରଖନ୍ତୁ। ସେଠାରେ ସାମାନ ଉପରକୁ ଯାଉଛି।",
+        },
+    ),
+    (
+        "छत की सेंटरिंग कल जाँची जाएगी। आज काम पूरा करें।",
+        [4, 6],
+        {
+            "bn-IN": "ছাদের সেন্টারিং কাল দেখা হবে। আজ কাজ শেষ করুন।",
+            "od-IN": "ଛାତର ସେଣ୍ଟରିଂ କାଲି ଯାଞ୍ଚ ହେବ। ଆଜି କାମ ଶେଷ କରନ୍ତୁ।",
+        },
+    ),
+]
+HEARD_BY = (6, 8)
 
 
 def at(today: date, days_ago: int, hour: int) -> datetime:
@@ -169,6 +194,26 @@ def add_reviews(session: Session, today: date, workers: dict[int, Worker]) -> No
         )
 
 
+def add_notices(session: Session, today: date) -> None:
+    for number, (text, worker_ids, texts) in enumerate(NOTICES):
+        notice = Notice(
+            draft_id=f"notice-{number}",
+            text=text,
+            language="hi-IN",
+            texts={"hi-IN": text} | texts,
+            worker_ids=worker_ids,
+            last_day=today + timedelta(days=2),
+            created_at=at(today, 2, 8),
+        )
+        session.add(notice)
+        session.flush()
+        for worker_id in HEARD_BY:
+            if not worker_ids or worker_id in worker_ids:
+                call = session.exec(select(Call).where(Call.worker_id == worker_id)).first()
+                heard = {"notice_id": notice.id, "worker_id": worker_id, "call_id": call.id}
+                session.add(NoticeHeard(**heard, at=call.created_at))
+
+
 def add_daily_report(session: Session, today: date) -> None:
     session.add(
         DailyReport(
@@ -201,6 +246,7 @@ def fill(session: Session, now: datetime) -> None:
     add_requests(session, today)
     add_gear(session, today)
     add_reviews(session, today, workers)
+    add_notices(session, today)
     add_daily_report(session, today)
     session.add(Payment(worker_id=1, day=today - timedelta(days=2), amount_paise=150_000))
     session.flush()

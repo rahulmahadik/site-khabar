@@ -1,0 +1,42 @@
+{% import "_form.html" as form %}
+{% if silent %}<p class="notice-warn mb-4">I could not hear anything. Tap the button and speak again.</p>{% endif %}
+{% if changed %}<p class="notice-warn mb-4" role="status">You changed the message, so it was translated again. Check it once more.</p>{% endif %}
+{% macro message(value) %}
+<label class="block text-sm font-medium text-soft">What should workers hear?<textarea name="text" required maxlength="500" rows="3" class="field" placeholder="Work starts at 8 tomorrow. Bring your helmet.">{{ value }}</textarea>{{ form.problem("text", problems) }}</label>
+{% endmacro %}
+{% if draft %}
+<form method="post" action="/announcements" class="grid gap-5" data-busy="Saving">
+  <h2 class="font-semibold">Check it before anyone hears it</h2>
+  <input type="hidden" name="draft_id" value="{{ draft.id }}">
+  <input type="hidden" name="checked_text" value="{{ draft.text }}">
+  <input type="hidden" name="checked_language" value="{{ draft.language }}">
+  {{ message(draft.text) }}
+  {{ form.choose("language", "Spoken or written in", voices.items(), draft, problems) }}
+  <fieldset class="grid gap-3"><legend class="font-semibold">What they hear</legend>
+    <p class="text-sm text-muted">Correct any line that is not right.</p>
+    {{ form.problem("texts", problems) }}
+    {% for code, words in draft.texts.items() if code != draft.language %}
+    <label class="block text-sm font-medium text-soft">{{ code | language }}<textarea name="say-{{ code }}" maxlength="1500" rows="2" lang="{{ code | html_lang }}" class="field">{{ words }}</textarea>
+      {% if not words %}<span class="mt-1 block text-accent">Not translated. If this stays empty, they hear your own words.</span>{% endif %}</label>
+    {% else %}<p class="text-sm text-muted">Every worker speaks this language, so nothing is translated.</p>{% endfor %}
+  </fieldset>
+  <fieldset class="group"><legend class="font-semibold">Who should hear it?</legend>
+    <div class="mt-2 flex flex-wrap gap-x-6">
+      {% for value, label in [("everyone", "The whole site"), ("chosen", "Chosen workers")] %}<label class="flex cursor-pointer items-center gap-3 py-2 text-sm"><input type="radio" name="to" value="{{ value }}" class="size-5 accent-full" {% if draft.to == value %}checked{% endif %}>{{ label }}</label>{% endfor %}
+    </div>
+    <div class="mt-1 hidden max-h-64 gap-x-4 overflow-y-auto rounded-lg border border-line px-3 py-1 group-has-[[value=chosen]:checked]:grid sm:grid-cols-2">
+      {% for worker in workers %}<label class="flex cursor-pointer items-center gap-3 py-2 text-sm"><input type="checkbox" name="worker_id" value="{{ worker.id }}" class="size-5 accent-full" {% if worker.id in draft.worker_ids %}checked{% endif %}>{{ worker.label }}</label>{% endfor %}
+    </div>
+    {{ form.problem("to", problems) }}
+  </fieldset>
+  <label class="block text-sm font-medium text-soft">Last day<input type="date" name="last_day" required value="{{ draft.last_day }}" min="{{ today }}" max="{{ furthest }}" class="field">{{ form.problem("last_day", problems) }}</label>
+  <div class="flex flex-col gap-3 sm:flex-row"><button class="button">Confirm and announce</button><button formaction="/announcements/check" class="button-quiet">Translate again</button><a href="/announcements" class="button-quiet text-center">Cancel</a></div>
+</form>
+{% else %}
+<form method="post" action="/announcements/check" class="grid gap-4" data-busy="Translating">
+  <p class="text-sm text-muted">Speak below, or type it here. You check every translation first.</p>
+  {{ message(given.text or "") }}
+  {{ form.choose("language", "Written in", voices.items(), given, problems) }}
+  <button class="button justify-self-start">Check the messages</button>
+</form>
+{% endif %}

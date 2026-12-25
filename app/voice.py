@@ -13,14 +13,13 @@ from app.auth import signed_in, staff_only
 from app.calls import saved_records
 from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
+from app.forms import read_recording
 from app.models import Call, Turn, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.sites import any_site
 from app.templating import templates
 
 router = APIRouter(prefix="/voice", dependencies=[Depends(signed_in)])
-
-MAX_AUDIO_BYTES = 5 * 1024 * 1024
 
 
 def unused_phone(session: Session) -> str:
@@ -35,15 +34,6 @@ def speak(sarvam: Sarvam, text: str, language: str) -> list[str]:
         return sarvam.speak(text, language)
     except SarvamUnavailable:
         return []
-
-
-def read_recording(audio: UploadFile) -> tuple[bytes, str]:
-    recording = audio.file.read(MAX_AUDIO_BYTES + 1)
-    if not recording:
-        raise HTTPException(422, "The recording is empty")
-    if len(recording) > MAX_AUDIO_BYTES:
-        raise HTTPException(413, "The recording is too long")
-    return recording, (audio.content_type or "audio/webm").split(";")[0]
 
 
 @router.get("")

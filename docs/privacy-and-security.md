@@ -11,7 +11,7 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 
 ## What is sent to Sarvam
 
-- Recordings of the worker line and the daily report, to turn them into text.
+- Recordings of the worker line, the daily report and announcements, to turn them into text.
 - That text, to sort it, fill in records and join repeat reports.
 - Replies to be spoken. A reply can hold the worker's name, and their wages if they asked.
 - Plans, announcements, alerts and summaries, to be translated or spoken.

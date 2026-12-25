@@ -93,6 +93,10 @@
     if (!log) return;
     log.scrollTop = log.scrollHeight;
     const reply = [...log.querySelectorAll("[data-clips]")].at(-1);
+    if (!reply) {
+      part("mic").disabled = false;
+      return status("ready");
+    }
     const ended = "ended" in reply.dataset;
     const clips = JSON.parse(reply.dataset.clips);
     part("mic").disabled = ended;

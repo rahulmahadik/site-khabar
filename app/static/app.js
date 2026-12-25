@@ -15,7 +15,7 @@
 document.addEventListener("submit", (event) => {
   const { confirm: question, busy } = event.target.dataset;
   if (question && !window.confirm(question)) return event.preventDefault();
-  const button = event.target.querySelector("button");
+  const button = event.submitter ?? event.target.querySelector("button");
   if (!busy || !button) return;
   button.textContent = busy;
   button.disabled = true;

@@ -59,7 +59,8 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 - **Today** puts danger, reports to check, counts and open work on one page.
 - **To check** holds what came from another phone or a new caller, and attendance told a day late. It counts only after a person approves it.
 - **Attendance, wages and payslips**, worked out by code from what was confirmed, with CSV downloads.
-- **Requests, issues, stock, safety gear, plans and announcements.** Repeat reports of one problem become one issue. A photo of a delivery challan fills the stock list.
+- **Announcements** spoken once by the manager or supervisor, checked in every language, then heard by each worker on their next call. The page shows who has heard them.
+- **Requests, issues, stock, safety gear and plans.** Repeat reports of one problem become one issue. A photo of a delivery challan fills the stock list.
 - **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.
 - **Weekly and incident reports** to print.
 - **Emergency alert**, written once, checked in every language, then called out. Tested with faked calls only.
@@ -116,7 +117,6 @@ Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backu
 ## What comes next
 
 - [ ] Connecting a phone number and agent, so a keypad phone is enough
-- [ ] The manager's spoken update
 - [ ] A first real emergency call to test phones
 
 ## Good to know

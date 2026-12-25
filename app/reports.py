@@ -12,12 +12,13 @@ from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
 from app.export import csv_file
+from app.forms import read_recording
 from app.languages import NAMES, say, supported
 from app.models import Attendance, DailyReport, Report, Worker
 from app.rules import site_day
 from app.templating import templates
 from app.topics import DailyReportShape, instructions
-from app.voice import read_recording, speak
+from app.voice import speak
 
 router = APIRouter(prefix="/reports", dependencies=[Depends(signed_in)])
 

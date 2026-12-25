@@ -41,7 +41,7 @@ Everything is in one SQLite file.
 | `call`, `turn`, `callend` | Each call, what was said and answered, and how it ended |
 | `planline`, `dailyreport`, `morningsummary` | Plans, daily reports and summaries |
 | `stockitem`, `stockupdate`, `challan` | Materials, every change, and deliveries read from photos |
-| `gearissue`, `notice`, `noticeheard` | Gear given out, announcements and who heard them |
+| `gearissue`, `notice`, `noticeheard` | Gear given out, announcements with their translations, who they are for and who heard them |
 | `emergency`, `emergencycall`, `emergencyattempt` | Alerts and the result of each call |
 | `change` | Who changed what |
 | `loginsession`, `loginfailure` | Sign ins, as a hash, and wrong tries |

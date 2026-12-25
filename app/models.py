@@ -225,11 +225,16 @@ class GearIssue(SQLModel, table=True):
 
 
 class Notice(SQLModel, table=True):
+    """For the whole site when no workers are named."""
+
     id: int | None = Field(default=None, primary_key=True)
     site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    draft_id: str | None = Field(default=None, unique=True)
     text: str
+    language: str = "en-IN"
     texts: dict = Field(sa_column=Column(JSON, nullable=False))
     untranslated: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    worker_ids: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     last_day: date
     created_at: datetime = Field(default_factory=utc_now)
 

@@ -87,7 +87,17 @@ Write the task and the place in English. It is translated when you save. A worke
 
 Choose **Speak a report** and talk for up to 28 seconds: what was done, where, how many people came, and what is stuck. Check what was written, then save. To correct something, speak again before saving.
 
-### Issues, stock, gear and announcements
+### Announce something
+
+Open **Announcements**, then **New announcement**. Speak for up to 28 seconds in English or any of the eight languages, or type it.
+
+1. Read your words and each translation. Correct any line. If you change the message itself, it is translated again for you to check.
+2. Choose the whole site or some workers, and the last day it should play.
+3. Choose **Confirm and announce**, or **Cancel**. Nothing is saved before that.
+
+Each worker hears it once, in their own language, at the start of their next call. Nobody is called for it. **Who has heard it** lists the names. A message for chosen workers is told only on their own phone, and guests do not see it.
+
+### Issues, stock and gear
 
 ![Two issues, one reported by two workers](images/issues.webp)
 
@@ -96,7 +106,6 @@ Choose **Speak a report** and talk for up to 28 seconds: what was done, where, h
 - **Issues** stay listed until someone closes them. Several workers reporting one problem make one issue.
 - **Stock** can be filled in by hand or from a photo of the delivery challan. You check every line before it is added.
 - **Safety gear** shows who has what, and who is still without.
-- **Announcements** are written once in English. Each worker hears a new one at the start of their next call.
 - **Closed issues** are told to the worker who raised them, once, at the start of their next call. The line also asks them to say so if it is not really solved.
 - **A caller the line cannot understand** three times in a row can leave a message. It waits in To check, where you choose what it is about.
 
