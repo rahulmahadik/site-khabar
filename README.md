@@ -21,9 +21,11 @@ Solo entry · Stop Procrastinating track
 
 </div>
 
-[![Watch the film, 75 seconds](docs/images/film.webp)](https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@main/docs/film.mp4)
+[![Watch the film, 75 seconds](docs/images/film.webp)](https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@064d46672be07f250c5423c2bbdc54eeee31ee7b/docs/film.mp4)
 
-*One evening on a made-up site, with made-up people. The product's own lines are its real voice, and the narrator and the worker are computer voices. [The file](docs/film.mp4) is in this repository too.*
+*One evening on a made-up site, with made-up people. The product's own lines are its real voice, and the narrator and the worker are computer voices.*
+
+<sub>[The film file in docs](docs/film.mp4)</sub>
 
 ## Try the demo
 
@@ -72,11 +74,11 @@ Plain code does the arithmetic and never saves the same report twice.
 | --- | --- | --- |
 | Voice Agent | Answers the phone line and uses the app as its tools | [`tools.py`](app/tools.py) |
 | Saaras | Hears the worker on the browser line | [`conversation.py`](app/conversation.py) |
-| Decisions API | Scores the topic, the danger and the yes, and joins repeat reports | [`conversation.py`](app/conversation.py), [`repeats.py`](app/repeats.py) |
+| Sarvam Prism (Decisions API) | Scores the topic, the danger and the yes, and joins repeat reports | [`conversation.py`](app/conversation.py), [`repeats.py`](app/repeats.py) |
 | Sarvam 105B | Splits a sentence into separate reports, fills in each one, and puts the worker's words into the reader's language | [`parts.py`](app/parts.py), [`reading.py`](app/reading.py) |
 | Token Factory | An open model takes over when Sarvam 105B fails, with the same checks in code | [`sarvam.py`](app/sarvam.py) |
 | Bulbul | Speaks every reply, and the morning summary | [`voice.py`](app/voice.py), [`morning.py`](app/morning.py) |
-| Voice cloning, beta | Speaks an announcement in the manager's own voice, after a spoken consent | [`own_voice.py`](app/own_voice.py) |
+| Content Studio (voice cloning, beta) | Speaks an announcement in the manager's own voice, after a spoken consent | [`own_voice.py`](app/own_voice.py) |
 | Dictate | Writes down the supervisor's daily report and announcements | [`reports.py`](app/reports.py), [`notices.py`](app/notices.py) |
 | Mayura | Translates plans, announcements and emergency alerts | [`plan.py`](app/plan.py), [`notices.py`](app/notices.py), [`alerting.py`](app/alerting.py) |
 | Document AI | Reads a photo of a delivery challan | [`stock.py`](app/stock.py) |
