@@ -1,0 +1,319 @@
+import re
+from datetime import date
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlmodel import Session, select
+
+from app import budget, public_demo
+from app.budget import ONE_TURN, Budget, LimitReached
+from app.models import Attendance, Report, Worker
+from app.public_demo import COOKIE, PublicDemo
+from app.samples import NEWS, SAYINGS, to_say
+from tests.conftest import FakeSarvam
+
+HTMX = {"HX-Request": "true"}
+
+
+class Clock:
+    now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+@pytest.fixture
+def clock():
+    return Clock()
+
+
+@pytest.fixture
+def service():
+    return FakeSarvam()
+
+
+@pytest.fixture
+def site(tmp_path, service, clock, monkeypatch):
+    for name in ("AGENT_SECRET", "SUPERVISOR_PASSWORD", "GUEST_PIN", "MANAGER_PHONE", "SARVAM_VOICE_AGENTS_API_KEY"):
+        monkeypatch.setenv(name, "a-real-secret-value")
+    monkeypatch.setenv("OUTBOUND_CALLS", "on")
+    (tmp_path / "copies").mkdir()
+    return PublicDemo(tmp_path / "copies", tmp_path / "spent.json", service, clock)
+
+
+def stranger(site, address="203.0.113.1"):
+    client = TestClient(site, headers={"CF-Connecting-IP": address})
+    assert client.post("/demo").status_code == 200
+    return client
+
+
+def records(site, client):
+    return Session(site.copies[client.cookies[COOKIE]].app.state.engine)
+
+
+def call(client, caller="1"):
+    page = client.post("/voice/calls", data={"caller": caller}, headers=HTMX)
+    return re.search(r"/voice/calls/([\w-]+)/turns", page.text)[1], page.text
+
+
+def tell(client, call_id, words="", audio=b""):
+    files = {"audio": ("speech", audio, "audio/webm")}
+    data = {"turn_id": str(uuid4()), "words": words}
+    return client.post(f"/voice/calls/{call_id}/turns", data=data, files=files, headers=HTMX)
+
+
+def spend_all(site, client, everyone=False):
+    site.budget.used_up("", "")
+    who, limit = ("everyone", budget.FOR_A_DAY) if everyone else (client.cookies[COOKIE], budget.FOR_A_VISITOR)
+    site.budget._spent[who] = limit
+
+
+def test_two_strangers_never_see_each_other(site):
+    one, two = stranger(site), stranger(site)
+    one.post("/stock/items", data={"name": "Pink paint", "unit": "tins", "low_at": "1"})
+    assert "Pink paint" in one.get("/stock").text
+    assert "Pink paint" not in two.get("/stock").text
+    session = one.cookies["site_khabar_session"]
+    two.cookies.set("site_khabar_session", session, domain="testserver.local")
+    assert "Pink paint" not in two.get("/stock").text
+
+
+def test_a_stranger_without_a_copy_only_sees_the_door(site):
+    client = TestClient(site)
+    assert "Open the demo" in client.get("/wages").text
+    client.cookies.set(COOKIE, "guessed")
+    assert "Open the demo" in client.get("/").text
+    assert not site.copies
+
+
+def test_opening_again_gives_a_fresh_copy_but_no_new_tries(site):
+    client = stranger(site)
+    client.post("/stock/items", data={"name": "Pink paint", "unit": "tins", "low_at": "1"})
+    spend_all(site, client)
+    client.post("/demo")
+    assert "Pink paint" not in client.get("/stock").text
+    assert len(site.copies) == 1 and len(list(site.folder.glob("*.db"))) == 2
+    assert "You have used your free tries" in client.get("/").text
+
+
+def test_quiet_copies_are_deleted_and_an_open_page_is_not_use(site, clock):
+    client, busy = stranger(site), stranger(site)
+    clock.now += public_demo.IDLE_SECONDS - 5
+    client.get("/live")
+    busy.get("/")
+    clock.now += 10
+    site.clean()
+    assert list(site.copies) == [busy.cookies[COOKIE]]
+    assert len(list(site.folder.glob("*.db"))) == 2
+    assert "Open the demo" in client.get("/").text
+
+
+def test_there_is_a_most_of_copies(site, clock, monkeypatch):
+    monkeypatch.setattr(public_demo, "MAX_COPIES", 1)
+    first = stranger(site)
+    second = TestClient(site)
+    assert second.post("/demo").status_code == 503
+    clock.now += public_demo.SPARE_AFTER + 1
+    assert second.post("/demo").status_code == 200
+    assert first.cookies[COOKIE] not in site.copies
+
+
+def test_one_address_cannot_take_everything(site, monkeypatch):
+    site.new_copies.most, site.requests.most = 1, 6
+    client = stranger(site)
+    assert client.post("/demo").status_code == 503
+    assert [client.get("/health").status_code for _ in range(8)][-1] == 429
+    assert stranger(site, "203.0.113.2").get("/").status_code == 200
+
+
+def test_one_home_with_many_addresses_counts_as_one(site):
+    def address(given):
+        scope = {"type": "http", "headers": [(b"cf-connecting-ip", given.encode())], "client": None}
+        return site.address_of(public_demo.Request(scope))
+
+    assert address("2001:db8:1:2::1") == address("2001:db8:1:2:ffff::9") != address("2001:db8:1:3::1")
+    assert "203.0.113.1" not in address("203.0.113.1")
+
+
+@pytest.mark.parametrize("path", ["/tools/caller", "/tools/report", "/hooks/call-ended", "/hooks/campaign", "/login"])
+def test_agents_and_passwords_are_kept_out(site, path):
+    client = stranger(site)
+    assert client.post(path, json={}, headers={"Authorization": "Bearer a-real-secret-value"}).status_code == 404
+
+
+def test_nothing_secret_is_in_the_copy_or_on_its_pages(site):
+    client = stranger(site)
+    state = site.copies[client.cookies[COOKIE]].app.state
+    assert "a-real-secret-value" not in str(state.settings.model_dump(mode="python"))
+    assert not state.settings.manager_phone and not state.settings.agent_secret.get_secret_value()
+    assert not state.outbound.ready and not state.call_log.ready
+    page = client.get("/settings").text
+    assert "What is set up" not in page and "AGENT_SECRET" not in page
+
+
+def test_uploads_are_small(site):
+    client = stranger(site)
+    call_id, _ = call(client)
+    assert tell(client, call_id, audio=b"x" * (public_demo.MB + 1)).status_code == 413
+    photo = {"photo": ("a.png", b"\x89PNG\r\n\x1a\n" + b"x" * 3 * public_demo.MB, "image/png")}
+    assert client.post("/stock/challans", files=photo).status_code == 413
+    pdf = {"photo": ("a.pdf", b"%PDF-1.7", "application/pdf")}
+    assert "photos only" in client.post("/stock/challans", files=pdf).text
+    assert client.post("/stock/items", data={"name": "x" * 200_000}).status_code == 413
+
+
+def test_a_full_copy_takes_no_more(site, monkeypatch):
+    client = stranger(site)
+    monkeypatch.setattr(public_demo, "MAX_RECORDS", 1)
+    assert client.post("/stock/items", data={}).status_code == 413
+    assert "Open the demo" in client.post("/logout").text
+    assert client.post("/demo").status_code == 200
+
+
+def test_search_engines_are_asked_not_to_list_it(site):
+    client = TestClient(site)
+    for path in ("/login", "/tools/caller", "/static/app.css", "/nowhere"):
+        assert "noindex" in client.get(path).headers["x-robots-tag"], path
+
+
+def test_every_page_says_that_it_is_a_demo(site):
+    client = stranger(site)
+    for path in ("/", "/voice", "/settings", "/help"):
+        text = client.get(path).text
+        assert "made-up people and data" in text and "given to the judges in the submission" in text
+
+
+def test_the_visitor_cookie_is_private(site):
+    client = TestClient(site, base_url="https://demo.test")
+    cookie = client.post("/demo", follow_redirects=False).headers.get_list("set-cookie")
+    ours = next(line for line in cookie if line.startswith(COOKIE))
+    assert "HttpOnly" in ours and "SameSite=Lax" in ours and "Secure" in ours
+
+
+@pytest.mark.parametrize("caller", ["1", "4", "6", "8"])
+@pytest.mark.parametrize("key", NEWS)
+def test_ready_sentences_work_from_start_to_finish_without_spending(site, service, caller, key):
+    client = stranger(site)
+    spend_all(site, client, everyone=True)
+    with records(site, client) as session:
+        language = session.get(Worker, int(caller)).language
+        before = len(session.exec(select(Report)).all()) + len(session.exec(select(Attendance)).all())
+    call_id, page = call(client, caller)
+    words = SAYINGS[key]["words"][language]
+    assert words in page
+    page = tell(client, call_id, words).text
+    assert words in page and "data-limit" not in page
+    if key == "todays_work" or "data-say" in page and SAYINGS["yes"]["words"][language] not in page:
+        return
+    page = tell(client, call_id, SAYINGS["yes"]["words"][language]).text
+    assert "Nothing yet." not in page
+    with records(site, client) as session:
+        after = len(session.exec(select(Report)).all()) + len(session.exec(select(Attendance)).all())
+    assert after >= before and service.calls == []
+    assert "data-ended" in tell(client, call_id, SAYINGS["done"]["words"][language]).text
+
+
+def test_a_caller_from_another_phone_can_give_a_ready_id(site, service):
+    client = stranger(site)
+    call_id, page = call(client, "unknown")
+    assert SAYINGS["identity"]["words"]["hi-IN"] in page
+    page = tell(client, call_id, SAYINGS["identity"]["words"]["hi-IN"]).text
+    assert "Kamla Sahu" in page
+    assert "Kamla Sahu" in tell(client, call_id, SAYINGS["yes"]["words"]["hi-IN"]).text
+    assert set(service.calls) <= {"speak"}
+
+
+def test_own_words_stop_with_a_friendly_message_and_the_call_goes_on(site, service):
+    client = stranger(site)
+    call_id, _ = call(client)
+    spend_all(site, client)
+    service.calls.clear()
+    for given in ({"audio": b"sound"}, {"words": "मुझे दस्ताने चाहिए"}):
+        answer = tell(client, call_id, **given)
+        assert answer.status_code == 200 and "You have used your free tries" in answer.text
+        assert answer.headers["hx-reswap"] == "beforeend"
+    assert service.calls == []
+    assert "data-limit" not in tell(client, call_id, SAYINGS["advance"]["words"]["hi-IN"]).text
+
+
+def test_typed_and_spoken_words_reach_sarvam_and_are_counted(site, service):
+    client = stranger(site)
+    call_id, _ = call(client)
+    service.script = {"said": "दस्ताने चाहिए", "tools": 1.0}
+    shape = {"item": "Gloves", "count": 2, "summary": "दस्ताने चाहिए", "summary_en": "Gloves are needed"}
+    service.records = [shape]
+    assert "दस्ताने चाहिए" in tell(client, call_id, "दस्ताने चाहिए").text
+    assert "transcribe" not in service.calls and "decide" in service.calls
+    typed = site.budget._spent["everyone"]
+    service.script = {"said": "हाँ", "answer": {"yes": 1.0}}
+    tell(client, call_id, audio=b"sound")
+    assert "transcribe" in service.calls and site.budget._spent["everyone"] > typed > 0
+
+
+def test_the_same_reply_is_paid_for_once(site, service):
+    one, two = stranger(site), stranger(site)
+    call(one)
+    spent = site.budget._spent["everyone"]
+    call(two)
+    assert service.calls == ["speak"] and site.budget._spent["everyone"] == spent
+
+
+def test_the_daily_limit_survives_a_restart_and_ends_at_midnight(tmp_path):
+    days = ["2026-12-25"]
+    file = tmp_path / "spent.json"
+
+    def today():
+        return date.fromisoformat(days[-1])
+
+    first = Budget(file, today)
+    for number in range(20):
+        first.pay(f"visitor {number}", f"address {number}", budget.FOR_A_VISITOR)
+    again = Budget(file, today)
+    assert again.used_up("new", "new") == "everyone"
+    with pytest.raises(LimitReached):
+        again.pay("new", "new", 0.01)
+    days.append("2026-12-26")
+    assert again.used_up("new", "new") == ""
+
+
+def test_new_visitors_from_one_address_share_a_limit(tmp_path):
+    kept = Budget(tmp_path / "spent.json")
+    for number in range(5):
+        kept.pay(f"visitor {number}", "office", budget.FOR_A_VISITOR)
+    assert kept.used_up("another", "office") == "visitor" and kept.used_up("another", "home") == ""
+    assert ONE_TURN < budget.FOR_A_VISITOR
+
+
+def test_ready_report_announcement_and_challan(site, service):
+    client = stranger(site)
+    spend_all(site, client, everyone=True)
+    page = client.get("/reports/new").text
+    words = re.search(r'data-say="([^"]+)"', page)[1]
+    draft = client.post("/reports/drafts", data={"turn_id": str(uuid4()), "words": words}, headers=HTMX).text
+    assert "Brick work" in draft and "Save this report" in draft
+    words = re.search(r'data-say="([^"]+)"', client.get("/announcements/new").text)[1]
+    draft = client.post("/announcements/check", data={"words": words}, headers=HTMX).text
+    assert "নিরাপত্তার" in draft and "Not translated" not in draft
+    assert "Made-up Traders" in client.post("/stock/challans", data={"made_up": "yes"}).text
+    assert service.calls == []
+
+
+def test_a_photo_over_the_limit_gets_the_friendly_page(site):
+    client = stranger(site)
+    spend_all(site, client)
+    photo = {"photo": ("a.png", b"\x89PNG\r\n\x1a\n", "image/png")}
+    answer = client.post("/stock/challans", files=photo)
+    assert answer.status_code == 429 and "free tries are used up" in answer.text
+
+
+def test_typing_is_only_for_the_demo(client, sarvam):
+    call_id, page = call(client)
+    assert "Or type here" not in page and "data-say=" not in page
+    assert tell(client, call_id, "हाँ").status_code == 422
+    assert client.post("/stock/challans", data={"made_up": "yes"}).status_code == 422
+
+
+def test_what_fits_at_each_point_of_a_call():
+    assert [label for label, _ in to_say("confirming", "bn-IN")] == ["Yes", "No"]
+    assert to_say("ended", "hi-IN") == [] and to_say("listening", "ta-IN") == to_say("listening", "hi-IN")

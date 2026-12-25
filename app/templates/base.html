@@ -51,7 +51,7 @@
 </aside>
 
 <div class="pb-24 md:pb-10 md:pl-60 side-closed:md:pl-18 print:p-0">
-  <main id="main" class="@container mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{% if request.app.state.demo %}{% include "_tour.html" %}{% endif %}<div id="trouble" role="status" class="print:hidden">{% with trouble = request.app.state.health.trouble() %}{% include "_trouble.html" %}{% endwith %}</div>{% block main %}{% endblock %}</main>
+  <main id="main" class="@container mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{% include "_visitor.html" %}{% if request.app.state.demo %}{% include "_tour.html" %}{% endif %}<div id="trouble" role="status" class="print:hidden">{% with trouble = request.app.state.health.trouble() %}{% include "_trouble.html" %}{% endwith %}</div>{% block main %}{% endblock %}</main>
   {% include "_footer.html" %}
 </div>
 

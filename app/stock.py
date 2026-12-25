@@ -5,16 +5,18 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from pydantic import Field, field_validator
 from sqlmodel import Session, func, select, update
 
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
-from app.deps import Db, Now, Voice
+from app.budget import LimitReached
+from app.deps import Db, Now, Voice, site_now
 from app.forms import ConsoleForm, Given, check
 from app.models import Challan, StockItem, StockUpdate
+from app.samples import CHALLAN
 from app.sarvam import SarvamUnavailable
 from app.templating import templates
 
@@ -125,19 +127,30 @@ def move(request: Request, session: Db, who: Who, item_id: int, given: Given):
 
 
 @router.post("/challans", dependencies=[Depends(staff_only)])
-def upload(request: Request, session: Db, sarvam: Voice, photo: UploadFile):
-    content = photo.file.read(MAX_PHOTO_BYTES + 1)
+def upload(request: Request, session: Db, sarvam: Voice, photo: UploadFile | None = None, made_up: Annotated[str, Form()] = ""):
+    if made_up and request.app.state.demo:
+        return wait_for_check(session, "made-up", state="ready", read=tidy(CHALLAN | {"day": site_now().date().isoformat()}, {}))
+    content = photo.file.read(MAX_PHOTO_BYTES + 1) if photo else b""
     kind = next((kind for start, kind in KINDS.items() if content.startswith(start)), None)
+    # A PDF can have many pages, and each one costs.
+    if request.app.state.visitor and kind == "application/pdf":
+        return show(request, session, 422, photo_problem="The demo reads photos only. Choose a JPEG or PNG file.")
     if kind is None:
         return show(request, session, 422, photo_problem="Choose a JPEG, PNG or PDF file.")
     if len(content) > MAX_PHOTO_BYTES:
         return show(request, session, 413, photo_problem="That file is over 10 MB.")
     try:
         job_id = sarvam.read_challan(content, kind)
+    except LimitReached:
+        raise
     except SarvamUnavailable:
         problem = "The photo could not be sent for reading. Nothing was saved. Try again."
         return show(request, session, 503, photo_problem=problem)
-    challan = Challan(id=secrets.token_urlsafe(8), job_id=job_id)
+    return wait_for_check(session, job_id)
+
+
+def wait_for_check(session: Session, job_id: str, **more) -> RedirectResponse:
+    challan = Challan(id=secrets.token_urlsafe(8), job_id=job_id, **more)
     session.add(challan)
     session.commit()
     return RedirectResponse(f"/stock/challans/{challan.id}", 303)

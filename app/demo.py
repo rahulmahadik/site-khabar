@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 import uvicorn
+from pydantic import SecretStr
 from sqlmodel import Session
 
 from app.config import Settings
@@ -21,23 +22,25 @@ from app.seed import seed
 PORT = 8010
 
 
-def make_demo(folder: Path):
-    """Never calls anyone and never opens the real records. Only the Sarvam key is taken from .env."""
-    settings = Settings(
-        _env_file=None,
-        sarvam_api_key=Settings().sarvam_api_key,
-        console_password=secrets.token_urlsafe(24),
-        manager_name=MANAGER,
-        agent_secret="",
-        webhook_signing_secret="",
-        outbound_calls="off",
-        morning_summary="off",
-    )
-    engine = make_engine(f"sqlite:///{folder / 'demo.db'}")
+def blank_settings() -> Settings:
+    """Nothing from .env or the environment, so no secret and no phone number can get in."""
+    password = SecretStr(secrets.token_urlsafe(24))
+    return Settings.model_construct(console_password=password, manager_name=MANAGER, morning_summary="off")
+
+
+def fill_records(file: Path, **options):
+    engine = make_engine(f"sqlite:///{file}", **options)
     with Session(engine) as session:
         seed(session, site_now().date())
         fill(session, site_now())
-    return create_app(settings, engine=engine, demo=True)
+    return engine
+
+
+def make_demo(folder: Path):
+    """Never calls anyone and never opens the real records. Only the Sarvam key is taken from .env."""
+    settings = blank_settings()
+    settings.sarvam_api_key = Settings().sarvam_api_key
+    return create_app(settings, engine=fill_records(folder / "demo.db"), demo=True)
 
 
 def main() -> None:

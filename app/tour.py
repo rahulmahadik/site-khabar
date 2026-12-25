@@ -2,7 +2,7 @@
 
 STEPS = [
     ("/", "A worker saw a loose railing and said so on the line. It came here at once, before anything else."),
-    ("/voice", "This is the worker's side. Pick a worker, start the call and speak, then say yes to save it."),
+    ("/voice", "This is the worker's side. Pick a worker and start the call. Speak, type or tap a ready sentence, then say yes to save it."),
     ("/calls", "Every call keeps its words, and shows which records came out of it."),
     ("/issues", "Two workers reported the same railing. It became one issue. When it is closed, both hear so on their next call."),
     ("/review", "A name is not proof. Reports from another phone wait here and count only after a check."),

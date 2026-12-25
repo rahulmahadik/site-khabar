@@ -26,7 +26,7 @@
   </section>
   {% if request.state.is_manager %}<section class="panel p-5"><h2 class="font-semibold">Supervisors</h2><p class="mt-1 text-sm text-muted">Give each supervisor their own name and password, and turn it off when they leave.</p><a href="/settings/supervisors" class="button-quiet mt-4">{{ icon("users") }}Manage logins</a></section>{% endif %}
   </div>
-  <section class="panel p-5" aria-labelledby="parts"><h2 id="parts" class="font-semibold">What is set up</h2><p class="mt-1 text-sm text-muted">These are switched on in the .env file. Their values are never shown.</p>
-    <ul class="mt-3 divide-y divide-line">{% for label, on, name in parts %}<li class="flex items-center justify-between gap-3 py-3"><span><span class="block text-sm font-medium">{{ label }}</span><span class="block text-xs text-muted">{{ name }}</span></span><span class="tag {{ tone['good' if on else 'off'] }}">{{ "On" if on else "Off" }}</span></li>{% endfor %}</ul></section>
+  {% if not request.app.state.visitor %}<section class="panel p-5" aria-labelledby="parts"><h2 id="parts" class="font-semibold">What is set up</h2><p class="mt-1 text-sm text-muted">These are switched on in the .env file. Their values are never shown.</p>
+    <ul class="mt-3 divide-y divide-line">{% for label, on, name in parts %}<li class="flex items-center justify-between gap-3 py-3"><span><span class="block text-sm font-medium">{{ label }}</span><span class="block text-xs text-muted">{{ name }}</span></span><span class="tag {{ tone['good' if on else 'off'] }}">{{ "On" if on else "Off" }}</span></li>{% endfor %}</ul></section>{% endif %}
 </div>
 {% endblock %}

@@ -12,10 +12,12 @@ from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
 from app.export import csv_file
-from app.forms import read_recording
+from app.forms import Typed, read_recording
 from app.languages import NAMES, say, supported
 from app.models import Attendance, DailyReport, Report, Worker
+from app.reading import language_of
 from app.rules import site_day
+from app.sarvam import Heard
 from app.templating import templates
 from app.topics import DailyReportShape, instructions
 from app.voice import speak
@@ -66,17 +68,17 @@ def hear(
     session: Db,
     sarvam: Voice,
     now: Now,
-    audio: UploadFile,
+    typed: Typed,
     turn_id: Annotated[UUID, Form()],
+    audio: UploadFile | None = None,
     draft_id: Annotated[UUID | None, Form()] = None,
 ):
     """Speaking again adds to the same draft, so a correction needs no typing."""
-    recording, mime = read_recording(audio)
     draft = session.get(DailyReport, str(draft_id or turn_id))
     if draft is None or draft.saved_at:
         draft = DailyReport(id=str(turn_id), day=now.date())
     if str(turn_id) not in draft.turns:
-        heard = sarvam.dictate(recording, mime)
+        heard = Heard(typed, language_of(typed)) if typed else sarvam.dictate(*read_recording(audio))
         if not heard.text:
             page = {"draft": draft if draft.said else None, "clips": [], "silent": True}
             return templates.TemplateResponse(request, "_report_draft.html", page)

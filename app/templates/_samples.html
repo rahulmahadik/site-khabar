@@ -1,0 +1,5 @@
+{% if request.app.state.demo %}
+<div id="samples" {% if turn is defined %}hx-swap-oob="true"{% endif %} class="flex gap-2 overflow-x-auto px-4 pt-3 pb-1">
+  {% for label, words in ready_to_say(call.state, call.language) %}<button type="button" data-say="{{ words }}" title="{{ words }}" class="shrink-0 cursor-pointer rounded-full border border-white/25 px-3.5 py-2 text-sm transition hover:bg-white/10 disabled:opacity-40">{{ label }}</button>{% endfor %}
+</div>
+{% endif %}

@@ -41,6 +41,7 @@ from app import (
     watch,
     workers,
 )
+from app.budget import LimitReached
 from app.call_log import CallLog
 from app.config import Settings
 from app.db import make_engine
@@ -48,6 +49,7 @@ from app.deps import site_now
 from app.health import Health
 from app.missed import free_unfinished_turns
 from app.outbound import Outbound
+from app.samples import WithSamples
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.seed import seed
 from app.templating import STATIC, templates
@@ -131,6 +133,13 @@ def add_error_pages(app: FastAPI) -> None:
         page = {"title": "Something went wrong", "advice": "Try again in a moment."}
         return templates.TemplateResponse(request, "error.html", page, status_code=500)
 
+    @app.exception_handler(LimitReached)
+    def limit_reached(request: Request, _error: LimitReached):
+        if "HX-Request" in request.headers:
+            return templates.TemplateResponse(request, "_limit.html", headers={"HX-Reswap": "beforeend"})
+        page = {"title": "The free tries are used up", "advice": "The ready sentences and everything else still work."}
+        return templates.TemplateResponse(request, "error.html", page, 429)
+
     @app.exception_handler(SarvamUnavailable)
     def sarvam_unavailable(_request: Request, _error: SarvamUnavailable):
         return PlainTextResponse("The voice service did not answer", status_code=503)
@@ -145,7 +154,8 @@ def create_app(
     async def lifespan(app: FastAPI):
         app.state.settings = settings
         app.state.engine = engine or make_engine(settings.database_url)
-        app.state.sarvam = sarvam or Sarvam(settings.sarvam_api_key.get_secret_value(), health=app.state.health)
+        service = sarvam or Sarvam(settings.sarvam_api_key.get_secret_value(), health=app.state.health)
+        app.state.sarvam = WithSamples(service) if demo else service
         app.state.outbound = outbound or Outbound(settings)
         app.state.call_log = CallLog(settings)
         with Session(app.state.engine) as session:
@@ -163,6 +173,8 @@ def create_app(
 
     app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None)
     app.state.demo = demo
+    # Only the public demo has visitors.
+    app.state.visitor = None
     app.state.health = Health()
     app.state.tried = {}
     app.state.undo = {}

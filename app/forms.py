@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, UploadFile
+from fastapi import Depends, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, ConfigDict, ValidationError
 from starlette.datastructures import FormData
 
@@ -41,8 +41,16 @@ def check[T: ConsoleForm](shape: type[T], given: FormData) -> tuple[T | None, di
         return None, problems
 
 
-def read_recording(audio: UploadFile) -> tuple[bytes, str]:
-    recording = audio.file.read(MAX_AUDIO_BYTES + 1)
+def typed_words(request: Request, words: Annotated[str, Form(max_length=300)] = "") -> str:
+    """Typing instead of speaking is there for people who try the demo. A real worker only speaks."""
+    return " ".join(words.split()) if request.app.state.demo else ""
+
+
+Typed = Annotated[str, Depends(typed_words)]
+
+
+def read_recording(audio: UploadFile | None) -> tuple[bytes, str]:
+    recording = audio.file.read(MAX_AUDIO_BYTES + 1) if audio else b""
     if not recording:
         raise HTTPException(422, "The recording is empty")
     if len(recording) > MAX_AUDIO_BYTES:

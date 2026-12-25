@@ -75,14 +75,27 @@
       const files = new DataTransfer();
       files.items.add(new File(pieces, "speech", { type }));
       talk.elements.audio.files = files.files;
-      talk.elements.turn_id.value = crypto.randomUUID();
-      sentAgain = false;
-      send();
+      if (talk.elements.words) talk.elements.words.value = "";
+      start();
     };
     recorder.start();
     timer = setTimeout(() => recorder?.stop(), MAX_SECONDS * 1000);
     part("mic").classList.add("animate-ring");
     status("listening");
+  }
+
+  function start() {
+    form().elements.turn_id.value = crypto.randomUUID();
+    sentAgain = false;
+    send();
+  }
+
+  function sendWords(words) {
+    if (recorder || part("mic").disabled || !words.trim()) return;
+    stopPlaying();
+    form().elements.audio.value = "";
+    form().elements.words.value = words;
+    start();
   }
 
   // The turn id stays the same when sending again, so nothing is saved twice.
@@ -100,6 +113,15 @@
       send();
     }
     if (event.target.closest("[data-mic]")) recorder ? recorder.stop() : record();
+    const ready = event.target.closest("[data-say]");
+    if (ready) sendWords(ready.dataset.say);
+    if (event.target.closest("[data-send]")) sendWords(form().elements.words.value);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.target.name !== "words") return;
+    event.preventDefault();
+    sendWords(event.target.value);
   });
 
   document.addEventListener("htmx:beforeRequest", (event) => {
@@ -134,7 +156,8 @@
     part("mic").disabled = ended;
     const clock = document.querySelector("[data-timer]");
     if (ended && clock) clock.dataset.stopped = "yes";
-    status(ended ? "ended" : clips.length ? "ready" : "silent");
+    status(ended ? "ended" : "limit" in reply.dataset ? "limit" : clips.length ? "ready" : "silent");
+    if (form().elements.words) form().elements.words.value = "";
     if (clips.length) play(clips.map((clip) => `data:audio/wav;base64,${clip}`));
     else playReady(reply.dataset.noVoice);
     keepReady(reply);

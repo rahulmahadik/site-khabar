@@ -1,0 +1,155 @@
+# Ready sentences for the demo, with what the models would have found in them. No model is asked about these.
+
+[[say]]
+key = "attendance"
+label = "A full day and overtime"
+finds = { attendance = 1.0 }
+english = "Worked the full day today, and two hours of overtime"
+record = { day = "today", part = "full", overtime_said = true, overtime_hours = 2, overtime_minutes = 0 }
+[say.words]
+hi-IN = "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"
+bn-IN = "আজ পুরো দিন কাজ করেছি, দুই ঘণ্টা ওভারটাইম"
+od-IN = "ଆଜି ପୂରା ଦିନ କାମ କଲି, ଦୁଇ ଘଣ୍ଟା ଓଭରଟାଇମ"
+mr-IN = "आज पूर्ण दिवस काम केलं आणि दोन तास ओव्हरटाइम"
+
+[[say]]
+key = "danger"
+label = "A danger"
+finds = { danger = 1.0, safety = 1.0 }
+english = "An electric wire is lying open on the fourth floor, someone could get a shock"
+record = {}
+[say.words]
+hi-IN = "चौथी मंज़िल पर बिजली का तार खुला पड़ा है, किसी को करंट लग सकता है"
+bn-IN = "চতুর্থ তলায় বিদ্যুতের তার খোলা পড়ে আছে, কারও শক লাগতে পারে"
+od-IN = "ଚତୁର୍ଥ ମହଲାରେ ବିଜୁଳି ତାର ଖୋଲା ପଡ଼ିଛି, କାହାକୁ କରେଣ୍ଟ ଲାଗିପାରେ"
+mr-IN = "चौथ्या मजल्यावर विजेची तार उघडी पडली आहे, कुणाला शॉक लागू शकतो"
+
+[[say]]
+key = "advance"
+label = "An advance"
+finds = { advance = 1.0 }
+english = "An advance of 2,000 rupees is needed for medicine"
+record = { amount_rupees = 2000 }
+[say.words]
+hi-IN = "दवा के लिए दो हज़ार रुपये एडवांस चाहिए"
+bn-IN = "ওষুধের জন্য দুই হাজার টাকা অ্যাডভান্স চাই"
+od-IN = "ଔଷଧ ପାଇଁ ଦୁଇ ହଜାର ଟଙ୍କା ଆଡଭାନ୍ସ ଦରକାର"
+mr-IN = "औषधासाठी दोन हजार रुपये ॲडव्हान्स हवा आहे"
+
+[[say]]
+key = "leave"
+label = "Leave"
+finds = { leave = 1.0 }
+english = "Two days of leave are needed from tomorrow, to go to the village"
+record = { first_day = "tomorrow", first_date = 0, first_month = 0, last_day = "not_said", last_date = 0, last_month = 0, number_of_days = 2 }
+[say.words]
+hi-IN = "कल से दो दिन की छुट्टी चाहिए, गाँव जाना है"
+bn-IN = "কাল থেকে দুই দিনের ছুটি চাই, গ্রামে যেতে হবে"
+od-IN = "କାଲିଠାରୁ ଦୁଇ ଦିନ ଛୁଟି ଦରକାର, ଗାଁକୁ ଯିବାର ଅଛି"
+mr-IN = "उद्यापासून दोन दिवस सुट्टी हवी आहे, गावी जायचं आहे"
+
+[[say]]
+key = "tools"
+label = "A broken tool"
+finds = { tools = 1.0 }
+english = "The drill machine is broken, a new one is needed"
+record = { item = "Drill machine", count = 1 }
+[say.words]
+hi-IN = "ड्रिल मशीन ख़राब है, एक नई चाहिए"
+bn-IN = "ড্রিল মেশিন খারাপ, একটা নতুন চাই"
+od-IN = "ଡ୍ରିଲ ମେସିନ ଖରାପ, ଗୋଟିଏ ନୂଆ ଦରକାର"
+mr-IN = "ड्रिल मशीन खराब आहे, एक नवीन हवी आहे"
+
+[[say]]
+key = "wages"
+label = "Wages so far"
+finds = { wages = 1.0 }
+english = "How much have I earned?"
+record = {}
+[say.words]
+hi-IN = "मेरी मज़दूरी कितनी बनी है?"
+bn-IN = "আমার মজুরি কত হয়েছে?"
+od-IN = "ମୋର ମଜୁରୀ କେତେ ହେଲା?"
+mr-IN = "माझी मजुरी किती झाली?"
+
+[[say]]
+key = "todays_work"
+label = "Today's work"
+finds = { todays_work = 1.0 }
+english = "What is my work today?"
+record = {}
+[say.words]
+hi-IN = "आज मेरा क्या काम है?"
+bn-IN = "আজ আমার কী কাজ?"
+od-IN = "ଆଜି ମୋର କଣ କାମ?"
+mr-IN = "आज माझं काम काय आहे?"
+
+[[say]]
+key = "done"
+label = "Nothing more"
+finds = { finished = 1.0 }
+english = "That is all"
+record = {}
+[say.words]
+hi-IN = "बस, इतना ही"
+bn-IN = "ব্যস, এইটুকুই"
+od-IN = "ବାସ୍, ଏତିକି"
+mr-IN = "बस, एवढंच"
+
+[[say]]
+key = "yes"
+label = "Yes"
+finds = { yes = 1.0 }
+english = "Yes, that is right"
+record = {}
+[say.words]
+hi-IN = "हाँ, सही है"
+bn-IN = "হ্যাঁ, ঠিক আছে"
+od-IN = "ହଁ, ଠିକ୍ ଅଛି"
+mr-IN = "हो, बरोबर आहे"
+
+[[say]]
+key = "no"
+label = "No"
+finds = { no = 1.0, cancel = 1.0 }
+english = "No, leave it"
+record = {}
+[say.words]
+hi-IN = "नहीं, रहने दो"
+bn-IN = "না, থাক"
+od-IN = "ନା, ଥାଉ"
+mr-IN = "नाही, राहू द्या"
+
+[[say]]
+key = "identity"
+label = "An employee ID"
+finds = {}
+english = "My ID is 1005"
+record = { name = "", name_en = "", site = "", employee_id = "1005" }
+[say.words]
+hi-IN = "मेरी आईडी 1005 है"
+bn-IN = "আমার আইডি 1005"
+od-IN = "ମୋର ଆଇଡି 1005"
+mr-IN = "माझा आयडी 1005 आहे"
+
+[report]
+said = "आज तीसरी मंज़िल पर ईंट का काम हुआ, तीन सौ ईंटें लगीं। छह मिस्त्री और चार हेल्पर आए। सीमेंट कम है, कल सुबह तक चाहिए।"
+[report.record]
+work = [{ work_en = "Brick work", place_en = "Third floor", quantity = 300, unit_en = "bricks" }]
+people = [{ trade_en = "Mason", count = 6 }, { trade_en = "Helper", count = 4 }]
+blocked_by_en = ["Cement is running low"]
+urgent_en = "Cement is needed by tomorrow morning because it is running low."
+summary = "तीसरी मंज़िल पर तीन सौ ईंटें लगीं। छह मिस्त्री और चार हेल्पर आए। सीमेंट कम है, कल सुबह तक चाहिए।"
+summary_en = "300 bricks were laid on the third floor. Six masons and four helpers came. Cement is low and is needed by tomorrow morning."
+
+[announcement]
+hi-IN = "कल सुबह आठ बजे सुरक्षा की बैठक है। सब हेलमेट पहनकर आएँ।"
+bn-IN = "কাল সকাল আটটায় নিরাপত্তার মিটিং আছে। সবাই হেলমেট পরে আসবেন।"
+od-IN = "କାଲି ସକାଳ ଆଠଟାରେ ସୁରକ୍ଷା ବୈଠକ ଅଛି। ସମସ୍ତେ ହେଲମେଟ୍ ପିନ୍ଧି ଆସନ୍ତୁ।"
+mr-IN = "उद्या सकाळी आठ वाजता सुरक्षेची बैठक आहे. सगळ्यांनी हेल्मेट घालून या."
+en-IN = "There is a safety meeting tomorrow at 8 in the morning. Everyone, please come wearing a helmet."
+
+[challan]
+supplier = "Made-up Traders"
+number = "DC-104"
+items = [{ name = "Cement", quantity = 40, unit = "bags" }, { name = "Bricks", quantity = 2000, unit = "pieces" }]

@@ -11,7 +11,19 @@
 uv run python -m app.demo
 ```
 
-Open http://localhost:8010 and choose **Open the demo**. It uses its own database, which is thrown away when you stop it.
+Open http://localhost:8010 and choose **Open the demo**. It uses its own database, which is thrown away when you stop it. Ready sentences on the worker line work even without a key.
+
+## A demo for strangers
+
+```sh
+SARVAM_API_KEY=<YOUR_KEY> uv run python -m app.public_demo
+```
+
+It runs on http://localhost:8030 and can be put behind an HTTPS address.
+
+- Every visitor gets a private copy of the made-up site. It is deleted after two quiet hours.
+- There is no phone line, no password sign in and no way to call out. Uploads are small, and search engines are asked not to list it.
+- Own words use Sarvam up to an estimated ₹5 for a visitor and ₹100 a day for everyone. After that a message points to the ready sentences, which ask no model. The limits are at the top of `app/budget.py`.
 
 ## Your own site
 
@@ -130,7 +142,7 @@ Stop the app and copy `site_khabar.db`. A database made by an older version is b
 uv run pytest
 ```
 
-There are more than 1,300. They use faked Sarvam calls, so they need no key and cost nothing. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
+There are more than 1,400. They use faked Sarvam calls, so they need no key and cost nothing. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
 
 ## Changing the look
 

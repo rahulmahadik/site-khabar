@@ -8,7 +8,7 @@
   {% if not ready %}<p class="notice-warn mb-4">Set SARVAM_API_KEY in .env and restart. Reports cannot be heard until then.</p>{% endif %}
   <section class="panel overflow-hidden">
     <div id="log" class="min-h-40 border-b border-line p-5" aria-live="polite"><p class="text-sm text-muted">Your report will appear here for you to check.</p></div>
-    {% set action, swap = "/reports/drafts", "innerHTML" %}
+    {% set action, swap, example = "/reports/drafts", "innerHTML", samples.REPORT.said %}
     {% include "_microphone.html" %}
   </section>
   <a href="/reports" class="button-quiet mt-5">Back to reports</a>

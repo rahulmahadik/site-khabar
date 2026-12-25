@@ -8,7 +8,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from starlette.background import BackgroundTask
 
-from app import hours, rules
+from app import hours, rules, samples
 from app.config import SITE_TIMEZONE, STATIC
 from app.hindi import page_in_hindi
 from app.languages import LANGUAGES, NAMES, supported
@@ -156,5 +156,7 @@ templates.env.globals.update(
     is_here=is_here,
     asset=asset,
     clip_address=clip_address,
+    samples=samples,
+    ready_to_say=samples.to_say,
     icon=icon,
 )

@@ -6,8 +6,9 @@
 <div id="log" class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-4" aria-live="polite" tabindex="0" aria-label="What was said">
   <p class="bubble self-start bg-white/10" lang="{{ call.language | html_lang }}" data-clips='{{ clips | tojson }}' data-try-again="{{ clip_address(call.language, 'try_again') }}" data-no-voice="{{ clip_address(call.language, 'no_voice') }}">{{ greeting }}</p>
 </div>
-{% set action, swap, longest_wait = "/voice/calls/" ~ call.id ~ "/turns", "beforeend", 25000 %}
+{% set action, swap, longest_wait = "/voice/calls/" ~ call.id ~ "/turns", "beforeend", 25000 %}{% set typing = true %}
 <div class="relative bg-black/20">
+  {% include "_samples.html" %}
   {% include "_microphone.html" %}
-  <a href="/voice" class="absolute right-6 bottom-14 grid size-12 place-items-center rounded-full bg-alarm text-lg text-white transition hover:brightness-110" aria-label="Hang up" title="Hang up">{{ icon("phone-off") }}</a>
+  <a href="/voice" class="absolute right-6 {{ 'bottom-32' if request.app.state.demo else 'bottom-14' }} grid size-12 place-items-center rounded-full bg-alarm text-lg text-white transition hover:brightness-110" aria-label="Hang up" title="Hang up">{{ icon("phone-off") }}</a>
 </div>

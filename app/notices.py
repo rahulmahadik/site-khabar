@@ -19,10 +19,11 @@ from app import rules
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
-from app.forms import ConsoleForm, Given, check, read_recording
+from app.forms import ConsoleForm, Given, Typed, check, read_recording
 from app.languages import NAMES, VOICES
 from app.models import Call, Notice, NoticeHeard, Worker, new_id, utc_now
-from app.sarvam import Sarvam, SarvamUnavailable
+from app.reading import language_of
+from app.sarvam import Heard, Sarvam, SarvamUnavailable
 from app.templating import templates
 
 router = APIRouter(prefix="/announcements", dependencies=[Depends(signed_in)])
@@ -152,11 +153,11 @@ def new_notice(request: Request, session: Db, sarvam: Voice, now: Now):
 
 
 @router.post("/check", dependencies=[Depends(staff_only)])
-def check_words(request: Request, session: Db, sarvam: Voice, now: Now, given: Given):
+def check_words(request: Request, session: Db, sarvam: Voice, now: Now, given: Given, typed: Typed):
     """Spoken or typed, the words and their translations are shown before anything is saved."""
     words = dict(given)
-    if "audio" in given:
-        heard = sarvam.dictate(*read_recording(given["audio"]))
+    if typed or "audio" in given:
+        heard = Heard(typed, language_of(typed)) if typed else sarvam.dictate(*read_recording(given["audio"]))
         if not heard.text:
             return show_draft(request, session, sarvam, now, silent=True)
         words = {"text": heard.text, "language": heard.language or ""}

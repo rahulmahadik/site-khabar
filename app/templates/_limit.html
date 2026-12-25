@@ -1,0 +1,5 @@
+{% set everyone = request.app.state.visitor.used_up == "everyone" %}
+<div class="notice-warn animate-enter" data-clips="[]" data-limit>
+  <p class="font-semibold">{{ "Today's free tries are used up for everyone." if everyone else "You have used your free tries with your own words." }}</p>
+  <p class="mt-1">Nothing was lost. Tap a ready sentence below, the whole demo still works with them.</p>
+</div>

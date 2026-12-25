@@ -33,7 +33,8 @@ from app.models import (
     utc_now,
 )
 from app.notices import news_for
-from app.sarvam import Sarvam, SarvamUnavailable
+from app.reading import language_of
+from app.sarvam import Heard, Sarvam, SarvamUnavailable
 from app.spoken_numbers import digit_runs, one_by_one, spoken_id
 from app.topics import PAY, SHAPES, TOPICS, WHO, IdentityShape, instructions
 
@@ -186,7 +187,7 @@ def claim_turn(session: Session, call: Call, turn_id: str) -> Turn | None:
 
 
 def take_turn(
-    session: Session, sarvam: Sarvam, call: Call, turn_id: str, audio: bytes, mime: str, now: datetime
+    session: Session, sarvam: Sarvam, call: Call, turn_id: str, audio: bytes, mime: str, now: datetime, typed: str = ""
 ) -> Turn:
     finished = claim_turn(session, call, turn_id)
     if finished:
@@ -197,7 +198,7 @@ def take_turn(
             raise CallEnded
         turn = session.get(Turn, turn_id)
         known = call.language if call.worker_id else "unknown"
-        heard = sarvam.transcribe(audio, mime, known)
+        heard = Heard(typed, language_of(typed, call.language)) if typed else sarvam.transcribe(audio, mime, known)
         if not call.worker_id and heard.text:
             call.language = supported(heard.language)
         turn.said = heard.text
