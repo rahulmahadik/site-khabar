@@ -1,6 +1,7 @@
 import hashlib
 import hmac
 import json
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,7 +10,8 @@ from sqlmodel import select
 from app.config import Settings
 from app.deps import site_now
 from app.main import create_app
-from app.models import Call, CallEnd, Report
+from app.models import Call, CallEnd, Report, Review
+from app.watch import look
 from tests.conftest import BEARER, FRIDAY, SECRET, SIGNING_SECRET
 
 NOW = int(FRIDAY.timestamp())
@@ -43,6 +45,10 @@ def deliver(client, raw=None, headers=None):
     return client.post("/hooks/call-end", content=raw, headers=BEARER | (headers or sign(raw)))
 
 
+def send(client, **changes):
+    return deliver(client, json.dumps(RESULT | changes).encode())
+
+
 def rows(db, table):
     db.expire_all()
     return db.exec(select(table)).all()
@@ -59,16 +65,30 @@ def test_signed_result_closes_the_call_once(client, db):
     assert "Yes, speaking." in client.get(f"/calls/{RESULT['interaction_id']}").text
 
 
-def test_a_request_without_a_yes_is_dropped_and_shown(client, db):
+def test_a_request_without_a_yes_waits_for_a_person_and_is_shown(client, db):
     call = {"interaction_id": RESULT["interaction_id"], "phone": RESULT["user_phone_number"]}
-    draft = client.post("/tools/advance", json=call | {"amount_rupees": 500}, headers=BEARER).json()
+    asked = call | {"finished": True}
+    client.post("/tools/advance", json=call | {"amount_rupees": 500}, headers=BEARER)
+    question = client.post("/tools/request", json=asked, headers=BEARER).json()
     deliver(client)
-    late = call | {"draft_id": draft["draft_id"], "answer": "yes"}
+    late = call | {"draft_id": question["draft_id"], "answer": "yes"}
     assert client.post("/tools/confirm", json=late, headers=BEARER).json()["status"] == "not_saved"
-    again = client.post("/tools/advance", json=call | {"amount_rupees": 500}, headers=BEARER).json()
-    assert again["status"] == "not_saved"
-    assert rows(db, Report) == []
-    assert "Advance not confirmed" in client.get("/calls").text
+    assert rows(db, Report) == [] and [review.topic for review in rows(db, Review)] == ["advance"]
+    assert "Ended before the last yes" in client.get("/calls").text
+
+
+def test_a_caller_who_speaks_again_after_a_long_silence_goes_on(tool, yes, client, db):
+    tool("advance", amount_rupees=500)
+    call = rows(db, Call)[0]
+    call.last_at -= timedelta(minutes=9)
+    db.add(call)
+    db.commit()
+    look(client.app.state, 1)
+    assert [review.status for review in rows(db, Review)] == ["waiting"]
+    assert tool("advance", amount_rupees=700)["status"] in ("done", "confirm")
+    assert rows(db, Review) == []
+    yes()
+    assert [report.amount_paise for report in rows(db, Report)] == [70000] and rows(db, Review) == []
 
 
 @pytest.mark.parametrize(

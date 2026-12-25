@@ -1,0 +1,164 @@
+"""What plain code can tell from the words themselves: the language, an item, a sum, or a sentence that has grown."""
+
+import re
+from difflib import SequenceMatcher
+from unicodedata import category
+
+from app.languages import ENGLISH, HINDI, language_of
+from app.rules import digits_in
+from app.spoken_numbers import DIGITS
+from app.topics import SITE_WORDS
+
+MARATHI = "mr-IN"
+TELLING = {code: set(words.split()) for code, words in SITE_WORDS["telling"].items()}
+ONLY_A_DETAIL = {word for words in SITE_WORDS["beside_a_number"].values() for word in words.split()} | DIGITS.keys()
+ONE = tuple(word for words in SITE_WORDS["one"].values() for word in words.split())
+PAY = [word for words in SITE_WORDS["pay"].values() for word in words.split()]
+PAY_IN_ENGLISH = ("wage", "salary", "money", "earned", "my pay", "be paid", "will i get", "do i get")
+ITEMS = [(item["name"], item["said"].split(), item["heard"].split()) for item in SITE_WORDS["item"]]
+# A shorter one is an answer such as ok, and says nothing about the language.
+A_SENTENCE = 3
+# Two spellings of one word, as the same sound is written differently a moment later.
+ALIKE = 0.75
+
+
+def plain_words(text: str) -> list[str]:
+    """Numbers are the same in every script, and with or without the sign for rupees."""
+    text = re.sub(r"(?<=\d),(?=\d)", "", text.lower().replace("₹", " "))
+    words = re.sub(r"[।.,;:!?\"'()\-–…]+", " ", text).split()
+    return [digits_in(word) if word.isdecimal() else word for word in words]
+
+
+def language_in(text: str, before: str) -> str:
+    """The language of a whole sentence. If the words do not make it clear, nothing changes."""
+    words = plain_words(text)
+    if len(words) < A_SENTENCE:
+        return before
+    written = language_of(text, before)
+    told = {code: sum(word in telling for word in words) for code, telling in TELLING.items()}
+    if written in (HINDI, MARATHI):
+        first, second = (MARATHI, HINDI) if before == MARATHI else (HINDI, MARATHI)
+        enough = 1 if told[first] == 0 and len(words) > A_SENTENCE else 2
+        if told[second] > told[first] and told[second] >= enough:
+            return second
+        return first if before in (HINDI, MARATHI) or told[first] else before
+    if written == ENGLISH:
+        return ENGLISH if told[ENGLISH] >= 2 else before
+    return written
+
+
+def whole_answers(kind: str) -> set[str]:
+    return {" ".join(plain_words(line)) for lines in SITE_WORDS[kind].values() for line in lines}
+
+
+YES, NO, ALL, FILLER = (whole_answers(kind) for kind in ("yes", "no", "all", "filler"))
+
+
+def is_one_of(words: str, answers: set[str]) -> bool:
+    return " ".join(plain_words(words)) in answers
+
+
+def plain_yes(words: str) -> bool:
+    """Nothing but a yes, in any of the languages."""
+    return is_one_of(words, YES)
+
+
+def plain_no(words: str) -> bool:
+    return is_one_of(words, NO)
+
+
+def only_a_filler(words: str) -> bool:
+    """The sound of someone who is still thinking. There is nothing in it to note."""
+    return is_one_of(words, FILLER)
+
+
+def nothing_more(words: str) -> bool:
+    return is_one_of(words, ALL)
+
+
+def item_named(words: str) -> str:
+    """The English name of the first item on the list that these words hold, or nothing."""
+    spoken = plain_words(words)
+    for place in (1, 2):
+        for word in spoken:
+            found = next((item[0] for item in ITEMS if word in item[place]), "")
+            if found:
+                return found
+    return ""
+
+
+def without_ending(name: str) -> str:
+    """A name on the list without what the sentence added to it."""
+    return min((word for item in ITEMS for word in item[1] if name.startswith(word)), key=len, default=name)
+
+
+def asks_for_an_item(words: str) -> bool:
+    return bool(item_named(words)) and has_any(words, SITE_WORDS["wanted"])
+
+
+def has_any(words: str, wanted: dict) -> bool:
+    text = " ".join(plain_words(words))
+    return any(word in text for found in wanted.values() for word in found)
+
+
+def tells_of_a_past_advance(words: str) -> bool:
+    return has_any(words, SITE_WORDS["taken"]) and not has_any(words, SITE_WORDS["wanted"])
+
+
+def asks_about_pay(words: str) -> bool:
+    text = " ".join(plain_words(words))
+    return any(word in text for word in (*PAY, *PAY_IN_ENGLISH))
+
+
+def amounts_in(words: str) -> set[int]:
+    return {int(word) for word in plain_words(words) if word.isdecimal() and len(word) < 9}
+
+
+def says_one(words: str) -> bool:
+    """Asked how much, a model says 1 when nothing was said."""
+    said = plain_words(words)
+    return any(word.startswith(ONE) or word in ("a", "an") for word in said) or any(
+        int(number) == 1 for number in re.findall(r"\d+", " ".join(said))
+    )
+
+
+def is_only_a_number(words: str) -> bool:
+    """Such as "no, 3000": a number, and nothing else that could be a report of its own."""
+    spoken = plain_words(words)
+    others = [word for word in spoken if not word.isdecimal() and word not in ONLY_A_DETAIL]
+    return not others and any(word.isdecimal() or word in DIGITS for word in spoken)
+
+
+def has_grown(before: str, now: str) -> bool:
+    """The phone line passes on a sentence while it is still being said, and then again with more of it. Every word of
+    the first one has to be in the second, in the same order, from the start. Only a small word may be gone."""
+    old, new = plain_words(before), plain_words(now)
+    if len(old) < A_SENTENCE or len(new) < len(old) or old == new:
+        return False
+    small = ONLY_A_DETAIL.union(*TELLING.values())
+    while len(old) > 1 and old[0] in small and old[0] != new[0]:
+        old = old[1:]
+    if not is_alike(old[0], new[0]):
+        return False
+    # Whether the rest of the old words fits into the rest of the new ones, from every place.
+    fits = [True] * (len(new) + 1)
+    for word in reversed(old):
+        row = [word in small and not word.isdecimal() and fits[-1]]
+        for place in range(len(new) - 1, -1, -1):
+            matches = fits[place + 1] and is_alike(word, new[place])
+            row.append(row[-1] or matches or (word in small and not word.isdecimal() and fits[place]))
+        fits = row[::-1]
+    return fits[0]
+
+
+def bare(word: str) -> str:
+    """Without the signs for vowels."""
+    return "".join(letter for letter in word if category(letter)[0] != "M")
+
+
+def is_alike(one: str, other: str) -> bool:
+    if one == other:
+        return True
+    if one.isdecimal() or other.isdecimal() or one[0] != other[0]:
+        return False
+    return SequenceMatcher(None, bare(one), bare(other)).ratio() >= ALIKE

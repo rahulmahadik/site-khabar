@@ -29,11 +29,11 @@ def test_week_counts_only_that_week(client, db):
 
 def test_incident_has_its_timeline(client, db, call):
     phone = call()
-    phone.speak("रेलिंग टूटी है", {"summary": "रेलिंग टूटी है", "summary_en": "Railing is broken"}, danger=0.99)
+    phone.speak("रेलिंग टूटी है", danger=0.99)
     phone.yes()
     report = db.exec(select(Report)).one()
     page = client.get(f"/print/incident/{report.id}").text
-    assert "Railing is broken" in page and "रेलिंग टूटी है" in page and "On the console" in page
+    assert "रेलिंग टूटी है" in page and "On the console" in page
     assert "Marked as handled" not in page
     client.post(f"/issues/alerts/{db.exec(select(Alert)).one().id}")
     assert "Marked as handled" in client.get(f"/print/incident/{report.id}").text

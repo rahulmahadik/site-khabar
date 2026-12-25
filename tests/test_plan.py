@@ -1,7 +1,7 @@
 from sqlmodel import select
 
 from app.models import PlanLine
-from tests.conftest import BEARER, PIN, person, sign_in_as
+from tests.conftest import PIN, person, sign_in_as
 
 TOMORROW = "/plan?day=2026-12-26"
 
@@ -53,7 +53,7 @@ DONE = {"summary": "चिनाई पूरी हुई", "summary_en": "Bric
 def test_worker_marks_the_task_done_by_voice(client, db, call):
     phone = call()
     reply = phone.speak("चिनाई पूरी हो गई", DONE, topic="work_update", finished=0.95)
-    assert "पूरा हो गया लिखूँ" in reply and "Done, Brick work, third floor" in reply.replace("&#39;", "'")
+    assert "आज का काम पूरा" in reply and "Done, Brick work, third floor" in reply
     assert lines(db, "2026-12-25")[1].done_at is None
     phone.yes()
     assert lines(db, "2026-12-25")[1].done_at is not None
@@ -71,11 +71,9 @@ def test_part_of_a_task_or_another_phone_does_not_finish_it(db, call):
     assert all(line.done_at is None for line in lines(db, "2026-12-25").values())
 
 
-def test_agent_marks_the_task_done(client, db):
-    body = {"interaction_id": "1", "phone": "+910000000001", "summary_en": "Finished"}
-    asked = body | {"blocked": "false", "finished_task": "true"}
-    draft = client.post("/tools/work-update", json=asked, headers=BEARER).json()
-    client.post("/tools/confirm", json=body | {"draft_id": draft["draft_id"], "answer": "yes"}, headers=BEARER)
+def test_agent_marks_the_task_done(tool, yes, db):
+    tool("work-update", summary_en="Finished", blocked="false", finished_task="true")
+    yes()
     assert lines(db, "2026-12-25")[1].done_at is not None
 
 

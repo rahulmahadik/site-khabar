@@ -40,7 +40,16 @@ What a worker said shows in the language you read, with their own words below it
 
 From top to bottom: dangers, reports that need checking, today's counts, and what is waiting for someone. Before the day is over, a count is compared with yesterday only as "so far".
 
-**Today** and **To check** renew themselves every few seconds. A new danger also shows an alert at the top of whichever page is open, with a sound. Under **Settings** you can turn the sound off, or allow a notification that shows over other windows. Both need a page of the console open in a browser. When you have dealt with a danger, choose **Mark as handled**. After that, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake. It is refused if someone changed the record since.
+**Today** and **To check** renew themselves every few seconds. A danger also shows at the top of whichever page is open:
+
+| What it says | What it means | What to do |
+| --- | --- | --- |
+| Being checked with the worker | The line is asking the worker right now. No sound | Wait a moment |
+| Possible accident, being checked | Someone may be hurt or trapped, or there is a fire. With a sound | Go there or ring, do not wait |
+| New danger report | The worker said yes. Red, with a sound | Deal with it, then choose **Mark as handled** |
+| Could not be confirmed, please check now | No clear answer, or the call ended | Ring the worker or look, then choose **Confirm danger** or **False alarm** |
+
+If the worker says that it was a mistake, it goes away by itself. **Issues** keeps how each one ended, and the weekly report counts the false ones. Under **Settings** you can turn the sound off, or allow a notification that shows over other windows. Both need a page of the console open in a browser. After you close a danger, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake. It is refused if someone changed the record since.
 
 ![A new danger shows on whichever page is open](images/danger-alert.webp)
 
@@ -128,7 +137,7 @@ A number that belongs to no approved worker can call 10 times a day. After that 
 
 ![What a driver, a neighbour and a client told](images/visitors.webp)
 
-A delivery driver, a supplier, a neighbour or a client can use the same line without an ID. It asks for their name or company and what they want to say. A mark from 1 to 5 is up to them. It reads this back and keeps it after a yes.
+A delivery driver, a supplier, a neighbour or a client can use the same line without an ID. It asks for their name or company and what they want to say. A mark from 1 to 5 is up to them. It says this once and keeps it after a yes.
 
 **Visitors** shows it with their own words and the translation. Complaints and marks of 1 or 2 start under **To follow up**. **Make it an issue** and **Note the delivery** are one tap each, and nothing else changes attendance, wages, stock or issues. A noted delivery is listed on the **Stock** page as a reminder, so add the material there yourself. The manager can delete an entry with its words.
 
@@ -195,8 +204,8 @@ Site Khabar is a voice AI agent that listens and answers aloud. You need no app 
 The line greets you by name if it knows your phone, with good morning, good afternoon or good evening in your language.
 
 1. Say what you want in your own language. For example: "I worked a full day today and two hours overtime".
-2. Listen. The line repeats what it understood.
-3. Say **yes** if it is right. Say what is wrong if it is not. Nothing is saved without your yes.
+2. The line says in a few words what it noted, and asks if there is more. Go on, or say what is wrong, such as "no, 3000". You can change something from earlier too.
+3. When you are done, say "that is all". The line tells everything once. Say **yes**, and it is saved. Nothing is saved without your yes.
 
 Everything below works in the browser and is connected to my phone line. Only attendance with overtime and danger have been tried there with real calls so far.
 
@@ -208,19 +217,20 @@ Everything below works in the browser and is connected to my phone line. Only at
 | How much money is due to me? | You hear your days, what you earned and what is left |
 | I need an advance of 2,000 rupees | The manager gets the request |
 | I need leave from tomorrow for three days | The manager gets the request |
-| The railing on the third floor is broken | The site sees it at once |
+| The railing on the third floor is broken | The line asks at once if it shall alert the manager. Your yes sends the alert. Say "by mistake" to take it back |
 | I need a helmet, or we are out of cement | It is noted for the site |
 | What is my work today? | You hear your task and place |
-| No, half day | The line corrects what it read back and reads it to you again |
+| No, half day | The line changes it and says only the new value |
+| Not cement, sand, or remove that | What was noted is changed or taken out, also something from earlier in the call |
 | Make my advance 1,000, or cancel my leave | What you asked for today is changed or cancelled after your yes |
 | The wall I told you about is on the third floor, not the second | The line reads the old and the new, and changes the report after your yes |
 | My work is finished | Your task is marked as done after your yes |
 | What can you do? | You hear a few examples. Say "tell me more" for the rest |
 | Was my leave approved? Is my attendance marked? What did I report today? | You hear what is on record, only on your own phone |
 
-You can change or cancel what you reported yourself today. If you ask for another advance or more of the same material, the line first asks whether to change the first one. Say no, and it offers the new one as a separate request. If it is already approved or paid, or it is about safety, it waits in To check, and nothing changes until someone approves it. The old value stays in the change log. A new detail about a danger is shown to the site at once.
+You can change or cancel what you reported yourself today. If you ask for another advance or more of the same material, the line first asks whether to change the first one. Say no, and it offers the new one as a separate request. If it is already approved or paid, or it is about safety, it waits in To check, and nothing changes until someone approves it. The old value stays in the change log. A new detail about a danger is added to it.
 
-If the call drops or goes quiet before your yes, nothing is saved. On your next call from the same phone, the line reads it to you again and asks. It does this for a week. A day of work can only be offered that day and the next.
+If the call drops or goes quiet before your last yes, nothing is lost. What you told waits for the supervisor, who checks it.
 
 If the line says that the site system is not answering, nothing is saved. Call again in a little while. If someone is in danger, do not wait for the line: move away and tell the supervisor now.
 
@@ -230,9 +240,9 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 
 **If someone is in danger, move away and tell the people near you first. For an emergency, call 112.**
 
-![A worker's words, read back before saving](images/call-read-back.webp)
+![What a worker told, noted in one call](images/call-read-back.webp)
 
-![After a yes, the attendance is saved](images/call-saved.webp)
+![After one yes, everything is saved](images/call-saved.webp)
 
 ## मज़दूर के लिए
 
@@ -243,16 +253,16 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 आपकी बताई समस्या साइट बंद कर दे, तो अगली कॉल की शुरुआत में आप यह सुनेंगे। असल में न निपटी हो तो बताइए।
 
 1. अपनी भाषा में अपनी बात बोलिए। जैसे: "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"।
-2. सुनिए। लाइन वही बात दोहराएगी जो उसने समझी।
-3. सही है तो **हाँ** बोलिए। ग़लत है तो बताइए क्या ग़लत है। आपके हाँ के बिना कुछ सेव नहीं होता।
+2. लाइन थोड़े शब्दों में बताएगी कि क्या लिखा, और पूछेगी कि और कुछ है क्या। आगे बोलिए, या ग़लती हो तो बताइए, जैसे "नहीं, तीन हज़ार"। पहले बताई बात भी बदल सकते हैं।
+3. बात पूरी हो जाए तो "बस, इतना ही" बोलिए। लाइन सब कुछ एक बार सुनाएगी। **हाँ** बोलिए और सब दर्ज हो जाएगा। आपके हाँ के बिना कुछ सेव नहीं होता।
 
 आज अपनी बताई बात आप बोलकर बदल या रद्द कर सकते हैं। जो मंज़ूर हो चुकी है या जिसका पैसा मिल चुका है, उसे पहले सुपरवाइज़र जाँचेगा।
 
-हाँ बोलने से पहले कॉल कट जाए तो कुछ दर्ज नहीं होता। उसी फ़ोन से अगली कॉल पर लाइन वही बात फिर सुनाकर पूछेगी।
+आख़िरी हाँ से पहले कॉल कट जाए तो भी आपकी बात खोती नहीं। वह सुपरवाइज़र के पास रहती है, जो उसे देखकर पक्की करते हैं।
 
 लाइन कहे कि साइट का सिस्टम जवाब नहीं दे रहा, तो कुछ दर्ज नहीं हुआ है। थोड़ी देर बाद फिर कॉल कीजिए। ख़तरा हो तो लाइन का इंतज़ार मत कीजिए: दूर हटिए और सुपरवाइज़र को अभी बताइए।
 
-फ़ोन पर अभी ओवरटाइम के साथ हाज़िरी और ख़तरे की ख़बर दर्ज होती है। लाइन आपको न पहचाने, तो आपका संदेश रख लेती है। नीचे लिखी हर बात ब्राउज़र में होती है।
+नीचे लिखी हर बात ब्राउज़र में होती है और मेरी फ़ोन लाइन से जुड़ी है। असली कॉल में अभी सिर्फ़ ओवरटाइम के साथ हाज़िरी और ख़तरे की ख़बर आज़माई गई है।
 
 | आप बोल सकते हैं | क्या होगा |
 | --- | --- |
@@ -262,7 +272,7 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 | मेरे कितने पैसे बाक़ी हैं? | आप अपने दिन, कमाई और बाक़ी पैसे सुनेंगे |
 | मुझे दो हज़ार रुपये एडवांस चाहिए | अर्ज़ी मैनेजर के पास जाएगी |
 | कल से तीन दिन की छुट्टी चाहिए | अर्ज़ी मैनेजर के पास जाएगी |
-| तीसरी मंज़िल की रेलिंग टूटी है | साइट को तुरंत दिखेगा |
+| तीसरी मंज़िल की रेलिंग टूटी है | लाइन तुरंत पूछेगी कि मैनेजर को अलर्ट भेज दूँ? हाँ बोलिए तो अलर्ट जाएगा। ग़लती से बोला हो तो बता दीजिए |
 | हेलमेट चाहिए, या सीमेंट ख़त्म है | साइट के लिए दर्ज होगा |
 | आज मेरा काम क्या है? | आप अपना काम और जगह सुनेंगे |
 | मेरा काम पूरा हो गया | आपके हाँ के बाद काम पूरा लिखा जाएगा |

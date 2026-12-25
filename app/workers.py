@@ -49,6 +49,7 @@ class WorkerForm(ConsoleForm):
     home_state: str = Field(default="", max_length=40)
     daily_wage: int = Field(ge=0, le=MAX_RUPEES)
     overtime_hour: int = Field(ge=0, le=MAX_RUPEES)
+    wage_is_right: bool = False
     verified: bool = False
     agreed_to_calls: bool = False
     pin: str = ""
@@ -103,6 +104,13 @@ def show_all(request: Request, session: Session, now: datetime, show: Show):
     return templates.TemplateResponse(request, "workers.html", page)
 
 
+def spoken_lately(session: Session, worker: Worker) -> str:
+    """The language of their last call, if it was not the one that is saved for them."""
+    own = select(Call).where(Call.worker_id == worker.id, Call.phone == worker.phone, Call.source == "phone")
+    last = session.exec(own.order_by(Call.created_at.desc())).first()
+    return last.language if last and last.switched_language and last.language != worker.language else ""
+
+
 def pin_status(session: Session, worker: Worker, now: datetime) -> str:
     """Empty while the site does not use PINs."""
     if not this_site(session).worker_pins:
@@ -124,6 +132,8 @@ def show_one(
         "worker": worker,
         "pin": pin_status(session, worker, now),
         "sharing": [other for other in identity.with_phone(session, worker.phone) if other.id != worker.id],
+        "odd_wage": shows_money and rules.is_unusual_wage(worker.daily_wage_paise),
+        "spoke": spoken_lately(session, worker),
         "wages": rules.work_out_wages(session, worker, now.date()),
         "days": history.recent_days(session, worker, now.date()),
         "items": items[start : start + history.PAGE_SIZE],
@@ -161,6 +171,8 @@ def save(request: Request, session: Session, who: str, given, worker: Worker | N
         problems = {"phone": NOT_FULL}
     if form and form.pin and (wrong := pins.why_not(form.pin, form.number or (worker and worker.number))):
         problems = {"pin": wrong}
+    if form and not form.wage_is_right and rules.is_unusual_wage(form.daily_wage * 100) and form.daily_wage * 100 != (worker and worker.daily_wage_paise):
+        problems = {"daily_wage": f"{rules.money(form.daily_wage * 100)} for one day is unusual. Is it the pay for a month?"}
     if problems:
         return show_form(request, session, given, worker, problems)
     adding = worker is None
@@ -228,6 +240,18 @@ def edit_worker(request: Request, session: Db, worker: Found):
 @router.post("/{worker_id}", dependencies=[Depends(manager_only)])
 def change_worker(request: Request, session: Db, who: Who, worker: Found, given: Given):
     return save(request, session, who, given, worker)
+
+
+@router.post("/{worker_id}/language", dependencies=[Depends(manager_only)])
+def save_language(session: Db, who: Who, worker: Found):
+    """The language of their last call, after the manager has said yes to it."""
+    spoken = spoken_lately(session, worker)
+    if spoken:
+        worker.language = spoken
+        session.add(worker)
+        note(session, who, f"Changed the language of {worker.label} to {NAMES[spoken]}")
+        session.commit()
+    return RedirectResponse(f"/workers/{worker.id}", 303)
 
 
 @router.post("/{worker_id}/approve", dependencies=[Depends(manager_only)])

@@ -114,6 +114,14 @@ def check_advance(rupees: int) -> int:
     return rupees
 
 
+# A daily wage outside these is asked about. It is often the pay for a month.
+USUAL_WAGE = range(200, 3001)
+
+
+def is_unusual_wage(paise: int) -> bool:
+    return paise > 0 and paise // 100 not in USUAL_WAGE
+
+
 def day_pay(worker: Worker, half_days: int, overtime_minutes: int) -> int:
     """One day's pay at today's rates, rounded half up to a whole paisa."""
     pay = half_days * worker.daily_wage_paise * 30 + overtime_minutes * worker.overtime_hour_paise

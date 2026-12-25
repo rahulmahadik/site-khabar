@@ -14,7 +14,7 @@ from sqlalchemy import text as sql
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import alerting, identity, pins, records, rules
+from app import alerting, identity, noting, pins, rules
 from app.agent_input import (
     AgentBody,
     Choice,
@@ -32,13 +32,14 @@ from app.callers import held_back
 from app.conversation import Conversation, ask_who, greet, open_call
 from app.deps import Db, Now, Voice, follow_up, require_secret, site_now
 from app.health import ONE_CALL, PHONE
-from app.languages import DEFAULT, NAMES, hello, say
-from app.models import Call, EmergencyCall, Site, Turn, Worker, new_id
+from app.languages import DEFAULT, NAMES, hello, names_a_danger, say
+from app.models import Call, EmergencyCall, Site, Turn, Worker, new_id, utc_now
 from app.own_words import hear
 from app.phones import caller_phone
 from app.sarvam import Sarvam, SarvamUnavailable, within
+from app.site_words import language_in
 from app.spoken_numbers import digit_runs
-from app.topics import SHAPES, WHO, DayWord, IdentityShape, PartOfDay
+from app.topics import LISTS, SHAPES, DayWord, IdentityShape, PartOfDay
 
 log = logging.getLogger(__name__)
 
@@ -144,6 +145,8 @@ class CallBody(AgentBody):
 class RequestBody(CallBody):
     # Complete, as the caller said them, in their own language.
     words: short(1500) = ""
+    # The caller says that this was all, or stays silent after one reminder.
+    finished: YesNo = False
 
 
 class IdentityBody(CallBody):
@@ -171,9 +174,12 @@ class NoteBody(TopicBody):
 class SafetyBody(NoteBody):
     # Treated as danger unless the agent clearly says it is not.
     danger: Danger = True
+    # Someone is hurt or trapped now, or there is a fire.
+    hurt: YesNo = False
 
 
 class DayBody(TopicBody):
+    words: short(1500) = ""
     day: Annotated[Literal["not_said", "today", "yesterday", "earlier_day"], Choice] = "not_said"
 
     def question(self) -> str:
@@ -206,6 +212,7 @@ class TimesBody(DayBody):
 
 
 class TransportBody(TopicBody):
+    words: short(1500) = ""
     way: Annotated[Literal["not_said", "to_site", "from_site"], Choice] = "not_said"
     status: Annotated[
         Literal["not_said", "picked_up", "waiting", "missed", "late", "dropped"], Choice
@@ -246,6 +253,7 @@ class CancelBody(CallBody):
 
 
 class AdvanceBody(NoteBody):
+    wants_money_now: YesNo = True
     amount_rupees: WholeNumber = 0
 
 
@@ -285,19 +293,24 @@ def call_going_on(session: Session, body: CallBody, now: datetime) -> Call | Non
         saved = session.get(Turn, body.draft_id)
         made_by = saved.call_id if saved else ""
         for call in recent:
-            if call.id == made_by or (call.draft or {}).get("id") == body.draft_id:
+            if call.id == made_by or waiting_for_yes(call) == body.draft_id:
                 return call
     return next((call for call in recent if phone and call.state != "ended"), None)
 
 
-def follow_language(call: Call, name: str) -> bool:
-    """The agent's language is a default until it changes. Then the caller has switched, and the replies follow."""
-    spoken = CODES.get(name.lower())
-    if spoken in (None, call.agent_language):
-        return False
-    call.agent_language = call.language = spoken
-    call.switched_language = True
-    return True
+def follow_language(call: Call, body: CallBody) -> bool:
+    """The replies are in the language of the caller's last full sentence. Without one, the agent's language counts, but
+    only once it changes, because it is a default until then."""
+    before = call.language, call.agent_language
+    spoken = CODES.get(body.language_name.lower())
+    if spoken not in (None, call.agent_language):
+        call.agent_language = call.language = spoken
+        call.switched_language = True
+    said = getattr(body, "words", "") or getattr(body, "summary", "")
+    heard = language_in(said, call.language)
+    if heard != call.language:
+        call.language, call.switched_language = heard, True
+    return (call.language, call.agent_language) != before
 
 
 class HeldBack(Exception):
@@ -310,6 +323,8 @@ def find_call(session: Session, body: CallBody, now: datetime) -> Call:
     held = held_back(session, call)
     if held:
         raise HeldBack(say(call.language, held))
+    if call.state == "ended" and not isinstance(body, ConfirmBody):
+        noting.go_on(session, call)
     return call
 
 
@@ -321,7 +336,7 @@ def any_call(session: Session, body: CallBody, now: datetime, starts: bool = Fal
         # The start of a call never joins an earlier one, which may have been someone else.
         call = None if starts else call_going_on(session, body, now)
     if call:
-        if follow_language(call, body.language_name):
+        if follow_language(call, body):
             session.add(call)
             session.commit()
         return call
@@ -332,7 +347,7 @@ def any_call(session: Session, body: CallBody, now: datetime, starts: bool = Fal
     if starts:
         call.agent_language = sent
     else:
-        follow_language(call, body.language_name)
+        follow_language(call, body)
     session.add(call)
     try:
         session.commit()
@@ -380,29 +395,24 @@ def caller(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now) -> 
 
 
 def waiting_for_yes(call: Call) -> str:
+    """A danger is asked about first, whatever else is open."""
+    if call.danger:
+        return call.danger["id"]
     return call.draft["id"] if call.draft and call.state == "confirming" else ""
 
 
+def open_question(call: Call) -> str:
+    return call.danger["question"] if call.danger else call.draft["read_back"]
+
+
 def answer(status: str, say: str, draft_id: str = "", next_draft_id: str = "") -> dict:
-    """The next draft is one from an earlier call, read back in the same breath."""
+    """The next draft is a question that is asked in the same breath."""
     return {"status": status, "say": say, "draft_id": draft_id, "next_draft_id": next_draft_id}
-
-
-def after_yes(call: Call, topic: str) -> str:
-    """A caller who has just been named may still have to give their PIN. Then the agent goes on with the report."""
-    if call.state == "pin":
-        return "pin"
-    return "identified" if topic in WHO else "saved"
 
 
 def draft_id_for(call: Call, topic: str, fields: dict) -> str:
     """The same request in the same call always gets the same id."""
     return str(uuid5(NAMESPACE_URL, repr((call.id, topic, sorted(fields.items())))))
-
-
-def cancelled_in(session: Session, call: Call) -> int:
-    turns = session.exec(select(Turn).where(Turn.call_id == call.id, Turn.done))
-    return sum(turn.record is not None and turn.record["topic"] == "cancel" for turn in turns)
 
 
 def talk(session: Session, call: Call, now: datetime, sarvam: Sarvam | None = None) -> Conversation:
@@ -419,9 +429,8 @@ def who_is_it(session: Session, call: Call, conversation: Conversation) -> dict:
 def prepare(
     session: Session, sarvam: Sarvam, now: datetime, topic: str, body: CallBody, danger: bool = False
 ) -> dict:
-    """Reads a request back. Nothing is saved until /tools/confirm."""
+    """Notes a request and goes on. Nothing is saved until the one yes at the end."""
     call = find_call(session, body, now)
-    # A model is only needed for words that other_request has left in line.
     conversation = talk(session, call, now, sarvam if call.waiting else None)
     if call.worker_id is None:
         return who_is_it(session, call, conversation)
@@ -431,71 +440,72 @@ def prepare(
         if other is None:
             return answer("ask", conversation.say("ask_other_id"))
         about = other.id if other.id != call.worker_id else None
+    elif isinstance(body, TopicBody):
+        about = call.speaks_for
 
-    details = body.model_dump(exclude=set(TopicBody.model_fields)) | {"about": about}
-    if topic in ("attendance", "times", "transport", "cancel") and about is None:
-        details["replaces"] = conversation.version(topic)
-    taken_back = cancelled_in(session, call)
-    if taken_back:
-        # Said again after a cancel, the same words are a new report and not the one saved before.
-        details["after"] = taken_back
+    details = body.model_dump(exclude={*TopicBody.model_fields, "words"}) | {"about": about}
     question = body.question()
-    if question:
-        details["unclear"] = sorted(body.unclear)
-    draft_id = draft_id_for(call, topic, details)
-    earlier = conversation.earlier_today(topic) if about is None else None
-    if earlier and earlier.draft_id != draft_id:
-        # The same words mean something new once an earlier request has been changed.
-        draft_id = draft_id_for(call, topic, details | {"replaces": earlier.draft_id})
-    saved = session.get(Turn, draft_id)
-    if saved:
-        return answer("saved", saved.reply, draft_id)
-    if call.state == "ended":
-        return answer("not_saved", conversation.say("dropped"))
-
     said = details.get("summary") or details.get("summary_en") or topic
     shape = None
     if topic in SHAPES and not question:
-        shape = SHAPES[topic](**{key: details[key] for key in SHAPES[topic].model_fields})
-    if call.draft and call.draft["topic"] != topic:
+        one = LISTS.get(topic, SHAPES[topic])
+        shape = one(**{key: details[key] for key in one.model_fields})
+        shape = SHAPES[topic](items=[shape]) if topic in LISTS else shape
+    # How often this was sent does not matter: the same thing takes its own place in the notes.
+    draft_id = draft_id_for(call, topic, details | {"saved": (conversation.version(topic), conversation.times_saved)})
+    if (call.draft or {}).get("topic") != topic:
         call.misses = 0
-    heard = call.draft if call.state == "confirming" and call.draft.get("heard") else None
-    if heard and heard["topic"] != topic:
-        conversation.put_back(heard)
-        heard = None
     with within(ANSWER_WITHIN):
-        say = conversation.fill_shape(topic, shape, [said], draft_id, danger, about, question)
-    if heard and conversation.is_the_same(heard):
-        call.draft = heard
+        asked = conversation.fill_shape(topic, shape, [said], draft_id, danger, about, question)
+        say = conversation.tell(asked) if asked else conversation.go_through()
+    if call.danger:
+        # The agent can send several things at once. All are noted, and the danger is still what is asked about.
+        say = open_question(call)
+    call.last_at = utc_now()
     session.add(call)
     session.commit()
-    if call.state == "confirming":
-        return answer("confirm", say, call.draft["id"])
-    if conversation.refused == "already_saved":
-        return answer("saved", say)
-    return answer("ask" if call.state == "clarifying" else "not_saved", say)
+    return answer(conversation.outcome, say, waiting_for_yes(call))
 
 
 @router.post("/identity")
 def settle_identity(body: Annotated[IdentityBody, sent(IdentityBody)], session: Db, now: Now) -> dict:
-    """Reads back a name and employee ID, or asks for what would settle who is calling."""
+    """Takes a name and employee ID, or asks for what would settle who is calling."""
     call = find_call(session, body, now)
     conversation = talk(session, call, now)
-    if call.worker_id:
-        return answer("saved", conversation.say("anything_else"))
     if call.state == "ended":
         return answer("not_saved", conversation.say("dropped"))
+    if call.worker_id:
+        return known_already(session, call, conversation, body.employee_id)
     if call.state == "message":
         return who_is_it(session, call, conversation)
     shape = IdentityShape(
         name=body.name, name_en=body.name_en, site=body.site, employee_id=body.employee_id
     )
     say = conversation.identify(shape, [body.name or body.employee_id])
+    if call.danger:
+        say = conversation.danger_heard()
     session.add(call)
     session.commit()
-    if call.state == "confirming":
-        return answer("confirm", say, call.draft["id"])
+    if call.danger:
+        return answer("confirm", say, waiting_for_yes(call))
+    if call.worker_id:
+        return answer("pin" if call.state == "pin" else "identified", say)
     return answer("message" if call.state == "message" else "ask", say)
+
+
+def known_already(session: Session, call: Call, conversation: Conversation, given: str) -> dict:
+    """The phone has told who is calling. Another ID can only mean that they report for someone else."""
+    if waiting_for_yes(call):
+        return answer("confirm", open_question(call), waiting_for_yes(call))
+    if call.state == "pin":
+        return answer("pin", conversation.say("ask_pin"))
+    other = identity.coworker(session, conversation.worker, given)
+    if other is None or other.id == call.worker_id:
+        return answer("identified", conversation.say("ask_topic"))
+    question = conversation.ask_if_other(other)
+    session.add(call)
+    session.commit()
+    return answer("confirm", question, call.draft["id"])
 
 
 @router.post("/pin")
@@ -504,7 +514,7 @@ def check_pin(body: Annotated[PinBody, sent(PinBody)], session: Db, sarvam: Voic
     call = find_call(session, body, now)
     conversation = talk(session, call, now, sarvam)
     if call.state != "pin":
-        return answer("done", conversation.say("anything_else"))
+        return answer("done", conversation.say("more"))
     given = "".join(digit_runs(body.pin))
     with within(ANSWER_WITHIN):
         say = conversation.check_pin(given) if len(given) == pins.LENGTH else conversation.say("ask_pin")
@@ -518,19 +528,15 @@ def message(body: Annotated[NoteBody, sent(NoteBody)], session: Db, now: Now) ->
     """Keeps the words of a caller nobody could place, for a supervisor to assign."""
     call = find_call(session, body, now)
     conversation = talk(session, call, now)
-    draft_id = draft_id_for(call, "message", {"summary": body.summary or body.summary_en})
-    saved = session.get(Turn, draft_id)
-    if saved:
-        return answer("saved", saved.reply, draft_id)
-    if call.worker_id or call.state not in ("message", "confirming"):
+    if call.worker_id or call.state != "message":
         return answer("not_saved", conversation.say("dropped"))
-    if not (body.summary or body.summary_en):
+    said = body.summary or body.summary_en
+    if not said:
         return answer("message", conversation.say("ask_message"))
-    note = SHAPES["safety"](summary=body.summary or body.summary_en, summary_en=body.summary_en)
-    say = conversation.fill_shape("message", note, [body.summary or body.summary_en], draft_id, False)
+    say = conversation.keep_message([said], body.summary_en)
     session.add(call)
     session.commit()
-    return answer("confirm", say, draft_id)
+    return answer("saved", say)
 
 
 @router.post("/attendance")
@@ -564,43 +570,43 @@ def leave(body: Annotated[LeaveBody, sent(LeaveBody)], session: Db, sarvam: Voic
     return prepare(session, sarvam, now, "leave", body)
 
 
-def heard_by_request(session: Session, call: Call) -> bool:
-    return session.exec(select(Turn.id).where(Turn.call_id == call.id, Turn.alerted, Turn.status != "")).first() is not None
+def spoken_for(session: Session, call: Call, body: TopicBody) -> int | None:
+    """The other worker whose report this is, if it is clear who that is."""
+    worker = session.get(Worker, call.worker_id) if call.worker_id else None
+    other = identity.coworker(session, worker, body.for_employee_id) if worker and body.for_employee_id else None
+    return other.id if other and other.id != call.worker_id else call.speaks_for
 
 
 @router.post("/safety", dependencies=[Depends(follow_up)])
 def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: Voice, now: Now) -> dict:
-    call = any_call(session, body, now) if body.danger else find_call(session, body, now)
-    held = held_back(session, call)
-    unknown = call.worker_id is None
-    if body.danger or unknown:
-        said = body.summary or body.summary_en or "Danger, no details given"
-        alert_id = draft_id_for(call, "danger", {"said": said})
-        conversation = Conversation(session, sarvam, call, Turn(id=alert_id, call_id=call.id), now)
-        with within(COMPARE_WITHIN):
-            told = heard_by_request(session, call) and conversation.told_before(said)
-        if told:
-            session.commit()
-            if call.state == "confirming" and call.draft["topic"] == "safety":
-                return answer("confirm", f"{conversation.danger_heard()} {call.draft['read_back']}", call.draft["id"])
-            if conversation.has_safety_report():
-                return answer("saved", f"{conversation.danger_heard()} {conversation.say('already_saved')}")
-        else:
-            records.raise_alert(session, alert_id, call.id, call.phone, conversation.phone_owner_id, said)
-        if held:
-            return answer("done", conversation.danger_heard())
-    try:
-        result = prepare(session, sarvam, now, "safety", body, body.danger)
-    except Exception:
-        if not (body.danger or unknown):
-            raise
-        # The danger itself is on the console by now, and that is what counts.
-        log.exception("The report after a danger failed")
-        session.rollback()
-        return answer("done", talk(session, call, now).danger_heard())
-    if body.danger or unknown:
-        result["say"] = f"{talk(session, call, now).danger_heard()} {result['say']}"
-    return result
+    """An approved worker is asked at once whether to send the alert. From anyone else a person at the site confirms it."""
+    if not body.danger:
+        call = find_call(session, body, now)
+        if call.worker_id:
+            return prepare(session, sarvam, now, "safety", body)
+    call = any_call(session, body, now)
+    said = body.summary or body.summary_en or "Danger, no details given"
+    turn = Turn(id=draft_id_for(call, "danger", {"said": said}), call_id=call.id, said=said)
+    conversation = Conversation(session, sarvam, call, turn, now)
+    call.speaks_for = spoken_for(session, call, body)
+    with within(COMPARE_WITHIN):
+        told = conversation.told_before(said) or conversation.was_told(turn.id)
+    hurt = body.hurt or names_a_danger(f"{said} {body.summary_en}")
+    if call.danger and not told:
+        conversation.add_to_danger(said, hurt)
+    elif not told:
+        conversation.alert(hurt=hurt)
+    say = open_question(call) if told and call.danger else conversation.danger_heard()
+    call.last_at = utc_now()
+    session.add(call)
+    session.commit()
+    if call.danger:
+        return answer("confirm", say, waiting_for_yes(call))
+    if told and call.worker_id:
+        return answer("saved", conversation.say("already_saved"))
+    if call.worker_id is None and not held_back(session, call):
+        return answer("ask", f"{say} {ask_who(session, call)}")
+    return answer("done", say)
 
 
 @router.post("/equipment")
@@ -640,36 +646,66 @@ def request(body: Annotated[RequestBody, sent(RequestBody)], session: Db, sarvam
     """Takes anything a caller says in their own words and sorts it like the browser line does."""
     call = any_call(session, body, now)
     if not body.words:
-        return answer("ask", say(call.language, "say_again"), waiting_for_yes(call))
+        return sum_up(session, call, now) if body.finished else answer("ask", say(call.language, "say_again"), waiting_for_yes(call))
+    if call.state == "ended":
+        noting.go_on(session, call)
     with within(ANSWER_WITHIN):
         turn = hear(session, sarvam, call, body.words, now)
-    return answer(turn.status, turn.reply, waiting_for_yes(call))
+        reply = turn.reply
+        if body.finished and not waiting_for_yes(call) and call.state == "listening" and call.noted:
+            # The caller said their last thing and that it was all in one breath.
+            conversation = talk(session, call, now)
+            reply = turn.reply = conversation.sum_up()
+            turn.status = conversation.outcome
+            session.add_all([call, turn])
+            session.commit()
+    return answer(turn.status, reply, waiting_for_yes(call))
+
+
+def sum_up(session: Session, call: Call, now: datetime) -> dict:
+    """The agent says that the caller is done, or silent. A question that is still open counts as one without an answer."""
+    conversation = talk(session, call, now)
+    if call.worker_id is None or call.state == "ended":
+        return answer("done", conversation.say("goodbye", who=""))
+    if call.danger:
+        reply = conversation.no_clear_answer()
+    elif waiting_for_yes(call):
+        reply = conversation.not_right_yet(is_no=False) if call.draft["topic"] == "all" else conversation.leave_to_a_person()
+    else:
+        if call.state == "clarifying":
+            conversation.note_words(call.draft["said"], call.draft.get("about"))
+            conversation.clear()
+        reply = conversation.sum_up()
+    call.last_at = utc_now()
+    session.add(call)
+    session.commit()
+    return answer(conversation.outcome, reply, waiting_for_yes(call))
 
 
 @router.post("/confirm", dependencies=[Depends(follow_up)])
 def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam: Voice, now: Now) -> dict:
-    """Saves the read-back draft after a yes. Sending it again repeats the first answer."""
+    """Takes the yes or no to the question that is open. Sending it again repeats the first answer."""
     call = find_call(session, body, now)
     saved = session.get(Turn, body.draft_id)
     if saved and saved.call_id == call.id:
-        return answer(after_yes(call, saved.record["topic"]), saved.reply, body.draft_id, waiting_for_yes(call))
+        return answer(saved.status, saved.reply, body.draft_id, waiting_for_yes(call))
     turn = Turn(id=body.draft_id, call_id=call.id, done=True)
     conversation = Conversation(session, sarvam, call, turn, now)
     waiting = waiting_for_yes(call)
-    if waiting and (not body.draft_id or (body.draft_id == waiting and not body.answer)):
-        # Without a clear answer to a known question, the question is asked again.
-        same = call.draft.get("language", call.language) == call.language
-        return answer("confirm", call.draft["read_back"] if same else conversation.say("yes_or_no"), waiting)
-    if not waiting or body.draft_id != waiting:
+    if not waiting or (body.draft_id and body.draft_id != waiting):
         return answer("not_saved", conversation.say("dropped"))
+    if not body.answer or not body.draft_id:
+        # Without a clear answer to a known question, the question is asked again.
+        return unclear_answer(session, call, conversation)
     if body.answer == "no":
         with within(ANSWER_WITHIN):
-            reply = conversation.drop_on_the_phone()
+            reply = say_no(conversation)
+        call.last_at = utc_now()
         session.add(call)
         session.commit()
-        return answer("not_saved", reply, next_draft_id=waiting_for_yes(call))
-    record = {"topic": call.draft["topic"], "shown": call.draft.get("shown", {})}
-    turn.record = record
+        return answer("confirm" if waiting_for_yes(call) else "not_saved", reply, waiting_for_yes(call))
+    whose = not call.danger and call.draft["topic"] == "other"
+    turn.status = "identified" if whose else "saved"
     session.add(turn)
     try:
         session.flush()
@@ -677,13 +713,39 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam
         # The same yes came twice at once, and the other one has saved it.
         session.rollback()
         saved = session.get(Turn, body.draft_id)
-        return answer(after_yes(call, saved.record["topic"]), saved.reply, body.draft_id, waiting_for_yes(call))
+        return answer(saved.status, saved.reply, body.draft_id, waiting_for_yes(call))
     with within(ANSWER_WITHIN), session.no_autoflush:
-        reply = conversation.save()
-    turn.reply, turn.record = reply, record
+        if call.danger:
+            turn.reply = conversation.send_alert()
+        elif call.draft["topic"] == "all":
+            turn.record = {"topic": "all", "shown": {}}
+            turn.reply = f"{conversation.save_all()} {conversation.say_goodbye()}"
+        else:
+            turn.reply = conversation.save()
+    call.last_at = utc_now()
     session.add_all([call, turn])
     session.commit()
-    return answer(after_yes(call, record["topic"]), reply, body.draft_id, waiting_for_yes(call))
+    return answer(turn.status, turn.reply, body.draft_id, waiting_for_yes(call))
+
+
+def say_no(conversation: Conversation) -> str:
+    call = conversation.call
+    if call.danger:
+        return conversation.take_alert_back()
+    return conversation.not_right_yet(is_no=True) if call.draft["topic"] == "all" else conversation.drop()
+
+
+def unclear_answer(session: Session, call: Call, conversation: Conversation) -> dict:
+    if call.danger:
+        reply = conversation.no_clear_answer()
+    elif call.draft["topic"] == "all":
+        reply = conversation.not_right_yet(is_no=False)
+    else:
+        reply = conversation.say("yes_or_no")
+    call.last_at = utc_now()
+    session.add(call)
+    session.commit()
+    return answer(conversation.outcome, reply, waiting_for_yes(call))
 
 
 @router.post("/alert-answer")

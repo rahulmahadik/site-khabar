@@ -4,6 +4,7 @@ import re
 from typing import Literal
 
 from app.sarvam import Sarvam, SarvamUnavailable
+from app.site_words import asks_for_an_item, tells_of_a_past_advance
 from app.topics import ISSUES, TOPICS, Shape
 
 NOT_CLEAR, SMALL_TALK = "not_clear", "small_talk"
@@ -12,6 +13,8 @@ WORTH_ASKING = 4
 # Whether words correct an earlier report cannot be told from one part of them.
 SORTED = {topic: meaning for topic, meaning in TOPICS.items() if topic != "correction"}
 TRIMMED = " ,;।."
+# Several of these in one breath are read back together, with one yes.
+TOGETHER = ("material", "tools", "wages")
 
 
 class PartShape(Shape):
@@ -53,6 +56,45 @@ def is_within(words: str, text: str) -> bool:
     return set(words_of(words)) <= set(words_of(text))
 
 
+def exact(words: str, said: str) -> str | None:
+    """The same words cut out of what was said, piece by piece. Nothing if one of them was never said."""
+    spoken = [(word, found.start(), found.end()) for found in re.finditer(r"\S+", said) for word in words_of(found[0])]
+    wanted, pieces = words_of(words), []
+    while wanted:
+        best, most = None, 0
+        for start in range(len(spoken)):
+            length = 0
+            while length < len(wanted) and start + length < len(spoken) and spoken[start + length][0] == wanted[length]:
+                length += 1
+            if length > most:
+                best, most = start, length
+        if best is None:
+            return None
+        pieces.append(said[spoken[best][1] : spoken[best + most - 1][2]].strip(TRIMMED))
+        wanted = wanted[most:]
+    return ", ".join(pieces)
+
+
+def joined(parts: list[PartShape]) -> list[PartShape]:
+    """An advance that was taken before is no request, but belongs to the question about pay, and nails are material
+    and not a tool. Things of one kind become one part, so that they are read back once."""
+    first, kept = {}, []
+    for part in parts:
+        if part.topic == "advance" and tells_of_a_past_advance(part.words):
+            part = part.model_copy(update={"topic": "wages"})
+        if part.topic == "tools" and asks_for_an_item(part.words):
+            part = part.model_copy(update={"topic": "material"})
+        same = first.get((part.topic, part.for_other)) if part.topic in TOGETHER else None
+        if same is None:
+            first[part.topic, part.for_other] = part
+            kept.append(part)
+        elif is_within(same.words, part.words):
+            same.words = part.words
+        elif not is_within(part.words, same.words):
+            same.words = f"{same.words}, {part.words}"
+    return kept
+
+
 def left_over(said: str, parts: list[PartShape]) -> list[str]:
     """Runs of words that no part holds, so nothing is dropped in silence."""
     held = {word for part in parts for word in words_of(part.words)}
@@ -72,8 +114,11 @@ def split_once(sarvam: Sarvam, said: str, found: list[str]) -> list[PartShape] |
         parts = sarvam.extract(INSTRUCTIONS + heard, said, PartsShape).parts
     except SarvamUnavailable:
         return None
-    if not all(is_within(part.words, said) for part in parts):
-        return None
+    for part in parts:
+        words = exact(part.words, said)
+        if words is None:
+            return None
+        part.words = words
     parts += [PartShape(words=words, topic=NOT_CLEAR, for_other=False) for words in left_over(said, parts)]
     for part in parts:
         part.words = part.words.strip(TRIMMED)

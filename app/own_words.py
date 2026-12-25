@@ -1,17 +1,21 @@
 """What the phone agent passes on in the caller's own words. It is sorted like a turn on the browser line."""
 
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import NAMESPACE_URL, uuid5
 
 from sqlmodel import Session, select
 
 from app.conversation import Conversation, TurnInProgress, after_a_failure, claim_turn
-from app.models import Call, Turn
+from app.models import Call, Turn, utc_now
 from app.parts import words_of
 from app.sarvam import Sarvam, SarvamUnavailable, time_left
+from app.site_words import has_grown
 
 LOOK_AGAIN = 0.2
+# While a sentence is still being said, its next version comes within seconds.
+STILL_SPEAKING = timedelta(seconds=20)
+STANDING = ("state", "draft", "waiting", "noted", "told", "danger", "misses")
 
 
 def last_turn(session: Session, call: Call) -> Turn | None:
@@ -23,7 +27,24 @@ def is_answered(call: Call, last: Turn | None, words: str) -> bool:
     """The agent sends the same words again when an answer got lost. Nothing may have happened in between."""
     if last is None or not last.status or words_of(last.said) != words_of(words):
         return False
-    return last.status != "confirm" or (call.state == "confirming" and call.draft["read_back"] in last.reply)
+    if last.status != "confirm":
+        return True
+    before = call.before or {}
+    if before.get("turn") == last.id and (before["danger"] or before["state"] == "confirming") and before["noted"] == call.noted:
+        # The question was open already and these words did not settle it, so the same "no" is a new answer.
+        return False
+    asked = call.danger["question"] if call.danger else (call.draft or {}).get("read_back")
+    return bool(asked) and asked in last.reply
+
+
+def as_it_stood(call: Call, last: Turn | None, words: str) -> dict:
+    """How the call stood before this sentence began. If these words are only more of the last ones, that is before the
+    last ones, so one sentence is never two reports."""
+    before = call.before or {}
+    goes_on = last is not None and before.get("turn") == last.id and utc_now() - last.started_at < STILL_SPEAKING
+    if goes_on and has_grown(last.said, words):
+        return {key: before[key] for key in STANDING}
+    return {key: getattr(call, key) for key in STANDING}
 
 
 def hear(session: Session, sarvam: Sarvam, call: Call, words: str, now: datetime) -> Turn:
@@ -43,9 +64,12 @@ def hear(session: Session, sarvam: Sarvam, call: Call, words: str, now: datetime
         with session.no_autoflush:
             turn = session.get(Turn, turn_id)
             turn.said = words
+            standing = as_it_stood(call, last, words)
+            call.sqlmodel_update(standing)
+            call.before = standing | {"turn": turn_id}
             conversation = Conversation(session, sarvam, call, turn, now)
             turn.reply = conversation.hear_words()
-        turn.status, turn.done = conversation.outcome, True
+        turn.status, turn.done, call.last_at = conversation.outcome, True, utc_now()
         session.add_all([call, turn])
         session.commit()
         return turn
@@ -53,7 +77,7 @@ def hear(session: Session, sarvam: Sarvam, call: Call, words: str, now: datetime
         saved = after_a_failure(session, call, turn_id, words, now)
         if saved is None:
             raise
-        saved.status = "done"
+        saved.status = "confirm" if call.danger else "done"
         session.commit()
         return saved
 

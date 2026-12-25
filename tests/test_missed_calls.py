@@ -43,8 +43,9 @@ def test_the_words_of_a_missed_call_wait_for_a_supervisor(client, db):
     assert rows(db, Attendance) == rows(db, Report) == rows(db, Alert) == []
 
 
-def test_a_call_that_the_app_heard_is_not_kept_again(tool, client, db):
+def test_a_call_that_the_app_heard_is_not_kept_again(tool, yes, client, db):
     tool("attendance", interaction="heard", day="today", part="full")
+    yes(interaction="heard")
     ended(client, (SAID, "x"), id="heard")
     assert rows(db, Review) == [] and len(rows(db, CallEnd)) == 1
 

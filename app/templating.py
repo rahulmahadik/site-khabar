@@ -6,16 +6,17 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
-from starlette.background import BackgroundTask
+from starlette.background import BackgroundTasks
 
 from app import hours, rules, samples
+from app.callers import names_of
 from app.config import SITE_TIMEZONE, STATIC
 from app.hindi import page_in_hindi
 from app.languages import LANGUAGES, NAMES, supported
 from app.models import Call, CallEnd
 from app.reading import translate_missing
 from app.spoken_clips import clip_address
-from app.topics import NEED_ANSWER, WHO
+from app.topics import NEED_ANSWER
 from app.tour import step_at
 from app.waiting import menu_counts
 
@@ -26,10 +27,12 @@ def when(stored: datetime) -> str:
     return f"{stored.astimezone(SITE_TIMEZONE):%d %b, %H:%M}"
 
 
-def unconfirmed(call: Call, end: CallEnd | None) -> str:
-    """The topic that was still open when the call stopped. A browser call has no end of its own."""
-    topic = end.unconfirmed if end else (call.draft or {}).get("topic", "")
-    return "caller" if topic in (*WHO, "whose") else topic
+def unconfirmed(call: Call, end: CallEnd | None) -> list[str]:
+    """The topics that had no last yes when the call stopped. A browser call has no end of its own."""
+    if end and end.unconfirmed:
+        return end.unconfirmed.split(", ")
+    visit = [call.draft] if call.draft and call.draft["topic"] == "visit" else []
+    return list(dict.fromkeys(note["topic"] for note in [*call.noted, *visit]))
 
 
 class Pages(Jinja2Templates):
@@ -45,7 +48,9 @@ class Pages(Jinja2Templates):
         if reader and reader.missing:
             state = request.app.state
             wanted = (state.engine, state.sarvam, state.tried, reader.missing, reader.language)
-            response.background = BackgroundTask(translate_missing, *wanted)
+            # Work that is already waiting, like ringing the manager, goes first and is never replaced.
+            response.background = getattr(request.state, "afterwards", None) or BackgroundTasks()
+            response.background.add_task(translate_missing, *wanted)
         return response
 
 
@@ -160,6 +165,7 @@ templates.env.filters.update(
     html_lang=lambda code: LANGUAGES[supported(code)]["html"],
 )
 templates.env.globals.update(
+    names_of=names_of,
     languages=NAMES,
     need_answer=NEED_ANSWER,
     tour_step=step_at,

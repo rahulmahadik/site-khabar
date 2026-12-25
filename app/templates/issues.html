@@ -16,20 +16,29 @@
       {% for report, worker in issues %}
       {% set days = (today - (report.created_at | site_day)).days %}
       <tr>
-        <td class="max-w-md">{{ ui.words(request.state.reader.report(report, worker), "font-semibold") }}
+        <td class="max-w-md">{{ ui.words(request.state.reader.report(report, workers.get(report.reported_by, worker)), "font-semibold") }}
           {% if report.item %}<p class="text-sm text-muted">Needed: {{ report.item }}{% if report.item_count %}, {{ report.item_count }}{% endif %}</p>{% endif %}
           {% if report.topic == "safety" %}<a href="/print/incident/{{ report.id }}" class="link inline-block py-1 text-xs">Incident report</a>{% endif %}
           {% if others.get(report.id) %}<p class="text-sm text-accent"><span>Also reported by</span> {{ ui.people(others[report.id] | unique(attribute="id") | list) }}</p>{% endif %}</td>
         <td data-label="Topic"><span class="tag {{ tone['bad' if report.danger else 'off'] }}">{{ "Danger" if report.danger else topics[report.topic] }}</span></td>
-        <td data-label="Reported by"><span class="@max-3xl:text-right">{% if worker.id %}<a href="/workers/{{ worker.id }}" class="inline-block py-1 font-medium hover:underline">{{ worker.label }}</a>{% else %}<span class="inline-block py-1 font-medium">{{ worker.label }}</span>{% endif %}<span class="block text-xs text-muted">{% if report.unproven_phone %}<span>{% if report.danger and report.decided_by and report.status == "open" %}Confirmed by {{ report.decided_by }}{% elif report.worker_id %}From another phone, please confirm{% else %}Unknown caller, please confirm{% endif %}</span>, {{ report.unproven_phone | mask }}. {% endif %}{% if report.call_id and request.state.can_edit %}<a href="/calls/{{ report.call_id }}" class="link inline-block py-1.5">{{ report.source | source }}</a>{% else %}{{ report.source | source }}{% endif %}</span></span></td>
+        <td data-label="Reported by"><span class="@max-3xl:text-right">{% if worker.id %}{% set teller = workers.get(report.reported_by, worker) %}<a href="/workers/{{ teller.id }}" class="inline-block py-1 font-medium hover:underline">{{ teller.label }}</a>{% if teller.id != worker.id %}<span class="block text-sm">for {{ worker.label }}</span>{% endif %}{% else %}<span class="inline-block py-1 font-medium">{{ worker.label }}</span>{% endif %}<span class="block text-xs text-muted">{% if report.unproven_phone %}<span>{% if report.danger and report.decided_by and report.status == "open" %}Confirmed by {{ report.decided_by }}{% elif report.worker_id %}From another phone, please confirm{% else %}Unknown caller, please confirm{% endif %}</span>, {{ report.unproven_phone | mask }}. {% endif %}{% if report.call_id and request.state.can_edit %}<a href="/calls/{{ report.call_id }}" class="link inline-block py-1.5">{{ report.source | source }}</a>{% else %}{{ report.source | source }}{% endif %}</span></span></td>
         <td data-label="Age" class="text-muted">{% if not days %}Today{% else %}{{ days }} {{ "day" if days == 1 else "days" }} old{% endif %}{% if show != "open" %}{{ ui.by({"in_progress": "Started", "closed": "Closed"}[show], report.decided_by) }}{% endif %}</td>
         {% if can_edit %}<td class="@max-3xl:pt-3"><div class="flex w-full gap-2 @3xl:w-auto">
           {% for status, label, style in {"open": [("in_progress", "Start", "button-quiet"), ("closed", "Close", "button")], "in_progress": [("open", "Back to open", "button-quiet"), ("closed", "Close", "button")], "closed": [("open", "Open again", "button-quiet")]}[show] %}<form method="post" action="/issues/{{ report.id }}" class="flex-1"><input type="hidden" name="status" value="{{ status }}"><button class="{{ style }} w-full py-2 whitespace-nowrap">{{ label }}</button></form>{% endfor %}
-        </div></td>{% endif %}
+        </div>{% if show == "open" and not report.danger %}<form method="post" action="/issues/{{ report.id }}/mistake" class="mt-1" data-confirm="Take this off the list? It was never an issue. It stays in the change log."><button class="link min-h-11 cursor-pointer text-sm">Saved by mistake</button></form>{% endif %}</td>{% endif %}
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}{{ ui.empty("check", {"open": "No open issues here.", "in_progress": "Nothing is in progress.", "closed": "Nothing has been closed yet."}[show]) }}{% endif %}
 </div>
+{% if dangers %}
+<details class="panel mt-5 overflow-hidden"><summary class="flex min-h-11 cursor-pointer items-center px-5 py-3 font-semibold">How danger reports ended</summary>
+  <ul class="divide-y divide-line border-t border-line">
+    {% for alert in dangers %}{% set label, colour = ended[alert.state] %}
+    <li class="flex flex-wrap items-start justify-between gap-3 px-5 py-3"><div class="min-w-0 flex-1 basis-64">{{ ui.danger_words(alert, workers) }}<p class="mt-0.5 text-sm text-muted">{{ ui.danger_from([alert], workers) }}. <span>{{ alert.created_at | when }}</span></p></div><span class="tag {{ tone[colour] }}">{{ label }}</span></li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
 {% endblock %}

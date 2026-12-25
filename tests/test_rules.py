@@ -6,7 +6,7 @@ import pytest
 from sqlmodel import Session, select
 
 from app import rules
-from app.languages import DEFAULT, LANGUAGES, say_overtime
+from app.languages import DEFAULT, LANGUAGES, say_overtime, ways
 from app.models import Worker
 from app.seed import WORKERS, seed
 from app.topics import SHAPES, WORDS, AttendanceShape, LeaveShape
@@ -114,8 +114,11 @@ def test_every_language_is_complete():
     expected = LANGUAGES[DEFAULT]["say"]
     for code, language in LANGUAGES.items():
         assert language["say"].keys() == expected.keys(), code
-        for key, line in language["say"].items():
-            assert set(re.findall(r"{(\w+)}", line)) == set(re.findall(r"{(\w+)}", expected[key])), (code, key)
+        for key in expected:
+            lines, same = ways(code, key), ways(DEFAULT, key)
+            assert len(lines) == len(same) and all(lines), (code, key)
+            for line, other in zip(lines, same, strict=True):
+                assert set(re.findall(r"{(\w+)}", line)) == set(re.findall(r"{(\w+)}", other)), (code, key)
         assert len(language["months"].split()) == 12
         assert say_overtime(code, 90)
 

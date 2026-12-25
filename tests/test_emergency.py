@@ -291,6 +291,7 @@ def test_cancel_and_end(client, alert, phones, db):
 def test_a_danger_report_never_starts_an_alert(client, crew, phones, db):
     body = {"interaction_id": "d", "phone": ASHA, "summary": "आग लगी है", "danger": "true"}
     client.post("/tools/safety", json=body, headers=BEARER)
+    client.post("/tools/request", json=body | {"words": "हाँ"}, headers=BEARER)
     assert rows(db, Emergency) == [] and called(phones) == ["+15550109999"]
 
 

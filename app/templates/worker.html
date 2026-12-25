@@ -13,6 +13,8 @@
   {% if shows_money %}<a href="/wages/{{ worker.id }}" class="button-quiet">{{ icon("wallet") }}Payslip</a>{% endif %}
   {% if manager %}<a href="/workers/{{ worker.id }}/edit" class="button-quiet">{{ icon("pencil") }}Edit</a>{% endif %}
 </div>
+{% if odd_wage %}<p class="notice-warn mb-4 flex flex-wrap items-center gap-x-3 gap-y-1"><span class="flex-1 basis-60">A daily wage of {{ worker.daily_wage_paise | money }} is unusual. Is it the pay for a month?</span>{% if manager %}<a href="/workers/{{ worker.id }}/edit" class="link inline-block py-1">Check the wage</a>{% endif %}</p>{% endif %}
+{% if spoke and manager %}<form method="post" action="/workers/{{ worker.id }}/language" class="notice-warn mb-4 flex flex-wrap items-center gap-3"><span class="flex-1 basis-60">In the last call they spoke {{ spoke | language }}. The greeting is in {{ worker.language | language }}.</span><button class="button-quiet py-2">Greet them in {{ spoke | language }}</button></form>{% endif %}
 <dl class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
   {% for label, value, about in [("Days", wages.half_days | days, "this month"), ("Overtime", wages.overtime_minutes | hours, "this month"), ("Earned", wages.earned_paise | money, "this month"), ("Still to pay", wages.balance_paise | money, "every month so far")] if shows_money or label in ("Days", "Overtime") %}
   <div class="panel p-4 sm:p-5"><dt class="text-sm font-medium text-muted">{{ label }}</dt><dd class="mt-2 text-2xl font-semibold tracking-tight">{{ value }}</dd><dd class="text-xs text-muted">{{ about }}</dd></div>

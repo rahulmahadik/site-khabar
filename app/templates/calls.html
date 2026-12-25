@@ -16,7 +16,7 @@
         <td data-label="Language">{{ call.language | language }}</td>
         <td data-label="Came in"><span class="@max-3xl:text-right">{{ call.created_at | when }}<span class="block text-xs text-muted">{{ call.source | source }}</span></span></td>
         <td data-label="Length" class="text-muted">{% if end %}{{ end.seconds // 60 }} min {{ end.seconds % 60 }} s{% else %}Not known{% endif %}</td>
-        <td data-label="Status">{% set left = call | unconfirmed(end) %}{% if left %}<span class="tag tag-wait">{{ left | topic }} not confirmed</span>{% elif call.state == "ended" %}<span class="tag tag-good">Finished</span>{% else %}<span class="tag tag-off">Not closed</span>{% endif %}</td>
+        <td data-label="Status">{% set left = call | unconfirmed(end) %}{% if left %}<span class="tag tag-wait">{{ "Ended before the last yes" if call.state == "ended" else "Waiting for the last yes" }}</span>{% elif call.state == "ended" %}<span class="tag tag-good">Finished</span>{% else %}<span class="tag tag-off">Not closed</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>

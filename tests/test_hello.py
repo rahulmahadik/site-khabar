@@ -5,11 +5,12 @@ from html import unescape
 from zoneinfo import ZoneInfo
 
 import pytest
+from sqlmodel import select
 
 from app.config import SITE_TIMEZONE, Settings
 from app.deps import site_now
 from app.languages import NAMES, hello, say
-from app.models import Worker
+from app.models import Review, Worker
 from tests.conftest import FRIDAY, OTHER_PHONE, PASSWORD, RAMESH, person, sign_in_as
 from tests.test_notices import announce, check  # noqa: F401
 from tests.test_worker_line import ADVANCE
@@ -89,12 +90,12 @@ def said_once(line, code="hi-IN"):
     return line.count(say(code, "welcome")) == 1 and line.count("नमस्ते") == 1
 
 
-def test_news_and_an_unfinished_report_follow_one_hello(tool, call, announce):  # noqa: F811
+def test_news_follows_one_hello_and_what_was_left_open_waits_for_a_person(tool, call, announce, db):  # noqa: F811
     announce()
     call().speak("दो हज़ार एडवांस", ADVANCE, topic="advance")
     news = tool("caller", phone=RAMESH, interaction="other")["greeting"]
-    assert "2000 रुपये एडवांस" in news and said_once(news)
-    assert say("hi-IN", "ask_topic") not in news
+    assert "2000" not in news and said_once(news)
+    assert [review.topic for review in db.exec(select(Review))] == ["advance"]
 
 
 def test_an_announcement_follows_one_hello(tool, announce):  # noqa: F811
@@ -104,12 +105,10 @@ def test_an_announcement_follows_one_hello(tool, announce):  # noqa: F811
 
 
 def test_there_is_no_second_hello_once_the_caller_is_known(tool, call):
-    draft = tool("identity", phone=SHARED, employee_id="1007")
-    known = tool("confirm", phone=SHARED, draft_id=draft["draft_id"], answer="yes")["say"]
+    known = tool("identity", phone=SHARED, employee_id="1007")["say"]
     phone = call.by_id(7)
-    phone.speak("1007", person(employee_id="1007"))
-    for line in (draft["say"], known, phone.yes()):
-        assert "नमस्ते" not in line and say("hi-IN", "welcome") not in line
+    for line in (known, phone.speak("1007", person(employee_id="1007"))):
+        assert "Kamla Sahu" in line and "नमस्ते" not in line and say("hi-IN", "welcome") not in line
 
 
 @pytest.mark.parametrize("code", NAMES)

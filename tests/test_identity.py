@@ -9,15 +9,14 @@ from app.languages import NAMES, say
 from app.models import Alert, Attendance, Call, Payment, Report, Review, Site, Worker
 from app.sites import any_site
 from tests.conftest import BEARER, FRIDAY, OTHER_PHONE, PIN, person, sign_in_as
-from tests.test_worker_line import ADVANCE, FULL, HALF, NOTE, rows
+from tests.test_worker_line import ADVANCE, FULL, HALF, rows
 
 
 @pytest.fixture
 def as_ramesh(stranger):
     """Someone on another phone who says they are Ramesh, ID 1001."""
-    assert "आप Ramesh Yadav हैं, आईडी 1 0 0 1" in stranger.speak("आईडी एक शून्य शून्य एक", person(employee_id="1001"))
-    reply = stranger.yes()
-    assert "सुपरवाइज़र इसे एक बार जाँच लेगा। बताइए, क्या बात है?" in reply
+    reply = stranger.speak("आईडी एक शून्य शून्य एक", person(employee_id="1001"))
+    assert "धन्यवाद Ramesh Yadav। सुपरवाइज़र इसे एक बार देख लेंगे।" in reply
     return stranger
 
 
@@ -52,9 +51,8 @@ def test_two_people_with_one_name_and_one_phone_are_told_apart_by_id(call, db):
     phone = call_shared(call, db)
     assert "एक से ज़्यादा लोग" in phone.greeting
     assert "अपनी कर्मचारी आईडी बोलिए" in phone.speak("कमला साहू", person("कमला साहू", name_en="Kamla Sahu"))
-    assert "Kamla Sahu हैं, आईडी 1 0 0 7" in phone.speak("एक शून्य शून्य सात", person(employee_id="1007"))
-    reply = phone.yes()
-    assert "जाँच" not in reply
+    reply = phone.speak("एक शून्य शून्य सात", person(employee_id="1007"))
+    assert "Kamla Sahu" in reply and "देख लेंगे" not in reply
     phone.speak("आधा दिन", HALF, topic="attendance")
     phone.yes()
     assert [row.worker_id for row in rows(db, Attendance)] == [7]
@@ -76,8 +74,7 @@ def test_wrong_ids_are_never_guessed_and_end_in_a_message(stranger, db, client):
     for _ in range(2):
         assert "यह आईडी नहीं मिली" in stranger.speak("999", person(employee_id="999"))
     assert "पहचान नहीं पाया" in stranger.speak("999", person(employee_id="999"))
-    assert "दर्ज करूँ" in stranger.speak("मेरी मज़दूरी नहीं मिली", NOTE)
-    assert "जाँच के बाद" in stranger.yes()
+    assert "लिख लिया" in stranger.speak("मेरी मज़दूरी नहीं मिली")
     [review] = rows(db, Review)
     assert (review.worker_id, review.topic, review.phone) == (None, "message", OTHER_PHONE)
     page = client.get("/review").text
@@ -96,7 +93,7 @@ def test_same_id_on_two_sites_asks_for_the_site(stranger, db):
     db.commit()
     assert "एक से ज़्यादा साइट" in stranger.speak("1001", person(employee_id="1001"))
     reply = stranger.speak("पीपल हाउस", person(site="Peepal House", employee_id="1001"))
-    assert "आप Asha हैं" in reply
+    assert "धन्यवाद Asha" in reply
 
 
 @pytest.mark.parametrize(
@@ -104,7 +101,7 @@ def test_same_id_on_two_sites_asks_for_the_site(stranger, db):
 )
 def test_claims_from_another_phone_wait_and_do_not_count(as_ramesh, db, topic, record):
     as_ramesh.speak("...", *([record] if record else []), topic=topic)
-    assert "जाँच के बाद ही गिना जाएगा" in as_ramesh.yes()
+    assert "देखकर पक्की करेंगे" in as_ramesh.yes()
     assert rows(db, Attendance) == [] and rows(db, Report) == []
     [review] = rows(db, Review)
     assert (review.worker_id, review.topic, review.phone, review.status) == (1, topic, OTHER_PHONE, "waiting")
@@ -117,7 +114,6 @@ def test_another_phone_never_hears_money_plans_or_answers(as_ramesh, db):
     wages = as_ramesh.speak("कितना पैसा बना", topic="wages")
     assert "दर्ज फ़ोन पर बताई जाती है" in wages
     assert not any(secret in wages for secret in ("800", "677", "677", "₹"))
-    as_ramesh.no()
     work = as_ramesh.speak("आज क्या काम है", topic="todays_work")
     assert "ईंट" not in work and "दर्ज फ़ोन पर" in work
     attendance = as_ramesh.speak("आधा दिन", HALF, topic="attendance")
@@ -129,13 +125,12 @@ def test_answers_to_requests_are_kept_from_another_phone(tool, db):
     db.add(Report(**asked, draft_id="1", amount_paise=500_000))
     db.commit()
     tool("caller")
-    draft = tool("identity", employee_id=1001)
-    assert "5000" not in tool("confirm", draft_id=draft["draft_id"], answer="yes")["say"]
+    assert "5000" not in tool("identity", employee_id=1001)["say"]
     assert "5000 रुपये का एडवांस" in tool("caller", "own", "+910000000001")["greeting"]
 
 
 def test_safety_is_accepted_at_once_from_anyone(as_ramesh, db, client):
-    as_ramesh.speak("रेलिंग ढीली है", NOTE, topic="safety")
+    as_ramesh.speak("रेलिंग ढीली है", topic="safety")
     as_ramesh.yes()
     [report] = rows(db, Report)
     assert (report.worker_id, report.unproven_phone) == (1, OTHER_PHONE)
@@ -151,7 +146,6 @@ def test_safety_before_the_name_is_known_goes_on_the_console(stranger, db):
 
 def test_new_worker_waits_until_checked(stranger, db, client):
     stranger.speak("मैं रतन, नीम टावर", person("रतन", "नीम टावर", name_en="Ratan"))
-    stranger.yes()
     stranger.speak("आधा दिन", HALF, topic="attendance")
     stranger.yes()
     assert rows(db, Attendance) == []
@@ -161,8 +155,8 @@ def test_new_worker_waits_until_checked(stranger, db, client):
 def test_reporting_for_a_coworker_is_recorded_as_such(call, db, client):
     phone = call()
     reply = phone.speak("1007 कमला का पूरा दिन लगाओ", person(employee_id="1007"), FULL, topic="attendance", for_other=0.9)
-    assert "Kamla Sahu, आईडी 1 0 0 7 के लिए" in reply and "Kamla Sahu, ID 1007" in reply
-    assert "जाँच के बाद" in phone.yes()
+    assert "Kamla Sahu, आईडी 1 0 0 7 के लिए: आज पूरा दिन" in reply
+    phone.yes()
     [review] = rows(db, Review)
     assert (review.worker_id, review.reporter_id) == (7, 1)
     assert "Ramesh Yadav, ID 1001" in client.get("/review").text
@@ -240,15 +234,14 @@ def test_queue_shows_on_the_front_page_and_guests_only_look(client, db):
     assert decide(client, review, "approved").status_code == 403
 
 
-def test_agent_settles_who_is_calling(tool, db):
+def test_agent_settles_who_is_calling(tool, db, yes):
     start = tool("caller", phone="+910000000005")
     assert start["known"] is False and "एक से ज़्यादा लोग" in start["greeting"]
     assert tool("attendance", day="today", phone="+910000000005", part="full")["status"] == "ask"
-    draft = tool("identity", phone="+910000000005", employee_id=1007.0)
-    assert draft["status"] == "confirm" and "1 0 0 7" in draft["say"]
-    tool("confirm", phone="+910000000005", draft_id=draft["draft_id"], answer="yes")
+    known = tool("identity", phone="+910000000005", employee_id=1007.0)
+    assert known["status"] == "identified" and "Kamla Sahu" in known["say"]
     draft = tool("attendance", day="today", phone="+910000000005", part="full")
-    tool("confirm", phone="+910000000005", draft_id=draft["draft_id"], answer="yes")
+    yes(draft, phone="+910000000005")
     assert [row.worker_id for row in rows(db, Attendance)] == [7]
 
 
@@ -257,19 +250,17 @@ def test_agent_leaves_a_message_when_nobody_can_be_placed(tool, db):
         assert tool("identity", employee_id="999")["status"] == "ask"
     assert tool("identity", employee_id="999")["status"] == "message"
     assert tool("advance", amount_rupees=500)["status"] == "message"
-    draft = tool("message", summary="पैसे नहीं मिले", summary_en="Not paid")
-    assert draft == tool("message", summary="पैसे नहीं मिले", summary_en="Not paid")
-    saved = tool("confirm", draft_id=draft["draft_id"], answer="yes")
-    assert saved == tool("confirm", draft_id=draft["draft_id"], answer="yes")
+    for _ in range(2):
+        tool("message", summary="पैसे नहीं मिले", summary_en="Not paid")
     assert [review.topic for review in rows(db, Review)] == ["message"]
 
 
-def test_agent_reports_for_a_coworker(tool, db):
+def test_agent_reports_for_a_coworker(tool, db, yes):
     own = {"phone": "+910000000001"}
     assert tool("attendance", day="today", **own, for_another_worker=True, part="full")["status"] == "ask"
     draft = tool("attendance", day="today", **own, for_employee_id=1007, part="full")
     assert "आईडी 1 0 0 7 के लिए" in draft["say"]
-    tool("confirm", **own, draft_id=draft["draft_id"], answer="yes")
+    yes(draft, **own)
     [review] = rows(db, Review)
     assert (review.worker_id, review.reporter_id) == (7, 1)
 
@@ -303,28 +294,25 @@ def test_older_database_gets_ids_and_shared_phones(tmp_path):
 
 
 @pytest.mark.parametrize("language", NAMES)
-def test_the_agent_goes_on_as_soon_as_the_id_is_confirmed(tool, db, language):
+def test_the_agent_goes_on_as_soon_as_the_id_is_known(tool, db, language, yes):
     ramesh = db.get(Worker, 1)
     ramesh.language = language
     db.add(ramesh)
     db.commit()
     in_language = {"language_name": NAMES[language]}
     tool("caller", **in_language)
-    draft = tool("identity", employee_id="1001", **in_language)
-    known = tool("confirm", draft_id=draft["draft_id"], answer="yes", **in_language)
-    assert known == tool("confirm", draft_id=draft["draft_id"], answer="yes", **in_language)
+    known = tool("identity", employee_id="1001", **in_language)
     assert (known["status"], known["next_draft_id"]) == ("identified", "")
     assert known["say"] == say(language, "person_known", name="Ramesh Yadav", notice=say(language, "other_phone"))
     assert "?" not in known["say"]
     report = tool("attendance", day="today", part="full", overtime_said="true", overtime_hours="2", **in_language)
-    assert report["status"] == "confirm"
-    assert tool("confirm", draft_id=report["draft_id"], answer="yes", **in_language)["status"] == "saved"
+    assert report["status"] == "done"
+    assert yes(report, **in_language)["status"] == "saved"
     [review] = rows(db, Review)
     assert (review.worker_id, review.topic) == (1, "attendance")
 
 
 def test_the_agent_goes_on_with_a_new_worker(tool):
-    draft = tool("identity", name="आशा", name_en="Asha", site="नीम टावर")
-    known = tool("confirm", draft_id=draft["draft_id"], answer="yes")
+    known = tool("identity", name="आशा", name_en="Asha", site="नीम टावर")
     assert known["status"] == "identified" and "?" not in known["say"]
-    assert tool("attendance", day="today", part="full")["status"] == "confirm"
+    assert tool("attendance", day="today", part="full")["status"] == "done"

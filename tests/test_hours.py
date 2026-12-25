@@ -137,10 +137,10 @@ def test_every_part_of_the_day_sounds_different(code):
     assert "8" in say_time(code, 8 * 60).split() and "12:30" in say_time(code, 24 * 60 + 30).split()
 
 
-def test_times_are_read_back_and_kept_apart_from_the_time_of_the_call(day_shift, call, db, client):
+def test_times_are_noted_and_kept_apart_from_the_time_of_the_call(day_shift, call, db, client):
     phone = call()
     reply = phone.speak("साढ़े आठ बजे आया, पाँच बजे निकला", told("8:30", "5"), topic="times")
-    assert "25 दिसंबर: आने का समय सुबह 8:30, जाने का समय शाम 5। सही है?" in reply
+    assert "लिख लिया: आने का समय सुबह 8:30, जाने का समय शाम 5।" in reply
     assert rows(db, DayTimes) == []
     phone.yes()
     [row] = rows(db, DayTimes)
@@ -180,14 +180,14 @@ def test_a_changed_time_keeps_the_old_one_in_the_log(day_shift, call, db):
     phone.yes()
     assert "पहले से दर्ज है" in phone.speak("आठ बजे आया", told("8"), topic="times")
     reply = phone.speak("नौ बजे आया था", told("9"), topic="times")
-    assert "पहले यह दर्ज है: आने का समय सुबह 8" in reply
+    assert "आने का समय सुबह 9" in reply
     phone.yes()
     assert rows(db, DayTimes)[0].came == 540
     assert rows(db, Change)[0].what == (
         "Changed the times of Ramesh Yadav, ID 1001 on 25 Dec: came at 08:00. Now: came at 09:00"
     )
     phone.speak("समय रद्द करो", {"what": "times"}, topic="cancel")
-    assert "रद्द हो गया" in phone.yes()
+    phone.yes()
     assert rows(db, DayTimes) == []
 
 
@@ -203,10 +203,10 @@ def test_a_missing_or_doubtful_time_is_asked(call, db):
 def test_yesterday_and_times_set_in_the_console_wait_for_a_check(day_shift, call, db, client):
     phone = call()
     phone.speak("कल नौ बजे आया", told("9", day="yesterday"), topic="times")
-    assert "जाँच के बाद" in phone.yes()
+    assert "देखकर पक्की करेंगे" in phone.yes()
     client.post("/attendance/1/times", data={"came": "08:00", "left": ""})
     phone.speak("नौ बजे आया", told("9"), topic="times")
-    assert "जाँच के बाद" in phone.yes()
+    assert "देखकर पक्की करेंगे" in phone.yes()
     page = client.get("/review").text
     assert "Came at 09:00 on 24 Dec" in page and "Told a day late" in page
     assert "Set in the console" in page and "in place of came at 08:00" in page
@@ -220,10 +220,9 @@ def test_yesterday_and_times_set_in_the_console_wait_for_a_check(day_shift, call
 def test_another_phone_waits_and_hears_nothing_saved(day_shift, client, db, stranger):
     client.post("/attendance/1/times", data={"came": "08:00", "left": ""})
     stranger.speak("1001", person(employee_id="1001"))
-    stranger.yes()
     reply = stranger.speak("नौ बजे आया", told("9"), topic="times")
     assert "सुबह 9" in reply and "सुबह 8" not in reply
-    assert "जाँच के बाद" in stranger.yes()
+    stranger.yes()
     assert rows(db, DayTimes)[0].came == 480
 
 
@@ -247,18 +246,18 @@ def test_a_guest_can_see_times_but_not_set_them(day_shift, client, db):
     assert client.post("/attendance/1/times", data={"came": "08:00", "left": ""}).status_code == 403
 
 
-def test_a_night_shift_told_after_midnight(tool, clock, db, client):
+def test_a_night_shift_told_after_midnight(tool, clock, db, client, yes):
     set_hours(db, 1200, 300)
     clock(at(5, 10))
     asked = tool("attendance", day="today", part="full")
     assert "24 दिसंबर" in asked["say"]
-    assert tool("confirm", draft_id=asked["draft_id"], answer="yes")["status"] == "saved"
+    assert yes(asked)["status"] == "saved"
     assert rows(db, Attendance)[0].day == YESTERDAY
     assert rows(db, Review) == []
     assert tool("caller", interaction="next")["attendance_today"] is True
     asked = tool("times", day="today", came="8:15", left="now")
-    assert "24 दिसंबर: आने का समय रात 8:15, जाने का समय सुबह 5:10" in asked["say"]
-    tool("confirm", draft_id=asked["draft_id"], answer="yes")
+    assert "आने का समय रात 8:15, जाने का समय सुबह 5:10" in asked["say"]
+    yes(asked)
     [row] = rows(db, DayTimes)
     assert (row.day, row.came, row.left) == (YESTERDAY, 1215, 1750)
 
@@ -266,9 +265,9 @@ def test_a_night_shift_told_after_midnight(tool, clock, db, client):
 def test_a_missed_ride_shows_on_today_until_there_is_news(day_shift, call, client, db):
     phone = call()
     reply = phone.speak("गाड़ी नहीं आई", ride("missed", at="7:20"), topic="transport")
-    assert "साइट आने की गाड़ी, नहीं मिली, सुबह 7:20। सही है?" in reply
+    assert "लिख लिया: साइट आने की गाड़ी, नहीं मिली, सुबह 7:20।" in reply
     assert "Pick-up and drop" not in client.get("/").text
-    assert "To the site, missed at 07:20" in phone.yes()
+    phone.yes()
     page = client.get("/").text
     assert "Pick-up and drop" in page and "To the site, missed at 07:20" in page
     assert "पहले से दर्ज है" in phone.speak("गाड़ी नहीं आई", ride("missed", at="7:20"), topic="transport")
@@ -299,35 +298,33 @@ def test_the_way_comes_from_the_hour_or_is_asked(call, clock, db):
     phone = call()
     assert "घर जाने की" in phone.speak("गाड़ी नहीं आई", ride("missed", way="not_said"), topic="transport")
     assert "साइट आने की गाड़ी" in phone.speak("साइट वाली", ride("missed"))
-    phone.no()
     set_hours(db)
-    reply = phone.speak("गाड़ी नहीं आई", ride("missed", way="not_said"), topic="transport")
+    reply = call().speak("गाड़ी नहीं आई", ride("missed", way="not_said"), topic="transport")
     assert "घर जाने की गाड़ी, नहीं मिली" in reply
-    assert "मिल गई, इंतज़ार" in phone.speak("गाड़ी", ride("not_said"), topic="transport", answer={"change": 0.9})
+    assert "मिल गई, इंतज़ार" in call().speak("गाड़ी", ride("not_said"), topic="transport")
 
 
-def test_a_cancelled_ride_is_gone(day_shift, tool, db):
+def test_a_cancelled_ride_is_gone(day_shift, tool, db, yes):
     def tell(path, **fields):
         asked = tool(path, **fields)
-        return tool("confirm", draft_id=asked["draft_id"], answer="yes")
+        return yes(asked)
 
     for _ in range(2):
         assert tell("transport", way="to_site", status="missed")["status"] == "saved"
-        assert "रद्द हो गया" in tell("cancel", what="transport")["say"]
+        assert tell("cancel", what="transport")["status"] == "saved"
         assert rows(db, Ride) == []
     assert "Cancelled for Ramesh Yadav, ID 1001: To the site, missed" in rows(db, Change)[-1].what
 
 
-def test_a_pin_is_enough_for_times_and_transport_but_not_attendance(day_shift, tool, db, client):
+def test_a_pin_is_enough_for_times_and_transport_but_not_attendance(day_shift, tool, db, client, yes):
     db.get(Site, 1).worker_pins = True
     set_pin(db.get(Worker, 1), "4729")
     db.commit()
-    asked = tool("identity", phone=OTHER_PHONE, employee_id="1001")
-    assert tool("confirm", phone=OTHER_PHONE, draft_id=asked["draft_id"], answer="yes")["status"] == "pin"
+    assert tool("identity", phone=OTHER_PHONE, employee_id="1001")["status"] == "pin"
     tool("pin", phone=OTHER_PHONE, pin="4729")
     for path, fields in [("times", {"day": "today", "came": 8}), ("transport", ride("dropped")), ("attendance", {"day": "today", "part": "full"})]:
         asked = tool(path, phone=OTHER_PHONE, **fields)
-        tool("confirm", phone=OTHER_PHONE, draft_id=asked["draft_id"], answer="yes")
+        yes(asked, phone=OTHER_PHONE)
     assert (len(rows(db, DayTimes)), len(rows(db, Ride)), len(rows(db, Attendance))) == (1, 1, 0)
     assert [review.topic for review in rows(db, Review)] == ["attendance"]
 
@@ -354,9 +351,7 @@ def test_the_download_and_the_worker_page_have_the_times(day_shift, client):
     assert "Came at 08:20, left at 16:00" in page and "20 min late, 1 h early, 7 h 40 min on site" in page
 
 
-def test_an_unfinished_time_is_offered_again(day_shift, call, db):
+def test_an_unfinished_time_waits_for_a_check(day_shift, call, db):
     call().speak("आठ बजे आया", told("8"), topic="times")
-    phone = call()
-    assert "आने का समय सुबह 8" in phone.greeting
-    phone.yes()
-    assert rows(db, DayTimes)[0].came == 480
+    call()
+    assert rows(db, DayTimes) == [] and [review.topic for review in rows(db, Review)] == ["times"]

@@ -4,8 +4,9 @@ import tomllib
 from pathlib import Path
 
 from app.languages import DEFAULT
+from app.models import Call
 from app.parts import SMALL_TALK, PartsShape
-from app.topics import LATER, TOPICS
+from app.topics import LATER, LISTS, SHAPES, TOPICS
 
 WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/samples.toml").read_text("utf-8"))
 SAYINGS = {saying["key"]: saying | {"words": saying["words"] | {"en-IN": saying["english"]}} for saying in WORDS["say"]}
@@ -34,7 +35,7 @@ READY = {
 def split(words: str) -> dict:
     """The parts of a ready sentence, each with its topic."""
     saying = BY_WORDS[plain(words)]
-    language = next(code for code, text in saying["words"].items() if plain(text) == plain(words))
+    language = next((code for code, text in saying["words"].items() if plain(text) == plain(words)), DEFAULT)
     parts = [SAYINGS[key] for key in saying.get("parts", [saying["key"]])]
     topics = [next((topic for topic in TOPICS if topic in part["finds"]), SMALL_TALK) for part in parts]
     return {
@@ -46,8 +47,9 @@ def split(words: str) -> dict:
     }
 
 
-def to_say(state: str, language: str) -> list[tuple[str, str]]:
+def to_say(call: Call) -> list[tuple[str, str]]:
     """What fits at this point of a call: a label, and the words in the language of the call."""
+    state, language = "confirming" if call.danger else call.state, call.language
     keys = {
         "identity": ["identity"],
         "listening": [*NEWS, "done"],
@@ -69,15 +71,20 @@ class WithSamples:
     def decide(self, state, questions: dict) -> dict:
         saying = BY_WORDS.get(plain(state.get("worker_said", "")))
         if saying:
-            finds = saying["finds"]
-            sorts = {key: finds.get(key, 0.0) for key in ("yes", "no", "change")}
-            sorts["unclear"] = 0.0 if any(sorts.values()) else 1.0
-            return {key: sorts if key == "answer" else finds.get(key, 0.0) for key in questions}
+            return {key: self._choice(question, saying["finds"]) if question["type"] == "choice" else saying["finds"].get(key, 0.0)
+                    for key, question in questions.items()}
         new = plain(state.get("new_report", ""))
         if new in READY and "same" in questions:
             earlier = questions["same"]["criteria"]
             return {"same": {next((key for key, text in earlier.items() if plain(text) == new), "none"): 1.0}}
         return self._sarvam.decide(state, questions)
+
+    @staticmethod
+    def _choice(question: dict, finds: dict) -> dict:
+        """What the sentence was written for, or else the choice for something new or unclear."""
+        chosen = {key: finds.get(key, 0.0) for key in question["criteria"]}
+        otherwise = next(key for key in ("adds", "unclear", "none", *chosen) if key in chosen)
+        return chosen if any(chosen.values()) else chosen | {otherwise: 1.0}
 
     def extract(self, instructions: str, said: str, shape, **more):
         if shape is PartsShape and plain(said) in BY_WORDS:
@@ -87,6 +94,9 @@ class WithSamples:
         words = said.splitlines()[-1].removeprefix(LATER) if said else ""
         saying = BY_WORDS.get(plain(words))
         given = saying and saying["record"] | {"summary": words, "summary_en": saying["english"]}
+        one = next((item for topic, item in LISTS.items() if SHAPES[topic] is shape), None)
+        if given and one and one.model_fields.keys() <= given.keys():
+            return shape(items=[{name: given[name] for name in one.model_fields}])
         if given and shape.model_fields.keys() <= given.keys():
             return shape(**{name: given[name] for name in shape.model_fields})
         return self._sarvam.extract(instructions, said, shape, **more)

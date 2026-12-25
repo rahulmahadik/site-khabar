@@ -14,24 +14,32 @@
     const trouble = document.getElementById("trouble");
     const words = live.querySelector("[data-trouble]");
     if (trouble.textContent.trim() !== words.textContent.trim()) trouble.replaceChildren(...words.children);
-    const danger = live.querySelector("[data-danger]");
-    const at = Number(danger.dataset.danger);
-    const key = `danger-seen-${danger.dataset.site}`;
+    const { site, place } = live.querySelector("[data-dangers]").dataset;
+    const open = [...live.querySelectorAll("[data-danger]")];
+    const key = `dangers-seen-${site}`;
     // On the first visit from this browser the older ones are on Today already.
-    if (localStorage.getItem(key) === null) localStorage.setItem(key, at);
-    const isNew = at > Number(localStorage.getItem(key));
-    document.title = isNew ? `(!) ${title}` : title;
-    if (!isNew) return alarm.replaceChildren();
-    const { site, place } = danger.dataset;
-    document.dispatchEvent(new CustomEvent("danger", { detail: { at, site, place, title: danger.querySelector("p").textContent } }));
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(open.map((danger) => danger.dataset.key)));
+    // Only what is still open is remembered. A danger that changes, such as from being checked to confirmed, shows again.
+    const seen = JSON.parse(localStorage.getItem(key)).filter((known) => open.some((danger) => danger.dataset.key === known));
+    localStorage.setItem(key, JSON.stringify(seen));
+    // Today and a call in the browser say themselves that a danger is being checked, so nothing covers them.
+    const told = document.querySelector("#talk, #alerts") !== null;
+    const fresh = open.filter((danger) => !seen.includes(danger.dataset.key) && !(told && "calm" in danger.dataset));
+    const danger = fresh.find((one) => "loud" in one.dataset) ?? fresh[0];
+    document.title = danger && "loud" in danger.dataset ? `(!) ${title}` : title;
+    if (!danger) return alarm.replaceChildren();
+    if ("loud" in danger.dataset) {
+      const at = Number(danger.dataset.danger);
+      document.dispatchEvent(new CustomEvent("danger", { detail: { at, site, place, title: danger.querySelector("p").textContent } }));
+    }
     // The same alert is not put in twice, or it would be read aloud every few seconds.
-    const report = danger.textContent;
+    const report = danger.dataset.key + danger.textContent;
     if (alarm.dataset.words === report && alarm.childElementCount) return;
     alarm.dataset.words = report;
-    alarm.replaceChildren(...danger.children);
+    alarm.replaceChildren(danger);
     alarm.querySelectorAll("[data-seen]").forEach((button) =>
       button.addEventListener("click", () => {
-        localStorage.setItem(key, at);
+        localStorage.setItem(key, JSON.stringify([...seen, danger.dataset.key]));
         alarm.replaceChildren();
         document.title = title;
         document.dispatchEvent(new Event("danger-seen"));

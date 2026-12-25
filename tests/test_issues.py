@@ -14,8 +14,9 @@ from tests.conftest import BEARER, PASSWORD, PIN, sign_in_as
 def report(client, db):
     def send(path, **fields):
         body = {"interaction_id": path, "phone": "+910000000001", **fields}
-        draft = client.post(f"/tools/{path}", json=body, headers=BEARER).json()
-        answer = body | {"draft_id": draft["draft_id"], "answer": "yes"}
+        noted = client.post(f"/tools/{path}", json=body, headers=BEARER).json()
+        asked = noted["draft_id"] or client.post("/tools/request", json=body | {"finished": True}, headers=BEARER).json()["draft_id"]
+        answer = body | {"draft_id": asked, "answer": "yes"}
         client.post("/tools/confirm", json=answer, headers=BEARER)
         db.expire_all()
         return db.exec(select(Report).order_by(Report.id.desc())).first()

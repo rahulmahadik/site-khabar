@@ -6,8 +6,9 @@ from fastapi import BackgroundTasks, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlmodel import Session
 
+from app.alarms import join_same
 from app.config import SITE_TIMEZONE, Settings
-from app.danger import call_manager
+from app.danger import call_manager, put_in_english
 from app.outbound import Outbound
 from app.repeats import join_repeats
 from app.sarvam import Sarvam
@@ -55,6 +56,8 @@ def require_secret(settings: Config, credentials: Credentials) -> None:
 
 def follow_up(request: Request, background: BackgroundTasks, now: Now) -> None:
     """Rings the manager and joins repeats after the reply, so the worker never waits for it."""
-    state = request.app.state
+    state, request.state.afterwards = request.app.state, background
     background.add_task(call_manager, state.engine, state.sarvam, state.outbound, state.settings, now)
+    background.add_task(put_in_english, state.engine, state.sarvam, state.tried)
+    background.add_task(join_same, state.engine, state.sarvam)
     background.add_task(join_repeats, state.engine, state.sarvam, now)

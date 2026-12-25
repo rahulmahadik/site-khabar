@@ -133,7 +133,7 @@ def test_every_page_fits_and_can_be_tapped(open_at, width, language, theme):
 
 def test_the_menu_and_the_danger_alert_fit_a_small_phone(open_at):
     page = open_at(360, 640)
-    page.evaluate("localStorage.setItem('danger-seen-1', 0)")
+    page.evaluate("localStorage.setItem('dangers-seen-1', '[]')")
     page.reload()
     alarm = page.locator("#alarm > div")
     expect(alarm).to_be_visible()

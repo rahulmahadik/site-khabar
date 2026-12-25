@@ -8,6 +8,8 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 from sqlmodel import Session
 
+from app import noting
+from app.alarms import leave_open_unanswered
 from app.alerting import place_calls
 from app.call_log import fetch_missed
 from app.daily_copy import keep_copy
@@ -48,6 +50,8 @@ def look(state, rounds: int) -> None:
     with Session(state.engine) as session:
         note_alive(session, state.health, now)
         delete_finished(session, site_day(now))
+        leave_open_unanswered(session, now)
+        noting.end_quiet_calls(session, now)
     place_calls(state.engine, state.outbound, now)
     if rounds % LOOK_EVERY == 0:
         call_manager(state.engine, state.sarvam, state.outbound, state.settings, now)

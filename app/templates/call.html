@@ -16,7 +16,7 @@
       {% for label, text, said in records %}<div class="py-2"><dt class="text-sm text-muted">{{ label }}</dt><dd>{{ text }}{% if said %}{{ ui.words(said) }}{% endif %}</dd></div>
       {% else %}<p class="text-sm text-muted">Nothing was confirmed, so nothing was saved.</p>{% endfor %}
     </dl>
-    {% set left = call | unconfirmed(end) %}{% if left %}<p class="notice-warn mt-3">{{ left | topic }} was read back but never confirmed.</p>{% endif %}
+    {% set left = call | unconfirmed(end) %}{% if left %}<p class="notice-warn mt-3">{{ "The call ended before the last yes. These wait under To check:" if call.state == "ended" else "Noted so far, and not saved before the last yes:" }} {% for topic in left %}<span>{{ topic | topic }}</span>{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
   </section>
 </div>
 {% endblock %}

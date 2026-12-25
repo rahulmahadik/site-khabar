@@ -46,7 +46,7 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 
 - Only an approved worker makes records and alarms at once. A name or an ID is a claim.
 - **A caller's number can be faked.** Knowing the number is a help and not proof, so look at the change log and talk to people when something seems wrong.
-- A danger is always taken, from anyone. From a worker's own phone, or from someone who gave a worker's ID, it shows at once, and the second kind is marked "from another phone, please confirm". From anyone else a person has to confirm it before the alarm starts.
+- A danger is always taken, from anyone. From a worker's own phone, or from someone who gave a worker's ID, the line asks if the manager shall be alerted, and the yes starts the alarm. The second kind is marked "from another phone, please confirm". From anyone else a person has to confirm it before the alarm starts. Calls to all workers only ever start when a manager presses and confirms.
 - People from outside need no ID. They hear nothing about workers, money or the site, and what they tell changes no other record by itself.
 - Numbers from any country are kept in one form, with + and the country code. If a number could belong to two workers, the line asks for an ID.
 - A site can turn on 4 digit worker PINs. They are off by default. The right PIN on another phone is enough for reports about work, tools and material. Attendance, wages and advances still wait for a check, and money is still not told.

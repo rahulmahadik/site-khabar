@@ -8,9 +8,10 @@
 | "Set SARVAM_API_KEY in .env" on the worker line | Add your key to `.env` and restart |
 | "Allow the microphone to speak" | Allow it in the browser. It works only on `localhost` or over HTTPS |
 | "That did not go through. Send it again" | The browser has already tried twice. Choose **Send again**. The same recording is never saved twice |
-| No sound, but the reply is on the screen | Speech could not be made just then. The record is still saved after a yes |
-| The call ends after a silence | Three silences in a row end the call. What was not confirmed is offered on the next call |
-| The line keeps asking for yes or no | Say a clear yes, or say what is wrong. A hum does not count |
+| No sound, but the reply is on the screen | Speech could not be made just then. The records are still saved after the yes |
+| The call ends after a silence | The line asks once, then tells what it noted, and then ends the call. What had no yes waits under **To check** |
+| The line did not save after the last question | Say a clear yes, or say what is wrong. A hum does not count. After two unclear answers a person looks at it under **To check** |
+| "Could not be confirmed, please check now" | A worker told of a danger and gave no clear answer. Ring them or look at the place, then choose **Confirm danger** or **False alarm** |
 | The line asks for an employee ID | The phone is not registered, or several workers share it. The ID is on the worker's profile |
 | The line says the PIN is off for a while | It was wrong three times. Wait 30 minutes, or let the manager set a new one on the worker's page |
 | "The country code is missing" when adding a worker | Type +, then the country code, then the number |

@@ -1,11 +1,11 @@
 {% import "_ui.html" as ui with context %}
 <section id="record" aria-live="polite" {% if turn is defined %}hx-swap-oob="true"{% endif %} class="flex min-w-0 flex-col gap-5">
   <div class="panel p-5">
-    <h2 class="font-semibold">Waiting for a yes</h2>
-    {% if turn is defined and turn.record %}
-    <p class="mt-3 text-lg font-semibold animate-enter">{{ turn.record.topic | topic }}, <span class="font-normal text-muted">read back to confirm</span></p>
-    <dl class="mt-2 divide-y divide-line text-sm">{% for label, value in turn.record.shown.items() %}<div class="flex justify-between gap-6 py-2.5"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value }}</dd></div>{% endfor %}</dl>
-    {% else %}<p class="mt-2 text-sm text-muted">{{ "Nothing is waiting." if turn is defined else "As the worker speaks, the record appears here. It is not saved until they say yes." }}</p>{% endif %}
+    <h2 class="font-semibold">Noted so far</h2>
+    {% if notes | default([]) %}<ul class="mt-2 divide-y divide-line text-sm">
+      {% for topic, details in notes %}<li class="py-2.5"><p class="font-semibold">{{ topic | topic }}</p><dl>{% for label, value in details.items() %}<div class="flex justify-between gap-6 py-0.5"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value }}</dd></div>{% endfor %}</dl></li>{% endfor %}
+    </ul><p class="mt-2 text-sm text-muted">One yes at the end saves all of it.</p>
+    {% else %}<p class="mt-2 text-sm text-muted">{{ "Nothing is waiting." if turn is defined else "What the worker says is noted here. It is saved after one yes at the end." }}</p>{% endif %}
   </div>
   <div class="panel p-5">
     <h2 class="font-semibold">Saved from this call</h2>

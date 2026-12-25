@@ -1,10 +1,11 @@
 # Known limits
 
-- **It is not an emergency service.** A danger shows on the console, and someone has to be looking. In an emergency call 112.
+- **It is not an emergency service.** A danger shows on the console, and someone has to be looking. The red alarm waits for the worker's yes or for a person. In an emergency call 112.
 - **A danger can be missed or misheard.** Models sort what people say, and a short list of danger words is the only help when they cannot be reached. Always tell people nearby too.
 - **No worker on a real site has used it yet.** All testing so far is my own.
 - **Native speakers have not checked the words** the line speaks, or the Hindi console.
 - **By phone, I have tried only attendance with overtime and danger with real calls**, in Hindi and Marathi. Visitors, times, the ride, wages, advance, leave, material, tools, work updates, today's task and cancelling are connected, but not tried with a real call yet. PINs are built, not connected.
+- **The way of talking with one yes at the end, and the question about a danger,** have been tried in the browser and in tests, not with a real phone call yet.
 - **The ten Indian languages went through attendance, a yes and a danger in the browser with the real models, but with computer-made speech.** Real voices, accents and a noisy site will be harder.
 - **English** has the same lines and the same tests with faked models.
 - **No emergency call to workers and no call to the manager has been made for real.** Both are tested with faked calls.

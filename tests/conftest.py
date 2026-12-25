@@ -1,5 +1,6 @@
 import re
 from datetime import datetime
+from shutil import copy
 from uuid import uuid4
 
 import pytest
@@ -10,7 +11,7 @@ from app.config import SITE_TIMEZONE, Settings
 from app.db import make_engine
 from app.deps import site_now
 from app.main import create_app
-from app.models import Supervisor, Worker
+from app.models import Call, Supervisor, Worker
 from app.outbound import CallsNotSent
 from app.parts import SORTED, PartsShape
 from app.passwords import hash_password
@@ -26,6 +27,13 @@ SUPERVISOR = "supervisor-password"
 SUPERVISOR_HASH = hash_password(SUPERVISOR)
 PIN = "246810"
 FRIDAY = datetime(2026, 12, 25, 18, 0, tzinfo=SITE_TIMEZONE)
+
+
+def as_shape(record, shape):
+    """Tests write one item as it is, and a request for money without saying that it is one."""
+    if "items" in shape.model_fields and "items" not in record:
+        return {"items": [record]}
+    return {"wants_money_now": True} | record if "wants_money_now" in shape.model_fields else record
 
 
 class FakeSarvam:
@@ -67,10 +75,10 @@ class FakeSarvam:
             elif key == "same":
                 self.compared_with = questions[key]["criteria"]
                 answers[key] = self.same or {"none": 1.0}
+            elif questions[key]["type"] == "choice":
+                answers[key] = dict.fromkeys(questions[key]["criteria"], 0.0) | self.script.get(key, {})
             else:
                 answers[key] = self.script.get(key, 0.0)
-        if state.get("worker_said") in self.script.get("dangers", {}):
-            answers["danger"] = self.script["dangers"][state["worker_said"]]
         return answers
 
     def extract(self, instructions, said, shape, seconds=12):
@@ -78,7 +86,7 @@ class FakeSarvam:
             return self._split(said, shape)
         self._step("extract")
         self.said_to_extract = said
-        return shape(**self.records.pop(0))
+        return shape(**as_shape(self.records.pop(0), shape))
 
     def _split(self, said, shape):
         """The parts of the script, or one part for the only topic. With more topics the split fails."""
@@ -139,8 +147,17 @@ def phones():
     return FakeOutbound()
 
 
+@pytest.fixture(scope="session")
+def empty_database(tmp_path_factory):
+    file = tmp_path_factory.mktemp("empty") / "test.db"
+    make_engine(f"sqlite:///{file}").dispose()
+    return file
+
+
 @pytest.fixture
-def engine(tmp_path):
+def engine(tmp_path, empty_database):
+    """A copy is faster than making every table again for each test."""
+    copy(empty_database, tmp_path / "test.db")
     return make_engine(f"sqlite:///{tmp_path / 'test.db'}")
 
 
@@ -195,8 +212,11 @@ def db(engine, client):
 
 class Phone:
     def __init__(self, client, sarvam, caller):
-        self.client, self.sarvam = client, sarvam
-        self.greeting = client.post("/voice/calls", data={"caller": caller}).text
+        self.client, self.sarvam, self.caller = client, sarvam, caller
+        self.ring()
+
+    def ring(self):
+        self.greeting = self.client.post("/voice/calls", data={"caller": self.caller}).text
         self.path = re.search(r"/voice/calls/[\w-]+/turns", self.greeting)[0]
 
     def send(self, turn_id=None):
@@ -207,6 +227,9 @@ class Phone:
         )
 
     def speak(self, said, *records, topic=None, turn_id=None, **answers):
+        """The line hangs up after the last yes, so whoever speaks after that has rung again."""
+        if self.state == "ended":
+            self.ring()
         if topic:
             assert topic in TOPICS
             answers[topic] = 0.95
@@ -216,12 +239,20 @@ class Phone:
         assert response.status_code == 200, response.text
         return response.text
 
-    def yes(self, **more):
-        return self.speak("हाँ", answer={"yes": 0.97}, **more)
+    @property
+    def state(self):
+        with Session(self.client.app.state.engine) as session:
+            call = session.get(Call, self.path.split("/")[3])
+            return "danger" if call.danger else call.state
 
-    def yes_then(self, *records, **more):
-        """A yes, and then the next report in line is filled in."""
-        return self.speak("हाँ", *records, answer={"yes": 0.97}, **more)
+    def that_is_all(self, **more):
+        return self.speak("बस, इतना ही", **more)
+
+    def yes(self, *records, **more):
+        """A yes to the question that is open. With none open the caller first says that this was all."""
+        if self.state == "listening":
+            self.that_is_all()
+        return self.speak("हाँ", *records, **{"answer": {"yes": 0.97}} | more)
 
     def no(self):
         return self.speak("नहीं", answer={"no": 0.97})
@@ -284,8 +315,11 @@ def tell(tool, sarvam):
 
 @pytest.fixture
 def yes(tool, sarvam):
-    def use(draft, *records, **more):
+    def use(draft="", *records, **more):
+        """A yes to the question that is open. With none open the caller first says that this was all."""
         sarvam.script, sarvam.records = {}, list(records)
-        return tool("confirm", draft_id=draft["draft_id"] if isinstance(draft, dict) else draft, answer="yes", **more)
+        asked = draft["draft_id"] if isinstance(draft, dict) else draft
+        asked = asked or tool("request", finished=True, **more)["draft_id"]
+        return tool("confirm", draft_id=asked, answer="yes", **more)
 
     return use

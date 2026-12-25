@@ -218,9 +218,18 @@ class Alert(SQLModel, table=True):
     call_id: str = ""
     worker_id: int | None = Field(default=None, foreign_key="worker.id")
     phone: str
+    # The other worker, if the caller spoke for someone else.
+    about_id: int | None = Field(default=None, foreign_key="worker.id")
     said: str
-    # A danger told by someone who is not an approved worker waits as "to_confirm".
+    # Its life is in alarms.py. A danger told by someone who is not an approved worker waits as "to_confirm".
     state: str = "live"
+    # Someone is hurt or trapped, or there is a fire.
+    hurt: bool = False
+    # When its state last changed.
+    moved_at: datetime | None = None
+    # The first report of the same danger, by someone else.
+    same_as: int | None = Field(default=None, foreign_key="alert.id")
+    compared: bool = False
     # Who the caller said they are, on a phone that is not theirs.
     claimed_by: int | None = Field(default=None, foreign_key="worker.id")
     reason: str = ""
@@ -244,10 +253,20 @@ class Call(SQLModel, table=True):
     state: str = "listening"
     draft: dict | None = Field(default=None, sa_column=Column(JSON))
     waiting: list = Field(default_factory=list, sa_column=Column(JSON))
-    given_up: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # What the caller has told so far. One yes at the end saves all of it.
+    noted: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # The lines that were used, so none is said twice in the same words.
+    told: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # The danger that the caller is being asked about. Everything else waits behind it.
+    danger: dict | None = Field(default=None, sa_column=Column(JSON))
+    last_at: datetime | None = None
     misses: int = 0
     silences: int = 0
     pin_was_right: bool = False
+    # The next report is about this other worker, after the caller has said so.
+    speaks_for: int | None = Field(default=None, foreign_key="worker.id")
+    # How the call stood before its last sentence, in case more of that sentence still comes.
+    before: dict | None = Field(default=None, sa_column=Column(JSON))
     created_at: datetime = Field(default_factory=utc_now)
 
 

@@ -2,14 +2,14 @@
 
 **These are ideas. None of them is built or tested.** Site Khabar is built and tested for construction sites only.
 
-The steps would stay the same. Someone speaks, it is read back, it is saved after a yes, it goes to the right person, and everyone hears the news.
+The steps would stay the same. Someone speaks, it is noted, one yes at the end saves it, it goes to the right person, and everyone hears the news.
 
 ## Field repair
 
 | Place | What someone says | What happens next |
 | --- | --- | --- |
 | 1. Internet and cable providers | "The line is cut where they are digging the road" | The field team gets a call, and customers who ring hear that it is already known |
-| 2. Electricity | "A wire is down near the school" | Danger goes first: the caller is told to stay away, and the control room sees it at once |
+| 2. Electricity | "A wire is down near the school" | Danger goes first: the caller is told to stay away, and asked if the control room shall be alerted |
 | 3. Water supply | "No water in our lane since morning" | Calls from one lane become one problem, and it stays open until the water is back |
 | 4. Roads and drains | "The drain outside the market is blocked" | It goes to the team for that area, and the caller hears when it is closed |
 | 5. Lift, AC and machine repair | "The lift in the second building has stopped" | It asks which building and what broke, and the manager picks who goes |
@@ -18,7 +18,7 @@ The steps would stay the same. Someone speaks, it is read back, it is saved afte
 
 | Place | What someone says | What happens next |
 | --- | --- | --- |
-| 6. Milk collection and distributors | "I gave twelve litres, and yesterday nobody came to collect" | The litres are read back and saved, and the missed pickup goes to the route manager |
+| 6. Milk collection and distributors | "I gave twelve litres, and yesterday nobody came to collect" | The litres are noted and saved after a yes, and the missed pickup goes to the route manager |
 | 7. Farms and tea gardens | "I came today and picked twenty kilos" | The day and the weight are saved after a yes, and the supervisor sees who came |
 | 8. Fishing and market groups | "Our boat is back, all four of us" | The group sees who is still out, and everyone hears the weather notice |
 
@@ -26,7 +26,7 @@ The steps would stay the same. Someone speaks, it is read back, it is saved afte
 
 | Place | What someone says | What happens next |
 | --- | --- | --- |
-| 9. Factories | "The cover on the press is loose" | Danger goes first, and the shift supervisor sees it at once |
+| 9. Factories | "The cover on the press is loose" | Danger goes first, and one yes alerts the shift supervisor |
 | 10. Mines and quarries | "Stones are falling near the east side" | Danger goes first: the caller is told to move away and tell the people nearby |
 | 11. Warehouses and delivery | "Three boxes came broken" | It is noted against the delivery, and the store manager answers |
 | 12. Bus and truck fleets | "The bus has broken down, I will be an hour late" | The depot sees it, and can send another bus or driver |
@@ -57,7 +57,7 @@ The steps would stay the same. Someone speaks, it is read back, it is saved afte
 | **Pages** | Nothing | There is no setting to hide a page, such as wages or stock. The safety gear list is also in the code |
 | **Calls to a field team** | Nothing | Today a person starts the emergency alert, for all approved workers of a site. Calling one team about one report is not built |
 
-What could stay as it is: knowing the caller, reading back, the yes, danger first, joining repeat reports, announcements, reports to check and the change log.
+What could stay as it is: knowing the caller, noting and changing by voice, the one yes, danger first, joining repeat reports, announcements, reports to check and the change log.
 
 ## Calling people
 

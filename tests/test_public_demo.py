@@ -8,7 +8,7 @@ from sqlmodel import Session, func, select
 
 from app import budget, public_demo
 from app.budget import ONE_TURN, Budget, LimitReached
-from app.models import Attendance, Report, Worker
+from app.models import Attendance, Call, Report, Worker
 from app.public_demo import COOKIE, PublicDemo
 from app.samples import NEWS, SAYINGS, to_say
 from tests.conftest import FakeSarvam
@@ -114,7 +114,7 @@ def test_what_a_worker_tells_shows_on_the_managers_screen(site):
     page = client.get("/try").text
     call_id = re.search(r"/voice/calls/([\w-]+)/turns", page)[1]
     said = SAYINGS["danger"]
-    assert "Danger report recorded" in tell(client, call_id, said["words"]["hi-IN"]).text
+    assert "being checked with the worker" in tell(client, call_id, said["words"]["hi-IN"]).text
     tell(client, call_id, SAYINGS["yes"]["words"]["hi-IN"])
     assert said["english"] in client.get("/today").text
     assert said["english"] not in no_cookies(site)("/today").text
@@ -325,16 +325,18 @@ def test_ready_sentences_work_from_start_to_finish_without_spending(site, servic
     assert words in page
     page = tell(client, call_id, words).text
     assert words in page and "data-limit" not in page
-    if key == "todays_work" or "data-say" in page and SAYINGS["yes"]["words"][language] not in page:
-        return
-    page = tell(client, call_id, SAYINGS["yes"]["words"][language]).text
-    assert "Nothing yet." not in page
-    if key == "both":
-        page = tell(client, call_id, SAYINGS["yes"]["words"][language]).text
+    yes, done = (SAYINGS[key]["words"][language] for key in ("yes", "done"))
+    if yes in page:
+        # A danger is asked about at once.
+        tell(client, call_id, yes)
+    page = tell(client, call_id, done).text
+    if yes in page:
+        page = tell(client, call_id, yes).text
+    assert "data-ended" in page and service.calls == []
     with records(site, client) as session:
         after = len(session.exec(select(Report)).all()) + len(session.exec(select(Attendance)).all())
-    assert after >= before and service.calls == []
-    assert "data-ended" in tell(client, call_id, SAYINGS["done"]["words"][language]).text
+    expected = {"wages": 0, "todays_work": 0, "help": 0, "both": 2}.get(key, 1)
+    assert after == before + expected or caller == "1" and key in ("attendance", "both")
 
 
 def test_a_caller_from_another_phone_can_give_a_ready_id(site, service):
@@ -343,7 +345,6 @@ def test_a_caller_from_another_phone_can_give_a_ready_id(site, service):
     assert SAYINGS["identity"]["words"]["hi-IN"] in page
     page = tell(client, call_id, SAYINGS["identity"]["words"]["hi-IN"]).text
     assert "Kamla Sahu" in page
-    assert "Kamla Sahu" in tell(client, call_id, SAYINGS["yes"]["words"]["hi-IN"]).text
     assert set(service.calls) <= {"speak"}
 
 
@@ -438,5 +439,9 @@ def test_typing_is_only_for_the_demo(client, sarvam):
 
 
 def test_what_fits_at_each_point_of_a_call():
-    assert [label for label, _ in to_say("confirming", "bn-IN")] == ["Yes", "No"]
-    assert to_say("ended", "hi-IN") == [] and to_say("listening", "ta-IN") == to_say("listening", "hi-IN")
+    def ready(state, language, **more):
+        return to_say(Call(phone="", state=state, language=language, **more))
+
+    assert [label for label, _ in ready("confirming", "bn-IN")] == [label for label, _ in ready("listening", "bn-IN", danger={"id": "1"})]
+    assert [label for label, _ in ready("confirming", "bn-IN")] == ["Yes", "No"]
+    assert ready("ended", "hi-IN") == [] and ready("listening", "ta-IN") != ready("listening", "hi-IN")

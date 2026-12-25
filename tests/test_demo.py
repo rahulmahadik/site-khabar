@@ -74,7 +74,7 @@ def test_a_worker_can_tell_and_save_without_a_script(demo):
     page = demo.get("/try").text
     call_id = re.search(r'name="call_id" value="([\w-]+)"', page)[1]
     page = demo.post("/try", data={"call_id": call_id, "words": SAYINGS["danger"]["words"]["hi-IN"]}).text
-    assert "Danger report recorded" in page
+    assert "being checked with the worker" in page
     page = demo.post("/try", data={"call_id": call_id, "words": SAYINGS["yes"]["words"]["hi-IN"]}).text
     assert SAYINGS["danger"]["words"]["hi-IN"] in page
     assert SAYINGS["danger"]["english"] in demo.get("/today").text
@@ -83,6 +83,7 @@ def test_a_worker_can_tell_and_save_without_a_script(demo):
 @pytest.mark.parametrize(("answer", "is_saved"), [("Yes", True), ("haan", True), ("हाँ।", True), ("no", False)])
 def test_a_typed_yes_or_no_needs_no_key(demo, answer, is_saved):
     call_id = re.search(r'name="call_id" value="([\w-]+)"', demo.get("/try").text)[1]
-    demo.post("/try", data={"call_id": call_id, "words": SAYINGS["advance"]["words"]["hi-IN"]})
+    for key in ("advance", "done"):
+        demo.post("/try", data={"call_id": call_id, "words": SAYINGS[key]["words"]["hi-IN"]})
     page = demo.post("/try", data={"call_id": call_id, "words": answer}).text
     assert ("Nothing yet." not in page.partition("Saved from this call")[2]) == is_saved

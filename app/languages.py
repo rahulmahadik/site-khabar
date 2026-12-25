@@ -53,8 +53,14 @@ def supported(code: str | None) -> str:
     return code if code in LANGUAGES else DEFAULT
 
 
+def ways(language: str, key: str) -> list[str]:
+    """Every wording of a line. Most lines have one."""
+    lines = LANGUAGES[language]["say"][key]
+    return [lines] if isinstance(lines, str) else lines
+
+
 def say(language: str, key: str, **values) -> str:
-    return LANGUAGES[language]["say"][key].format(**values)
+    return ways(language, key)[0].format(**values)
 
 
 def hello(language: str, now: datetime, name: str = "") -> str:

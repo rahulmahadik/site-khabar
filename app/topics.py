@@ -4,7 +4,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/construction.toml").read_text("utf-8"))
+FOLDER = Path(__file__).resolve().parent / "words"
+WORDS = tomllib.loads((FOLDER / "construction.toml").read_text("utf-8"))
+SITE_WORDS = tomllib.loads((FOLDER / "site_words.toml").read_text("utf-8"))
 TOPICS = {topic: words["means"] for topic, words in WORDS["topics"].items()}
 LABELS = {topic: words["label"] for topic, words in WORDS["topics"].items()}
 ROUTES = {topic: words["goes_to"] for topic, words in WORDS["topics"].items()}
@@ -17,7 +19,7 @@ PAY = (*MONEY, "attendance")
 # Reports that can be put right by voice with new words.
 CORRECTED = ("safety", "work_update")
 # Drafts that only settle who is calling.
-WHO = ("identity", "person")
+WHO = ("identity", "person", "other")
 
 DayWord = Literal[
     "not_said", "today", "tomorrow", "day_after_tomorrow", "monday", "tuesday", "wednesday",
@@ -48,6 +50,7 @@ class AttendanceShape(Shape):
 
 
 class AdvanceShape(Shape):
+    wants_money_now: bool
     amount_rupees: int
     summary: str
     summary_en: str
@@ -78,18 +81,34 @@ class CorrectionShape(Shape):
     summary_en: str
 
 
-class ToolsShape(NoteShape):
+class Tool(NoteShape):
     item: str
     name_said: str
     count: int
 
 
-class MaterialShape(NoteShape):
+class ToolsShape(Shape):
+    items: list[Tool]
+
+
+class Material(NoteShape):
     material: str
     name_said: str
     quantity: float
     unit: str
     unit_said: str
+
+
+class MaterialShape(Shape):
+    items: list[Material]
+
+
+class OwnNumbersShape(Shape):
+    """What a caller says about their own pay. The sum is never asked for, plain code does it."""
+
+    pay_rupees: int
+    advance_taken_rupees: int
+    cut_now_rupees: int
 
 
 class WorkUpdateShape(NoteShape):
@@ -154,6 +173,8 @@ class DailyReportShape(NoteShape):
     urgent_en: str
 
 
+# One entry for each thing in the sentence.
+LISTS = {"tools": Tool, "material": Material}
 SHAPES = {
     "attendance": AttendanceShape,
     "times": TimesShape,
@@ -184,6 +205,12 @@ CLOCK = (
     "of the day they said, or not_said. Never work a time out from another one. "
 )
 
+SAME_THING = "; ".join(f"{', '.join(f'{item['said']} {item['heard']}'.split())} are all {item['name']}" for item in SITE_WORDS["item"])
+ONE_EACH = (
+    "items has one entry for each different thing they need, in the order they said them, and each entry has only its own "
+    "facts. Two names for one thing are one entry. If they correct one of them, the others stay as they were. "
+)
+
 HINTS = {
     "visit": "The caller is from outside, such as a driver, a supplier, a neighbour, a client or a visitor. name is their own "
     "name or the name of their company, in {language} script, and name_en is the same in English letters. site is the "
@@ -208,7 +235,12 @@ HINTS = {
     "is not clear. status is picked_up if the vehicle has taken them, waiting if they are still waiting for it, "
     "missed if they missed it or it did not come, late if they say the vehicle is late, and dropped if it has "
     "let them off. at is the time they give for that.",
-    "advance": "amount_rupees is the amount asked for, or 0 if not said. " + SUMMARY,
+    "advance": "wants_money_now is true only if they clearly ask to be given money now or soon. It is false if they only "
+    "tell of an advance they took before, or ask how much of it is left or cut, or how much pay they will get: 'मैंने "
+    "पिछले हफ़्ते 300 एडवांस लिया था' is false. amount_rupees is the new amount asked for, or 0 if not said. " + SUMMARY,
+    "own_numbers": "They tell the numbers of their own pay in rupees. pay_rupees is the pay they expect before anything is cut, "
+    "advance_taken_rupees is the advance they have taken, and cut_now_rupees is how much of it is to be cut this time. Copy "
+    "each number as they said it, use 0 for one they did not say, and never work one out.",
     "leave": "first_day and last_day are the first and last days of leave as spoken. The Hindi word "
     "कल means tomorrow here. For a calendar date use date and fill the matching date and month number, "
     "with month 0 if not said. last_day is the same as first_day if they ask for one named day, as in 'सोमवार को छुट्टी "
@@ -216,10 +248,11 @@ HINTS = {
     "number_of_days is only a count they said, else 0. "
     "Never work out a day or a count yourself. " + SUMMARY,
     "safety": SUMMARY,
-    "tools": "item is the tool or gear in English, such as Helmet. name_said is the same name as they said it, in "
+    "tools": ONE_EACH + "item is the tool or gear in English, such as Helmet. name_said is the same name as they said it, in "
     "{language} script, without the count. count is how many they need, "
     "or 0 if not said. " + SUMMARY,
-    "material": "material is the name in English, such as Cement. name_said is the same name as they said it, in "
+    "material": ONE_EACH + "The same thing can have two names, and a word can be written the way it sounded: "
+    + SAME_THING + ". material is the name in English, such as Cement. name_said is the same name as they said it, in "
     "{language} script, without the quantity. quantity is how much they ask for, or "
     "0 if not said. unit is in English, such as bags, and unit_said is the same unit as they said it, in "
     "{language} script. Both are empty strings if not said. " + SUMMARY,
@@ -246,6 +279,50 @@ HINTS = {
     "company must do today and why, else an empty string. summary is two or three short sentences in "
     "{language} covering the work, the people and what is stuck. summary_en is the same in English.",
 }
+
+
+class AttendanceChange(AttendanceShape):
+    day: Literal["not_said", "today", "yesterday", "earlier_day"]
+
+
+class TimesChange(TimesShape):
+    day: Literal["not_said", "today", "yesterday", "earlier_day"]
+
+
+# What new words can change in something noted. The fields of one line belong together, such as a number and its unit.
+CHANGES = {
+    "attendance": (AttendanceChange, [("part",), ("overtime_said", "overtime_hours", "overtime_minutes"), ("day",)]),
+    "times": (TimesChange, [("came", "came_part"), ("left", "left_part"), ("day",)]),
+    "transport": (TransportShape, [("way",), ("status",), ("at", "at_part")]),
+    "advance": (AdvanceShape, [("amount_rupees",)]),
+    "leave": (LeaveShape, [("first_day", "first_date", "first_month"), ("last_day", "last_date", "last_month", "number_of_days")]),
+    "tools": (Tool, [("item", "name_said"), ("count",)]),
+    "material": (Material, [("material", "name_said"), ("quantity",), ("unit", "unit_said")]),
+}
+ONLY_THE_NEW = (
+    " They change something that was noted before. Read only the new words. Anything these words do not say is empty, 0, "
+    "false or not_said, and never guessed. In 'not A, B' or 'not A but B' only B counts, and A is left out."
+)
+
+
+def changed(topic: str, before: dict, new: dict) -> dict:
+    """What was noted, with only that part of it put right that the new words name."""
+    after = dict(before)
+    for fields in CHANGES[topic][1]:
+        if any(new[key] not in ("", 0, False, "not_said") for key in fields):
+            after |= {key: new[key] for key in fields}
+    if topic == "leave" and new["first_day"] != "not_said" and not new["number_of_days"]:
+        # "Not from tomorrow, from Monday" moves the start, and the number of days stays.
+        first, last = (tuple(before[f"{end}_{part}"] for part in ("day", "date", "month")) for end in ("first", "last"))
+        one_day = all(new[f"first_{part}"] == new[f"last_{part}"] for part in ("day", "date", "month"))
+        if before["number_of_days"] and (one_day or new["last_day"] == "not_said"):
+            after |= {key: before[key] for key in CHANGES[topic][1][1]}
+        elif first == last and new["last_day"] == "not_said":
+            after |= {f"last_{part}": new[f"first_{part}"] for part in ("day", "date", "month")}
+    for key in ("summary", "summary_en"):
+        if key in before and after != before:
+            after[key] = " / ".join(filter(None, dict.fromkeys((before[key], new[key]))))
+    return after
 
 
 # Without this the model often keeps the first of two times or amounts.

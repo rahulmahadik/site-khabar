@@ -47,7 +47,8 @@ def raw(client):
     ],
 )
 def test_clear_text_gets_its_type(tool, db, given, minutes):
-    draft = tool("attendance", day=" Today ", part="FULL", **given)
+    tool("attendance", day=" Today ", part="FULL", **given)
+    draft = tool("request", finished=" True ")
     assert tool("confirm", draft_id=f" {draft['draft_id']} ", answer=" Yes ")["status"] == "saved"
     assert [(row.half_days, row.overtime_minutes) for row in rows(db, Attendance)] == [(2, minutes)]
 
@@ -105,27 +106,28 @@ def test_an_unclear_kind_of_cancel_is_asked_for(tool):
 
 
 @pytest.mark.parametrize("amount", ["2000", "2000.0", "2,000", " 2000 ", "२०००", 2000, 2000.0])
-def test_a_clear_amount_is_read_back(tool, amount):
+def test_a_clear_amount_is_noted(tool, amount):
     assert "2000 रुपये" in tool("advance", amount_rupees=amount)["say"]
 
 
-def test_an_unclear_correction_drops_the_old_draft(tool, db):
-    old = tool("advance", amount_rupees="2000")
+def test_an_unclear_correction_leaves_the_note_until_it_is_clear(tool, db, yes):
+    tool("advance", amount_rupees="2000")
     assert tool("advance", amount_rupees="more")["status"] == "ask"
-    assert tool("confirm", draft_id=old["draft_id"], answer="yes")["status"] == "not_saved"
-    assert rows(db, Report) == []
+    assert tool("advance", amount_rupees="3000")["status"] == "done"
+    yes()
+    assert [report.amount_paise for report in rows(db, Report)] == [300_000]
 
 
-def test_an_unclear_value_is_not_taken_for_what_is_saved(tool):
+def test_an_unclear_value_is_not_taken_for_what_is_saved(tool, yes):
     saved = tool("material", material="Cement")
-    tool("confirm", draft_id=saved["draft_id"], answer="yes")
+    yes(saved)
     assert tool("material", material="Cement", quantity="plenty")["status"] == "ask"
 
 
 def test_other_choices_in_any_letter_case(tool):
     leave = tool("leave", first_day="Day after tomorrow", number_of_days="2.0")
-    assert "27 दिसंबर से 28 दिसंबर तक, 2 दिन" in leave["say"]
-    assert tool("transport", way=" To_Site ", status="Picked Up")["status"] == "confirm"
+    assert "27 दिसंबर से 28 दिसंबर तक" in leave["say"]
+    assert tool("transport", way=" To_Site ", status="Picked Up")["status"] == "done"
     assert "8:30" in tool("times", day="TODAY", came=" 8:30 ", came_part="Morning")["say"]
 
 
@@ -133,13 +135,13 @@ def test_other_choices_in_any_letter_case(tool):
 def test_danger_that_is_not_a_clear_no_is_danger(tool, db, danger):
     fields = {} if danger == "missing" else {"danger": danger}
     asked = tool("safety", summary="रेलिंग टूटी है", summary_en="Railing broken", **fields)
-    assert asked["say"].startswith(say("hi-IN", "danger"))
+    assert asked["say"] == say("hi-IN", "ask_danger", said="रेलिंग टूटी है")
     assert [row.said for row in rows(db, Alert)] == ["रेलिंग टूटी है"]
 
 
 @pytest.mark.parametrize("danger", ["false", "False", " FALSE ", "no", False])
 def test_a_clear_no_is_not_danger(tool, db, danger):
-    assert tool("safety", summary="रेलिंग टूटी है", danger=danger)["status"] == "confirm"
+    assert tool("safety", summary="रेलिंग टूटी है", danger=danger)["status"] == "done"
     assert rows(db, Alert) == []
 
 
@@ -182,7 +184,8 @@ def test_a_phone_number_sent_as_a_number_is_known(raw, phone):
 
 def test_a_whole_call_without_an_interaction_id(raw, db):
     raw("caller", {"phone": RAMESH})
-    asked = raw("advance", {"phone": RAMESH, "amount_rupees": "2000"})
+    raw("advance", {"phone": RAMESH, "amount_rupees": "2000"})
+    asked = raw("request", {"phone": RAMESH, "finished": "true"})
     yes = {"draft_id": asked["draft_id"], "answer": "yes"}
     saved = raw("confirm", yes)
     assert saved["status"] == "saved" and raw("confirm", yes) == saved
@@ -191,7 +194,8 @@ def test_a_whole_call_without_an_interaction_id(raw, db):
 
 def test_later_requests_find_the_call_by_phone(raw, db):
     raw("caller", {"interaction_id": "with-id", "phone": RAMESH})
-    asked = raw("advance", {"phone": RAMESH, "amount_rupees": "2000"})
+    raw("advance", {"phone": RAMESH, "amount_rupees": "2000"})
+    asked = raw("request", {"phone": RAMESH, "finished": "true"})
     assert [call.id for call in rows(db, Call)] == ["with-id"]
     body = {"interaction_id": "with-id", "draft_id": asked["draft_id"], "answer": "yes"}
     assert raw("confirm", body)["status"] == "saved"
@@ -200,9 +204,7 @@ def test_later_requests_find_the_call_by_phone(raw, db):
 def test_a_new_call_without_an_id_never_joins_the_last_one(raw):
     shared = {"phone": "+910000000005"}
     raw("caller", shared)
-    asked = raw("identity", shared | {"employee_id": "1005.0"})
-    assert "1 0 0 5" in asked["say"]
-    raw("confirm", shared | {"draft_id": asked["draft_id"], "answer": "yes"})
+    assert raw("identity", shared | {"employee_id": "1005.0"})["status"] == "identified"
     assert raw("caller", shared)["known"] is False
     assert raw("advance", shared | {"amount_rupees": "500"})["status"] == "ask"
 
@@ -214,7 +216,8 @@ def test_requests_without_id_and_phone_do_not_meet(raw, db):
 
 
 def test_another_phone_cannot_confirm_by_draft(raw, db):
-    asked = raw("advance", {"interaction_id": "1", "phone": RAMESH, "amount_rupees": "2000"})
+    raw("advance", {"interaction_id": "1", "phone": RAMESH, "amount_rupees": "2000"})
+    asked = raw("request", {"interaction_id": "1", "phone": RAMESH, "finished": "true"})
     yes = {"phone": "+910000000002", "draft_id": asked["draft_id"], "answer": "yes"}
     assert raw("confirm", yes)["status"] == "not_saved"
     assert rows(db, Report) == []
@@ -223,10 +226,12 @@ def test_another_phone_cannot_confirm_by_draft(raw, db):
 @pytest.mark.parametrize(
     "fields", [{"answer": "yes"}, {"draft_id": "", "answer": "yes"}, {"draft_id": "same"}, {"draft_id": "same", "answer": "hmm"}]
 )
-def test_an_unclear_answer_hears_the_question_again(tool, db, fields):
-    asked = tool("advance", amount_rupees="2000")
+def test_an_unclear_answer_is_asked_once_more_in_other_words(tool, db, fields):
+    tool("advance", amount_rupees="2000")
+    asked = tool("request", finished=True)
     fields = {key: asked["draft_id"] if value == "same" else value for key, value in fields.items()}
-    assert tool("confirm", **fields) == asked
+    again = tool("confirm", **fields)
+    assert (again["status"], again["draft_id"]) == ("confirm", asked["draft_id"]) and again["say"] == say("hi-IN", "say_yes")
     assert rows(db, Report) == []
     assert tool("confirm", draft_id=asked["draft_id"], answer="YES")["status"] == "saved"
 

@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 
 from app.languages import NAMES, language_of, say
-from app.models import Call, Report, Review, Worker
+from app.models import Attendance, Call, Report, Review, Worker
 from tests.conftest import FRIDAY, OTHER_PHONE, RAMESH
 from tests.test_own_words import ADVANCE, FULL, HELMET, LEAVE, known
 from tests.test_tools import rows
@@ -26,7 +26,7 @@ def test_every_language_tells_what_the_line_can_do(tool, tell, db, code):
     tool("caller")
     first = tell("what can you do", **HELP)
     assert first["status"] == "done"
-    for key in ("help_own", "help_try_day", "help_offer", "ask_topic"):
+    for key in ("help_own", "help_try_day", "help_offer"):
         assert say(code, key) in first["say"]
     more = tell("tell me more", more=0.95, wages=0.7)
     assert say(code, "help_more_own") in more["say"] and say(code, "help_offer") not in more["say"]
@@ -60,11 +60,11 @@ def test_a_cry_for_help_is_a_danger_and_not_a_question(tell, tool, db):
     assert answer["say"].startswith(say("hi-IN", "danger_to_check")) and say("hi-IN", "help_unknown") not in answer["say"]
 
 
-def test_help_does_not_push_out_a_report_that_waits_for_a_yes(tell, yes, db):
-    draft = tell("आज पूरा दिन काम किया", FULL, topic="attendance")
-    asked = tell("तुम क्या कर सकते हो", **HELP)
-    assert asked["draft_id"] == draft["draft_id"]
-    assert say("hi-IN", "help_own") in yes(draft)["say"]
+def test_help_is_answered_and_the_notes_stay(tell, yes, db):
+    tell("आज पूरा दिन काम किया", FULL, topic="attendance")
+    assert say("hi-IN", "help_own") in tell("तुम क्या कर सकते हो", **HELP)["say"]
+    yes()
+    assert len(rows(db, Attendance)) == 1
 
 
 def test_was_my_leave_approved(tell, yes, db):

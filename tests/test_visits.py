@@ -162,7 +162,7 @@ def test_the_browser_line_takes_a_visitor(call, db):
 
 def test_a_call_with_an_unsaved_visit_still_opens(tell, client):
     tell("रेत का ट्रक", SAND)
-    assert "Visit was read back but never confirmed" in client.get("/calls/v").text
+    assert "not saved before the last yes" in client.get("/calls/v").text
 
 
 @pytest.mark.parametrize(("name", "site"), [("Peepal House", 2), ("somewhere else", None)])

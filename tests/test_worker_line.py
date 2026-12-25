@@ -4,17 +4,14 @@ from uuid import uuid4
 import pytest
 from sqlmodel import select
 
-from app.languages import say
 from app.models import Alert, Attendance, Payment, Report, Review, Turn, Worker
 from app.sarvam import Heard, SarvamUnavailable
-from app.topics import in_order
 from tests.conftest import person
 
 FULL = {"day": "today", "part": "full", "overtime_said": True, "overtime_hours": 2, "overtime_minutes": 30}
 HALF = {"day": "today", "part": "half", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
 ONLY_OVERTIME = {**FULL, "part": "not_said", "overtime_hours": 1, "overtime_minutes": 0}
 TOOLS = {"summary": "दो हेलमेट चाहिए", "summary_en": "Needs two helmets", "item": "Helmet", "name_said": "हेलमेट", "count": 2}
-NOTE = {"summary": "दो हेलमेट चाहिए", "summary_en": "Needs two helmets"}
 ADVANCE = {"amount_rupees": 2000, "summary": "घर भेजना है", "summary_en": "To send home"}
 
 
@@ -23,14 +20,15 @@ def rows(db, table):
     return db.exec(select(table)).all()
 
 
-def test_attendance_is_read_back_and_saved_only_after_yes(call, db):
+def test_attendance_is_noted_and_saved_only_after_the_yes_at_the_end(call, db):
     phone = call()
     reply = phone.speak("पूरा दिन और ढाई घंटे ओवरटाइम", FULL, topic="attendance")
-    assert "पूरा दिन, ओवरटाइम 2 घंटे 30 मिनट" in reply
-    assert "read back to confirm" in reply
+    assert "लिख लिया: आज पूरा दिन, ओवरटाइम 2 घंटे 30 मिनट।" in reply and "सही है" not in reply
+    assert "Noted so far" in reply
+    assert "आज पूरा दिन, ओवरटाइम 2 घंटे 30 मिनट। सब सही है?" in phone.that_is_all()
     assert rows(db, Attendance) == []
 
-    assert "दर्ज हो गया" in phone.yes()
+    assert "सब दर्ज हो गया" in phone.yes()
     [row] = rows(db, Attendance)
     assert (row.day, row.half_days, row.overtime_minutes) == (date(2026, 12, 25), 2, 150)
 
@@ -38,7 +36,8 @@ def test_attendance_is_read_back_and_saved_only_after_yes(call, db):
 def test_no_saves_nothing(call, db):
     phone = call()
     phone.speak("आधा दिन", HALF, topic="attendance")
-    assert "दर्ज नहीं किया" in phone.no()
+    phone.that_is_all()
+    assert "क्या बदलना है" in phone.no()
     assert rows(db, Attendance) == []
 
 
@@ -46,28 +45,28 @@ def test_no_saves_nothing(call, db):
 def test_a_doubtful_yes_is_asked_again(call, db, answer):
     phone = call()
     phone.speak("आधा दिन", HALF, topic="attendance")
-    assert "हाँ या नहीं" in phone.speak("हम्म", answer=answer)
+    phone.that_is_all()
+    assert "हाँ बोलिए" in phone.speak("हम्म", answer=answer)
     assert rows(db, Attendance) == []
 
 
-def test_gives_up_without_saving_after_three_unclear_answers(call, db):
+def test_without_a_clear_yes_a_person_looks_at_the_notes(call, db):
     phone = call()
     phone.speak("आधा दिन", HALF, topic="attendance")
+    phone.that_is_all()
     phone.speak("हम्म")
-    phone.speak("हम्म")
-    assert "दर्ज नहीं किया" in phone.speak("हम्म")
-    assert rows(db, Attendance) == []
+    assert "वे देखकर पक्की करेंगे" in phone.speak("हम्म")
+    assert rows(db, Attendance) == [] and [review.topic for review in rows(db, Review)] == ["attendance"]
 
 
-def test_words_the_line_cannot_sort_are_kept_for_the_supervisor(call, db, client):
+def test_words_the_line_cannot_sort_are_kept_for_the_manager(call, db, client):
     phone = call()
-    for _ in range(2):
-        assert "समझ नहीं आया" in phone.speak("वो वाला देखना")
-    assert "सुपरवाइज़र के लिए" in phone.speak("वो वाला देखना")
-    assert "दर्ज करूँ" in phone.speak("मेरा खाता नंबर बदल गया", NOTE)
-    assert "जाँच के बाद" in phone.yes()
+    first, second = phone.speak("मेरा खाता नंबर बदल गया"), phone.speak("मेरा खाता नंबर बदल गया")
+    assert "समझ नहीं आया" in first and "लिख लिया: आपकी बात मैनेजर के लिए" in second
+    assert "सब दर्ज हो गया" in phone.yes()
     [review] = rows(db, Review)
     assert (review.worker_id, review.topic) == (1, "message")
+    assert review.draft["fields"]["summary"] == "मेरा खाता नंबर बदल गया"
     assert "could not tell what it is about" in client.get("/review").text
     path = f"/review/{review.id}"
     assert client.post(path, data={"decision": "approved"}).status_code == 422
@@ -76,12 +75,12 @@ def test_words_the_line_cannot_sort_are_kept_for_the_supervisor(call, db, client
     assert (report.worker_id, report.topic, report.status) == (1, "wages", "open")
 
 
-def test_correction_is_read_back_again(call, db, sarvam):
+def test_a_correction_tells_only_the_new_value(call, db, sarvam):
     phone = call()
     phone.speak("आधा दिन", HALF, topic="attendance")
-    reply = phone.speak("नहीं, पूरा दिन और ढाई घंटे", FULL, answer={"change": 0.9})
-    assert "पूरा दिन" in reply
-    assert sarvam.said_to_extract == in_order(["आधा दिन", "नहीं, पूरा दिन और ढाई घंटे"])
+    reply = phone.speak("नहीं, पूरा दिन और ढाई घंटे", FULL, does={"changes": 0.9})
+    assert "अब यह लिखा है: आज पूरा दिन" in reply and "आधा दिन" not in reply
+    assert sarvam.said_to_extract == "नहीं, पूरा दिन और ढाई घंटे"
     assert rows(db, Attendance) == []
     phone.yes()
     assert rows(db, Attendance)[0].half_days == 2
@@ -93,7 +92,7 @@ def test_second_report_of_the_day_changes_the_same_row(call, db):
     first.yes()
     second = call()
     reply = second.speak("एक घंटा ओवरटाइम", ONLY_OVERTIME, topic="attendance")
-    assert "पहले से दर्ज है" in reply and "आधा दिन, ओवरटाइम 1 घंटे" in reply
+    assert "आज आधा दिन, ओवरटाइम 1 घंटे" in reply
     second.yes()
     [row] = rows(db, Attendance)
     assert (row.half_days, row.overtime_minutes) == (1, 60)
@@ -110,8 +109,8 @@ def test_missing_detail_is_asked_for(call, db):
 def test_yesterday_told_late_waits_for_a_check(call, db, client):
     phone = call()
     reply = phone.speak("कल पूरा दिन और ढाई घंटे", {**FULL, "day": "yesterday"}, topic="attendance")
-    assert "बीते कल, 24 दिसंबर की हाज़िरी: पूरा दिन, ओवरटाइम 2 घंटे 30 मिनट" in reply
-    assert "जाँच के बाद" in phone.yes()
+    assert "24 दिसंबर: पूरा दिन, ओवरटाइम 2 घंटे 30 मिनट" in reply
+    assert "सुपरवाइज़र आपकी बातें देखकर पक्की करेंगे" in phone.yes()
     assert rows(db, Attendance) == []
     [review] = rows(db, Review)
     page = client.get("/review").text
@@ -142,12 +141,13 @@ def test_retried_turn_is_not_handled_twice(call, db, sarvam):
 def test_failed_turn_can_be_sent_again(call, db, sarvam):
     phone = call()
     phone.speak("एडवांस चाहिए", ADVANCE, topic="advance")
+    phone.that_is_all()
     turn_id = str(uuid4())
-    sarvam.fail_on = {"decide"}
+    sarvam.script, sarvam.fail_on = {"said": "हाँ जी, ऐसा ही रहने दो"}, {"decide"}
     assert phone.send(turn_id).status_code == 503
     assert rows(db, Report) == []
     sarvam.fail_on = set()
-    phone.yes(turn_id=turn_id)
+    phone.speak("हाँ जी, ऐसा ही रहने दो", answer={"yes": 0.97}, turn_id=turn_id)
     assert len(rows(db, Report)) == 1
 
 
@@ -155,6 +155,7 @@ def test_a_failed_voice_does_not_undo_a_save(call, db, sarvam):
     phone = call()
     phone.speak("एडवांस चाहिए", ADVANCE, topic="advance")
     sarvam.fail_on = {"speak"}
+    phone.that_is_all()
     assert "दर्ज हो गया" in phone.yes()
     assert len(rows(db, Report)) == 1
 
@@ -162,8 +163,8 @@ def test_a_failed_voice_does_not_undo_a_save(call, db, sarvam):
 def test_advance_is_routed_and_never_approved(call, db):
     phone = call()
     reply = phone.speak("दो हज़ार एडवांस", ADVANCE, topic="advance")
-    assert "2000 रुपये" in reply and "मंज़ूरी नहीं" in reply
-    phone.yes()
+    assert "2000 रुपये" in reply
+    assert "माँग मैनेजर को भेज रहा हूँ, वे आपको बताएँगे" in phone.yes()
     [report] = rows(db, Report)
     assert (report.amount_paise, report.routed_to, report.status) == (200_000, "manager", "open")
 
@@ -176,7 +177,7 @@ def test_leave_dates_are_worked_out_in_code(call, db):
     }
     phone = call()
     reply = phone.speak("कल से सात दिन छुट्टी", leave, topic="leave")
-    assert "26 दिसंबर से 1 जनवरी तक, 7 दिन" in reply
+    assert "26 दिसंबर से 1 जनवरी तक की छुट्टी" in reply
     phone.yes()
     [report] = rows(db, Report)
     assert (report.leave_from, report.leave_to) == (date(2026, 12, 26), date(2027, 1, 1))
@@ -196,10 +197,10 @@ def test_wages_count_unpaid_months_too(call, db):
     phone = call()
     reply = phone.speak("मेरे कितने पैसे बने", topic="wages")
     assert "1.5 दिन" in reply
-    assert "इस महीने की कमाई 1380 रुपये" in reply and "कुल बाकी 1680 रुपये" in reply
+    assert "कमाई 1380 रुपये" in reply and "1680 रुपये बाकी" in reply
     assert "अगली तनख़्वाह 7 जनवरी को है" in reply
-    phone.yes()
-    assert rows(db, Report)[0].topic == "wages"
+    phone.that_is_all()
+    assert rows(db, Report) == rows(db, Review) == []
 
 
 def test_todays_work_is_answered_without_saving(call, db):
@@ -207,67 +208,61 @@ def test_todays_work_is_answered_without_saving(call, db):
     assert rows(db, Report) == []
 
 
-def test_danger_is_on_the_console_before_yes(call, db, client):
-    note = {"summary": "रमेश गिर गया", "summary_en": "Ramesh fell"}
+def test_a_danger_is_on_the_console_before_the_yes_without_an_alarm(call, db, client):
     phone = call()
-    reply = phone.speak("कोई गिर गया है", note, danger=0.6)
-    assert "साइट कंसोल पर दर्ज" in reply and "सुपरवाइज़र को अभी" in reply
-    assert "मैनेजर" not in reply
+    reply = phone.speak("कोई गिर गया है", danger=0.6, hurt=0.9)
+    assert "अभी मैनेजर को अलर्ट भेज दूँ?" in reply and "being checked with the worker" in reply
     [alert] = rows(db, Alert)
-    assert alert.routed_to == "manager"
-    assert rows(db, Report) == []
-    assert "Danger reports" in client.get("/").text
+    assert (alert.routed_to, alert.state) == ("manager", "asking") and rows(db, Report) == []
+    assert "Possible accident, being checked" in client.get("/").text
     phone.yes()
     [report] = rows(db, Report)
     assert report.danger and report.routed_to == "manager"
 
 
-def test_danger_alert_survives_a_later_failure_and_is_not_repeated(call, db, sarvam):
+def test_a_danger_survives_a_later_failure_and_is_not_repeated(call, db, sarvam):
     phone = call()
     turn_id = str(uuid4())
     sarvam.script = {"said": "आग लगी है", "danger": 0.99}
-    sarvam.fail_on = {"extract"}
+    sarvam.fail_on = {"split", "extract"}
     first = phone.send(turn_id)
-    assert "ख़तरे की ख़बर" in first.text and "आपने बताया" not in first.text
+    assert "आग लगी है। अभी मैनेजर को अलर्ट भेज दूँ?" in first.text
     sarvam.fail_on = set()
     assert phone.send(turn_id).text == first.text
     [alert] = rows(db, Alert)
     assert alert.said == "आग लगी है"
-    assert "आपने बताया" in phone.speak("तीसरी मंज़िल पर", NOTE)
     phone.yes()
     assert rows(db, Report)[0].danger
 
 
-def test_yes_to_a_danger_read_back_is_not_a_second_alert(call, db):
+def test_yes_to_the_danger_question_is_not_a_second_alert(call, db):
     phone = call()
-    phone.speak("कोई गिर गया है", NOTE, danger=0.97)
+    phone.speak("कोई गिर गया है", danger=0.97)
     phone.yes(danger=0.9)
-    assert len(rows(db, Alert)) == 1
-    assert len(rows(db, Report)) == 1
+    assert len(rows(db, Alert)) == len(rows(db, Report)) == 1
 
 
-def test_danger_while_confirming_is_kept_for_next(call, db):
+def test_a_danger_in_the_last_yes_is_asked_about_and_the_rest_is_saved(call, db):
     phone = call()
     phone.speak("आधा दिन", HALF, topic="attendance")
-    reply = phone.speak(
-        "हाँ, और यहाँ आग लगी है", NOTE, answer={"yes": 0.95}, danger=0.99
-    )
-    assert "दर्ज हो गया" in reply and "आपने बताया" in reply
+    phone.that_is_all()
+    reply = phone.speak("हाँ, और यहाँ आग लगी है", answer={"yes": 0.95}, danger=0.99)
+    assert "अभी मैनेजर को अलर्ट भेज दूँ?" in reply
     assert len(rows(db, Attendance)) == 1
     phone.yes()
     assert rows(db, Report)[0].danger
 
 
-def test_two_topics_in_one_breath_are_confirmed_one_by_one(call, db):
+def test_two_topics_in_one_breath_need_one_yes(call, db):
     phone = call()
-    phone.speak("आधा दिन किया, हेलमेट चाहिए", HALF, attendance=0.95, tools=0.9)
-    phone.sarvam.records = []
-    reply = phone.speak("हाँ", TOOLS, answer={"yes": 0.97})
-    assert "दो हेलमेट चाहिए" in reply
+    parts = [("attendance", "आधा दिन किया"), ("tools", "हेलमेट चाहिए")]
+    reply = phone.speak("आधा दिन किया, हेलमेट चाहिए", HALF, TOOLS, attendance=0.95, tools=0.9, parts=parts)
+    assert "लिख लिया: आज आधा दिन; दो हेलमेट चाहिए।" in reply
     assert rows(db, Report) == []
     phone.yes()
     [report] = rows(db, Report)
     assert (report.topic, report.item, report.item_count) == ("tools", "Helmet", 2)
+    assert len(rows(db, Attendance)) == 1
 
 
 def test_unknown_number_is_asked_then_saved_as_unverified(call, db, sarvam):
@@ -276,9 +271,7 @@ def test_unknown_number_is_asked_then_saved_as_unverified(call, db, sarvam):
     phone.speak("मैं", person())
     reply = phone.speak("আমি রতন, নিম টাওয়ার", person("রতন", "নিম টাওয়ার"), language="bn-IN")
     assert sarvam.language_sent == "unknown"
-    assert "আপনার নাম রতন" in reply
-    assert len(rows(db, Worker)) == 8
-    phone.yes(language="bn-IN")
+    assert "রতন" in reply and "নিম টাওয়ার" in reply and "?" in reply
     worker = db.exec(select(Worker).where(Worker.name == "রতন")).one()
     assert (worker.verified, worker.stated_site, worker.language) == (False, "নিম টাওয়ার", "bn-IN")
 
@@ -302,7 +295,7 @@ def test_replies_in_the_workers_language(call, sarvam, name, language, word):
 def test_silence_costs_nothing_more(call, sarvam):
     phone = call()
     sarvam.calls.clear()
-    assert "आवाज़ नहीं आई" in phone.speak("")
+    assert "मैं सुन रहा हूँ" in phone.speak("")
     assert sarvam.calls == ["transcribe", "speak"]
 
 
@@ -367,9 +360,6 @@ def test_danger_from_an_unknown_number_is_not_held_up(call, db):
     phone.speak("यहाँ आग लगी है", person(), danger=0.99)
     assert len(rows(db, Alert)) == 1
     phone.speak("रतन, नीम टावर", person("रतन", "नीम टावर"))
-    reply = phone.speak("हाँ", NOTE, answer={"yes": 0.97})
-    assert "आपने बताया" in reply
-    phone.yes()
     assert [alert.state for alert in rows(db, Alert)] == ["to_confirm"]
     assert rows(db, Report) == rows(db, Review) == []
 
@@ -383,10 +373,10 @@ def test_a_turn_still_being_handled_is_refused(call, db):
 
 
 @pytest.mark.parametrize(
-    ("language", "word"), [("kn-IN", "ಹೆಸರು"), ("ta-IN", "பெயர்"), ("te-IN", "పేరు"), ("gu-IN", "નામ")]
+    ("language", "word"), [("kn-IN", "ಹೆಸರು"), ("ta-IN", "பெயரை"), ("te-IN", "పేరు"), ("gu-IN", "નામ")]
 )
 def test_new_callers_are_answered_in_four_more_languages(call, sarvam, language, word):
-    reply = call("unknown").speak("...", person("A", "B"), language=language)
+    reply = call("unknown").speak("...", person(), language=language)
     assert word in reply and sarvam.spoken[1] == language
 
 
@@ -400,26 +390,10 @@ def test_spoken_work_update_knows_if_it_is_blocked(call, db, blocked, status):
     assert rows(db, Report)[0].status == status
 
 
-def ask_during_a_danger(call, sarvam, monkeypatch, said, alone):
-    """The open question makes the answer sound like a danger. Without it, the scores are the given ones."""
+def test_more_about_the_danger_is_added_to_what_the_manager_reads(call, db, client):
     phone = call()
-    phone.speak("चौथी मंज़िल पर तार खुला है", {"summary": "तार खुला है", "summary_en": "Open wire"}, topic="safety", danger=0.95)
-    decide = sarvam.decide
-
-    def in_context(state, questions):
-        return decide(state, questions) if "phone_line_asked" in state else alone
-
-    monkeypatch.setattr(sarvam, "decide", in_context)
-    return phone.speak(said, danger=0.9)
-
-
-def test_asking_what_the_line_can_do_is_answered_before_the_open_question(call, db, sarvam, monkeypatch):
-    reply = ask_during_a_danger(call, sarvam, monkeypatch, "तुम क्या कर सकते हो?", {"danger": 0.04, "help": 0.95})
-    assert say("hi-IN", "help_own") in reply and "तार खुला है" in reply
-    assert say("hi-IN", "help_offer") not in reply
-    assert len(rows(db, Alert)) == 1
-
-
-def test_a_second_danger_during_the_question_is_a_new_alert(call, db, sarvam, monkeypatch):
-    ask_during_a_danger(call, sarvam, monkeypatch, "वह उठ नहीं रहा", {"danger": 0.6, "help": 0.0})
-    assert len(rows(db, Alert)) == 2
+    phone.speak("राजू सीढ़ी से फिसल गया", danger=0.95)
+    phone.speak("वह उठ नहीं रहा", hurt=0.9, danger=0.9)
+    [alert] = rows(db, Alert)
+    assert alert.said == "राजू सीढ़ी से फिसल गया / वह उठ नहीं रहा" and alert.hurt
+    assert "Possible accident" in client.get("/").text

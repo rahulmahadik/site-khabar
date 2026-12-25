@@ -140,7 +140,7 @@ def test_a_blocked_number_in_the_browser_line(call, block, db):
 
 def test_an_unknown_number_can_call_only_so_often_in_a_day(tool, few, db):
     assert TOO_MANY not in [call_from(tool, name) for name in "ab"]
-    assert tool("identity", phone=OTHER_PHONE, interaction="b", employee_id="1001")["status"] == "confirm"
+    assert tool("identity", phone=OTHER_PHONE, interaction="b", employee_id="1001")["status"] == "identified"
     assert call_from(tool, "c") == TOO_MANY
     assert tool("identity", phone=OTHER_PHONE, interaction="c", employee_id="1001")["say"] == TOO_MANY
     assert call_from(tool, "other", "+15550107778") != TOO_MANY

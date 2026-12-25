@@ -8,7 +8,8 @@ from difflib import SequenceMatcher
 from pathlib import Path
 from statistics import quantiles
 
-from app.conversation import DANGER_LIKELY, LIKELY, SURE
+from app.conversation import LIKELY, SURE
+from app.danger_talk import is_danger
 from app.languages import NAMES
 from app.topics import TOPICS
 from evals.sentences import ANSWERS, SENTENCES, holds, hours_and_rupees, missing, plain, wrong_fields
@@ -30,7 +31,7 @@ def sorting(sentence: dict, scores: dict) -> list[str]:
 
 
 def alarm(scores: dict) -> bool:
-    return scores["danger"] >= DANGER_LIKELY or scores["safety"] >= LIKELY
+    return is_danger(scores) or scores["safety"] >= LIKELY
 
 
 def translation(sentence: dict, english: str) -> list[str]:

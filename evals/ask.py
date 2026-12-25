@@ -22,18 +22,22 @@ from sqlmodel import Session, select
 
 from app import parts as parts_of
 from app.config import Settings
-from app.conversation import DANGER_QUESTION, REPLY_QUESTION, start_call, take_turn, topic_questions
+from app.conversation import start_call, take_turn, topic_questions
+from app.danger_talk import DANGER_QUESTIONS
 from app.db import make_engine
 from app.deps import site_now
 from app.health import BACKUP
 from app.languages import ENGLISH, NAMES, say, say_overtime
 from app.models import Alert, Attendance, Report, Site, Worker
+from app.noting import REPLY_QUESTION
 from app.sarvam import PATIENT, RETELL, Retold, Sarvam, SarvamUnavailable
+from app.site_words import SITE_WORDS
 from app.topics import SHAPES, instructions
 from evals.sentences import ANSWERS, REPLIES, SENTENCES, hours_and_rupees
 
 AUDIO = Path(__file__).parent / "audio"
 MAIN, SPARE = ("chat", "sarvam-105b"), (BACKUP, "gemma4")
+STEPS = ("speech", "sorting", "reply", "fields", "translation", "spoken_line", "whole_path")
 # More at once and Sarvam refuses some of them.
 AT_ONCE = 2
 # Rupees, from Sarvam's price list: a minute of speech, and a million characters or tokens.
@@ -129,13 +133,13 @@ class Asker:
         return self.ask("speech", about, lambda sarvam: sarvam.transcribe(sound, "audio/wav", sentence["language"]).text)
 
     def sorting(self, about: str, sentence: dict) -> dict:
-        questions = {"danger": DANGER_QUESTION} | topic_questions()
+        questions = DANGER_QUESTIONS | topic_questions()
         return self.ask("sorting", about, lambda sarvam: sarvam.decide({"worker_said": sentence["said"]}, questions))
 
     def reply(self, about: str, reply: dict) -> dict:
         language = reply["language"]
-        overtime = say_overtime(language, 120)
-        asked = say(language, "confirm_attendance", part=say(language, "full"), overtime=overtime)
+        noted = f"{say(language, 'full')}, {say_overtime(language, 120)}"
+        asked = say(language, "all_right", who="", list=noted)
         state = {"worker_said": reply["said"], "phone_line_asked": asked}
         return self.ask("reply", about, lambda sarvam: sarvam.decide(state, {"answer": REPLY_QUESTION})["answer"])
 
@@ -146,12 +150,14 @@ class Asker:
                 raise SarvamUnavailable
             if parts is None:
                 return []
-            return [
-                {"topic": part.topic, "words": part.words}
-                | (sarvam.extract(instructions(part.topic, NAMES[sentence["language"]]), part.words, SHAPES[part.topic]).model_dump()
-                   if part.topic in SHAPES else {})
-                for part in parts
-            ]
+            found = []
+            for part in parts:
+                read = {}
+                if part.topic in SHAPES:
+                    asked = instructions(part.topic, NAMES[sentence["language"]])
+                    read = sarvam.extract(asked, part.words, SHAPES[part.topic]).model_dump()
+                found += [{"topic": part.topic, "words": part.words} | item for item in read.get("items", [read])]
+            return found
 
         return self.ask(f"fields {model[1]}", about, use, model)
 
@@ -178,7 +184,7 @@ class Asker:
         return self.ask("line", about, use) | {"line": text}
 
     def whole_path(self, about: str, sentence: dict) -> dict:
-        """A call from a worker's own phone: the sentence, then a yes to whatever is read back."""
+        """A call from a worker's own phone: the sentence, a yes to a danger, that this was all, and the last yes."""
         language = sentence["language"]
         sound = self.sound(sentence["said"], language, about)
         yes = self.sound(REPLIES[language]["yes"], language, f"{language} yes")
@@ -192,11 +198,14 @@ class Asker:
                 session.commit()
                 call, _ = start_call(session, "+910000000001", now)
                 turns = []
-                for heard in (sound, yes, yes, yes):
+                for _ in range(6):
+                    asked = call.danger or call.state == "confirming"
+                    typed = SITE_WORDS["all"][language][0] if turns and not asked else ""
+                    recording = [] if typed else [(yes if turns else sound, "audio/wav")]
                     began = time.monotonic()
-                    turn = take_turn(session, sarvam, call, str(uuid4()), [(heard, "audio/wav")], now)
+                    turn = take_turn(session, sarvam, call, str(uuid4()), recording, now, typed)
                     turns.append({"said": turn.said, "reply": turn.reply, "seconds": round(time.monotonic() - began, 2)})
-                    if call.state != "confirming":
+                    if call.state == "ended":
                         break
                 tomorrow = now.date() + timedelta(days=1)
                 return {
@@ -217,12 +226,12 @@ class Asker:
 
         return self.ask("whole path", about, use)
 
-    def everything(self, name: str) -> list[dict]:
+    def everything(self, name: str, only: list[str]) -> list[dict]:
         sentences, jobs = SENTENCES[name], []
         for about, sentence in sentences.items():
             jobs.append((self.speech, about, sentence))
         # The recordings are made first, because the whole path uses them too.
-        answers = self.at_once(jobs)
+        answers = self.at_once(self.wanted(jobs, only))
         jobs = []
         for about, sentence in sentences.items():
             jobs += [(self.sorting, about, sentence), (self.whole_path, about, sentence)]
@@ -235,12 +244,16 @@ class Asker:
                 hours, rupees = hours_and_rupees(language)
                 overtime = say_overtime(language, hours * 60)
                 lines = {
-                    "confirm_attendance": say(language, "confirm_attendance", part=say(language, "full"), overtime=overtime),
-                    "confirm_advance": say(language, "confirm_advance", amount=rupees),
+                    "confirm_attendance": say(language, "wrote", about=f"{say(language, 'full')}, {overtime}"),
+                    "confirm_advance": say(language, "wrote", about=say(language, "about_advance", amount=rupees)),
                     "danger": say(language, "danger"),
                 }
                 jobs += [(self.spoken_line, language, key, text) for key, text in lines.items()]
-        return answers + self.at_once(jobs)
+        return answers + self.at_once(self.wanted(jobs, only))
+
+    @staticmethod
+    def wanted(jobs: list[tuple], only: list[str]) -> list[tuple]:
+        return [job for job in jobs if not only or job[0].__name__ in only]
 
     @staticmethod
     def at_once(jobs: list[tuple]) -> list[dict]:
@@ -252,16 +265,23 @@ def main() -> None:
     chosen = argparse.ArgumentParser(description=__doc__)
     chosen.add_argument("set", choices=SENTENCES)
     chosen.add_argument("--at-most", type=float, required=True, help="Stop when this many rupees are spent")
+    chosen.add_argument("--only", nargs="*", default=[], choices=STEPS, help="Ask again only for these, and keep the other answers")
     given = chosen.parse_args()
     logging.disable(logging.WARNING)
     AUDIO.mkdir(exist_ok=True)
     asker = Asker(given.at_most)
     try:
-        answers = asker.everything(given.set)
+        answers = asker.everything(given.set, given.only)
     except TooDear as problem:
         sys.exit(f"{problem}. Nothing was kept but the recordings.")
-    kept = {"date": str(site_now().date()), "rupees": round(asker.meter.spent, 2), "languages": len({one["language"] for one in SENTENCES[given.set]}), "answers": answers}
-    (ANSWERS / f"{given.set}.json").write_text(json.dumps(kept, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    file, spent = ANSWERS / f"{given.set}.json", asker.meter.spent
+    if given.only:
+        before = json.loads(file.read_text("utf-8"))
+        again = {(one["step"], one["about"]) for one in answers}
+        answers = [one for one in before["answers"] if (one["step"], one["about"]) not in again] + answers
+        spent += before["rupees"]
+    kept = {"date": str(site_now().date()), "rupees": round(spent, 2), "languages": len({one["language"] for one in SENTENCES[given.set].values()}), "answers": answers}
+    file.write_text(json.dumps(kept, ensure_ascii=False, indent=1) + "\n", "utf-8")
     print(f"{len(answers)} answers kept, about {asker.meter.spent:.2f} rupees")
 
 

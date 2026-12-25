@@ -5,7 +5,7 @@ import pytest
 from app.models import Alert, utc_now
 from app.watch import look
 from tests.conftest import BEARER
-from tests.test_worker_line import NOTE, rows
+from tests.test_worker_line import rows
 
 
 @pytest.fixture
@@ -13,6 +13,7 @@ def report(client):
     def send(summary, phone="+910000000001", **fields):
         body = {"interaction_id": summary, "phone": phone, "summary": summary, **fields}
         assert client.post("/tools/safety", json=body, headers=BEARER).status_code == 200
+        client.post("/tools/request", json=body | {"words": "हाँ"}, headers=BEARER)
 
     return send
 
@@ -27,8 +28,11 @@ def test_a_phone_report_rings_the_manager_once(report, phones, db, client):
     assert "Call to the manager placed" in client.get("/").text
 
 
-def test_a_browser_report_rings_before_yes(call, phones):
-    call().speak("कोई गिर गया है", NOTE, danger=0.97)
+def test_a_browser_report_rings_only_after_the_yes(call, phones):
+    phone = call()
+    phone.speak("कोई गिर गया है", danger=0.97)
+    assert phones.calls == []
+    phone.yes()
     assert len(phones.calls) == 1
 
 

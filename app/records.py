@@ -6,7 +6,7 @@ from datetime import date, datetime, time
 from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, and_, or_, select, update
 
-from app import hours, rules
+from app import alarms, hours, rules
 from app.callers import is_trusted
 from app.config import SITE_TIMEZONE
 from app.models import (
@@ -32,9 +32,12 @@ Record = Attendance | DayTimes | Ride | Report
 LIVE = ("open", "in_progress", "noted", "approved")
 
 
-def raise_alert(session: Session, turn_id: str, call_id: str, phone: str, worker_id: int | None, said: str):
-    """Goes on the console before the worker confirms anything. From someone who is not an approved worker it waits
-    until a person has confirmed it."""
+def raise_alert(
+    session: Session, turn_id: str, call_id: str, phone: str, worker_id: int | None, said: str, about_id: int | None = None,
+    hurt: bool = False,
+) -> Alert:
+    """Shows on the console as being checked, while an approved worker is asked. From anyone else it waits until a person
+    has confirmed it."""
     call = session.get(Call, call_id)
     claimed_by = call.worker_id if call and not worker_id else None
     trusted = is_trusted(session, phone, worker_id or claimed_by)
@@ -47,29 +50,26 @@ def raise_alert(session: Session, turn_id: str, call_id: str, phone: str, worker
             phone=phone,
             worker_id=worker_id,
             claimed_by=claimed_by,
+            about_id=about_id,
             said=said,
-            state="live" if trusted else "to_confirm",
+            state=alarms.ASKING if trusted else alarms.TO_CONFIRM,
+            hurt=hurt,
+            moved_at=now if trusted else None,
+            compared=False,
             reason="",
             decided_by="",
-            live_at=now if trusted else None,
             routed_to="manager",
             created_at=now,
         )
         .on_conflict_do_nothing(index_elements=["turn_id"])
     )
     session.commit()
+    return session.exec(select(Alert).where(Alert.turn_id == turn_id)).one()
 
 
 def waits_to_be_confirmed(session: Session, call_id: str) -> bool:
     waiting = select(Alert.id).where(Alert.call_id == call_id, Alert.state == "to_confirm")
     return session.exec(waiting).first() is not None
-
-
-def narrow_alert(session: Session, turn_id: str, said: str) -> None:
-    """Saved with the turn. If the turn fails, the alert keeps every word that was said."""
-    alert = session.exec(select(Alert).where(Alert.turn_id == turn_id)).one()
-    alert.said = said
-    session.add(alert)
 
 
 @dataclass

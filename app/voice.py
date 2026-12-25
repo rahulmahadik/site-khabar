@@ -127,6 +127,7 @@ def add_turn(
             "turn": turn,
             "to_confirm": waits_to_be_confirmed(session, call.id),
             "clips": speak_on_the_line(session, sarvam, turn.reply, call.language),
+            "notes": [(note["topic"], note.get("shown", {})) for note in call.noted if call.state != "ended"],
             "saved": saved_records(session, request.state.reader, call.id, call.language),
         },
     )

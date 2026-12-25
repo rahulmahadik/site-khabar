@@ -120,6 +120,7 @@ def test_the_manager_is_called_only_on_a_clear_number(client, phones, typed, cal
     client.app.state.settings.manager_phone = typed
     body = {"interaction_id": "1", "phone": "+910000000001", "summary": "रेलिंग टूटी है"}
     client.post("/tools/safety", json=body, headers=BEARER)
+    client.post("/tools/request", json=body | {"words": "हाँ"}, headers=BEARER)
     assert [call["phone"] for call in phones.calls] == called
     assert dict((name, ready) for _, ready, name in set_up(client.app.state.settings, True, True, True))[
         "MANAGER_PHONE"
@@ -144,7 +145,7 @@ def test_an_added_indian_code_still_finds_the_one_worker(client, db, registered,
     assert start(client, sent)["name"] == "Asha"
     assert db.exec(select(Call)).one().phone == registered
     body = {"interaction_id": "1", "phone": sent, "day": "today", "part": "full"}
-    assert client.post("/tools/attendance", json=body, headers=BEARER).json()["status"] == "confirm"
+    assert client.post("/tools/attendance", json=body, headers=BEARER).json()["status"] == "done"
 
 
 def test_an_added_code_never_picks_between_people(client, db):

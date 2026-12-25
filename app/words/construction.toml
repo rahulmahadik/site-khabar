@@ -38,12 +38,12 @@ label = "Transport"
 goes_to = "supervisor"
 
 [topics.wages]
-means = "asks about wages, dues, or pay not yet received"
+means = "asks about wages, dues, pay not yet received, or an advance they took before and how much of it will be cut"
 label = "Wages"
 goes_to = "manager"
 
 [topics.advance]
-means = "asks for money in advance of wages"
+means = "asks to be given new money now in advance of wages, and does not only tell of an advance they took before"
 label = "Advance"
 goes_to = "manager"
 needs_answer = true

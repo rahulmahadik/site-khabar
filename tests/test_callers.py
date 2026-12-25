@@ -48,7 +48,7 @@ def test_a_danger_from_an_unknown_phone_waits_without_an_alarm(client, danger, p
     assert alert.state == "to_confirm" and phones.calls == [] and rows(db, Report) == []
     look(client.app.state, 0)
     assert phones.calls == []
-    assert 'data-danger="0"' in client.get("/live").text
+    assert "data-danger=" not in client.get("/live").text
     today = client.get("/").text
     assert "1 danger report to confirm" in today and "Danger reports" not in today
     page = client.get("/review").text
@@ -63,17 +63,19 @@ def test_a_danger_from_someone_waiting_for_approval_waits_too(client, danger, ra
     assert "Ratan" in page and "waiting for approval" in page
 
 
-def test_an_approved_worker_on_their_own_phone_starts_the_alarm(client, danger, phones, db):
-    assert danger(phone=RAMESH).startswith(say("hi-IN", "danger"))
+def test_an_approved_worker_on_their_own_phone_starts_the_alarm_with_a_yes(client, danger, phones, db, tell):
+    assert "अभी मैनेजर को अलर्ट भेज दूँ?" in danger(phone=RAMESH)
+    assert rows(db, Alert)[0].state == "asking" and phones.calls == []
+    assert tell("हाँ", interaction="stranger")["say"].startswith(say("hi-IN", "danger"))
     assert rows(db, Alert)[0].state == "live" and len(phones.calls) == 1
     assert "please confirm" not in client.get("/").text
 
 
-def test_an_id_given_on_another_phone_starts_it_with_a_label(client, tool, danger, phones, db):
+def test_an_id_given_on_another_phone_starts_it_with_a_label(client, tool, danger, phones, db, yes):
     danger(interaction="t")
     who = tool("identity", phone=OTHER_PHONE, interaction="t", employee_id="1001")
-    assert rows(db, Alert)[0].state == "to_confirm"
-    tool("confirm", phone=OTHER_PHONE, interaction="t", draft_id=who["draft_id"], answer="yes")
+    assert rows(db, Alert)[0].state == "asking" and phones.calls == []
+    yes(who, phone=OTHER_PHONE, interaction="t")
     [alert] = rows(db, Alert)
     assert (alert.state, alert.claimed_by, alert.worker_id) == ("live", 1, None)
     for page in ("/", "/live"):
@@ -81,12 +83,12 @@ def test_an_id_given_on_another_phone_starts_it_with_a_label(client, tool, dange
         assert "Ramesh Yadav, ID 1001" in text and "from another phone, please confirm" in text
 
 
-def test_the_id_of_someone_not_approved_does_not_start_it(tool, danger, db):
+def test_the_id_of_someone_not_approved_does_not_start_it(tool, danger, db, yes):
     db.add(Worker(name="Asha", phone="+15550100001", site_id=1, number=1050))
     db.commit()
     danger(interaction="t")
     who = tool("identity", phone=OTHER_PHONE, interaction="t", employee_id="1050")
-    tool("confirm", phone=OTHER_PHONE, interaction="t", draft_id=who["draft_id"], answer="yes")
+    yes(who, phone=OTHER_PHONE, interaction="t")
     assert rows(db, Alert)[0].state == "to_confirm"
 
 

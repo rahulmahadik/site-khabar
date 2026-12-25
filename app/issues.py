@@ -4,13 +4,13 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlmodel import Session, select, update
+from sqlmodel import Session, or_, select, update
 
-from app import undo
+from app import alarms, records, undo
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
-from app.callers import given_by, with_giver
-from app.deps import Db, Now
+from app.callers import given_by, names_of, with_giver
+from app.deps import Db, Now, follow_up
 from app.export import csv_file
 from app.models import Alert, Report, Worker
 from app.rules import site_day
@@ -21,6 +21,14 @@ router = APIRouter(prefix="/issues", dependencies=[Depends(signed_in)])
 
 TOPICS = {topic: LABELS[topic] for topic in ISSUES}
 STATUSES = {"open": "Open", "in_progress": "In progress", "closed": "Closed"}
+
+MOST_DANGERS = 30
+# How a danger report stands or ended, and its colour.
+DANGER_STATES = {
+    "asking": ("Being checked with the worker", "wait"), "unconfirmed": ("Could not be confirmed", "wait"),
+    "to_confirm": ("Waiting for a check", "wait"), "live": ("Confirmed", "bad"), "taken_back": ("Taken back by the worker", "off"),
+    "false_alarm": ("False alarm", "off"), "not_real": ("Not real", "off"),
+}
 
 Topic = Literal["all", "safety", "tools", "work_update", "wages"]
 Status = Literal["open", "in_progress", "closed"]
@@ -45,6 +53,7 @@ def issues_page(request: Request, session: Db, now: Now, topic: Topic = "all", s
     for report, worker in everything:
         others.setdefault(report.same_as, []).append(worker)
     page = {
+        "workers": {worker.id: worker for worker in session.exec(select(Worker))},
         "issues": [pair for pair in found if pair[0].status == show],
         "count": {status: sum(report.status == status for report, _ in found) for status in STATUSES},
         "others": others,
@@ -53,13 +62,16 @@ def issues_page(request: Request, session: Db, now: Now, topic: Topic = "all", s
         "topic": topic,
         "show": show,
         "today": now.date(),
+        "dangers": session.exec(select(Alert).where(Alert.state != "joined").order_by(Alert.id.desc()).limit(MOST_DANGERS)).all(),
+        "ended": DANGER_STATES,
     }
     return templates.TemplateResponse(request, "issues.html", page)
 
 
 @router.get("/export.csv")
 def export(session: Db, topic: Topic = "all"):
-    titles = ["Reported", "Worker", "Employee ID", "Topic", "Danger", "Item", "Count", "What was said", "In their own words", "Status", "Closed"]
+    titles = ["Reported", "Worker", "Employee ID", "Topic", "Danger", "Item", "Count", "What was said", "In their own words", "Status", "Closed", "Told by"]
+    everyone = {worker.id: worker.label for worker in session.exec(select(Worker))}
     rows = (
         [
             site_day(report.created_at).isoformat(),
@@ -73,24 +85,37 @@ def export(session: Db, topic: Topic = "all"):
             report.summary,
             STATUSES[report.status],
             site_day(report.decided_at).isoformat() if report.status == "closed" else "",
+            everyone.get(report.reported_by, worker.name),
         ]
         for report, worker in find_issues(session, topic)
     )
     return csv_file(f"issues-{topic}", titles, rows)
 
 
-@router.post("/alerts/{alert_id}", dependencies=[Depends(staff_only)])
-def handle_alert(request: Request, session: Db, now: Now, who: Who, alert_id: int):
-    alert = session.get(Alert, alert_id)
-    if alert is None:
+@router.post("/alerts/{alert_id}", dependencies=[Depends(staff_only), Depends(follow_up)])
+def decide_alert(
+    request: Request, session: Db, now: Now, who: Who, alert_id: int,
+    decision: Annotated[Literal["handled", "real", "false_alarm"], Form()] = "handled",
+):
+    """One press for one danger, whoever told of it. Nobody but a person calls it handled or false."""
+    if session.get(Alert, alert_id) is None:
         raise HTTPException(404, "No such danger report")
-    if alert.handled_at is not None:
+    alerts = alarms.group_of(session, alert_id)
+    if not alerts:
         return RedirectResponse(today_at(request), 303)
     step = undo.Step(session)
-    step.watch((Alert, Alert.id == alert_id))
-    alert.handled_at = now
-    session.add(alert)
-    what = f"Marked a danger report as handled: {request.state.reader.read(alert.said).first}"
+    step.watch((Alert, Alert.id.in_([alert.id for alert in alerts])))
+    step.watch((Report, Report.draft_id.in_([alarms.report_id_of(alert) for alert in alerts])))
+    for alert in alerts:
+        if decision == "false_alarm":
+            alarms.was_false(session, alert, now, who)
+        elif decision == "real" and alert.state != alarms.LIVE:
+            alarms.confirm(session, alert, now, who)
+        elif decision == "handled":
+            alert.handled_at = now
+            session.add(alert)
+    done = {"handled": "Marked a danger report as handled", "real": "Confirmed a danger", "false_alarm": "Closed a danger as a false alarm"}
+    what = f"{done[decision]}: {request.state.reader.read(alerts[0].said).first}"
     note(session, who, what)
     session.commit()
     return undo.offer(request, step, what, today_at(request))
@@ -103,7 +128,8 @@ def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Stat
         raise HTTPException(404, "No such issue")
     if report.status != status:
         worker = given_by(report, session.get(Worker, report.worker_id) if report.worker_id else None)
-        label = f"{TOPICS[report.topic].lower()} issue from {worker.label}"
+        teller = session.get(Worker, report.reported_by) if report.reported_by else None
+        label = f"{TOPICS[report.topic].lower()} issue from {names_of(teller, worker)}"
         note(session, who, f"Moved {label} to {STATUSES[status].lower()}")
         report.status, report.decided_at, report.decided_by, report.told_in_call = status, now, who, ""
         session.add(report)
@@ -114,3 +140,17 @@ def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Stat
         )
         session.commit()
     return RedirectResponse("/issues", 303)
+
+
+@router.post("/{report_id}/mistake", dependencies=[Depends(staff_only)])
+def never_an_issue(request: Request, session: Db, now: Now, who: Who, report_id: int):
+    """Takes away what the line understood wrongly. The worker is not told that something was settled. A danger is
+    never taken away like this, it is closed."""
+    report = session.get(Report, report_id)
+    if report is None or report.topic not in TOPICS or report.danger or report.status != "open" or not report.worker_id:
+        raise HTTPException(404, "No such issue")
+    step = undo.Step(session)
+    step.watch((Report, or_(Report.id == report_id, Report.same_as == report_id)))
+    records.cancel(session, session.get(Worker, report.worker_id), report, now, who)
+    session.commit()
+    return undo.offer(request, step, f"Took an issue off the list: {records.describe(report)}", "/issues")

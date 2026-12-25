@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 from sqlmodel import Session, func, select
 
 from app import rules
-from app.callers import with_giver
+from app.callers import names_of, with_giver
 from app.models import Attendance, Change, Report, Worker
 from app.reading import Reader
 from app.topics import LABELS, NEED_ANSWER
@@ -118,6 +118,7 @@ def metrics(session: Session, today: date, workers: int) -> list[dict]:
 def feed(session: Session, reader: Reader, link_calls: bool) -> list[dict]:
     """The newest things that happened, from calls and from the console."""
     items = []
+    everyone = {worker.id: worker for worker in session.exec(select(Worker))}
     reported = session.exec(
         select(Report, Worker)
         .outerjoin(Worker, Worker.id == Report.worker_id)
@@ -130,8 +131,8 @@ def feed(session: Session, reader: Reader, link_calls: bool) -> list[dict]:
                 "at": report.created_at,
                 "icon": "triangle-alert" if report.danger else "phone",
                 "tone": "bad" if report.danger else "wait" if report.topic in NEED_ANSWER else "off",
-                "title": f"{worker.label}: {LABELS[report.topic].lower()}",
-                "words": reader.report(report, worker),
+                "title": f"{names_of(everyone.get(report.reported_by), worker)}: {LABELS[report.topic].lower()}",
+                "words": reader.report(report, everyone.get(report.reported_by, worker)),
                 "path": f"/calls/{report.call_id}" if report.call_id and link_calls else None,
             }
         )
@@ -149,7 +150,7 @@ def feed(session: Session, reader: Reader, link_calls: bool) -> list[dict]:
                 "at": row.updated_at,
                 "icon": "check",
                 "tone": "good",
-                "title": f"{worker.label}: attendance",
+                "title": f"{names_of(everyone.get(row.reported_by), worker)}: attendance",
                 "text": f"{rules.day_text(row.half_days)}{overtime}",
                 "path": f"/calls/{row.call_id}" if row.call_id and link_calls else None,
             }

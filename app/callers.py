@@ -72,6 +72,11 @@ def given_by(report: Report, worker: Worker | None) -> Worker | Outsider:
     return worker or Outsider(report.from_outside or UNKNOWN)
 
 
+def names_of(reporter: Worker | None, worker: Worker | Outsider) -> str:
+    """Who told it, and for whom if that was someone else. Every page says it the same way."""
+    return f"{reporter.label}, for {worker.label}" if reporter and reporter.id != worker.id else worker.label
+
+
 def with_giver(rows) -> list[tuple[Report, Worker | Outsider]]:
     return [(report, given_by(report, worker)) for report, worker in rows]
 
@@ -85,8 +90,11 @@ def to_confirm(session: Session) -> list[list[Alert]]:
     return list(groups.values())
 
 
-def now_known(session: Session, call: Call) -> None:
-    """The caller has given their ID, so a danger they told before it no longer waits."""
-    if is_trusted(session, call.phone, call.worker_id):
-        waiting = update(Alert).where(Alert.call_id == call.id, Alert.state == "to_confirm")
-        session.exec(waiting.values(state="live", live_at=utc_now(), claimed_by=call.worker_id))
+def now_known(session: Session, call: Call) -> Alert | None:
+    """The caller has given their ID. The newest danger they told before it can now be asked about."""
+    if not is_trusted(session, call.phone, call.worker_id):
+        return None
+    waiting = (Alert.call_id == call.id, Alert.state == "to_confirm")
+    session.exec(update(Alert).where(*waiting).values(state="asking", moved_at=utc_now(), claimed_by=call.worker_id))
+    asked = select(Alert).where(Alert.call_id == call.id, Alert.state == "asking").order_by(Alert.id.desc())
+    return session.exec(asked.execution_options(populate_existing=True)).first()

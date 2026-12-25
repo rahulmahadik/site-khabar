@@ -5,7 +5,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from sqlmodel import Session, select, update
 
-from app import identity, records
+from app import danger_talk, identity, records
 from app.health import Health
 from app.languages import names_a_danger
 from app.models import Alive, Outage, Turn
@@ -60,6 +60,6 @@ def keep_words(
         "about": None, "fields": {"summary": said, "summary_en": english, "missed": True},
     }
     if names_a_danger(f"{said} {english}"):
-        records.raise_alert(session, draft["id"], call_id, phone, worker.id if worker else None, said)
+        danger_talk.keep_heard(session, draft["id"], call_id, phone, worker.id if worker else None, said)
     if not only_danger:
         records.hold_for_review(session, worker, draft, records.Origin("phone", call_id, phone), at)

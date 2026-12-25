@@ -1,29 +1,42 @@
 {% import "_ui.html" as ui with context %}
 {% set reader = request.state.reader %}
+<div id="alerts" class="scroll-mt-6">
+{% for wanted, title, note, frame, head in [
+  ("unconfirmed", "Could not be confirmed, please check now", "The worker gave no clear answer or the call ended. Ring them or look at the place, then decide.", "border-amber/60", "bg-accent-soft text-accent"),
+  ("live", "Danger reports", "", "border-danger/40", "bg-danger-soft text-danger"),
+  ("asking", "Being checked with the worker", "The line is asking the worker right now. No alert was sent yet.", "border-line", "bg-accent-soft text-accent"),
+] %}
+{% set groups = dangers | selectattr("0.state", "equalto", wanted) | list %}
+{% if groups %}
+<section class="mb-5 overflow-hidden rounded-xl border bg-surface shadow-card {{ frame }}">
+  <div class="px-5 py-3 {{ head }}"><h2 class="flex items-center gap-2 font-semibold">{{ icon("triangle-alert") }}{{ "Possible accident, being checked" if wanted == "asking" and groups[0][0].hurt else title }}</h2>{% if note %}<p class="mt-0.5 text-sm text-soft">{{ "Someone may be hurt. Do not wait for the answer. Ring or look now." if wanted == "asking" and groups[0][0].hurt else note }}</p>{% endif %}</div>
+  <ul class="divide-y divide-line">
+    {% for group in groups %}
+    {% set alert = group[0] %}
+    <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+      <div class="min-w-0 flex-1 basis-64">
+        {{ ui.danger_words(alert, workers) }}
+        <p class="mt-0.5 text-sm text-muted">{{ ui.danger_from(group, workers) }}. <span>{{ alert.created_at | when }}</span>{% if wanted == "live" %}. <span>{% if group | selectattr("called_at") | list %}Call to the manager placed {{ (group | selectattr("called_at") | list)[0].called_at | when }}{% else %}Nobody has been called{% endif %}</span>{% endif %}</p>
+      </div>
+      {% if request.state.can_edit %}
+      <div class="flex flex-wrap items-center gap-2">
+        {% if wanted != "live" and alert.phone.startswith("+") %}<a href="tel:{{ alert.phone }}" class="button-quiet">Ring {{ alert.phone }}</a>{% endif %}
+        <form method="post" action="/issues/alerts/{{ alert.id }}" class="flex flex-wrap gap-2">{% if wanted == "live" %}<button name="decision" value="handled" class="button-quiet">Mark as handled</button>{% else %}<button name="decision" value="real" class="button-danger">Confirm danger</button>{% endif %}<button name="decision" value="false_alarm" class="button-quiet">False alarm</button></form>
+      </div>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endfor %}
+</div>
+
 {% if emergency %}
 <a href="/emergency/{{ emergency.id }}" class="mb-5 flex items-center gap-3 rounded-xl bg-alarm px-4 py-3.5 font-semibold text-white shadow-card">{{ icon("siren") }}<span class="flex-1">Emergency alert is on. See who is safe</span>{{ icon("chevron-right") }}</a>
 {% endif %}
 {% if to_confirm %}<a href="/review#dangers" class="notice-warn mb-5 flex items-center gap-3 font-medium">{{ icon("triangle-alert") }}<span class="flex-1">{{ to_confirm }} {{ "danger report" if to_confirm == 1 else "danger reports" }} to confirm, not from an approved worker</span>{{ icon("chevron-right") }}</a>{% endif %}
 {% if to_check %}<a href="/review" class="notice-warn mb-5 flex items-center gap-3 font-medium">{{ icon("shield-check") }}<span class="flex-1">{{ to_check }} {{ "report needs" if to_check == 1 else "reports need" }} someone to check who sent {{ "it" if to_check == 1 else "them" }}</span>{{ icon("chevron-right") }}</a>{% endif %}
 {% for news in urgent %}<a href="/reports" class="notice-bad mb-5 block"><strong>Urgent today:</strong> {{ ui.words(reader.line(news)) }}</a>{% endfor %}
-
-{% if alerts %}
-<section class="mb-5 overflow-hidden rounded-xl border border-danger/40 bg-surface shadow-card" aria-labelledby="alerts">
-  <h2 id="alerts" class="flex items-center gap-2 bg-danger-soft px-5 py-3 font-semibold text-danger">{{ icon("triangle-alert") }}Danger reports</h2>
-  <ul class="divide-y divide-line">
-    {% for alert in alerts %}
-    {% set worker, claimed = workers.get(alert.worker_id), workers.get(alert.claimed_by) %}
-    <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-      <div class="min-w-0 flex-1 basis-64">
-        {{ ui.words(reader.read(alert.said, spoken=(worker or claimed).language if worker or claimed else ""), "font-semibold") }}
-        <p class="mt-0.5 text-sm text-muted">{% if alert.decided_by %}<span>{{ (worker or claimed).label if worker or claimed else "Unknown caller" }}</span>, <span>confirmed by {{ alert.decided_by }}</span>{% else %}{{ ui.told_by(alert, worker, claimed) }}{% endif %}. {% if alert.called_at %}Call to the manager placed {{ alert.called_at | when }}{% else %}Nobody has been called{% endif %}</p>
-      </div>
-      {% if request.state.can_edit %}<form method="post" action="/issues/alerts/{{ alert.id }}"><button class="button-quiet">Mark as handled</button></form>{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-</section>
-{% endif %}
 
 {% if rides %}
 <section class="panel mb-5 overflow-hidden" aria-labelledby="rides">
@@ -99,7 +112,7 @@
         {% set worker = given_by(report, workers.get(report.worker_id)) %}
         <li><a href="{{ '/requests' if report.topic in need_answer else '/issues' }}" class="flex items-center gap-3 px-5 py-3.5 transition hover:bg-fill/50">
           {{ ui.avatar(worker.name) }}
-          <span class="min-w-0 flex-1">{% if report.topic in need_answer %}<span class="block font-medium">{{ report | request }}</span>{% else %}{{ ui.words(reader.report(report, worker), "font-medium") }}{% endif %}<span class="block text-xs text-muted">{{ worker.label }}, {{ report.created_at | when }}</span></span>
+          <span class="min-w-0 flex-1">{% if report.topic in need_answer %}<span class="block font-medium">{{ report | request }}</span>{% else %}{{ ui.words(reader.report(report, workers.get(report.reported_by, worker)), "font-medium") }}{% endif %}<span class="block text-xs text-muted"><span>{{ names_of(workers.get(report.reported_by), worker) }}</span>, {{ report.created_at | when }}</span></span>
           <span class="tag {{ tone['bad' if report.danger else 'wait'] }}">{{ "Danger" if report.danger else report.topic | topic }}</span>
         </a></li>
         {% else %}

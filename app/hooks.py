@@ -9,7 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
 from sqlmodel import Session
 
-from app import alerting, identity, missed, pins
+from app import alerting, identity, missed, noting, pins
 from app.callers import held_back
 from app.deps import Config, Db, Now, require_secret
 from app.health import Health
@@ -134,7 +134,7 @@ def finish(session: Session, result: CallResult, health: Health, now: datetime) 
                 call_id=call.id,
                 seconds=round(result.duration),
                 ended_at=ended,
-                unconfirmed=call.draft["topic"] if call.draft else "",
+                unconfirmed=", ".join(dict.fromkeys(item["topic"] for item in noting.left_open(call))),
                 transcript=[
                     {
                         "who": "worker" if line.role == "user" else "line",
@@ -146,9 +146,8 @@ def finish(session: Session, result: CallResult, health: Health, now: datetime) 
                 ],
             )
         )
-        # The draft stays, so the next call can offer it.
-        call.state = "ended"
-        session.add(call)
+        # What had no last yes goes to a person, and so does a danger that nobody answered about.
+        noting.end_call(session, call, now)
         session.commit()
 
 

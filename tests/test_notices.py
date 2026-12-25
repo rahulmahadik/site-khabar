@@ -132,8 +132,7 @@ def test_chosen_workers_hear_it_only_on_their_own_phone(client, db, announce, gr
     assert "Heard by 0 of 2" in page and "Chosen workers" in page
     assert "Work starts" not in greeting("1", "+910000000002")
     stranger = call("unknown")
-    stranger.speak("1001", person(employee_id="1001"))
-    assert "Work starts" not in stranger.yes()
+    assert "Work starts" not in stranger.speak("1001", person(employee_id="1001"))
     assert "Work starts" in greeting("2")
     assert "Heard by 1 of 2" in client.get("/announcements").text
     assert "Announced to Ramesh Yadav, ID 1001, Kamla Sahu, ID 1007" in client.get("/changes").text
@@ -156,8 +155,7 @@ def test_browser_calls_and_shared_phones_hear_it_too(announce, call):
     assert "Work starts at 8" in call().greeting
     shared = call.by_id(7)
     assert "Work starts" not in shared.greeting
-    shared.speak("1007", person(employee_id="1007"))
-    assert "Work starts at 8" in shared.yes()
+    assert "Work starts at 8" in shared.speak("1007", person(employee_id="1007"))
 
 
 def test_it_stops_when_asked(client, db, announce, greeting):

@@ -37,14 +37,14 @@ def is_day(reply, code):
 
 
 @pytest.mark.parametrize("code", NAMES)
-def test_a_known_worker_is_greeted_and_answered_in_their_language(tool, speaks, code):
+def test_a_known_worker_is_greeted_and_answered_in_their_language(tool, speaks, code, yes):
     speaks(code)
     start = tool("caller")
     assert (start["first_language"], start["language"]) == (NAMES[code], code)
     assert start["greeting"] == f"{hello(code, FRIDAY, 'Ramesh Yadav')} {say(code, 'ask_topic')}"
-    asked = tool("attendance", **DAY)
-    assert is_day(asked, code)
-    assert say(code, "saved") in tool("confirm", draft_id=asked["draft_id"], answer="yes")["say"]
+    noted = tool("attendance", **DAY)
+    assert is_day(noted, code) and say(code, "wrote", about="").strip(" .:।,") in noted["say"]
+    assert say(code, "all_saved") in yes(noted)["say"]
 
 
 def test_the_names_are_the_ones_sarvam_uses():
@@ -61,16 +61,16 @@ def test_the_workers_language_stays_without_a_switch(tool, speaks, sent):
 def test_the_replies_follow_a_caller_who_switches(tool, speaks):
     speaks("mr-IN")
     tool("caller")
-    assert is_day(tool("attendance", "Tamil", **DAY), "ta-IN")
-    assert is_day(tool("attendance", "English", **DAY), "en-IN")
-    assert is_day(tool("attendance", "Hindi", **DAY), "hi-IN")
+    for language, part in (("Tamil", "full"), ("English", "half"), ("Hindi", "full")):
+        code = next(code for code, name in NAMES.items() if name == language)
+        assert say(code, part) in tool("attendance", language, day="today", part=part)["say"]
 
 
 def test_hindi_counts_as_a_switch_once_the_call_was_in_marathi(tool, speaks):
     speaks("mr-IN")
     tool("caller")
     assert is_day(tool("attendance", "Marathi", **DAY), "mr-IN")
-    assert is_day(tool("attendance", "Hindi", **DAY), "hi-IN")
+    assert say("hi-IN", "half") in tool("attendance", "Hindi", day="today", part="half")["say"]
 
 
 def test_another_starting_language_is_a_default_too(tool, speaks):
@@ -89,9 +89,8 @@ def test_an_unknown_caller_starts_in_hindi_and_gets_the_language_they_speak(tool
     start = tool("caller", phone=OTHER_PHONE)
     assert start["first_language"] == "Hindi" and start["greeting"].startswith(hello("hi-IN", FRIDAY))
     assert start["greeting"].endswith(say("hi-IN", "ask_visitor"))
-    draft = tool("identity", "Tamil", OTHER_PHONE, name="ஆஷா", name_en="Asha", site="நீம் டவர்")
-    assert say("ta-IN", "yes_or_no") in draft["say"]
-    tool("confirm", "Tamil", OTHER_PHONE, draft_id=draft["draft_id"], answer="yes")
+    signed_up = tool("identity", "Tamil", OTHER_PHONE, name="ஆஷா", name_en="Asha", site="நீம் டவர்")
+    assert signed_up["say"] == say("ta-IN", "identity_saved", name="ஆஷா", site="நீம் டவர்")
     assert db.exec(select(Worker).order_by(Worker.id.desc())).first().language == "ta-IN"
 
 
@@ -100,8 +99,7 @@ def test_an_id_brings_the_workers_language_unless_the_caller_switched(tool, spea
     speaks("mr-IN")
     tool("caller", phone=OTHER_PHONE)
     for language in spoken:
-        draft = tool("identity", language, OTHER_PHONE, employee_id="1001")
-    known = tool("confirm", spoken[-1], OTHER_PHONE, draft_id=draft["draft_id"], answer="yes")
+        known = tool("identity", language, OTHER_PHONE, employee_id="1001" if language == spoken[-1] else "")
     assert say(answered, "other_phone") in known["say"]
     assert is_day(tool("attendance", spoken[-1], OTHER_PHONE, **DAY), answered)
 
@@ -109,9 +107,10 @@ def test_an_id_brings_the_workers_language_unless_the_caller_switched(tool, spea
 def test_a_question_is_not_repeated_in_the_language_before_the_switch(tool, speaks):
     speaks("mr-IN")
     tool("caller")
-    asked = tool("attendance", **DAY)
-    assert tool("confirm", draft_id=asked["draft_id"])["say"] == asked["say"]
-    assert tool("confirm", "Tamil", draft_id=asked["draft_id"])["say"] == say("ta-IN", "yes_or_no")
+    tool("attendance", **DAY)
+    asked = tool("request", finished=True)
+    assert is_day(asked, "mr-IN")
+    assert tool("confirm", "Tamil", draft_id=asked["draft_id"])["say"] == say("ta-IN", "say_yes")
 
 
 def test_a_failure_is_told_in_the_language_of_the_call(tool, speaks, monkeypatch):

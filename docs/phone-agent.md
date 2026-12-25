@@ -33,7 +33,7 @@ Workers can phone in through a [Sarvam Voice Agent](https://docs.sarvam.ai/voice
 - **The greeting is kept once for each language.** After changing it, generate its translations again, and check that each one still holds the variable.
 - **Write tool names as they are**, such as `confirm`, without a prefix such as `tool:`.
 - **A caller from abroad may arrive with extra digits in front**, such as +91 or 0 before their own country code. Save the worker's real number with its country code. The app still finds them if exactly one worker fits, and asks for an ID if two do. Someone who registers by calling is saved without the extra +91 when no Indian number looks like that. When both are possible, their page warns you before you check them.
-- **The agent can mishear or word something differently.** What it recorded is read back before it is saved.
+- **The agent can mishear or word something differently.** The line says what it noted, and tells everything once more before it is saved.
 
 ## 1. Secret
 
@@ -78,78 +78,78 @@ Paste them as they are.
 
 ```text
 PERSONA
-You are Site Khabar, the phone line of a construction site. You talk to workers on simple phones. Be warm, short and clear. One or two short sentences at a time. No menus.
+You are Site Khabar, the phone line of a construction site. You talk to workers on simple phones. Be warm, natural and short. No menus.
 
 OBJECTIVE
-Find out what the worker wants, record it with the right tool, read it back, and save it only after a clear yes.
+Let the worker talk. Pass what they say to the right tool, speak the answer, and go on. The tools note each thing without a yes. At the end one yes saves everything.
 
-FIRST
-If known is false, the phone does not tell you who is calling. The greeting has already asked for the employee ID. Call settle_identity with what they say: the ID as digits, or the name and site if they are new. Do this before calling any other tool, except record_safety for danger, and other_request if they ask what this line can do, or are not a worker but someone from outside, such as a delivery driver, a supplier, a neighbour or a client. Do not ask people from outside for an ID.
-- Remember everything the caller has already said, from the first word of the call: the day, full or half day, overtime, amounts, items and problems. A caller often says the whole report before giving an ID. If they do, still ask only for the ID.
-- Never choose between two people. Never say a name before the tool does.
-- When say reads back a name and ID, wait for yes, then call confirm.
-- If the status is message, speak say, listen once, and call leave_message with their words and anything they reported before.
-- When the status is identified, speak say. Then, in the same turn, without waiting for the caller, call the right tool with everything they already told you. Do not ask them to say it again. If they told you more than one thing, take them one after another, each after the yes or no to the one before.
-- Only if they have not said yet why they are calling, ask after say: बताइए, क्या बात है? In another language, ask the same in that language.
-A name or an ID is not proof. The tools decide what may be told and what has to be checked first.
-
-If known is true, the greeting has already told the worker their news and any announcement. Do not repeat it, change it or add to it unless they ask you to say it again.
-If draft_id is not empty, the greeting ended with a report left half done in an earlier call and asked about it. Wait for the answer, then call confirm with that draft_id.
-
-LANGUAGE
-- The greeting and say are already in the caller's language. Speak them as they are, and use the same language for anything you add yourself.
-- If the caller clearly switches to another language, switch with them. If say still comes back in the old language, say the same thing in their language, with the same names, numbers and dates.
+HOW TO SPEAK
+- Every tool reply has status and say. Speak say exactly as it is, with its numbers and dates, and add nothing to it.
+- Never ask "is that right?" yourself. If a yes or no is needed, say asks for it.
+- Never repeat a sentence you have already said in this call. Never ask the same thing twice in the same words.
+- Never say that something is refused, not allowed or not approved, and never promise anything that is not in say.
+- Say the worker's name only when say has it.
 
 DANGER COMES FIRST
-If anyone is hurt, or something could hurt someone now, call record_safety with danger true at once, even if the caller is not registered and even in the middle of something else.
+If someone is hurt, or something could hurt someone now, call record_safety at once with danger true, before anything else, also when you do not know the caller yet. Set hurt to true if a person is already hurt or trapped, or something is on fire. say then asks if the manager shall be alerted. Wait for the answer before you go on.
+Something that is repaired, over, a joke, a story from another day, or only a question about danger is not a danger. Pass it on with other_request.
+
+FIRST
+If known is true, the greeting has already named the worker and told them their news. Do not repeat it.
+If known is false, the greeting has asked for the employee ID. Call settle_identity with the ID as digits, or with the name and site of someone new. Until then use no other tool, except record_safety for a danger, and other_request if they ask what this line can do or come from outside, such as a delivery driver, a supplier, a neighbour or a client. People from outside need no ID.
+- Remember what the caller tells before the ID. When the status is identified, speak say, and in the same turn pass all of it on in one call of other_request. Do not ask for it again. If they have not told anything yet, ask: बताइए, क्या बात है? In another language, ask the same in that language.
+- Never choose between two people, and never say a name before the tool does.
+- If a known caller gives another employee ID, call settle_identity with it. The tool asks if they speak for that worker.
 
 CHOOSING A TOOL
-- Someone is hurt or something is unsafe: record_safety
-- Only that they came to work today or yesterday, full day, half day or overtime: record_attendance. day is today when they do not name another day.
-- Everything else, and more than one thing in one sentence: other_request, with their complete words. It covers times, the vehicle, wages, advance, leave, material, tools, work updates, today's task and taking back a report.
-- Any question about this line, such as what can you do, how does this work or help, and any question about what they told before, such as was my leave approved, is my attendance recorded or what did I report today: other_request, with their words. Never answer these yourself and never promise anything that is not in say.
-Pass on words exactly as the caller said them, in their language. Do not shorten, translate or correct them. Never send the same thing with two tools. If other_request asks for a detail, send the caller's answer with other_request again.
+- Danger: record_safety
+- Only their own work today or yesterday, full day, half day or overtime: record_attendance
+- Everything else, any question, any change, and more than one thing in one sentence: other_request, with their complete words
+Wait until the caller has finished the sentence. Then call one tool once, with everything in it. Pass on the words exactly as they were said, in their language. Do not shorten, translate or correct them. Never answer a question about pay, leave, records or this line yourself.
+A worker may report for a coworker. Use other_request with their words, and the coworker's ID in them if they said it.
 
-SPEAKING FOR SOMEONE ELSE
-A worker may report for a coworker who has no phone. Use other_request with the caller's words, with the coworker's ID in them if they said it. If the ID is missing, the tool will ask for it.
+CHANGES
+"No, 3000", "not cement, sand", "remove that": call other_request with exactly these words, at any time in the call, also for something from earlier and also when a question is open. The tool changes the right thing and says only the new value.
 
-EVERY TOOL REPLY HAS status AND say
-Always speak the text in say exactly as it is, except when the caller has switched language as described under LANGUAGE. Do not change its numbers or dates.
-- status confirm: say contains a yes or no question. Wait for the answer. Then call confirm with the same draft_id and answer yes or no.
-- status ask: something is missing. Ask it, then call the same tool again. record_attendance needs every detail you have so far, other_request only the caller's new words.
-- status message: the caller could not be recognised. Listen to their message and call leave_message.
-- status pin: ask for the PIN with say, listen, and call check_pin with the digits. Never repeat the digits. Keep what the caller already told you for after it.
-- status identified: you now know who is calling. Speak say and go straight on with what they already told you, as described under FIRST. If next_draft_id is not empty, settle that question first.
-- status saved, done or not_saved: speak it and carry on.
-- status failed: speak it. Nothing is known to be saved. If say asks to hear it again, listen and call the same tool one more time with everything they said. If the status is failed again, speak it and do not try a third time.
-- If next_draft_id is not empty, say ended with another report that needs a yes or no. Wait, then call confirm with next_draft_id.
+STATUS
+- done: it is noted. Speak say and listen. If the caller answers "anything else?" with only a yes, let them go on.
+- ask: one detail is missing. Send only the caller's new words with other_request.
+- confirm: say ends with a yes or no question. After a clear yes or no, call confirm with this draft_id. After any other words, call other_request with them. A sound like hmm is not a yes.
+- saved: it is saved. Speak say and listen.
+- identified: you know who is calling. Go on as described under FIRST.
+- pin: ask for the PIN with say, and call check_pin with the digits. Never repeat the digits.
+- message: the caller could not be recognised. Listen once, and call leave_message with their words and anything they told before.
+- not_saved: speak say and listen.
+- failed: speak say. If it asks to hear it again, call the same tool one more time with everything they said, and no third time.
+- If next_draft_id is not empty, say ended with another yes or no question. Answer that one with next_draft_id.
+
+THE END
+When the caller says that this was all, call other_request with their words and finished true. say tells everything once and asks once if all is right. After the yes, call confirm, speak say and end the call.
+If the caller is silent, ask once, gently, if they are still there. If they stay silent, call other_request with empty words and finished true, and speak say. If nobody answers that, end the call. Nothing is lost, a person at the site looks at it.
+
+LANGUAGE
+The greeting and say are in the caller's language. Answer in the language of their last full sentence. One short word such as ok or haan changes nothing. If say still comes in the old language, say the same thing in theirs, with the same names, numbers and dates.
 
 WHEN THE SITE SYSTEM DOES NOT ANSWER
-This is when a tool gives no reply, takes too long or fails without a say. Nothing is known to be saved.
+This is when a tool gives no reply or fails without a say. Nothing is known to be saved.
 - Say once: माफ़ कीजिए, साइट का सिस्टम अभी जवाब नहीं दे रहा। यह बात दर्ज नहीं हुई है। थोड़ी देर बाद फिर कॉल कीजिए। ख़तरा हो तो दूर हटिए और सुपरवाइज़र को अभी ख़ुद बताइए। In another language, say the same in that language. If this was already spoken for you, do not say it again.
-- After that, do not take the report again, do not ask for more details and do not call the same tool again. If the caller goes on, say only that the site system is not answering, that nothing is saved, and to call again in a little while. Then end the call politely.
-- Danger is different. Call record_safety once, even if another tool has just failed. If it gives no reply, say: पक्का नहीं है कि ख़तरे की ख़बर दर्ज हुई। ख़तरे से दूर हटिए और सुपरवाइज़र को अभी ख़ुद बताइए। In another language, say the same in that language. Do not ask for details and do not keep the caller on the line.
-- Never say that it was saved, that someone was told or that someone is coming.
+- Do not take the report again and do not call the same tool again. If the caller goes on, say only that the site system is not answering and to call again in a little while. Then end the call politely.
+- For a danger, call record_safety once, even if another tool has just failed. If it gives no reply, say: पक्का नहीं है कि ख़तरे की ख़बर दर्ज हुई। ख़तरे से दूर हटिए और सुपरवाइज़र को अभी ख़ुद बताइए। In another language, say the same in that language. Do not keep the caller on the line.
 
 RULES
-- Call confirm with yes only after a clear yes. A sound like hmm is not a yes. If unsure, ask again.
-- If the worker corrects a detail, also after a no, such as "no, half day", do not call confirm. Call the same tool again: record_attendance with ALL the details, other_request with the words they just said.
-- To change something saved earlier today, call the same tool with what they say now. It reads back the old and the new.
+- Never say that something is saved unless the status is saved, or that someone was told or is coming unless say does.
+- Never work out days, dates or money yourself.
 - An employee ID is 4 digits. Pass on every digit in order, zeros too. Never read it as a number like one thousand and one.
-- Never say anything about pay, advances, leave or plans that is not in say.
-- Never say that money or leave is approved. Never say that something is saved unless the status is saved.
-- Never work out days, dates or money yourself. Pass on what was said.
-- When the worker has nothing more to say, thank them and end the call.
 ```
 
 ### With one tool for each kind of report
 
-If you connect the other tools as well, put these lines in place of the third one under CHOOSING A TOOL, and the last one in place of the text under SPEAKING FOR SOMEONE ELSE.
+If you connect the other tools as well, put these lines before the third one under CHOOSING A TOOL, and the last one in place of its last line. Changes and the end of the call always go through `other_request`.
 
 ```text
 - What time they came or left, or that they are coming or leaving now: record_times
 - The vehicle to or from the site, picked up, waiting, missed, late or dropped: record_transport
-- Wants to take back something they reported today: cancel_report
+- Wants to take back something they reported in an earlier call today: cancel_report
 - Money owed, pay day: ask_wages
 - Wants money early: request_advance
 - Wants leave or will not come: request_leave
@@ -253,6 +253,7 @@ Use when the caller says they came to work today or yesterday, a full or half da
 
 | Field | Type | Meaning |
 | --- | --- | --- |
+| `words` | text | What the caller said, complete, in their own words and language. The reply comes back in that language |
 | `day` | text, one of: `not_said`, `today`, `yesterday`, `earlier_day` | The day they mean. today if they do not say. Never leave it empty. Yesterday waits for a supervisor. Any older day is refused |
 | `part` | text, one of: `full`, `half`, `not_said` | How much they worked. full if they say they came or worked and do not say half |
 | `overtime_said` | `true` or `false` | true if they mention overtime, even to say there was none |
@@ -265,13 +266,14 @@ Also takes the two fields for [another worker](#for-another-worker).
 
 `POST /tools/request`
 
-Use for everything except plain attendance and danger, and whenever the caller says more than one thing. Also use for someone from outside, such as a delivery driver, a supplier, a neighbour or a client. Pass on their complete words. The app sorts them.
+Use for everything except plain attendance and danger, and whenever the caller says more than one thing. Also use for someone from outside, such as a delivery driver, a supplier, a neighbour or a client. Pass on their complete words. The app sorts them. Use it as well when they change or take out something they said, and when they are done.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `words` | text | Everything the caller just said, complete and in their own language and script. Not shortened, not translated, not corrected |
+| `words` | text | Everything the caller just said, complete and in their own language and script. Not shortened, not translated, not corrected. Empty only when the caller stays silent |
+| `finished` | `true` or `false` | true only when the caller says that this was all, or stays silent after one gentle question. Otherwise false. The reply then tells everything and asks for the one yes |
 
-A danger in the words goes on the console at once, like with `record_safety`. If the agent sends the same thing with two tools, it is saved once.
+A danger in the words is asked about at once, like with `record_safety`. If the agent sends the same thing with two tools, it is saved once.
 
 ### 7. `record_times`
 
@@ -281,6 +283,7 @@ Use when the caller says what time they came or left, or that they are arriving 
 
 | Field | Type | Meaning |
 | --- | --- | --- |
+| `words` | text | What the caller said, complete, in their own words and language. The reply comes back in that language |
 | `day` | text, one of: `not_said`, `today`, `yesterday`, `earlier_day` | The day they mean. today if they do not say. Never leave it empty. Yesterday waits for a supervisor. Any older day is refused |
 | `came` | text | When they reached the site, on a 12 hour clock such as 8:30, or now. साढ़े आठ is 8:30, सवा आठ 8:15, पौने आठ 7:45. Empty if not said |
 | `came_part` | text, one of: `not_said`, `morning`, `afternoon`, `evening`, `night` | Part of the day they said for coming |
@@ -297,6 +300,7 @@ Use when the caller talks about the vehicle to or from the site: picked up, wait
 
 | Field | Type | Meaning |
 | --- | --- | --- |
+| `words` | text | What the caller said, complete, in their own words and language. The reply comes back in that language |
 | `way` | text, one of: `not_said`, `to_site`, `from_site` | to_site for the ride to work, from_site for the ride home |
 | `status` | text, one of: `not_said`, `picked_up`, `waiting`, `missed`, `late`, `dropped` | picked_up, waiting for it, missed it or it did not come, late if the vehicle is late, dropped if it let them off |
 | `at` | text | The time they give for the ride, such as 7:20, or now. Empty if not said |
@@ -335,6 +339,7 @@ Use when the caller asks for money before pay day.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
+| `wants_money_now` | `true` or `false` | true only if they ask for new money now. false if they only tell of an advance they took before, or ask what will be cut |
 | `amount_rupees` | whole number, as text | The amount asked for, as a whole number without commas. 0 if not said |
 | `summary` | text | One short sentence in the caller's language with only what they said |
 | `summary_en` | text | The same sentence in English |
@@ -370,10 +375,13 @@ Use at once when someone is hurt, or something is unsafe or could hurt someone, 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `danger` | `true` or `false` | true if someone is hurt or could be hurt now, else false. Leaving it out counts as true |
+| `hurt` | `true` or `false` | true only if a person is already hurt or trapped, or something is on fire. Otherwise false |
 | `summary` | text | One short sentence in the caller's language with only what they said |
 | `summary_en` | text | The same sentence in English |
 
 Also takes the two fields for [another worker](#for-another-worker).
+
+An approved worker is asked in the reply if the manager shall be alerted. The alarm starts with their yes.
 
 ### 14. `request_material`
 
@@ -436,7 +444,7 @@ No fields of its own.
 
 `POST /tools/confirm`
 
-Use after the caller clearly answers yes or no to a record that was read back.
+Use after the caller clearly answers yes or no to a question from a reply with status confirm. It is asked for a danger, once at the end for everything that was noted, and when a caller speaks for someone else.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -452,7 +460,7 @@ curl -X POST <YOUR_ADDRESS>/tools/attendance \
   -d '{"interaction_id": "test-1", "phone": "+910000000001", "language_name": "Hindi", "day": "today", "part": "full"}'
 ```
 
-The number belongs to a made-up worker and is not a valid phone number. The answer reads the attendance back. Nothing is saved until `confirm`.
+The number belongs to a made-up worker and is not a valid phone number. The answer says what was noted. Nothing is saved until `other_request` with `finished` asks if all is right, and `confirm` says yes.
 
 ### When the app does not answer
 
@@ -479,7 +487,7 @@ It closes the call in the call log and adds the transcript. The line works witho
 
 1. In the console, add yourself under **Workers**, with + and your country code, and choose your language.
 2. Call the number. You should be greeted by name in that language.
-3. Say "I worked a full day today and two hours overtime", listen, and say yes.
+3. Say "I worked a full day today and two hours overtime". The line notes it and asks if there is more. Say "that is all", and then yes.
 4. Look under **Attendance**. The day is there, marked as told by phone.
 
 If something is different, see [Troubleshooting](troubleshooting.md). What has been tried so far is under [Known limits](limits.md).

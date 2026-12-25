@@ -7,7 +7,6 @@ from app.sarvam import SarvamUnavailable
 from tests.test_worker_line import ADVANCE, HALF, TOOLS, rows
 
 HALF_DAY, LADDER = "आज आधा दिन काम किया", "दूसरी मंज़िल की सीढ़ी टूटी हुई है"
-BROKEN = {"summary": LADDER, "summary_en": "The ladder on the second floor is broken"}
 SAFETY_AND_WORK = {"danger": 0.5, "safety": 0.95, "tools": 0.95, "work_update": 0.93, "attendance": 0.77}
 # Half a day of work, and a broken ladder.
 BOTH = {
@@ -33,15 +32,15 @@ def texts(db):
 def test_danger_comes_first_and_each_report_has_only_its_own_words(call, db, order):
     phone = call()
     parts = [("attendance" if words == HALF_DAY else "safety", words) for words in order]
-    reply = phone.speak(", और ".join(order), BROKEN, parts=parts, **SAFETY_AND_WORK)
-    assert "ख़तरे से दूर" in reply and f"आपने बताया: {LADDER}" in reply
+    reply = phone.speak(", और ".join(order), parts=parts, **SAFETY_AND_WORK)
+    assert f"{LADDER}। अभी मैनेजर को अलर्ट भेज दूँ?" in reply
     assert [alert.said for alert in rows(db, Alert)] == [LADDER]
 
-    reply = phone.yes_then(HALF)
-    assert "आज की हाज़िरी: आधा दिन" in reply and f"आपने बताया: {LADDER}" not in reply
+    reply = phone.yes(HALF)
+    assert "लिख लिया: आज आधा दिन" in reply
     assert texts(db) == [LADDER] and rows(db, Attendance) == []
 
-    assert "और कुछ बताना है" in phone.yes()
+    phone.yes()
     assert [row.half_days for row in rows(db, Attendance)] == [1]
     assert texts(db) == [LADDER] and len(rows(db, Alert)) == 1
 
@@ -50,11 +49,10 @@ def test_danger_comes_first_and_each_report_has_only_its_own_words(call, db, ord
 def test_two_things_at_once_in_every_language(call, db, sarvam, language):
     half_day, ladder = BOTH[language]
     phone = call()
-    summary = {"summary": ladder, "summary_en": BROKEN["summary_en"]}
     parts = [("attendance", half_day), ("safety", ladder)]
-    phone.speak(f"{half_day}, {ladder}", summary, parts=parts, language=language, **SAFETY_AND_WORK)
+    phone.speak(f"{half_day}, {ladder}", parts=parts, language=language, **SAFETY_AND_WORK)
     assert [alert.said for alert in rows(db, Alert)] == [ladder]
-    phone.yes_then(HALF, language=language)
+    phone.yes(HALF, language=language)
     assert sarvam.said_to_extract == half_day
     phone.yes(language=language)
     assert texts(db) == [ladder]
@@ -65,80 +63,80 @@ def test_three_things_at_once(call, db):
     money = "दो हज़ार एडवांस चाहिए"
     parts = [("attendance", HALF_DAY), ("safety", LADDER), ("advance", money)]
     phone = call()
-    phone.speak(f"{HALF_DAY}, {LADDER}, {money}", BROKEN, parts=parts, advance=0.9, **SAFETY_AND_WORK)
-    assert "आधा दिन" in phone.yes_then(HALF)
-    assert "2000 रुपये" in phone.yes_then(ADVANCE)
+    phone.speak(f"{HALF_DAY}, {LADDER}, {money}", parts=parts, advance=0.9, **SAFETY_AND_WORK)
+    reply = phone.yes(HALF, ADVANCE)
+    assert "आधा दिन" in reply and "2000 रुपये" in reply
     phone.yes()
     assert {report.topic: report.said for report in rows(db, Report)} == {"safety": LADDER, "advance": money}
     assert len(rows(db, Attendance)) == 1
 
 
-def test_two_dangers_are_two_reports_and_one_alert(call, db):
+def test_two_dangers_in_one_sentence_are_one_question(call, db):
     wire = "नीचे तार खुला है"
     phone = call()
-    reply = phone.speak(f"{LADDER} और {wire}", BROKEN, parts=[("safety", LADDER), ("safety", wire)], safety=0.95)
-    assert LADDER in reply and wire not in reply.partition("आपने बताया")[2].partition("।")[0]
-    assert wire in phone.yes_then({"summary": wire, "summary_en": "A wire is open below"})
+    reply = phone.speak(f"{LADDER} और {wire}", parts=[("safety", LADDER), ("safety", wire)], safety=0.95)
+    assert f"{LADDER}, {wire}। अभी मैनेजर को अलर्ट भेज दूँ?" in reply
     phone.yes()
-    assert texts(db) == [LADDER, wire]
-    assert [alert.said for alert in rows(db, Alert)] == [f"{LADDER}, {wire}"]
+    assert texts(db) == [alert.said for alert in rows(db, Alert)] == [f"{LADDER}, {wire}"]
 
 
-def test_two_items_of_the_same_topic_are_two_reports(call, db):
+def test_two_items_of_the_same_topic_are_read_back_together_and_saved_as_two(call, db):
     phone = call()
     helmets, drill = "दो हेलमेट चाहिए", "ड्रिल मशीन ख़राब है"
-    phone.speak(f"{helmets} और {drill}", TOOLS, parts=[("tools", helmets), ("tools", drill)], tools=0.95)
-    assert drill in phone.yes_then({"summary": drill, "summary_en": "The drill is broken", "item": "Drill", "name_said": "ड्रिल", "count": 1})
+    broken = {"summary": drill, "summary_en": "The drill is broken", "item": "Drill", "name_said": "ड्रिल", "count": 1}
+    both = {"items": [TOOLS, broken]}
+    reply = phone.speak(f"{helmets} और {drill}", both, parts=[("tools", helmets), ("tools", drill)], tools=0.95)
+    assert helmets in reply and drill in reply
     phone.yes()
-    assert texts(db) == [helmets, drill] and rows(db, Alert) == []
+    assert [report.item for report in rows(db, Report)] == ["Helmet", "Drill"] and rows(db, Alert) == []
 
 
-def test_a_danger_heard_in_the_whole_sentence_is_kept_as_one(call, db):
+def test_a_danger_that_the_split_calls_work_is_still_asked_about(call, db):
     phone = call()
-    dangers = {HALF_DAY: 0.0, LADDER: 0.9}
     parts = [("attendance", HALF_DAY), ("work_update", LADDER)]
-    reply = phone.speak(f"{HALF_DAY}, {LADDER}", BROKEN, parts=parts, danger=0.95, dangers=dangers, attendance=0.9)
-    assert "ख़तरे से दूर" in reply and LADDER in reply
-    assert [alert.said for alert in rows(db, Alert)] == [LADDER]
+    reply = phone.speak(f"{HALF_DAY}, {LADDER}", parts=parts, danger=0.95, attendance=0.9)
+    assert f"{LADDER}। अभी मैनेजर को अलर्ट भेज दूँ?" in reply
+    assert len(rows(db, Alert)) == 1
 
 
 def test_words_that_fit_nothing_are_asked_about_at_the_end(call, db):
     phone = call()
     odd = "वो नीले वाले का क्या हुआ"
-    phone.speak(f"{HALF_DAY}, {odd}", HALF, parts=[("attendance", HALF_DAY)], attendance=0.95)
-    reply = phone.yes()
-    assert odd in reply and "फिर से" in reply
-    assert "आपने बताया" in phone.speak("दो हेलमेट चाहिए", TOOLS, topic="tools")
-    assert len(rows(db, Attendance)) == 1
+    reply = phone.speak(f"{HALF_DAY}, {odd}", HALF, parts=[("attendance", HALF_DAY)], attendance=0.95)
+    assert "आज आधा दिन" in reply and odd in reply and "फिर से" in reply
+    assert "दो हेलमेट चाहिए" in phone.speak("दो हेलमेट चाहिए", TOOLS, topic="tools")
+    phone.yes()
+    assert len(rows(db, Attendance)) == len(rows(db, Report)) == 1
 
 
-def test_a_failed_split_offers_one_report_of_a_problem_and_keeps_the_rest(call, db, sarvam):
+def test_a_failed_split_asks_about_the_danger_and_keeps_the_rest(call, db, sarvam):
     phone = call()
     sarvam.fail_on = {"split"}
-    phone.speak(f"{HALF_DAY}, {LADDER}", BROKEN, **SAFETY_AND_WORK)
-    assert "आज की हाज़िरी: आधा दिन" in phone.yes_then(HALF)
-    assert "और कुछ बताना है" in phone.yes()
+    phone.speak(f"{HALF_DAY}, {LADDER}", **SAFETY_AND_WORK)
+    assert "आज आधा दिन" in phone.yes(HALF)
+    phone.yes()
     assert len(rows(db, Report)) == len(rows(db, Attendance)) == 1
 
 
 def test_a_yes_with_something_new_keeps_both(call, db):
     phone = call()
     phone.speak("आधा दिन", HALF, topic="attendance")
+    phone.that_is_all()
     more = "मुझे दो हज़ार एडवांस चाहिए"
-    parts = [("attendance", "आधा दिन"), ("advance", more)]
-    assert "2000 रुपये" in phone.speak(f"हाँ आधा दिन और {more}", ADVANCE, answer={"yes": 0.97}, parts=parts)
+    reply = phone.speak(f"हाँ, और {more}", ADVANCE, answer={"yes": 0.97}, advance=0.95, parts=[("advance", more)])
+    assert "2000 रुपये" in reply and len(rows(db, Attendance)) == 1
     phone.yes()
-    assert len(rows(db, Attendance)) == 1 and texts(db) == [more]
+    assert texts(db) == [more]
 
 
-def test_the_danger_is_read_back_before_asking_who_the_rest_is_about(call, db):
+def test_the_danger_is_asked_about_before_who_the_rest_is_about(call, db):
     phone = call()
     theirs = "सुरेश ने आधा दिन काम किया"
     said = f"{LADDER}, {theirs}"
     nobody = {"name": "", "name_en": "", "site": "", "employee_id": ""}
     parts = [("safety", LADDER), ("attendance", theirs, True)]
-    reply = phone.speak(said, nobody, BROKEN, parts=parts, safety=0.95, attendance=0.9, for_other=0.9)
-    assert f"आपने बताया: {LADDER}" in reply
+    reply = phone.speak(said, nobody, parts=parts, safety=0.95, attendance=0.9, for_other=0.9)
+    assert f"{LADDER}। अभी मैनेजर को अलर्ट भेज दूँ?" in reply
     assert "आईडी" in phone.yes()
     assert texts(db) == [LADDER] and rows(db, Attendance) == []
 
@@ -177,20 +175,20 @@ def test_a_full_day_that_is_already_recorded_is_told_and_not_passed_over(call, d
     }
     cement, full_day = "सीमेंट ख़त्म हो गया है", "आज पूरा दिन काम किया"
     parts = [("material", cement), ("attendance", full_day), ("safety", LADDER)]
-    phone.speak(f"{cement}, {full_day} और {LADDER}", BROKEN, parts=parts, material=0.9, **SAFETY_AND_WORK)
-    reply = phone.yes_then(material)
-    assert "सामान की माँग: सीमेंट।" in reply and "सामान की माँग: Cement" not in reply
-    reply = phone.yes_then({**HALF, "part": "full"})
+    phone.speak(f"{cement}, {full_day} और {LADDER}", parts=parts, material=0.9, **SAFETY_AND_WORK)
+    reply = phone.yes(material, {**HALF, "part": "full"})
+    assert "लिख लिया: सीमेंट।" in reply
     assert reply.count("आज की हाज़िरी पहले से दर्ज है: पूरा दिन, ओवरटाइम नहीं।") == 1
+    phone.yes()
     assert [report.item for report in rows(db, Report) if report.topic == "material"] == ["Cement"]
 
 
-def test_a_clearly_heard_topic_without_a_part_is_still_read_back(call, db, sarvam):
+def test_a_clearly_heard_topic_without_a_part_is_still_noted(call, db, sarvam):
     phone = call()
     said = f"{HALF_DAY} और {LADDER}"
-    phone.speak(said, BROKEN, parts=[("safety", said)], safety=0.95, attendance=0.94)
+    phone.speak(said, parts=[("safety", said)], safety=0.95, attendance=0.94)
     assert sarvam.calls.count("split") == 2
-    assert "आज की हाज़िरी: आधा दिन" in phone.yes_then(HALF)
+    assert "आज आधा दिन" in phone.yes(HALF)
 
 
 def test_the_fuller_of_two_splits_counts():

@@ -109,6 +109,8 @@ def attendance_flags(session: Session, review: Review) -> list[str]:
 
 def flags_for(session: Session, review: Review, worker: Worker | None) -> list[str]:
     missed = ["The app was not answering during this call"] if review.draft["fields"].get("missed") else []
+    if review.draft["fields"].get("unconfirmed"):
+        missed.append("Call ended before the last yes")
     if worker is None:
         return ["Caller not known", *missed]
     flags = [*missed]

@@ -17,7 +17,7 @@ flowchart TB
         L -->|own phone, clear yes| D[(SQLite)]
         L -->|someone else's phone| Q[To check]
         Q -->|approved| D
-        C -->|danger, before the yes| D
+        C -->|danger, being checked until its own yes| D
         R -->|checked, then saved| D
         D --> P[Console pages<br>one site at a time]
     end
@@ -36,7 +36,7 @@ Ramesh needs an advance. This is one example, from the first call to a finished 
 | 2. Who is calling | His own phone names him. From an unknown phone, it asks for an employee ID | Code checks the phone. **Sarvam 105B** picks out a spoken ID or name |
 | 3. What he wants | An advance, and not a danger | **Decisions API** scores every topic, and danger, in one go |
 | 4. Details | He gave no amount, so it asks how much. He says two thousand | **Sarvam 105B** fills in the request. Code sees what is missing |
-| 5. Read back | "A request for an advance of 2000 rupees. This is not an approval. Shall I record it for the manager?" | **Bulbul** speaks every reply |
+| 5. Note and go on | "Noted: an advance of 2000 rupees. Anything else?" He says that this was all, hears it once more and is asked if everything is right | **Bulbul** speaks every reply |
 | 6. Act | He says yes. The request is saved and waits for the manager, who approves it | **Decisions API** makes sure the yes is clear. Code saves it |
 | 7. Follow up | His next call begins with the answer. The manager pays him and marks it as paid, and it comes off what he is owed | Code keeps the answer. **Bulbul** says it |
 
@@ -47,10 +47,10 @@ Plain code does the arithmetic and never saves the same report twice.
 1. The browser sends a recording with an id. The same id sent twice gives the same answer and saves nothing twice.
 2. Saaras turns it into text.
 3. The Decisions API scores every topic, danger, and yes or no in one request.
-4. A danger is written to the console now, before anything is confirmed.
+4. A danger comes first. The console shows that it is being checked, and the line asks at once if the manager shall be alerted. A clear yes starts the alarm.
 5. For each topic, Sarvam 105B fills in a fixed form, such as a day, an amount or a place.
 6. Code checks the form, works out dates and money, and asks if something is missing.
-7. The record is read back. A clear yes saves it. Anything else does not.
+7. It is noted, and the line says only what it noted. Later words can change or take out any of it: the model reads only the new words, and code puts them in the place of the old ones. At the end one clear yes saves everything.
 
 ## One turn on the phone
 
@@ -65,8 +65,12 @@ sequenceDiagram
     A->>W: Greets them by name
     W->>A: Full day today, two hours overtime
     A->>K: Attendance
-    K-->>A: The words to read back
-    A->>W: Reads it back and asks if it is right
+    K-->>A: Noted, and the words to say
+    A->>W: Says what was noted, and asks if there is more
+    W->>A: That is all
+    A->>K: Finished
+    K-->>A: Everything in one sentence, and one question
+    A->>W: Is everything right?
     W->>A: Yes
     A->>K: Confirmed
     K-->>A: Saved, now on the console
@@ -75,7 +79,7 @@ sequenceDiagram
 1. When the call starts, the agent sends the caller's number. The app finds the worker and answers with their language and a greeting that follows the site's clock.
 2. The agent listens, picks a tool, such as attendance, and fills in its fields.
 3. The app checks the fields with the same rules as the browser line. It answers with a status and the exact words to say.
-4. The agent speaks them. After a clear yes it calls `confirm`, and only then is the record saved. A danger is already on the console.
+4. The agent speaks them. When the caller is done, one question covers everything. After a clear yes the agent calls `confirm`, and only then are the records saved. A danger has its own question, asked at once.
 
 If the app does not answer during a call, the worker is told that nothing is saved and to call again in a little while. For a danger, they are told to move away and tell the supervisor now. [What happens when something is down](troubleshooting.md#when-something-is-down).
 
@@ -84,11 +88,13 @@ If the app does not know the number, it asks for an employee ID before anything 
 ## Rules worth knowing
 
 - **Models listen and word things. Code decides and counts.** No model adds up wages or picks who a caller is.
-- **Yes has to be clear.** In the browser, the score for yes must be at least 0.9, and a lower one asks again. On the phone, the agent is told to pass on only a clear yes.
+- **Yes has to be clear.** A plain yes or no is known by code, in every language. For other answers in the browser, the score for yes must be at least 0.9, or 0.8 for the question about a danger, and a lower one asks again. On the phone, the agent is told to pass on only a clear yes.
 - **A phone is proof, a name is not.** `app/identity.py` holds that rule, and `app/review.py` holds what waits.
 - **Times never touch pay.** Late, early and hours on site are worked out each time they are shown. Only the days and overtime a person confirmed or approved count for wages.
 - **Each day keeps its wage.** What a day earned is saved with the day.
 - **A model never holds up a report.** Nothing stays half written while a model is thinking, and what a caller confirmed is written before the next question.
+- **An alarm needs a yes or a person.** Without a clear answer a danger is neither dropped nor an alarm: it goes to the top of the console to be checked now.
+- **A call without its last yes** leaves what was noted under To check.
 - **Sites are kept apart in one place.** `app/sites.py` adds the site to every query a console page makes.
 
 ## Where things are

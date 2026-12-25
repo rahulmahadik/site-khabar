@@ -3,11 +3,11 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session, select
 
-from app import hours, trends
+from app import alarms, hours, trends
 from app.auth import signed_in
 from app.callers import given_by, is_approved, to_confirm
 from app.deps import Db, Now
-from app.models import Alert, DailyReport, Emergency, Report, Worker
+from app.models import DailyReport, Emergency, Report, Worker
 from app.morning import on_day
 from app.sites import this_site
 from app.templating import templates
@@ -40,9 +40,7 @@ def board(request: Request, session: Session, now: datetime) -> dict:
         "to_confirm": len(to_confirm(session)),
         "given_by": given_by,
         "emergency": session.exec(select(Emergency).where(Emergency.state == "calling")).first(),
-        "alerts": session.exec(
-            select(Alert).where(Alert.state == "live", Alert.handled_at.is_(None)).order_by(Alert.id.desc())
-        ).all(),
+        "dangers": alarms.open_dangers(session),
         "reports": session.exec(
             select(Report)
             .where(Report.status == "open", Report.same_as.is_(None))

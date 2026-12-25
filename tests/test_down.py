@@ -20,7 +20,7 @@ from app.models import Alert, Alive, Attendance, Outage, Report, Turn, utc_now
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.templating import LANGUAGE_COOKIE
 from tests.conftest import BEARER, RAMESH
-from tests.test_worker_line import ADVANCE, FULL, NOTE
+from tests.test_worker_line import ADVANCE, FULL
 
 MODELS = ["transcribe", "dictate", "decide", "extract", "translate", "speak", "read_challan"]
 TOOL_LIMIT = 10
@@ -66,20 +66,21 @@ def broken(monkeypatch):
 
 
 @pytest.mark.parametrize("down", [*([name] for name in MODELS), MODELS])
-def test_the_phone_needs_no_model_for_attendance_and_danger(tool, db, sarvam, down):
+def test_the_phone_needs_no_model_for_attendance_and_danger(tool, db, sarvam, down, yes):
     sarvam.fail_on = set(down)
-    draft = tool("attendance", day="today", part="full")
-    assert tool("confirm", draft_id=draft["draft_id"], answer="yes")["status"] == "saved"
+    tool("attendance", day="today", part="full")
     danger = tool("safety", danger="true", summary="रेलिंग टूटी है")
-    assert danger["say"].startswith(say("hi-IN", "danger"))
-    assert len(rows(db, Attendance)) == 1 and [alert.said for alert in rows(db, Alert)] == ["रेलिंग टूटी है"]
+    assert danger["status"] == "confirm" and [alert.state for alert in rows(db, Alert)] == ["asking"]
+    assert tool("confirm", draft_id=danger["draft_id"], answer="yes")["say"].startswith(say("hi-IN", "danger"))
+    assert yes()["status"] == "saved"
+    assert len(rows(db, Attendance)) == 1 and [alert.state for alert in rows(db, Alert)] == ["live"]
     assert not {"transcribe", "decide", "extract", "speak"} & set(sarvam.calls)
 
 
-def test_a_report_keeps_the_workers_words_and_is_translated_later(tool, client, db, sarvam):
+def test_a_report_keeps_the_workers_words_and_is_translated_later(tool, client, db, sarvam, yes):
     sarvam.fail_on = {"translate"}
     draft = tool("safety", danger="true", summary="रेलिंग टूटी है")
-    assert tool("confirm", draft_id=draft["draft_id"], answer="yes")["status"] == "saved"
+    assert yes(draft)["status"] == "saved"
     page = client.get("/issues").text
     assert "रेलिंग टूटी है" in page and "[en-IN]" not in page
     sarvam.fail_on = set()
@@ -132,15 +133,9 @@ def test_danger_always_says_to_move_away(tool, db, monkeypatch, code):
     assert rows(db, Alert) == []
 
 
-@pytest.mark.parametrize("code", NAMES)
-def test_a_danger_on_the_console_counts_even_if_its_report_fails(tool, db, broken, code):
-    answer = tool("safety", summary="x", language_name=NAMES[code])
-    assert (answer["status"], answer["say"]) == ("done", say(code, "danger"))
-    assert len(rows(db, Alert)) == 1
-
-
 def test_a_report_repeated_after_a_failure_is_saved_once(tool, db, monkeypatch):
-    draft = tool("advance", amount_rupees=500)["draft_id"]
+    tool("advance", amount_rupees=500)
+    draft = tool("request", finished=True)["draft_id"]
     saved = tool("confirm", draft_id=draft, answer="yes")
     with monkeypatch.context() as patch:
         patch.setattr("app.tools.any_call", lambda *_: 1 / 0)
@@ -159,7 +154,7 @@ def test_a_thinking_model_does_not_hold_up_a_phone_call(call, client, sarvam, db
         go_on.wait(10)
         return decide(state, questions)
 
-    sarvam.decide, sarvam.script = slow, {"said": "हाँ", "answer": {"yes": 0.97}}
+    sarvam.decide, sarvam.script = slow, {"said": "और रेत नहीं आई"}
     browser = Thread(target=phone.send)
     browser.start()
     assert thinking.wait(10)
@@ -167,20 +162,16 @@ def test_a_thinking_model_does_not_hold_up_a_phone_call(call, client, sarvam, db
     answer = client.post("/tools/safety", json=body, headers=BEARER).json()
     go_on.set()
     browser.join()
-    assert answer["say"].startswith(say("hi-IN", "danger")) and len(rows(db, Alert)) == 1
+    assert "अभी मैनेजर को अलर्ट भेज दूँ?" in answer["say"] and len(rows(db, Alert)) == 1
 
 
-def test_what_was_saved_stays_saved_when_the_next_thing_fails(call, sarvam, db):
+def test_what_was_noted_stays_noted_when_the_next_thing_fails(call, sarvam, db):
     phone = call()
-    phone.speak("पूरा दिन किया, दो हज़ार चाहिए", FULL, attendance=0.95, advance=0.9)
-    sarvam.fail_on = {"extract"}
-    turn = str(uuid4())
-    reply = phone.speak("हाँ", answer={"yes": 0.97}, turn_id=turn)
-    assert say("hi-IN", "saved") in reply and say("hi-IN", "anything_else") in reply
-    assert len(rows(db, Attendance)) == 1 and rows(db, Report) == []
-    assert say("hi-IN", "saved") in phone.speak("हाँ", answer={"yes": 0.97}, turn_id=turn)
+    phone.speak("पूरा दिन किया", FULL, topic="attendance")
+    sarvam.script, sarvam.fail_on = {"said": "दो हज़ार चाहिए", "advance": 0.95}, {"extract"}
+    assert phone.send().status_code == 503
     sarvam.fail_on = set()
-    assert "2000" in phone.speak("और बोलो", ADVANCE)
+    assert "2000" in phone.speak("दो हज़ार चाहिए", ADVANCE, topic="advance")
     phone.yes()
     assert len(rows(db, Attendance)) == len(rows(db, Report)) == 1
 
@@ -369,8 +360,7 @@ def test_an_upgrade_cut_off_by_a_crash_leaves_the_old_database(tmp_path, monkeyp
 def test_danger_words_reach_the_console_when_the_model_is_slow(call, sarvam, db):
     phone = call()
     sarvam.script, sarvam.fail_on = {"said": "यहाँ आग लगी है"}, {"decide", "extract"}
-    assert say("hi-IN", "danger") in phone.send().text
-    assert len(rows(db, Alert)) == 1
-    sarvam.fail_on = set()
-    phone.speak("आग", NOTE)
-    assert len(rows(db, Alert)) == 1
+    assert "अभी मैनेजर को अलर्ट भेज दूँ?" in phone.send().text
+    assert [alert.state for alert in rows(db, Alert)] == ["asking"]
+    assert say("hi-IN", "danger") in phone.yes()
+    assert [alert.state for alert in rows(db, Alert)] == ["live"]

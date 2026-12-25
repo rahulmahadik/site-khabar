@@ -29,7 +29,6 @@ def test_the_language_is_told_from_the_letters(text, spoken, language):
 
 
 def test_a_danger_is_in_the_language_of_the_reader_with_the_original_below(client, danger, sarvam):
-    assert "data-awaited" in client.get("/").text
     page = client.get("/").text
     english, original = page.index(f"[en-IN] {RAILING}"), page.index(f'lang="hi">{RAILING}')
     assert english < original and "data-awaited" not in page

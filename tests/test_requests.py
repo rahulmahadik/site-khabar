@@ -15,10 +15,10 @@ def tool(client):
 
 
 @pytest.fixture
-def ask(tool, db):
+def ask(tool, db, yes):
     def request(path, **fields):
         draft = tool(path, **fields)
-        tool("confirm", draft_id=draft["draft_id"], answer="yes")
+        yes(draft)
         db.expire_all()
         return db.exec(select(Report).order_by(Report.id.desc())).first()
 
@@ -105,7 +105,7 @@ def test_material_is_asked_for_decided_and_heard(client, ask, tool):
 def test_material_by_browser_voice(call, db):
     record = {"summary": "सीमेंट चाहिए", "summary_en": "Needs cement", "material": "Cement", "name_said": "सीमेंट", "quantity": 0, "unit": "", "unit_said": ""}
     phone = call()
-    assert "सामान की माँग: सीमेंट।" in phone.speak("सीमेंट चाहिए", record, topic="material")
+    assert "लिख लिया: सीमेंट" in phone.speak("सीमेंट चाहिए", record, topic="material")
     phone.yes()
     db.expire_all()
     assert db.exec(select(Report)).one().quantity == ""

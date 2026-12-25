@@ -48,64 +48,51 @@ STUCK = {
         ("material", CEMENT, "सीमेंट, 20 बोरी", Report),
         ("tools", HELMET, "दो हेलमेट", Report),
         ("work_update", STUCK, "पानी नहीं है", Report),
-        ("wages", None, "मज़दूरी", Report),
     ],
 )
-def test_every_kind_of_report_is_read_back_and_saved_after_yes(tell, yes, db, topic, record, heard, table):
-    draft = tell("मेरी बात", *filter(None, [record]), topic=topic)
-    assert draft["status"] == "confirm" and heard in draft["say"] and draft["draft_id"]
+def test_every_kind_of_report_is_noted_and_saved_with_the_last_yes(tell, tool, yes, db, topic, record, heard, table):
+    noted = tell("मेरी बात", record, topic=topic)
+    assert (noted["status"], noted["draft_id"]) == ("done", "") and heard in noted["say"]
+    end = tool("request", finished=True)
+    assert end["status"] == "confirm" and heard in end["say"] and end["draft_id"]
     assert rows(db, table) == []
-    done = yes(draft)
+    done = yes(end)
     assert (done["status"], done["next_draft_id"]) == ("saved", "")
     assert len(rows(db, table)) == 1
 
 
-def test_several_things_come_one_after_another(tell, yes, db):
+def test_several_things_in_one_sentence_are_noted_together(tell, yes, db):
     parts = [("attendance", "आज पूरा दिन"), ("material", "बीस बोरी सीमेंट"), ("leave", "कल छुट्टी")]
-    first = tell("आज पूरा दिन, बीस बोरी सीमेंट और कल छुट्टी", FULL, parts=parts, attendance=0.9, material=0.9, leave=0.9)
-    assert "पूरा दिन" in first["say"]
-    second = yes(first, CEMENT)
-    assert second["status"] == "saved" and "सीमेंट" in second["say"]
-    assert second["next_draft_id"] not in ("", first["draft_id"])
-    third = yes(second["next_draft_id"], LEAVE)
-    assert "छुट्टी" in third["say"]
-    last = yes(third["next_draft_id"])
-    assert last["next_draft_id"] == ""
+    scores = {"attendance": 0.9, "material": 0.9, "leave": 0.9}
+    noted = tell("आज पूरा दिन, बीस बोरी सीमेंट और कल छुट्टी", FULL, CEMENT, LEAVE, parts=parts, **scores)
+    assert noted["status"] == "done" and all(word in noted["say"] for word in ("पूरा दिन", "सीमेंट, 20 बोरी", "छुट्टी"))
+    yes()
     assert len(rows(db, Attendance)) == 1
     assert [report.topic for report in rows(db, Report)] == ["material", "leave"]
-
-
-def test_after_a_no_the_next_thing_still_comes(tool, tell, sarvam, db):
-    parts = [("attendance", "आज पूरा दिन"), ("material", "बीस बोरी सीमेंट")]
-    first = tell("आज पूरा दिन और बीस बोरी सीमेंट", FULL, parts=parts, attendance=0.9, material=0.9)
-    sarvam.records = [CEMENT]
-    after = tool("confirm", draft_id=first["draft_id"], answer="no")
-    assert after["status"] == "not_saved" and "सीमेंट" in after["say"] and after["next_draft_id"]
-    assert rows(db, Attendance) == []
 
 
 def test_a_missing_detail_is_given_with_the_same_tool(tell, yes, db):
     asked = tell("एडवांस चाहिए", ADVANCE | {"amount_rupees": 0}, topic="advance")
     assert asked["status"] == "ask" and "कितने रुपये" in asked["say"] and asked["draft_id"] == ""
-    draft = tell("दो हज़ार", ADVANCE)
-    assert draft["status"] == "confirm"
-    yes(draft)
+    noted = tell("दो हज़ार", ADVANCE)
+    assert noted["status"] == "done" and "2000" in noted["say"]
+    yes()
     assert [report.amount_paise for report in rows(db, Report)] == [200_000]
 
 
-def test_a_correction_changes_what_was_read_back(tell, yes, db):
+def test_a_correction_changes_what_was_noted(tell, yes, db):
     tell("आज पूरा दिन काम किया", FULL, topic="attendance")
-    changed = tell("नहीं, आधा दिन", HALF, topic="attendance", answer={"change": 0.9})
-    assert changed["status"] == "confirm" and "आधा दिन" in changed["say"]
-    yes(changed)
+    changed = tell("नहीं, आधा दिन", HALF, topic="attendance", does={"changes": 0.9})
+    assert changed["status"] == "done" and "अब यह लिखा है: आज आधा दिन" in changed["say"]
+    yes()
     assert [row.half_days for row in rows(db, Attendance)] == [1]
 
 
-def test_a_yes_in_words_saves_nothing_by_itself(tell, db):
-    draft = tell("आज पूरा दिन काम किया", FULL, topic="attendance")
-    again = tell("हाँ, आज पूरा दिन काम किया", answer={"yes": 0.99}, topic="attendance")
-    assert (again["status"], again["draft_id"]) == ("confirm", draft["draft_id"])
-    assert rows(db, Attendance) == []
+def test_a_yes_before_the_summary_saves_nothing(tell, db):
+    tell("आज पूरा दिन काम किया", FULL, topic="attendance")
+    again = tell("हाँ, आज पूरा दिन काम किया", FULL, topic="attendance")
+    assert again["status"] == "done"
+    assert rows(db, Attendance) == [] and len(rows(db, Call)[0].noted) == 1
 
 
 def test_the_same_request_twice_gives_the_same_answer(tell, yes, sarvam, db):
@@ -113,7 +100,7 @@ def test_the_same_request_twice_gives_the_same_answer(tell, yes, sarvam, db):
     sarvam.calls.clear()
     assert tell("आज पूरा दिन काम किया", topic="attendance") == first
     assert sarvam.calls == []
-    yes(first)
+    yes()
     after = tell("आज पूरा दिन काम किया", FULL, topic="attendance")
     assert after["status"] == "saved" and "पहले से दर्ज है" in after["say"]
     assert len(rows(db, Attendance)) == 1
@@ -136,24 +123,23 @@ def test_a_retry_waits_for_the_first_answer(client, sarvam, db, monkeypatch):
 
     with ThreadPoolExecutor(2) as pool:
         first, second = pool.map(send, range(2))
-    assert first == second and first["status"] == "confirm"
+    assert first == second and first["status"] == "done"
     assert sarvam.calls.count("extract") == 1
 
 
 @pytest.mark.parametrize("request_first", [True, False])
 def test_attendance_from_two_tools_is_saved_once(tool, tell, yes, db, request_first):
-    parts = [("attendance", "आज पूरा दिन"), ("material", "बीस बोरी सीमेंट")]
-    said = {"parts": parts, "attendance": 0.9, "material": 0.9}
-    if request_first:
-        draft = tell("आज पूरा दिन और बीस बोरी सीमेंट", FULL, **said)
-        same = tool("attendance", day="today", part="full")
-    else:
-        same = tool("attendance", day="today", part="full")
-        draft = tell("आज पूरा दिन और बीस बोरी सीमेंट", FULL, **said)
-    assert same["draft_id"] == draft["draft_id"]
-    after = yes(draft, CEMENT)
-    assert len(rows(db, Attendance)) == 1 and "सीमेंट" in after["say"]
-    yes(after["next_draft_id"])
+    def by_request():
+        parts = [("attendance", "आज पूरा दिन"), ("material", "बीस बोरी सीमेंट")]
+        return tell("आज पूरा दिन और बीस बोरी सीमेंट", FULL, CEMENT, parts=parts, attendance=0.9, material=0.9)
+
+    def by_attendance():
+        return tool("attendance", day="today", part="full")
+
+    for send in (by_request, by_attendance) if request_first else (by_attendance, by_request):
+        assert send()["status"] == "done"
+    yes()
+    assert len(rows(db, Attendance)) == 1
     assert [report.topic for report in rows(db, Report)] == ["material"]
 
 
@@ -165,25 +151,22 @@ def test_attendance_told_twice_from_another_phone_waits_once(tool, tell, yes, sa
     assert len(rows(db, Review)) == 1 and rows(db, Attendance) == []
 
 
-def test_another_tool_does_not_push_out_what_was_read_back(tool, tell, yes, db):
-    cement = tell("बीस बोरी सीमेंट चाहिए", CEMENT, topic="material")
-    full = tool("attendance", day="today", part="full")
-    assert full["draft_id"] != cement["draft_id"]
-    after = yes(full, CEMENT)
-    assert "सीमेंट" in after["say"]
-    yes(after["next_draft_id"])
+def test_another_tool_does_not_push_out_what_was_noted(tool, tell, yes, db):
+    tell("बीस बोरी सीमेंट चाहिए", CEMENT, topic="material")
+    assert "सीमेंट" not in tool("attendance", day="today", part="full")["say"]
+    yes()
     assert len(rows(db, Attendance)) == 1 and len(rows(db, Report)) == 1
 
 
-def test_a_danger_is_on_the_console_before_any_yes(tell, yes, db, phones):
-    draft = tell("चौथी मंज़िल पर तार खुला है", WIRE, danger=0.9, safety=0.9)
-    assert draft["status"] == "confirm" and draft["say"].startswith("ख़तरे की ख़बर")
+def test_a_danger_is_on_the_console_before_any_yes_and_nobody_is_called(tell, yes, db, phones):
+    draft = tell("चौथी मंज़िल पर तार खुला है", danger=0.9, safety=0.9)
+    assert draft["status"] == "confirm" and draft["say"] == say("hi-IN", "ask_danger", said="चौथी मंज़िल पर तार खुला है")
     [alert] = rows(db, Alert)
-    assert (alert.said, alert.worker_id) == ("चौथी मंज़िल पर तार खुला है", 1)
-    assert len(phones.calls) == 1
+    assert (alert.said, alert.worker_id, alert.state) == ("चौथी मंज़िल पर तार खुला है", 1, "asking")
+    assert phones.calls == []
     yes(draft)
     [report] = rows(db, Report)
-    assert report.danger and report.routed_to == "manager"
+    assert report.danger and report.routed_to == "manager" and len(phones.calls) == 1
 
 
 @pytest.mark.parametrize("saved_between", [True, False])
@@ -202,7 +185,7 @@ def test_a_danger_from_two_tools_is_one_alert_and_one_report(tool, tell, yes, sa
     sarvam.same = {"1": 0.95}
     if saved_between:
         yes(draft)
-        assert second()["draft_id"] == ""
+        second()
     else:
         again = second()
         assert again["draft_id"] == draft["draft_id"]
@@ -212,23 +195,33 @@ def test_a_danger_from_two_tools_is_one_alert_and_one_report(tool, tell, yes, sa
     assert len(rows(db, Report)) == 1
 
 
-def test_a_second_danger_in_the_same_call_is_its_own_alert(tool, tell, sarvam, db):
+def test_a_second_danger_during_the_question_is_in_what_the_manager_reads(tool, tell, sarvam, yes, db):
     tool("safety", danger="true", summary="तार खुला है", summary_en="Open wire")
     sarvam.same = {"none": 0.9}
-    tell("नीचे आग लग गई है", danger=0.9, safety=0.9)
-    assert {alert.said for alert in rows(db, Alert)} == {"तार खुला है", "नीचे आग लग गई है"}
+    both = tell("नीचे आग लग गई है", danger=0.9, safety=0.9)
+    assert both["status"] == "confirm" and "तार खुला है" in both["say"] and "नीचे आग लग गई है" in both["say"]
+    yes(both)
+    [alert] = rows(db, Alert)
+    assert alert.said == "तार खुला है / नीचे आग लग गई है" and alert.state == "live"
 
 
-def test_two_dangers_count_as_two_when_no_model_can_compare(tool, tell, sarvam, db):
-    tell("तार खुला है", WIRE, danger=0.9, safety=0.9)
+def test_a_second_danger_after_the_first_has_its_answer_is_its_own_alert(tell, sarvam, yes, db, phones):
+    yes(tell("तार खुला है", danger=0.9, safety=0.9))
+    sarvam.same = {"none": 0.9}
+    yes(tell("नीचे आग लग गई है", danger=0.9, safety=0.9))
+    assert [alert.said for alert in rows(db, Alert)] == ["तार खुला है", "नीचे आग लग गई है"]
+    assert len(phones.calls) == 2
+
+
+def test_two_dangers_from_two_tools_are_both_kept_when_no_model_can_compare(tool, tell, sarvam, db):
+    tell("तार खुला है", danger=0.9, safety=0.9)
     sarvam.fail_on = {"decide"}
-    tool("safety", danger="true", summary="नीचे आग लगी है", summary_en="Fire below")
-    assert len(rows(db, Alert)) == 2
+    asked = tool("safety", danger="true", summary="नीचे आग लगी है", summary_en="Fire below")
+    assert "तार खुला है / नीचे आग लगी है" in asked["say"]
 
 
 def known(tool, phone=OTHER_PHONE, number="1001"):
-    who = tool("identity", phone=phone, employee_id=number)
-    return tool("confirm", phone=phone, draft_id=who["draft_id"], answer="yes")
+    return tool("identity", phone=phone, employee_id=number)
 
 
 def test_an_unknown_caller_is_asked_who_they_are(tell, sarvam, db):
@@ -237,31 +230,27 @@ def test_an_unknown_caller_is_asked_who_they_are(tell, sarvam, db):
     assert sarvam.calls == ["decide"] and rows(db, Report) == rows(db, Review) == []
 
 
-def test_a_danger_from_an_unknown_caller_is_kept_and_asked_about_once(tool, tell, sarvam, yes, db):
+def test_a_danger_from_an_unknown_caller_is_kept_and_asked_about_once(tool, tell, yes, db):
     words = "चौथी मंज़िल पर तार खुला है"
     first = tell(words, phone=OTHER_PHONE, danger=0.9, safety=0.9)
     assert first["say"].startswith(say("hi-IN", "danger_to_check")) and "कर्मचारी आईडी" in first["say"]
     [alert] = rows(db, Alert)
     assert (alert.worker_id, alert.state) == (None, "to_confirm")
-    sarvam.records = [WIRE]
     named = known(tool)
-    assert named["status"] == "identified" and "तार खुला" in named["say"] and named["next_draft_id"]
-    again = tell(words, phone=OTHER_PHONE, danger=0.9, safety=0.9)
-    assert again["draft_id"] == named["next_draft_id"]
-    yes(again, phone=OTHER_PHONE)
+    assert "तार खुला" in named["say"] and named["draft_id"] + named["next_draft_id"]
+    yes(named["draft_id"] or named["next_draft_id"], phone=OTHER_PHONE)
     assert len(rows(db, Alert)) == len(rows(db, Report)) == 1
-    db.expire_all()
     assert rows(db, Alert)[0].state == "live"
 
 
 def test_another_phone_is_told_nothing_private_and_waits_for_a_check(tool, tell, yes, db):
     known(tool)
     wages = tell("मेरा पैसा कितना बाकी है", topic="wages", phone=OTHER_PHONE)
-    assert "दर्ज फ़ोन" in wages["say"] and "बाकी" not in wages["say"]
+    assert "दर्ज फ़ोन" in wages["say"] and "बाकी हैं" not in wages["say"]
     assert "दर्ज फ़ोन" in tell("मेरा एडवांस रद्द करो", {"what": "advance"}, topic="cancel", phone=OTHER_PHONE)["say"]
-    draft = tell("आज पूरा दिन काम किया", FULL, topic="attendance", phone=OTHER_PHONE)
-    assert "जाँच" in yes(draft, phone=OTHER_PHONE)["say"]
-    assert rows(db, Attendance) == [] and len(rows(db, Review)) == 1
+    tell("आज पूरा दिन काम किया", FULL, topic="attendance", phone=OTHER_PHONE)
+    assert say("hi-IN", "checked_later") in yes(phone=OTHER_PHONE)["say"]
+    assert rows(db, Attendance) == [] and {review.topic for review in rows(db, Review)} == {"wages", "attendance"}
 
 
 def test_a_waiting_pin_is_still_asked_for(tool, tell, db):
@@ -280,7 +269,7 @@ def test_a_report_for_a_coworker(tell, yes, db):
     whose = {"name": "", "name_en": "", "site": "", "employee_id": "1002"}
     parts = [("attendance", "1002 ने आज पूरा दिन काम किया", True)]
     draft = tell("1002 ने आज पूरा दिन काम किया", whose, FULL, parts=parts, attendance=0.9)
-    assert draft["status"] == "confirm" and "के लिए" in draft["say"]
+    assert draft["status"] == "done" and "के लिए" in draft["say"]
     yes(draft)
     assert rows(db, Attendance) == [] and rows(db, Review)[0].worker_id == 2
 
@@ -289,7 +278,7 @@ def test_todays_work_and_cancelling(tell, yes, db):
     assert tell("आज क्या काम है", topic="todays_work")["status"] == "done"
     yes(tell("दो हज़ार एडवांस चाहिए", ADVANCE, topic="advance"))
     draft = tell("एडवांस रद्द करो", {"what": "advance"}, topic="cancel")
-    assert "रद्द कर दूँ" in draft["say"]
+    assert "2000 रुपये का एडवांस रद्द" in draft["say"] and draft["status"] == "done"
     yes(draft)
     assert [report.status for report in rows(db, Report)] == ["cancelled"]
     assert tell("एडवांस रद्द करो वापस", {"what": "advance"}, topic="cancel")["status"] == "not_saved"
@@ -297,18 +286,17 @@ def test_todays_work_and_cancelling(tell, yes, db):
 
 def test_goodbye_does_not_close_the_line(tell):
     assert tell("बस इतना ही", finished=0.99)["status"] == "done"
-    assert tell("आज पूरा दिन काम किया", FULL, topic="attendance")["status"] == "confirm"
+    assert tell("आज पूरा दिन काम किया", FULL, topic="attendance")["status"] == "done"
 
 
 def test_what_is_never_understood_becomes_a_message(tell, yes, db):
-    for words in ("अ", "ब"):
-        assert tell(words)["status"] == "ask"
-    assert "पूरी बात" in tell("स")["say"]
-    draft = tell("मेरी पूरी बात", WIRE)
-    assert draft["status"] == "confirm"
-    assert yes(draft)["status"] == "saved"
-    assert rows(db, Review)[0].topic == "message"
-    assert tell("आज पूरा दिन काम किया", FULL, topic="attendance")["status"] == "confirm"
+    first, second = tell("अ"), tell("ब")
+    assert first["status"] == "ask" and second["status"] == "done"
+    assert tell("आज पूरा दिन काम किया", FULL, topic="attendance")["status"] == "done"
+    assert yes()["status"] == "saved"
+    [review] = rows(db, Review)
+    assert review.topic == "message" and review.draft["fields"]["summary"] == "अ / ब"
+    assert len(rows(db, Attendance)) == 1
 
 
 def test_without_words_it_asks_again(tool):
@@ -319,7 +307,7 @@ def test_without_words_it_asks_again(tool):
 def test_sorting_goes_on_when_the_first_model_is_down(tell, sarvam):
     sarvam.fail_on = {"decide"}
     draft = tell("आज पूरा दिन काम किया", FULL, parts=[("attendance", "आज पूरा दिन काम किया")])
-    assert draft["status"] == "confirm" and "पूरा दिन" in draft["say"]
+    assert draft["status"] == "done" and "पूरा दिन" in draft["say"]
     changed = tell("नहीं आधा दिन", HALF, parts=[("attendance", "नहीं आधा दिन")])
     assert "आधा दिन" in changed["say"]
 
@@ -331,20 +319,21 @@ def test_when_every_model_is_down_nothing_is_called_saved(tell, sarvam, client, 
     assert "दर्ज नहीं हुई" in tell("आज पूरा दिन काम किया", FULL)["say"]
     assert client.app.state.health.phone_trouble is None
     danger = tell("यहाँ आग लग गई है")
-    assert danger["say"].startswith("ख़तरे की ख़बर") and len(rows(db, Alert)) == 1
+    assert "यहाँ आग लग गई है" in danger["say"] and len(rows(db, Alert)) == 1
     sarvam.fail_on = set()
-    back = tell("आज पूरा दिन काम किया", WIRE, topic="attendance")
-    assert back["status"] == "confirm" and "तार खुला" in back["say"]
+    assert tell("हाँ")["status"] == "done"
+    assert tell("आज पूरा दिन काम किया", FULL, topic="attendance")["status"] == "done"
 
 
-def test_what_waits_is_asked_for_again_when_a_model_fails_after_yes(tell, tool, sarvam, db):
-    parts = [("attendance", "आज पूरा दिन"), ("material", "बीस बोरी सीमेंट")]
-    draft = tell("आज पूरा दिन और बीस बोरी सीमेंट", FULL, parts=parts, attendance=0.9, material=0.9)
+def test_the_same_sentence_can_be_sent_again_when_a_model_fails(tell, sarvam, db):
+    said = "आज पूरा दिन और बीस बोरी सीमेंट", FULL, CEMENT
+    scores = {"parts": [("attendance", "आज पूरा दिन"), ("material", "बीस बोरी सीमेंट")], "attendance": 0.9, "material": 0.9}
     sarvam.fail_on = {"extract"}
-    after = tool("confirm", draft_id=draft["draft_id"], answer="yes")
-    assert after["status"] == "saved" and "बीस बोरी सीमेंट" in after["say"] and after["next_draft_id"] == ""
-    assert len(rows(db, Attendance)) == 1
-    assert tool("confirm", draft_id=draft["draft_id"], answer="yes") == after
+    assert tell(*said, **scores)["status"] == "failed"
+    assert rows(db, Call)[0].noted == []
+    sarvam.fail_on = set()
+    assert tell(*said, **scores)["status"] == "done"
+    assert [note["topic"] for note in rows(db, Call)[0].noted] == ["attendance", "material"]
 
 
 def test_the_words_are_on_the_page_of_the_call(tell, client, db):
@@ -398,20 +387,18 @@ def test_nobody_waits_for_the_database_while_a_model_thinks(tell, yes, engine, s
     for name in ("decide", "extract"):
         monkeypatch.setattr(sarvam, name, free(name, getattr(sarvam, name)))
     parts = [("safety", "तार खुला है"), ("attendance", "आज पूरा दिन")]
-    first = tell("तार खुला है और आज पूरा दिन", WIRE, parts=parts, danger=0.9, safety=0.9, attendance=0.9)
-    second = yes(first, FULL)
-    assert second["next_draft_id"]
-    yes(second["next_draft_id"])
+    first = tell("तार खुला है और आज पूरा दिन", parts=parts, danger=0.9, safety=0.9, attendance=0.9)
+    assert "पूरा दिन" in yes(first, FULL)["say"]
     assert tell("एडवांस चाहिए", ADVANCE | {"amount_rupees": 0}, topic="advance")["status"] == "ask"
-    assert tell("दो हज़ार", ADVANCE)["status"] == "confirm"
+    assert tell("दो हज़ार", ADVANCE)["status"] == "done"
     assert {"decide", "extract"} <= set(checked)
 
 
-def test_a_new_question_is_not_taken_for_the_missing_detail(tell, yes, db):
-    tell("एडवांस चाहिए", ADVANCE | {"amount_rupees": 0}, topic="advance")
-    wages = tell("मेरा कितना पैसा बाकी है", topic="wages")
-    assert wages["status"] == "confirm" and "मज़दूरी" in wages["say"]
-    back = yes(wages, ADVANCE | {"amount_rupees": 0})
-    assert "कितने रुपये" in back["say"]
-    yes(tell("दो हज़ार", ADVANCE))
-    assert [report.topic for report in rows(db, Report)] == ["wages", "advance"]
+def test_a_new_question_is_answered_and_the_missing_detail_asked_again(tell, yes, db):
+    first = tell("एडवांस चाहिए", ADVANCE | {"amount_rupees": 0}, topic="advance")
+    wages = tell("मेरा कितना पैसा बाकी है", ADVANCE | {"amount_rupees": 0}, topic="wages")
+    assert "रुपये बाकी हैं" in wages["say"] and wages["status"] == "ask"
+    assert first["say"] not in wages["say"]
+    tell("दो हज़ार", ADVANCE)
+    yes()
+    assert [report.topic for report in rows(db, Report)] == ["advance"]

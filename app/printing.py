@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, func, or_, select
 
-from app import rules
+from app import alarms, rules
 from app.attendance import Day, week_of, week_register
 from app.auth import signed_in
 from app.callers import given_by, with_giver
@@ -67,6 +67,7 @@ def week_facts(session: Session, day: date, today: date) -> dict:
         "opened": [pair for pair in issues if in_week(pair[0].created_at)],
         "closed": sum(report.status == "closed" and in_week(report.decided_at) for report, _ in issues),
         "still_open": sum(report.status in ("open", "in_progress") for report, _ in issues),
+        "dangers": alarms.counted([alert for alert in session.exec(select(Alert)) if in_week(alert.created_at)]),
         "low": [level for level in levels(session) if level["low"]],
     }
 
