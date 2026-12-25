@@ -1,0 +1,14 @@
+{# Used by the search dialog on every page and by the search page itself. #}
+<div data-search class="flex min-h-0 flex-1 flex-col">
+  <form action="/search" role="search" class="flex shrink-0 items-center gap-3 border-b border-line px-4 focus-within:border-full">
+    <span class="text-lg text-muted">{{ icon("search") }}</span>
+    <input id="search-words" type="text" name="q" value="{{ q }}" maxlength="80" autofocus autocomplete="off" spellcheck="false" enterkeyhint="search"
+      role="combobox" aria-label="Search everything" aria-autocomplete="list" aria-controls="search-results" aria-expanded="false" placeholder="Name, ID, phone or word"
+      hx-get="/search/results" hx-trigger="input changed delay:150ms" hx-target="#search-results" hx-sync="this:replace"
+      class="min-w-0 flex-1 bg-transparent py-4 text-base text-ink outline-none placeholder:text-muted">
+    {% if in_dialog %}<button type="button" data-close aria-label="Close" class="-mr-2 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-lg text-muted transition hover:bg-fill hover:text-ink">{{ icon("x") }}</button>{% endif %}
+  </form>
+  <p id="search-words-problem" role="alert" hidden class="notice-bad m-3">Search did not answer. Check the connection and type again.</p>
+  <p role="status" class="sr-only"></p>
+  <div id="search-results" class="min-h-0 flex-1 overflow-y-auto">{% include "_search_results.html" %}</div>
+</div>

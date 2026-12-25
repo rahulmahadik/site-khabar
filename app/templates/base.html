@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="{{ asset('app.css') }}">
   <script src="{{ asset('htmx.min.js') }}" defer></script>
   <script src="{{ asset('app.js') }}" defer></script>
+  {% if request.state.role %}<script src="{{ asset('search.js') }}" defer></script>{% endif %}
   {% block scripts %}{% endblock %}
 </head>
 <body class="min-h-dvh bg-canvas font-sans text-base text-ink antialiased">
@@ -64,6 +65,9 @@
     <form method="post" action="/logout" class="col-span-2"><button class="w-full cursor-pointer rounded-lg border border-white/15 px-3 py-2.5 text-sm font-medium">Sign out<span class="block text-xs text-slate-300">{{ request.state.who }}</span></button></form>
   </div>
 </dialog>
+{% if request.url.path != "/search" %}
+<dialog id="search" aria-label="Search" class="m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-surface text-ink backdrop:bg-slate-950/60 open:flex open:animate-enter sm:mx-auto sm:mt-[12vh] sm:h-fit sm:max-h-[70dvh] sm:max-w-2xl sm:rounded-2xl sm:shadow-pop">{% with in_dialog = true, q = "", groups = [] %}{% include "_search.html" %}{% endwith %}</dialog>
+{% endif %}
 {% else %}
 {% block outside %}<main class="mx-auto max-w-6xl px-4 py-6">{{ self.main() }}</main>{% include "_footer.html" %}{% endblock %}
 {% endif %}
