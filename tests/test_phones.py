@@ -128,7 +128,9 @@ def start(client, sent, number="1"):
 @pytest.mark.parametrize(
     ("registered", "sent"),
     [
-        *((SINGAPORE, sent) for sent in ("+916581234567", "916581234567", "00916581234567", "+91 65 8123 4567")),
+        *((SINGAPORE, sent) for sent in (
+            "+916581234567", "916581234567", "00916581234567", "+91 65 8123 4567", "06581234567", "+9106581234567",
+        )),
         ("+3725123456", "+913725123456"),
     ],
 )
@@ -147,10 +149,11 @@ def test_an_added_code_never_picks_between_people(client, db):
     asha, bina = find(db, "Asha"), find(db, "Bina")
     client.post(f"/workers/{bina.id}", data=NEW | {"name": "Bina", "phone": "+916581234567"})
     assert start(client, "+916581234567", "2")["known"] is False
+    assert start(client, "06581234567", "4")["known"] is False
     assert start(client, SINGAPORE, "3")["employee_id"] == str(asha.number)
 
 
-@pytest.mark.parametrize("sent", ["+916581234568", "+656581234567", "+9181234567", "+446581234567", "81234567"])
+@pytest.mark.parametrize("sent", ["+916581234568", "+656581234567", "+9181234567", "+446581234567", "81234567", "06581234568"])
 def test_nothing_else_is_matched_more_loosely(client, sent):
     client.post("/workers", data=NEW | {"phone": SINGAPORE})
     assert start(client, sent)["known"] is False

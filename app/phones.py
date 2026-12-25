@@ -97,8 +97,8 @@ def caller_phone(session: Session, given: str) -> str:
 
 
 def without_added_code(session: Session, phone: str, sent: str) -> str:
-    """Some phone lines put +91 in front of a number that already has its own country code."""
-    if not re.fullmatch(r"(\+|00)?91\d{10}", sent):
+    """Some phone lines put +91 or a 0 in front of a number that already has its own country code."""
+    if not re.fullmatch(r"((\+|00)?910?|0)\d{10}", sent):
         return phone
     foreign = f"+{phone.removeprefix('+91')}"
     owners = list(session.exec(select(Worker.phone).where(Worker.phone.in_([phone, foreign]))))
