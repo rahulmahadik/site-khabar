@@ -40,6 +40,20 @@ def page(chrome, address, request):  # noqa: F811
     context.close()
 
 
+@pytest.mark.parametrize("scripts", ["late", "off"])
+def test_a_tap_works_before_the_scripts_are_there_or_without_them(chrome, address, scripts):  # noqa: F811
+    context = chrome.new_context(base_url=address, java_script_enabled=scripts == "late")
+    page = context.new_page()
+    # A slow connection: the page is there, its script is not.
+    page.route("**/voice.js*", lambda route: route.abort())
+    page.goto("/try")
+    page.get_by_role("button", name="A danger", exact=True).click()
+    expect(page.locator("#log")).to_contain_text("Danger report recorded on the console")
+    page.get_by_role("button", name="Yes", exact=True).click()
+    expect(page.locator("#record")).to_contain_text("An electric wire is lying open")
+    context.close()
+
+
 def test_two_taps_from_the_first_page_to_a_saved_record(page):
     page.goto("/")
     expect(page).to_have_title("Site Khabar, live demo")

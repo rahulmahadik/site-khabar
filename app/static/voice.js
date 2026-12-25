@@ -167,7 +167,10 @@
     if (event.target.closest("[data-replay]") && !recording) speak(lastReply(), part("mic").disabled ? "ended" : "ready");
     if (event.target.closest("[data-mic]")) recording ? recording.finish() : record();
     const ready = event.target.closest("[data-say]");
-    if (ready) sendWords(ready.dataset.say);
+    if (ready) {
+      event.preventDefault();
+      sendWords(ready.dataset.say);
+    }
     if (event.target.closest("[data-send]")) sendWords(form().elements.words.value);
   });
 

@@ -1,5 +1,8 @@
 {% if request.app.state.demo %}
-<div id="samples" {% if turn is defined %}hx-swap-oob="true"{% endif %} class="flex gap-2 overflow-x-auto px-4 pt-3 pb-1">
-  {% for label, words in ready_to_say(call.state, call.language) %}<button type="button" data-say="{{ words }}" title="{{ words }}" class="shrink-0 cursor-pointer rounded-full border border-white/25 px-3.5 py-2 text-sm transition hover:bg-white/10 disabled:opacity-40">{{ label }}</button>{% endfor %}
-</div>
+{# On the first page a tap also works before the scripts are there, or without them. The answer is then a whole page. #}
+{% set whole_page = turns is defined %}
+<{{ "form" if whole_page else "div" }} id="samples" {% if whole_page %}method="post" action="/try"{% elif turn is defined %}hx-swap-oob="true"{% endif %} class="flex gap-2 overflow-x-auto px-4 pt-3 pb-1">
+  {% if whole_page %}<input type="hidden" name="call_id" value="{{ call.id }}">{% endif %}
+  {% for label, words in ready_to_say(call.state, call.language) %}<button {% if whole_page %}name="words" value="{{ words }}"{% else %}type="button"{% endif %} data-say="{{ words }}" title="{{ words }}" class="shrink-0 cursor-pointer rounded-full border border-white/25 px-3.5 py-2 text-sm transition hover:bg-white/10 disabled:opacity-40">{{ label }}</button>{% endfor %}
+</{{ "form" if whole_page else "div" }}>
 {% endif %}

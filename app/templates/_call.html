@@ -12,10 +12,7 @@
 <div class="bg-black/20">
   {% include "_samples.html" %}
   {% if turns is defined %}<noscript>
-    <style>#talk, #samples { display: none }</style>
-    <form method="post" action="/try" class="flex flex-wrap gap-2 px-4 pt-3 pb-1"><input type="hidden" name="call_id" value="{{ call.id }}">
-      {% for label, words in ready_to_say(call.state, call.language) %}<button name="words" value="{{ words }}" class="min-h-11 rounded-full border border-white/25 px-3.5 py-2 text-sm">{{ label }}</button>{% endfor %}
-    </form>
+    <style>#talk { display: none }</style>
     <form method="post" action="/try" class="flex gap-2 p-4"><input type="hidden" name="call_id" value="{{ call.id }}"><input name="words" maxlength="300" required aria-label="Type instead of speaking" placeholder="Or type here" class="min-w-0 flex-1 rounded-full border border-white/25 bg-transparent px-4 py-2 text-base"><button class="rounded-full border border-white/25 px-4 py-2">Send</button></form>
   </noscript>{% endif %}
   {% include "_microphone.html" %}
