@@ -4,6 +4,7 @@
 | --- | --- |
 | "Set CONSOLE_PASSWORD in .env" when signing in | The password is missing or shorter than 12 characters. Change it in `.env` and restart |
 | "Too many wrong tries" | Wait ten minutes |
+| A supervisor cannot sign in | They need their name and password. If the login is off or the password is lost, the manager opens **Settings**, then **Manage logins** |
 | "Set SARVAM_API_KEY in .env" on the worker line | Add your key to `.env` and restart |
 | "Allow the microphone to speak" | Allow it in the browser. It works only on `localhost` or over HTTPS |
 | "That did not go through. Send it again" | Choose **Send again**. The same recording is never saved twice |

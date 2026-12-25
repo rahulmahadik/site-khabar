@@ -39,7 +39,7 @@
     <a href="/emergency" title="Emergency alert" class="flex items-center gap-3 rounded-lg bg-alarm px-3 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 md:max-lg:justify-center">{{ icon("siren") }}<span class="md:max-lg:sr-only">Emergency alert</span></a>
     <button type="button" data-theme-toggle title="Change the theme" class="flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white md:max-lg:justify-center"><span class="dark:hidden">{{ icon("moon") }}</span><span class="hidden dark:inline">{{ icon("sun") }}</span><span class="md:max-lg:sr-only"><span class="dark:hidden">Dark theme</span><span class="hidden dark:inline">Light theme</span></span></button>
     {% with language_button = "flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white md:max-lg:justify-center", language_label = "md:max-lg:sr-only" %}{% include "_language.html" %}{% endwith %}
-    <form method="post" action="/logout"><button title="Sign out" class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white md:max-lg:justify-center">{{ icon("log-out") }}<span class="md:max-lg:sr-only">Sign out {{ request.state.role }}</span></button></form>
+    <form method="post" action="/logout"><button title="Sign out" class="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white md:max-lg:justify-center">{{ icon("log-out") }}<span class="md:max-lg:sr-only">{{ request.state.who }}<span class="block text-xs text-slate-400">Sign out</span></span></button></form>
   </div>
 </aside>
 
@@ -61,7 +61,7 @@
   <div class="mt-3 grid grid-cols-2 gap-3">
     <button type="button" data-theme-toggle class="cursor-pointer rounded-lg border border-white/15 px-3 py-2.5 text-sm font-medium"><span class="dark:hidden">Dark theme</span><span class="hidden dark:inline">Light theme</span></button>
     {% with language_button = "flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/15 px-3 py-2.5 text-sm font-medium" %}{% include "_language.html" %}{% endwith %}
-    <form method="post" action="/logout" class="col-span-2"><button class="w-full cursor-pointer rounded-lg border border-white/15 px-3 py-2.5 text-sm font-medium">Sign out</button></form>
+    <form method="post" action="/logout" class="col-span-2"><button class="w-full cursor-pointer rounded-lg border border-white/15 px-3 py-2.5 text-sm font-medium">Sign out<span class="block text-xs text-slate-300">{{ request.state.who }}</span></button></form>
   </div>
 </dialog>
 {% else %}

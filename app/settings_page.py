@@ -29,7 +29,7 @@ def set_up(settings: Settings, can_hear: bool, can_call: bool) -> list[tuple[str
         ("Hearing and speaking", can_hear, "SARVAM_API_KEY"),
         ("Phone agent", bool(settings.agent_secret.get_secret_value()), "AGENT_SECRET"),
         ("End of phone calls", bool(settings.webhook_signing_secret.get_secret_value()), "WEBHOOK_SIGNING_SECRET"),
-        ("Supervisor login", bool(settings.supervisor_password.get_secret_value()), "SUPERVISOR_PASSWORD"),
+        ("Shared supervisor login", bool(settings.supervisor_password.get_secret_value()), "SUPERVISOR_PASSWORD"),
         ("Guest login", bool(settings.guest_pin.get_secret_value()), "GUEST_PIN"),
         ("Calling workers", can_call, "OUTBOUND_CALLS and the Voice Agents ids"),
         ("Ringing the manager about danger", can_call and bool(settings.manager_phone), "MANAGER_PHONE"),

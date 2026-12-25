@@ -287,15 +287,28 @@ class Change(SQLModel, table=True):
     what: str
 
 
+class Supervisor(SQLModel, table=True):
+    """A login of their own. The site is a limit, and none means every site."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    name: str = Field(unique=True)
+    password_hash: str
+    site_id: int | None = Field(default=None, foreign_key="site.id")
+    active: bool = True
+    created_at: datetime = Field(default_factory=utc_now)
+
+
 class LoginSession(SQLModel, table=True):
     token_hash: str = Field(primary_key=True)
     role: str
+    supervisor_id: int | None = Field(default=None, foreign_key="supervisor.id")
     site_id: int | None = Field(default=None, foreign_key="site.id")
     expires_at: float
 
 
 class LoginFailure(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
+    name: str = ""
     at: float
 
 

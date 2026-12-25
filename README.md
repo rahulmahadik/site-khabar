@@ -82,7 +82,8 @@ Open http://localhost:8010, choose **Open the demo** and follow the ten steps. T
 - **Weekly and incident reports** to print.
 - **Emergency alert**, written once, checked in every language, then called out. Tested with faked calls only.
 - **Workers who leave** are no longer counted or called, and their personal details can be removed.
-- **Several sites**, three roles, search, a list of every change, and the whole console in Hindi or English.
+- **A login for each supervisor**, added, limited to a site or turned off by the manager. Every change shows who made it.
+- **Several sites**, search, and the whole console in Hindi or English.
 
 ## Run your own site
 

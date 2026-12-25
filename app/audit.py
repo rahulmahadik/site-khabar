@@ -21,7 +21,7 @@ def note(session: Session, who: str, what: str) -> None:
 
 
 def get_who(request: Request) -> str:
-    return request.state.role.capitalize()
+    return request.state.who
 
 
 Who = Annotated[str, Depends(get_who)]

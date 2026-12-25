@@ -29,7 +29,9 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 | Approve reports under To check | No | Yes | Yes |
 | Send an emergency alert | No | Yes | Yes |
 | Approve money, leave and material | No | No | Yes |
-| Workers, wages, payments, settings and sites | No | No | Yes |
+| Workers, wages, payments, settings, sites and supervisor logins | No | No | Yes |
+
+A supervisor who is limited to one site sees and changes only that site, also on the worker line.
 
 A guest sees no wages, payments or advances. Call words, changes and the morning summary can mention money in passing, so guests do not see those either. A guest still sees names, attendance and issues, and money someone mentions in another kind of report is not filtered out.
 
@@ -41,13 +43,15 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 
 ## How the app protects itself
 
-- Passwords need 12 characters and the guest PIN 6. Ten wrong tries lock sign in for ten minutes.
+- Passwords in `.env` need 12 characters and the guest PIN 6. A supervisor's password is made by the app, shown once and kept only as a salted scrypt hash.
+- Ten wrong tries for one name lock that name for ten minutes. Signing in without a name is counted separately.
+- Turning off a login, or giving a new password, ends that person's sessions at once.
 - A sign in lasts 12 hours. Only a hash of it is stored. The cookie cannot be read by scripts.
 - Every page needs a sign in. The agent endpoints need a bearer secret and stay closed without one. Webhooks also need a fresh signature.
 - Pages run only the app's own scripts, and cannot be shown inside another site.
 - Phone numbers are masked on every page. Logs hold no speech, names or numbers.
 - Secrets are read from `.env`, which is not in the repository. The Settings page shows only whether each is set.
-- Every change made in the console is listed under Changes, with the role that made it.
+- Every change made in the console is listed under Changes, with the name or role of the person who made it.
 
 ## Before using it on a real site
 

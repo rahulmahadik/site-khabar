@@ -1,4 +1,4 @@
-"""Sign in to the console as the manager, the supervisor or a guest who can only look."""
+"""Sign in to the console as the manager, a supervisor or a guest who can only look."""
 
 import hashlib
 import secrets
@@ -13,7 +13,8 @@ from sqlmodel import Session, delete, select
 from app import sites
 from app.config import Settings
 from app.deps import Config, Db, Now
-from app.models import LoginFailure, LoginSession
+from app.models import LoginFailure, LoginSession, Supervisor
+from app.passwords import is_password, same_name
 from app.templating import LANGUAGE_COOKIE, templates
 
 router = APIRouter()
@@ -47,15 +48,34 @@ def role_for(settings: Settings, given: str) -> str | None:
     return None
 
 
-def signed_in(request: Request, session: Db, now: Now) -> None:
+def supervisor_for(session: Session, name: str, given: str) -> Supervisor | None:
+    people = session.exec(select(Supervisor)).all()
+    person = next((person for person in people if same_name(person.name) == same_name(name)), None)
+    # Checked for an unknown name too, so the time taken does not tell which names exist.
+    right = is_password(given, person.password_hash if person else "")
+    return person if right and person.active else None
+
+
+def full_name(settings: Settings, role: str, person: Supervisor | None) -> str:
+    """The role always follows the name, so nobody can be added with a name that looks like the manager."""
+    name = person.name if person else settings.manager_name.strip() if role == "manager" else ""
+    return f"{name}, {role}" if name else role.capitalize()
+
+
+def signed_in(request: Request, session: Db, settings: Config, now: Now) -> None:
     token = request.cookies.get(COOKIE, "")
     found = session.get(LoginSession, digest(token)) if token else None
     if found is None or found.expires_at <= now.timestamp():
         raise SignInNeeded
+    person = session.get(Supervisor, found.supervisor_id) if found.supervisor_id else None
+    if person and not person.active:
+        raise SignInNeeded
     request.state.role = found.role
+    request.state.who = full_name(settings, found.role, person)
     request.state.is_manager = found.role == "manager"
     request.state.can_edit = found.role in ("manager", "supervisor")
-    request.state.sites = sites.all_sites(session)
+    allowed = person.site_id if person else None
+    request.state.sites = [site for site in sites.all_sites(session) if allowed in (None, site.id)]
     here = next((site for site in request.state.sites if site.id == found.site_id), request.state.sites[0])
     request.state.site = here
     sites.work_in(session, here.id)
@@ -84,16 +104,17 @@ def sign_in_needed(request: Request, _error: SignInNeeded):
     return RedirectResponse("/login", 303)
 
 
-def too_many_failures(session: Session, now: datetime) -> bool:
+def too_many_failures(session: Session, now: datetime, name: str) -> bool:
+    """Counted for each name, so wrong tries for one person do not lock out the others."""
     session.exec(delete(LoginFailure).where(LoginFailure.at < (now - FAILURE_WINDOW).timestamp()))
     session.commit()
-    return len(session.exec(select(LoginFailure.id)).all()) >= MAX_FAILURES
+    return len(session.exec(select(LoginFailure.id).where(LoginFailure.name == name)).all()) >= MAX_FAILURES
 
 
-def login_page(request: Request, settings: Settings, problem: str = "", status: int = 200):
+def login_page(request: Request, settings: Settings, problem: str = "", status: int = 200, name: str = ""):
     if len(settings.console_password.get_secret_value()) < MIN_PASSWORD:
         problem = f"Set CONSOLE_PASSWORD in .env to at least {MIN_PASSWORD} characters, then restart."
-    return templates.TemplateResponse(request, "login.html", {"problem": problem}, status_code=status)
+    return templates.TemplateResponse(request, "login.html", {"problem": problem, "name": name}, status_code=status)
 
 
 @router.get("/login")
@@ -103,23 +124,36 @@ def show_login(request: Request, settings: Config):
 
 @router.post("/login")
 def login(
-    request: Request, session: Db, settings: Config, now: Now, password: Annotated[str, Form()] = ""
+    request: Request,
+    session: Db,
+    settings: Config,
+    now: Now,
+    password: Annotated[str, Form()] = "",
+    name: Annotated[str, Form(max_length=200)] = "",
 ):
-    if too_many_failures(session, now):
-        return login_page(request, settings, "Too many wrong tries. Wait ten minutes.", 429)
-    role = role_for(settings, password)
+    """With a name it is one supervisor. Without one it is a password or PIN from the .env file."""
+    key = same_name(name)
+    if too_many_failures(session, now, key):
+        return login_page(request, settings, "Too many wrong tries. Wait ten minutes.", 429, name)
+    person = supervisor_for(session, name, password) if key else None
+    role = ("supervisor" if person else None) if key else role_for(settings, password)
     if role is None:
-        session.add(LoginFailure(at=now.timestamp()))
+        session.add(LoginFailure(name=key, at=now.timestamp()))
         session.commit()
-        return login_page(request, settings, "That password or PIN is not right.", 401)
-    return start_session(request, session, now, role)
+        return login_page(request, settings, "That name, password or PIN is not right.", 401, name)
+    return start_session(request, session, now, role, person)
 
 
-def start_session(request: Request, session: Session, now: datetime, role: str) -> RedirectResponse:
+def start_session(
+    request: Request, session: Session, now: datetime, role: str, person: Supervisor | None = None
+) -> RedirectResponse:
     token = secrets.token_urlsafe(32)
     session.exec(delete(LoginSession).where(LoginSession.expires_at <= now.timestamp()))
     expires_at = (now + SESSION_LENGTH).timestamp()
-    session.add(LoginSession(token_hash=digest(token), role=role, expires_at=expires_at))
+    supervisor_id = person.id if person else None
+    session.add(
+        LoginSession(token_hash=digest(token), role=role, supervisor_id=supervisor_id, expires_at=expires_at)
+    )
     session.commit()
     response = RedirectResponse("/", 303)
     response.set_cookie(

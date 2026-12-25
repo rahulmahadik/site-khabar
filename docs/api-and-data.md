@@ -44,6 +44,7 @@ Everything is in one SQLite file.
 | `gearissue`, `notice`, `noticeheard` | Gear given out, announcements with their translations, who they are for and who heard them |
 | `emergency`, `emergencycall`, `emergencyattempt` | Alerts and the result of each call |
 | `change` | Who changed what |
+| `supervisor` | Each supervisor's name, password hash, site limit, and whether the login is on |
 | `loginsession`, `loginfailure` | Sign ins, as a hash, and wrong tries |
 
 Money is kept in whole paise and stock in whole thousandths, so nothing is lost to rounding. Times are kept in UTC and shown in Indian time.

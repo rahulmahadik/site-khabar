@@ -51,6 +51,13 @@ def like_a_phone(session: Db) -> None:
     any_site(session)
 
 
+def stay_on_their_sites(request: Request, session: Session, phone: str) -> None:
+    """A supervisor kept to one site cannot call as someone who works on another."""
+    allowed = {None, *(site.id for site in request.state.sites)}
+    if not set(session.exec(select(Worker.site_id).where(Worker.phone == phone))) <= allowed:
+        raise HTTPException(404, "No such worker")
+
+
 @router.post("/calls", dependencies=[Depends(staff_only), Depends(like_a_phone)])
 def begin_call(request: Request, session: Db, sarvam: Voice, now: Now, caller: Annotated[str, Form()]):
     if caller == "unknown":
@@ -60,6 +67,7 @@ def begin_call(request: Request, session: Db, sarvam: Voice, now: Now, caller: A
         if worker is None:
             raise HTTPException(404, "No such worker")
         phone = worker.phone
+        stay_on_their_sites(request, session, phone)
     call, greeting = start_call(session, phone, now.date())
     worker = session.get(Worker, call.worker_id) if call.worker_id else None
     return templates.TemplateResponse(
@@ -87,6 +95,7 @@ def add_turn(
     call = session.get(Call, str(call_id))
     if call is None:
         raise HTTPException(404, "No such call")
+    stay_on_their_sites(request, session, call.phone)
     recording, mime = read_recording(audio)
     try:
         turn: Turn = take_turn(session, sarvam, call, str(turn_id), recording, mime, now)

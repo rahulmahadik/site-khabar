@@ -43,6 +43,14 @@ Each worker gets an employee ID that is unique on the site. It is printed on the
 
 Under **Settings** you can change the site name and the pay day, and add another site. Each site has its own workers and records.
 
+### Give supervisors a login
+
+Open **Settings**, then **Manage logins**. Add each supervisor by name and choose one site or every site. The password is shown once, so write it down or hand it over then. They sign in with their name and that password, and their name shows on what they approve and change.
+
+- **New password** replaces a forgotten one. The old one stops working.
+- **Turn off** signs them out at once. **Turn on** gives them a new password.
+- Set `MANAGER_NAME` in `.env` to show your own name too.
+
 ### When someone leaves
 
 Open the worker and choose **Mark as left**. They are no longer counted, planned for or called. Their history and what they are owed stay. If they come back, choose **They came back**. If they ask you to, **Remove their details** takes away their name, phone and words for good.

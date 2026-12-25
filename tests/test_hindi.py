@@ -12,7 +12,7 @@ from tests.test_sites import PAGES
 
 # Names of files, settings and the hackathon stay as they are.
 KEPT = r"CSV|GitHub|Sarvam key|PDF|MB|PIN|[A-Z]+(_[A-Z]+)+|\.env|Voice Agents|Sarvam Year-End Hackathon|English|[A-Z]{1,2}"
-MORE = ["/settings", "/workers/1", "/workers/1/edit", "/workers/new", "/wages/1", "/print/incident/1", "/reports/new", "/announcements/new"]
+MORE = ["/settings", "/workers/1", "/workers/1/edit", "/workers/new", "/wages/1", "/print/incident/1", "/reports/new", "/announcements/new", "/settings/supervisors"]
 
 
 @pytest.fixture

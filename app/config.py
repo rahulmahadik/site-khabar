@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     agent_secret: SecretStr = SecretStr("")
     webhook_signing_secret: SecretStr = SecretStr("")
     console_password: SecretStr = SecretStr("")
+    # Shown next to what the manager approves or changes.
+    manager_name: str = ""
     supervisor_password: SecretStr = SecretStr("")
     guest_pin: SecretStr = SecretStr("")
 

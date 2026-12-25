@@ -15,7 +15,9 @@
 - One recording is up to 28 seconds.
 - The line records attendance for today and yesterday. Yesterday waits for a supervisor's check. Older days are corrected in the console.
 - A worker belongs to one site at a time. When they move, their past days show on the new site and no longer on the old one.
-- There is one password for each role, so Changes shows the role and not the person.
+- Supervisors can have their own login. The manager and the guest each have one shared password, and supervisors cannot change their own password.
+- The shared `SUPERVISOR_PASSWORD` still works if it is set. What is done with it shows as "Supervisor", and turning off one person's login does not change it.
+- Records made before a person had their own login show the role and not the name.
 - An announcement counts as heard when it plays at the start of a call. The line cannot tell if the worker was listening.
 - In the Hindi console, what people said or wrote stays in the language it was saved in. The morning summary is written in English and can be heard in Hindi.
 - Wages are days and overtime at a fixed rate. There is no tax, provident fund or other deduction, so a payslip here is a record and not a legal document.
