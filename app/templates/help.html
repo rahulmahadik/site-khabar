@@ -2,7 +2,7 @@
 {% import "_ui.html" as ui with context %}
 {% block title %}Help, Site Khabar{% endblock %}
 {% block main %}
-{{ ui.header("Help", "Short answers for the people who run the site.") }}
+{{ ui.header("Help", "Site Khabar is a voice AI agent for construction sites. These are short answers for the people who run one.") }}
 <div class="grid items-start gap-5 lg:grid-cols-2">
   {% for title, name, answers in groups %}
   <section class="panel p-5"><h2 class="flex items-center gap-2 font-semibold"><span class="text-accent">{{ icon(name) }}</span>{{ title }}</h2>

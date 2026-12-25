@@ -4,9 +4,9 @@
 
 **Construction workers speak in their own language. The site gets a clear record.**
 
-Site Khabar is a voice agent. It listens, works out what the worker needs, asks for what is missing, reads it back, and gets the task done after a clear yes.
+Site Khabar is a voice AI agent. It listens, works out what the worker needs, asks for what is missing, reads it back, and gets the task done after a clear yes.
 
-It works in the browser today. The phone agent is not connected yet.
+It works in the browser today. A phone number is not connected yet.
 
 <img src="docs/hackathon-badge.gif" alt="My participant badge for the Sarvam Year-End Hackathon" width="360">
 

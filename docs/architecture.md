@@ -1,6 +1,6 @@
 # Architecture
 
-One Python app, one SQLite file, and Sarvam for speech and language. The pages are plain HTML from the server, with HTMX for the parts that change.
+Site Khabar is a voice AI agent: one Python app, one SQLite file, and Sarvam for speech and language. The pages are plain HTML from the server, with HTMX for the parts that change.
 
 ```mermaid
 flowchart TB

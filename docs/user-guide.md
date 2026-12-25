@@ -1,6 +1,6 @@
 # User guide
 
-For the site manager, the supervisor and the worker. Every name, number and record in the pictures is made up.
+Site Khabar is a voice AI agent for construction sites. This guide is for the site manager, the supervisor and the worker. Every name, number and record in the pictures is made up.
 
 - [Site manager](#site-manager)
 - [Supervisor](#supervisor)
@@ -143,7 +143,7 @@ Write the message once and check it in every language before anyone is called. T
 
 ## Worker
 
-You need no app and no reading. For now the line runs in the browser on the site's phone or computer. A phone number is not connected yet.
+Site Khabar is a voice AI agent that listens and answers aloud. You need no app and no reading. For now the line runs in the browser on the site's phone or computer. A phone number is not connected yet.
 
 1. Say what you want in your own language. For example: "I worked a full day today and two hours overtime".
 2. Listen. The line repeats what it understood.
@@ -180,7 +180,7 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 
 ## मज़दूर के लिए
 
-कोई ऐप नहीं चाहिए और पढ़ना ज़रूरी नहीं है। अभी यह लाइन साइट के फ़ोन या कंप्यूटर के ब्राउज़र में चलती है। फ़ोन नंबर अभी जुड़ा नहीं है। आपकी बताई समस्या साइट बंद कर दे, तो अगली कॉल की शुरुआत में आप यह सुनेंगे। असल में न निपटी हो तो बताइए।
+साइट ख़बर एक वॉइस एआई एजेंट है, जो आपकी बात सुनता है और बोलकर जवाब देता है। कोई ऐप नहीं चाहिए और पढ़ना ज़रूरी नहीं है। अभी यह लाइन साइट के फ़ोन या कंप्यूटर के ब्राउज़र में चलती है। फ़ोन नंबर अभी जुड़ा नहीं है। आपकी बताई समस्या साइट बंद कर दे, तो अगली कॉल की शुरुआत में आप यह सुनेंगे। असल में न निपटी हो तो बताइए।
 
 1. अपनी भाषा में अपनी बात बोलिए। जैसे: "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"।
 2. सुनिए। लाइन वही बात दोहराएगी जो उसने समझी।
