@@ -15,7 +15,7 @@ from app.config import Settings
 from app.db import make_engine
 from app.deps import site_now
 from app.main import create_app
-from app.sample_week import fill
+from app.sample_week import MANAGER, fill
 from app.seed import seed
 
 PORT = 8010
@@ -27,6 +27,7 @@ def make_demo(folder: Path):
         _env_file=None,
         sarvam_api_key=Settings().sarvam_api_key,
         console_password=secrets.token_urlsafe(24),
+        manager_name=MANAGER,
         agent_secret="",
         webhook_signing_secret="",
         outbound_calls="off",

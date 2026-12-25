@@ -6,7 +6,7 @@ import pytest
 from sqlmodel import SQLModel, select
 
 from app.hindi import DATES, PARTS, PHRASES, in_hindi, page_in_hindi
-from app.sample_week import fill
+from app.sample_week import MANAGER, SUPERVISOR, fill
 from tests.conftest import FRIDAY
 from tests.test_sites import PAGES
 
@@ -30,7 +30,7 @@ def strings(value) -> set[str]:
 
 def test_every_page_is_in_hindi_except_what_people_wrote(hindi, db):
     fill(db, FRIDAY)
-    written = {"peepal", "Read in"}
+    written = {"peepal", "Read in", MANAGER, SUPERVISOR, "Arun Das"}
     for table in SQLModel.metadata.sorted_tables:
         for row in db.connection().execute(select(table)):
             written |= strings([json.loads(json.dumps(value, default=str)) for value in row])
@@ -55,6 +55,9 @@ def test_every_page_is_in_hindi_except_what_people_wrote(hindi, db):
         ("Bring 3 days of food", "Bring 3 days of food"),
         ("On 24 December, 8 of 8 workers came.",) * 2,
         ("Going to the village",) * 2,
+        ("Set Imran Ali, ID 103 on 24 Dec to half day, overtime none", "Imran Ali, आईडी 103 की 24 दिस की हाज़िरी बदली: आधा दिन, ओवरटाइम नहीं"),
+        ("Approved Kamla Sahu, ID 107: Leave, 26 Dec to 28 Dec", "मंज़ूर किया, Kamla Sahu, आईडी 107: छुट्टी, 26 दिस से 28 दिस"),
+        ("Moved safety issue from Ramesh Yadav, ID 101 to in progress", "समस्या की स्थिति बदली: सुरक्षा, Ramesh Yadav, आईडी 101, अब चल रही"),
         ("21 Dec to 27 Dec 2026", "21 दिस से 27 दिस 2026"),
         ("He may come in May", "He may come in May"),
         ("  Save\n", "  सेव करें\n"),

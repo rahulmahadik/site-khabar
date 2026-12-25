@@ -9,6 +9,8 @@ STEPS = [
     ("/attendance", "Attendance fills itself as workers speak. Tap any day to correct it."),
     ("/wages", "Wages are worked out by plain code from attendance. Each worker has a payslip to print."),
     ("/reports", "The supervisor spoke for half a minute. It became work done, people and what is stuck."),
+    ("/announcements", "Say it once. Each worker hears it in their own language at the start of their next call, and this page shows who has heard it."),
+    ("/settings/supervisors", "Each supervisor has their own login, so approvals and changes carry a name. Turning one off signs them out at once."),
     ("/summary", "Each morning the owner gets a short summary, in any of the workers' languages."),
     ("/print/week", "The whole week on one page, ready to print. That is the end of the walkthrough."),
 ]

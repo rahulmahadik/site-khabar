@@ -16,6 +16,7 @@ from app.models import (
     Alert,
     Attendance,
     Call,
+    Change,
     DailyReport,
     GearIssue,
     MorningSummary,
@@ -27,6 +28,7 @@ from app.models import (
     Site,
     StockItem,
     StockUpdate,
+    Supervisor,
     Turn,
     Worker,
 )
@@ -68,6 +70,8 @@ NOTICES = [
     ),
 ]
 HEARD_BY = (6, 8)
+
+MANAGER, SUPERVISOR = "Anita Rao", "Meera Nair"
 
 
 def at(today: date, days_ago: int, hour: int) -> datetime:
@@ -159,6 +163,7 @@ def add_requests(session: Session, today: date) -> None:
             leave_to=today + timedelta(days=3),
             created_at=at(today, 2, 12),
             decided_at=at(today, 1, 17),
+            decided_by=f"{MANAGER}, manager",
             compared=True,
         )
     )
@@ -214,6 +219,31 @@ def add_notices(session: Session, today: date) -> None:
                 session.add(NoticeHeard(**heard, at=call.created_at))
 
 
+def add_logins(session: Session, today: date) -> None:
+    """Without a password, so nobody can sign in as them until the manager gives them one."""
+    here = session.info["site"]
+    session.add(Supervisor(name=SUPERVISOR, password_hash="", site_id=here, created_at=at(today, 5, 9)))
+    session.add(Supervisor(name="Arun Das", password_hash="", active=False, created_at=at(today, 5, 9)))
+
+
+def add_changes(session: Session, today: date, workers: dict[int, Worker]) -> None:
+    """What the people above did, as the console would have written it down."""
+    yesterday = today - timedelta(days=1)
+    corrected = rules.find_attendance(session, 3, yesterday)
+    corrected.source, corrected.edited_by = "console", f"{SUPERVISOR}, supervisor"
+    leave = session.exec(select(Report).where(Report.draft_id == "week-2")).one()
+    manager, supervisor = f"{MANAGER}, manager", f"{SUPERVISOR}, supervisor"
+    for who, days_ago, hour, what in [
+        (manager, 5, 9, f"Gave {SUPERVISOR} a supervisor login for {sites.this_site(session).name}"),
+        (manager, 3, 18, "Turned off the login of Arun Das"),
+        (supervisor, 2, 8, f"Announced to everyone: {NOTICES[0][0]}"),
+        (manager, 1, 17, f"Approved {workers[7].label}: {rules.describe_request(leave)}"),
+        (supervisor, 1, 18, f"Saved the daily report for {yesterday:%d %b}"),
+        (supervisor, 1, 19, f"Set {workers[3].label} on {yesterday:%d %b} to half day, overtime none"),
+    ]:
+        session.add(Change(who=who, what=what, at=at(today, days_ago, hour)))
+
+
 def add_daily_report(session: Session, today: date) -> None:
     session.add(
         DailyReport(
@@ -248,6 +278,9 @@ def fill(session: Session, now: datetime) -> None:
     add_reviews(session, today, workers)
     add_notices(session, today)
     add_daily_report(session, today)
+    add_logins(session, today)
+    session.flush()
+    add_changes(session, today, workers)
     session.add(Payment(worker_id=1, day=today - timedelta(days=2), amount_paise=150_000))
     session.flush()
     facts = morning.gather(session, today)

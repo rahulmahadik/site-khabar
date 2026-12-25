@@ -16,6 +16,11 @@ def test_sample_week_fills_every_page(client, db):
         "/gear": "5 without",
         "/calls": "Ganesh Pawar",
         "/workers/1": "₹1,500",
+        "/announcements": "Heard by 2 of 8",
+        "/settings/supervisors": "Turn on</button>",
+        "/requests?show=approved": "Approved by Anita Rao, manager",
+        "/attendance/3/edit?day=2026-12-24": "by Meera Nair, supervisor",
+        "/changes": "Meera Nair, supervisor",
     }
     for path, text in expected.items():
         assert text in client.get(path).text, path
