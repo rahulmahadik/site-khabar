@@ -21,7 +21,8 @@ Every call to Sarvam is in [`app/sarvam.py`](../app/sarvam.py).
 
 | If this fails | What happens |
 | --- | --- |
-| Speech to text | The page says it did not go through and offers to send the same recording again |
+| Speech to text | The page says it did not go through and offers to send the same recording again. Each step waits 12 seconds at most |
+| Sorting the words | The same, and a danger word in them still goes on the console |
 | Speech | The reply is shown as text |
 | Translation | The original words are kept, and the page says which languages are missing |
 | Summary wording | A plain summary made by code is used |

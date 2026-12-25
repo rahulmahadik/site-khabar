@@ -13,6 +13,9 @@
 
 - The browser line needs internet and a microphone. There is no offline mode.
 - One recording is up to 28 seconds.
+- A report left half done is offered again only to the same worker on the same phone. What an unknown caller left half done stays in the call log.
+- When Sarvam cannot sort a sentence, danger is found by a short list of words in each language. That list will miss some and raise some false alarms.
+- If the app itself is down, nothing can be recorded, not even a danger. The phone agent then only tells the worker to say it again and to tell the supervisor.
 - The line records attendance for today and yesterday. Yesterday waits for a supervisor's check. Older days are corrected in the console.
 - A worker belongs to one site at a time. When they move, their past days show on the new site and no longer on the old one.
 - Supervisors can have their own login. The manager and the guest each have one shared password, and supervisors cannot change their own password.

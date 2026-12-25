@@ -140,6 +140,8 @@ You need no app and no reading. For now the line runs in the browser on the site
 | What is my work today? | You hear your task and place |
 | My work is finished | Your task is marked as done after your yes |
 
+If the call drops or goes quiet before your yes, nothing is saved. On your next call from the same phone, the line reads it to you again and asks. It does this for a week. A day of work can only be offered that day and the next.
+
 If the site closes a problem you raised, you hear it at the start of your next call. If it is not really solved, say so.
 
 If you call from someone else's phone, the line asks for your employee ID. What you say is saved, but the supervisor checks it first. Money is never told on another person's phone.
@@ -157,6 +159,8 @@ If you call from someone else's phone, the line asks for your employee ID. What 
 1. अपनी भाषा में अपनी बात बोलिए। जैसे: "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"।
 2. सुनिए। लाइन वही बात दोहराएगी जो उसने समझी।
 3. सही है तो **हाँ** बोलिए। ग़लत है तो बताइए क्या ग़लत है। आपके हाँ के बिना कुछ सेव नहीं होता।
+
+हाँ बोलने से पहले कॉल कट जाए तो कुछ दर्ज नहीं होता। उसी फ़ोन से अगली कॉल पर लाइन वही बात फिर सुनाकर पूछेगी।
 
 | आप बोल सकते हैं | क्या होगा |
 | --- | --- |

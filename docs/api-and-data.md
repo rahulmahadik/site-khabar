@@ -18,7 +18,9 @@ All are `POST` with JSON and need `Authorization: Bearer <AGENT_SECRET>`. Withou
 | `/tools/confirm` | The yes or no for the record that was read back |
 | `/tools/alert-answer` | Safe, or needs help, on an emergency call |
 
-Each topic answers with a `status` and a `say` text in the caller's language. The agent speaks `say` as it is.
+Each topic answers with a `status` and a `say` text in the caller's language. The agent speaks `say` as it is. If the app fails, the status is `failed` and `say` asks the caller to say it again.
+
+`/tools/caller` sends a `draft_id` when the greeting reads back a report left half done in an earlier call. `/tools/confirm` sends the same thing as `next_draft_id`.
 
 Two webhooks also need the bearer secret, and a signature no older than five minutes in `Sarvam-Timestamp` and `Sarvam-Signature`:
 

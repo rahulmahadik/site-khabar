@@ -11,7 +11,8 @@ from app import rules
 from app.config import SITE_TIMEZONE
 from app.hindi import page_in_hindi
 from app.languages import LANGUAGES, NAMES, supported
-from app.topics import NEED_ANSWER
+from app.models import Call, CallEnd
+from app.topics import NEED_ANSWER, WHO
 from app.tour import step_at
 
 LANGUAGE_COOKIE = "site_khabar_language"
@@ -20,6 +21,12 @@ STATIC = Path(__file__).resolve().parent / "static"
 
 def when(stored: datetime) -> str:
     return f"{stored.astimezone(SITE_TIMEZONE):%d %b, %H:%M}"
+
+
+def unconfirmed(call: Call, end: CallEnd | None) -> str:
+    """The topic that was still open when the call stopped. A browser call has no end of its own."""
+    topic = end.unconfirmed if end else (call.draft or {}).get("topic", "")
+    return "caller" if topic in (*WHO, "whose") else topic
 
 
 class Pages(Jinja2Templates):
@@ -124,6 +131,7 @@ templates.env.filters.update(
     language=lambda code: NAMES.get(code, "Hindi"),
     request=rules.describe_request,
     initials=initials,
+    unconfirmed=unconfirmed,
     html_lang=lambda code: LANGUAGES[supported(code)]["html"],
 )
 templates.env.globals.update(

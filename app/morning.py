@@ -169,7 +169,7 @@ def word(sarvam: Sarvam, facts: dict) -> str:
     worth_saying = {key: value for key, value in facts.items() if value or key == "workers_who_came"}
     given = json.dumps(worth_saying, ensure_ascii=False)
     try:
-        text = sarvam.extract(INSTRUCTIONS, given, SummaryShape).summary.strip()
+        text = sarvam.extract(INSTRUCTIONS, given, SummaryShape, seconds=30).summary.strip()
     except SarvamUnavailable:
         return plain_text(facts)
     if not text or len(text) > MAX_TEXT or not numbers(text) <= numbers(given):

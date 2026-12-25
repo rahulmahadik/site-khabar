@@ -67,7 +67,7 @@ class FakeSarvam:
                 answers[key] = self.script.get(key, 0.0)
         return answers
 
-    def extract(self, instructions, said, shape):
+    def extract(self, instructions, said, shape, seconds=12):
         self._step("extract")
         self.said_to_extract = said
         return shape(**self.records.pop(0))

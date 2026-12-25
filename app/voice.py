@@ -68,7 +68,7 @@ def begin_call(request: Request, session: Db, sarvam: Voice, now: Now, caller: A
             raise HTTPException(404, "No such worker")
         phone = worker.phone
         stay_on_their_sites(request, session, phone)
-    call, greeting = start_call(session, phone, now.date())
+    call, greeting = start_call(session, phone, now)
     worker = session.get(Worker, call.worker_id) if call.worker_id else None
     return templates.TemplateResponse(
         request,

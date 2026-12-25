@@ -224,12 +224,15 @@ def test_danger_alert_survives_a_later_failure_and_is_not_repeated(call, db, sar
     turn_id = str(uuid4())
     sarvam.script = {"said": "आग लगी है", "danger": 0.99}
     sarvam.fail_on = {"extract"}
-    assert phone.send(turn_id).status_code == 503
-    assert len(rows(db, Alert)) == 1
+    first = phone.send(turn_id)
+    assert "ख़तरे की ख़बर" in first.text and "आपने बताया" not in first.text
     sarvam.fail_on = set()
-    sarvam.records = [NOTE]
-    assert phone.send(turn_id).status_code == 200
-    assert len(rows(db, Alert)) == 1
+    assert phone.send(turn_id).text == first.text
+    [alert] = rows(db, Alert)
+    assert alert.said == "आग लगी है"
+    assert "आपने बताया" in phone.speak("तीसरी मंज़िल पर", NOTE)
+    phone.yes()
+    assert rows(db, Report)[0].danger
 
 
 def test_yes_to_a_danger_read_back_is_not_a_second_alert(call, db):

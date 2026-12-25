@@ -83,7 +83,7 @@ def hear(
         language = supported(heard.language)
         said = [*draft.said, heard.text]
         record = sarvam.extract(
-            instructions("daily_report", NAMES[language]), "\n".join(said), DailyReportShape
+            instructions("daily_report", NAMES[language]), "\n".join(said), DailyReportShape, seconds=30
         )
         draft.said, draft.language, draft.record = said, language, record.model_dump()
         draft.turns = [*draft.turns, str(turn_id)]

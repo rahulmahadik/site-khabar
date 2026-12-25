@@ -74,7 +74,7 @@ def call_end(
 ) -> dict:
     """Closes the call. A delivery sent again changes nothing."""
     body = CallBody(interaction_id=result.interaction_id, phone=result.user_phone_number)
-    call = find_call(session, body)
+    call = find_call(session, body, now)
     if session.get(CallEnd, call.id) is None:
         session.merge(
             CallEnd(
@@ -91,7 +91,8 @@ def call_end(
                 ],
             )
         )
-        call.state, call.draft = "ended", None
+        # The draft stays, so the next call can offer it.
+        call.state = "ended"
         session.add(call)
         session.commit()
     return {"ok": True}

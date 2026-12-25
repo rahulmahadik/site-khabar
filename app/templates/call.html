@@ -16,7 +16,7 @@
       {% for label, text in records %}<div class="py-2"><dt class="text-sm text-muted">{{ label }}</dt><dd>{{ text }}</dd></div>
       {% else %}<p class="text-sm text-muted">Nothing was confirmed, so nothing was saved.</p>{% endfor %}
     </dl>
-    {% if end and end.unconfirmed %}<p class="notice-warn mt-3">{{ end.unconfirmed | topic }} was read back but never confirmed.</p>{% endif %}
+    {% set left = call | unconfirmed(end) %}{% if left %}<p class="notice-warn mt-3">{{ left | topic }} was read back but never confirmed.</p>{% endif %}
   </section>
 </div>
 {% endblock %}

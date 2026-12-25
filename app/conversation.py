@@ -7,11 +7,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app import identity, rules
-from app.languages import DEFAULT, NAMES, say, say_date, say_overtime, supported
-from app.models import Call, PlanLine, Site, Turn, Worker, new_id, utc_now
+from app.languages import DEFAULT, NAMES, names_a_danger, say, say_date, say_overtime, supported
+from app.models import Alert, Attendance, Call, PlanLine, Site, Turn, Worker, new_id, utc_now
 from app.notices import news_for
 from app.sarvam import Sarvam
-from app.topics import SHAPES, TOPICS, IdentityShape, instructions
+from app.topics import SHAPES, TOPICS, WHO, IdentityShape, instructions
 
 SURE = 0.9
 LIKELY = 0.6
@@ -19,6 +19,9 @@ LIKELY = 0.6
 DANGER_LIKELY = 0.5
 MAX_MISSES = 3
 STALE_TURN = timedelta(minutes=2)
+MAX_SILENCES = 3
+# How long a report that was left half done is still offered.
+KEPT_FOR = timedelta(days=7)
 
 DANGER_QUESTION = {
     "type": "noul",
@@ -48,8 +51,8 @@ FINISHED_QUESTION = {
     "instructions": "Does the worker say that the task given today is completely finished? "
     "A different task, or part of it, is not enough.",
 }
-# Draft topics that only settle who is calling.
-WHO = ("identity", "person")
+# Words such as "today" in these mean another day once the day is over.
+OF_ONE_DAY = ("attendance", "leave")
 
 CANCEL_QUESTION = {
     "type": "noul",
@@ -88,11 +91,15 @@ def ask_who(session: Session, call: Call) -> str:
     return say(call.language, "ask_id_shared" if shared else "ask_identity")
 
 
-def greet(session: Session, call: Call, worker: Worker | None, today: date) -> str:
+def greet(session: Session, call: Call, worker: Worker | None, now: datetime) -> str:
     if worker is None:
         return ask_who(session, call)
+    today = now.date()
     news = decisions_text(session, call, today) if worker.phone == call.phone else ""
     news += news_for(session, call, worker, today)
+    unfinished = Conversation(session, None, call, Turn(id="", call_id=call.id), now).pick_up()
+    if unfinished:
+        return f"{say(call.language, 'hello', name=worker.name)} {news}{unfinished}"
     return say(call.language, "greeting", name=worker.name, news=news)
 
 
@@ -109,12 +116,12 @@ def open_call(session: Session, phone: str, language: str = DEFAULT, **more) -> 
     )
 
 
-def start_call(session: Session, phone: str, today: date) -> tuple[Call, str]:
-    call = open_call(session, phone)
+def start_call(session: Session, phone: str, now: datetime) -> tuple[Call, str]:
+    call = open_call(session, phone, created_at=now)
     session.add(call)
     session.flush()
     worker = session.get(Worker, call.worker_id) if call.worker_id else None
-    greeting = greet(session, call, worker, today)
+    greeting = greet(session, call, worker, now)
     session.commit()
     return call, greeting
 
@@ -147,6 +154,7 @@ def take_turn(
     finished = claim_turn(session, call, turn_id)
     if finished:
         return finished
+    heard = None
     try:
         if call.state == "ended":
             raise CallEnded
@@ -164,10 +172,28 @@ def take_turn(
     except Exception:
         session.rollback()
         abandoned = session.get(Turn, turn_id)
+        if heard and (names_a_danger(heard.text) or was_alerted(session, turn_id)):
+            return keep_only_the_danger(session, call, abandoned, heard.text, now)
         if abandoned and not abandoned.done:
             session.delete(abandoned)
             session.commit()
         raise
+
+
+def was_alerted(session: Session, turn_id: str) -> bool:
+    return session.exec(select(Alert).where(Alert.turn_id == turn_id)).first() is not None
+
+
+def keep_only_the_danger(session: Session, call: Call, turn: Turn, said: str, now: datetime) -> Turn:
+    """The words were heard and then something failed. A danger in them still goes on the console."""
+    turn.said = said
+    conversation = Conversation(session, None, call, turn, now)
+    conversation.alert()
+    conversation.keep_danger()
+    turn.reply, turn.done = conversation.say("danger"), True
+    session.add_all([call, turn])
+    session.commit()
+    return turn
 
 
 class Conversation:
@@ -203,7 +229,8 @@ class Conversation:
 
     def reply(self) -> str:
         if not self.turn.said:
-            return self.say("not_heard")
+            return self.hear_silence()
+        self.call.silences = 0
         handler = {
             "identity": self.hear_identity,
             "message": self.hear_message,
@@ -214,6 +241,68 @@ class Conversation:
         }[self.call.state]
         text = handler()
         return f"{self.say('danger')} {text}" if self.turn.alerted else text
+
+    def hear_silence(self) -> str:
+        """After a few silences the call ends, and what was half done waits for the next one."""
+        self.call.silences += 1
+        if self.call.silences < MAX_SILENCES:
+            return self.say("not_heard")
+        self.call.state = "ended"
+        return self.say("silent_end")
+
+    def pick_up(self) -> str:
+        """Offers what this worker left half done from this phone. It still needs a yes."""
+        if self.call.draft is None:
+            since = self.now - KEPT_FOR
+            earlier = select(Call).where(
+                Call.phone == self.call.phone,
+                Call.worker_id == self.call.worker_id,
+                Call.id != self.call.id,
+                Call.created_at > since,
+            )
+            for old in self.session.exec(earlier.order_by(Call.created_at.desc())):
+                if self.take_over(old):
+                    break
+        draft = self.call.draft
+        return f"{self.say('draft_again')} {draft['read_back']}" if draft else ""
+
+    def take_over(self, old: Call) -> bool:
+        """Moves one unfinished report out of an earlier call, so it is never offered in two."""
+        days = (self.today - rules.site_day(old.created_at)).days
+        for draft in filter(None, [old.draft, *old.given_up]):
+            if not self.still_makes_sense(draft, days):
+                continue
+            if draft == old.draft:
+                if self.call.source == "browser":
+                    self.call.waiting = [item for item in old.waiting if not days or item["topic"] not in OF_ONE_DAY]
+                old.state, old.draft, old.waiting = "ended", None, []
+            else:
+                old.given_up = [other for other in old.given_up if other != draft]
+            self.call.draft = draft
+            self.call.state = {"whose": "whose"}.get(draft["topic"], "confirming" if draft.get("fields") else "clarifying")
+            self.refresh()
+            self.session.add_all([old, self.call])
+            return True
+        return False
+
+    def still_makes_sense(self, draft: dict, days: int) -> bool:
+        if draft["topic"] in (*WHO, "message"):
+            return False
+        if not draft.get("fields"):
+            # The phone agent cannot add a detail to words it has not heard.
+            return self.call.source == "browser" and (not days or draft["topic"] not in (*OF_ONE_DAY, "whose"))
+        if draft["topic"] == "attendance":
+            return self.today - date.fromisoformat(draft["fields"]["day"]) <= timedelta(days=1)
+        return draft["topic"] != "leave" or draft["fields"]["leave_from"] >= self.today.isoformat()
+
+    def refresh(self) -> None:
+        """Reads back the same report with the day and the money as they are now."""
+        draft = self.call.draft
+        if draft["topic"] == "wages":
+            self.fill_wages(None)
+        elif draft["topic"] == "attendance" and draft["fields"]:
+            fields = draft["fields"]
+            self.read_attendance(date.fromisoformat(fields["day"]), fields["half_days"], fields["overtime_minutes"])
 
     def ask(self, questions: dict, asked: str = "") -> dict:
         state = {"worker_said": self.turn.said}
@@ -305,6 +394,9 @@ class Conversation:
         notice = "" if own_phone else self.say("other_phone") + " "
         self.clear()
         notice += news_for(self.session, self.call, self.worker, self.today)
+        unfinished = "" if self.call.waiting else self.pick_up()
+        if unfinished:
+            return f"{self.say('hello', name=self.worker.name)} {notice}{unfinished}"
         known = self.say("person_known", name=self.worker.name, notice=notice)
         return f"{known} {self.next_topic()}" if self.call.waiting else known
 
@@ -349,7 +441,7 @@ class Conversation:
             return f"{self.say('gave_up')} {self.next_topic()}"
         self.start_draft("whose", said)
         self.call.state = "whose"
-        return self.say("ask_other_id")
+        return self.ask_for("ask_other_id")
 
     def forget_the_other(self) -> None:
         self.call.waiting = [item for item in self.call.waiting if item["about"] != "ask"]
@@ -437,7 +529,7 @@ class Conversation:
             if self.call.misses >= MAX_MISSES:
                 return self.give_up()
             self.call.state = "clarifying"
-            return self.say(missing.question)
+            return self.ask_for(missing.question)
         except rules.NotAllowed as refused:
             return f"{self.say(refused.reason)} {self.next_topic()}"
 
@@ -461,11 +553,15 @@ class Conversation:
         return self.say("pay_day", day=say_date(self.call.language, day)) + " " if day else ""
 
     def fill_attendance(self, shape) -> str:
-        late = shape.day == "yesterday"
-        day = self.today - timedelta(days=1) if late else self.today
-        # What is already on the register is not told to another phone.
-        existing = rules.find_attendance(self.session, self.worker.id, day) if self.may_hear_private else None
-        half_days, minutes = rules.work_out_attendance(shape, existing)
+        day = self.today - timedelta(days=1) if shape.day == "yesterday" else self.today
+        return self.read_attendance(day, *rules.work_out_attendance(shape, self.on_register(day)))
+
+    def on_register(self, day: date) -> Attendance | None:
+        """What is already on the register is not told to another phone."""
+        return rules.find_attendance(self.session, self.worker.id, day) if self.may_hear_private else None
+
+    def read_attendance(self, day: date, half_days: int, minutes: int) -> str:
+        late = day < self.today
         self.set_fields(
             {"day": day.isoformat(), "half_days": half_days, "overtime_minutes": minutes, "late": late},
             {
@@ -474,7 +570,7 @@ class Conversation:
                 "Overtime": rules.hours_text(minutes),
             },
         )
-        change = "confirm_attendance_change" if existing else "confirm_attendance"
+        change = "confirm_attendance_change" if self.on_register(day) else "confirm_attendance"
         return self.read_back(
             "confirm_yesterday" if late else change,
             day=say_date(self.call.language, day),
@@ -650,6 +746,7 @@ class Conversation:
         if self.call.draft["topic"] in (*WHO, "message"):
             self.call.misses = 0
             return self.drop()
+        self.call.given_up = [*self.call.given_up, self.call.draft]
         return f"{self.say('gave_up')} {self.next_topic()}"
 
     def start_draft(self, topic: str, said: list[str]) -> None:
@@ -667,6 +764,11 @@ class Conversation:
         self.call.draft = {**self.call.draft, "read_back": text}
         self.call.state = "confirming"
         self.turn.record = {"topic": self.call.draft["topic"], "shown": self.call.draft["shown"]}
+        return text
+
+    def ask_for(self, question: str) -> str:
+        text = self.say(question)
+        self.call.draft = {**self.call.draft, "read_back": text}
         return text
 
     def clear(self) -> None:

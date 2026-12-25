@@ -4,12 +4,20 @@ import tomllib
 from datetime import date
 from pathlib import Path
 
+from app.topics import WORDS
+
 DEFAULT = "hi-IN"
 FILES = Path(__file__).resolve().parent / "words" / "languages"
 LANGUAGES = {file.stem: tomllib.loads(file.read_text("utf-8")) for file in sorted(FILES.glob("*.toml"))}
 
 NAMES = {code: language["name"] for code, language in LANGUAGES.items()}
 VOICES = {code: language["voice"] for code, language in LANGUAGES.items()} | {"en-IN": "simran_en_customer"}
+
+
+def names_a_danger(said: str) -> bool:
+    """A plain word check in every language at once, for when Sarvam cannot sort a sentence."""
+    words = [*WORDS["danger_words"], *(word for language in LANGUAGES.values() for word in language["danger_words"])]
+    return any(word in said.lower() for word in words)
 
 
 def from_dictate(code: str | None) -> str | None:

@@ -9,6 +9,7 @@
 | "Allow the microphone to speak" | Allow it in the browser. It works only on `localhost` or over HTTPS |
 | "That did not go through. Send it again" | Choose **Send again**. The same recording is never saved twice |
 | No sound, but the reply is on the screen | Speech could not be made just then. The record is still saved after a yes |
+| The call ends after a silence | Three silences in a row end the call. What was not confirmed is offered on the next call |
 | The line keeps asking for yes or no | Say a clear yes, or say what is wrong. A hum does not count |
 | The line asks for an employee ID | The phone is not registered, or several workers share it. The ID is on the worker's profile |
 | A report does not show in attendance or requests | Look under **To check**. It came from another phone or a new worker |

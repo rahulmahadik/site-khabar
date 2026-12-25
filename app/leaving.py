@@ -102,4 +102,4 @@ def remove_words(session: Session, worker: Worker) -> None:
     )
     session.exec(update(Alert).where(Alert.worker_id == worker.id).values(said=REMOVED, phone=""))
     session.exec(delete(Review).where(or_(Review.worker_id == worker.id, Review.reporter_id == worker.id)))
-    session.exec(update(Call).where(Call.worker_id == worker.id).values(phone="", draft=None, waiting=[]))
+    session.exec(update(Call).where(Call.worker_id == worker.id).values(phone="", draft=None, waiting=[], given_up=[]))

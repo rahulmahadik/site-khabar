@@ -13,6 +13,10 @@ from app.topics import WORDS
 log = logging.getLogger(__name__)
 
 
+# A worker is waiting on the line, so a slow answer counts as none.
+QUICK = {"timeout_in_seconds": 12, "max_retries": 1}
+
+
 class SarvamUnavailable(Exception):
     pass
 
@@ -96,6 +100,7 @@ class Sarvam:
             mode="codemix",
             language_code=language,
             keyterms=WORDS["key_terms"],
+            request_options=QUICK,
         )
         return Heard(response.transcript.strip(), response.language_code)
 
@@ -117,13 +122,14 @@ class Sarvam:
             model="sarvam-prism",
             state=state,
             questions=questions,
+            request_options=QUICK,
         )
         return {
             key: answer.noul if answer.type == "noul" else answer.probabilities
             for key, answer in response.answers.items()
         }
 
-    def extract[T: BaseModel](self, instructions: str, said: str, shape: type[T]) -> T:
+    def extract[T: BaseModel](self, instructions: str, said: str, shape: type[T], seconds: int = 12) -> T:
         # Without the schema in the prompt the model often leaves fields empty.
         schema = plain_schema(shape)
         fields = f"Reply with JSON that fills every field of this schema: {json.dumps(schema)}"
@@ -146,6 +152,7 @@ class Sarvam:
                     "schema": schema,
                 },
             },
+            request_options=QUICK | {"timeout_in_seconds": seconds},
         )
         try:
             return shape.model_validate(json.loads(response.choices[0].message.content))
@@ -194,5 +201,6 @@ class Sarvam:
             speaker=VOICES[language],
             enable_preprocessing=True,
             output_audio_codec=codec,
+            request_options=QUICK,
         )
         return response.audios

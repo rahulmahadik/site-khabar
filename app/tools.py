@@ -1,10 +1,14 @@
 """What the phone agent calls during a call. It shares its rules with the browser."""
 
+import logging
 from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import NAMESPACE_URL, uuid5
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, BeforeValidator, Field, model_validator
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
@@ -17,9 +21,32 @@ from app.languages import DEFAULT, NAMES, say
 from app.models import Call, EmergencyCall, Site, Turn, Worker, utc_now
 from app.topics import SHAPES, DayWord, IdentityShape
 
-router = APIRouter(prefix="/tools", dependencies=[Depends(require_secret)])
+log = logging.getLogger(__name__)
 
 CODES = {name.lower(): code for code, name in NAMES.items()}
+
+
+class AlwaysAnswers(APIRoute):
+    """If the app itself fails, the agent still gets a line to say, and it never claims anything was saved."""
+
+    def get_route_handler(self):
+        handle = super().get_route_handler()
+
+        async def answered(request: Request):
+            try:
+                return await handle(request)
+            except (HTTPException, RequestValidationError):
+                raise
+            except Exception:
+                log.exception("%s failed", request.url.path)
+                spoken = str((await request.json()).get("language_name", "")).lower()
+                line = say(CODES.get(spoken, DEFAULT), "try_again")
+                return JSONResponse(answer("failed", line) | {"greeting": line})
+
+        return answered
+
+
+router = APIRouter(prefix="/tools", dependencies=[Depends(require_secret)], route_class=AlwaysAnswers)
 
 
 def id_as_text(given: Any) -> str:
@@ -116,14 +143,14 @@ class AlertAnswerBody(BaseModel):
     answer: Literal["safe", "needs_help"]
 
 
-def find_call(session: Session, body: CallBody) -> Call:
+def find_call(session: Session, body: CallBody, now: datetime) -> Call:
     """The same interaction always gets the same call, however often it is sent."""
     call = session.get(Call, body.interaction_id)
     if call:
         return call
     phone = rules.normal_phone(body.phone) or f"hidden:{body.interaction_id}"
     language = CODES.get(body.language_name.lower(), DEFAULT)
-    call = open_call(session, phone, language, id=body.interaction_id, source="phone")
+    call = open_call(session, phone, language, id=body.interaction_id, source="phone", created_at=now)
     session.add(call)
     try:
         session.commit()
@@ -135,7 +162,7 @@ def find_call(session: Session, body: CallBody) -> Call:
 
 @router.post("/caller")
 def caller(body: CallBody, session: Db, now: Now) -> dict:
-    call = find_call(session, body)
+    call = find_call(session, body, now)
     worker = session.get(Worker, call.worker_id) if call.worker_id else None
     if worker is None:
         return {
@@ -147,10 +174,11 @@ def caller(body: CallBody, session: Db, now: Now) -> dict:
             "language": call.language,
             "language_name": NAMES[call.language],
             "attendance_today": False,
-            "greeting": greet(session, call, None, now.date()),
+            "draft_id": "",
+            "greeting": greet(session, call, None, now),
         }
     site = session.get(Site, worker.site_id) if worker.site_id else None
-    greeting = greet(session, call, worker, now.date())
+    greeting = greet(session, call, worker, now)
     session.commit()
     return {
         "known": True,
@@ -161,12 +189,18 @@ def caller(body: CallBody, session: Db, now: Now) -> dict:
         "language": call.language,
         "language_name": NAMES[call.language],
         "attendance_today": rules.find_attendance(session, worker.id, now.date()) is not None,
+        "draft_id": waiting_for_yes(call),
         "greeting": greeting,
     }
 
 
-def answer(status: str, say: str, draft_id: str = "") -> dict:
-    return {"status": status, "say": say, "draft_id": draft_id}
+def waiting_for_yes(call: Call) -> str:
+    return call.draft["id"] if call.draft and call.state == "confirming" else ""
+
+
+def answer(status: str, say: str, draft_id: str = "", next_draft_id: str = "") -> dict:
+    """The next draft is one from an earlier call, read back in the same breath."""
+    return {"status": status, "say": say, "draft_id": draft_id, "next_draft_id": next_draft_id}
 
 
 def draft_id_for(call: Call, topic: str, fields: dict) -> str:
@@ -182,12 +216,12 @@ def who_is_it(session: Session, call: Call, conversation: Conversation) -> dict:
     """Asks an unknown caller who they are, or for a message once that has failed."""
     if call.state == "message":
         return answer("message", conversation.say("ask_message"))
-    return answer("ask", greet(session, call, None, conversation.today))
+    return answer("ask", greet(session, call, None, conversation.now))
 
 
 def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger: bool = False) -> dict:
     """Reads a request back. Nothing is saved until /tools/confirm."""
-    call = find_call(session, body)
+    call = find_call(session, body, now)
     conversation = talk(session, call, now)
     if call.worker_id is None:
         return who_is_it(session, call, conversation)
@@ -226,7 +260,7 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
 @router.post("/identity")
 def settle_identity(body: IdentityBody, session: Db, now: Now) -> dict:
     """Reads back a name and employee ID, or asks for what would settle who is calling."""
-    call = find_call(session, body)
+    call = find_call(session, body, now)
     conversation = talk(session, call, now)
     if call.worker_id:
         return answer("saved", conversation.say("anything_else"))
@@ -248,7 +282,7 @@ def settle_identity(body: IdentityBody, session: Db, now: Now) -> dict:
 @router.post("/message")
 def message(body: NoteBody, session: Db, now: Now) -> dict:
     """Keeps the words of a caller nobody could place, for a supervisor to assign."""
-    call = find_call(session, body)
+    call = find_call(session, body, now)
     conversation = talk(session, call, now)
     draft_id = draft_id_for(call, "message", {"summary": body.summary or body.summary_en})
     saved = session.get(Turn, draft_id)
@@ -289,7 +323,7 @@ def leave(body: LeaveBody, session: Db, now: Now) -> dict:
 
 @router.post("/safety", dependencies=[Depends(follow_up)])
 def safety(body: SafetyBody, session: Db, now: Now) -> dict:
-    call = find_call(session, body)
+    call = find_call(session, body, now)
     unknown = call.worker_id is None
     if body.danger or unknown:
         said = body.summary or body.summary_en or "Danger, no details given"
@@ -318,7 +352,7 @@ def work_update(body: WorkUpdateBody, session: Db, now: Now) -> dict:
 
 @router.post("/todays-work")
 def todays_work(body: CallBody, session: Db, now: Now) -> dict:
-    call = find_call(session, body)
+    call = find_call(session, body, now)
     conversation = talk(session, call, now)
     if conversation.worker is None:
         return who_is_it(session, call, conversation)
@@ -328,11 +362,11 @@ def todays_work(body: CallBody, session: Db, now: Now) -> dict:
 @router.post("/confirm", dependencies=[Depends(follow_up)])
 def confirm(body: ConfirmBody, session: Db, now: Now) -> dict:
     """Saves the read-back draft after a yes. Sending it again repeats the first answer."""
-    call = find_call(session, body)
+    call = find_call(session, body, now)
     conversation = talk(session, call, now)
     saved = session.get(Turn, body.draft_id)
     if saved and saved.call_id == call.id:
-        return answer("saved", saved.reply, body.draft_id)
+        return answer("saved", saved.reply, body.draft_id, waiting_for_yes(call))
     if call.draft is None or call.draft["id"] != body.draft_id or call.state != "confirming":
         return answer("not_saved", conversation.say("dropped"))
     if body.answer == "no":
@@ -356,7 +390,7 @@ def confirm(body: ConfirmBody, session: Db, now: Now) -> dict:
     )
     session.add(call)
     session.commit()
-    return answer("saved", say, body.draft_id)
+    return answer("saved", say, body.draft_id, waiting_for_yes(call))
 
 
 @router.post("/alert-answer")

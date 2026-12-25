@@ -140,7 +140,9 @@ class Call(SQLModel, table=True):
     state: str = "listening"
     draft: dict | None = Field(default=None, sa_column=Column(JSON))
     waiting: list = Field(default_factory=list, sa_column=Column(JSON))
+    given_up: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     misses: int = 0
+    silences: int = 0
     created_at: datetime = Field(default_factory=utc_now)
 
 
