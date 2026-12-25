@@ -3,7 +3,7 @@
 Phone calls use a session without a site, because the worker decides which site it is.
 """
 
-from sqlalchemy import event, or_
+from sqlalchemy import event, false, or_
 from sqlalchemy.orm import with_loader_criteria
 from sqlmodel import Session, select
 
@@ -26,6 +26,7 @@ from app.models import (
     StockItem,
     Worker,
 )
+from app.topics import MONEY
 
 OF_A_SITE = (Challan, Change, DailyReport, Emergency, MorningSummary, Notice, StockItem)
 OF_A_WORKER = (Attendance, GearIssue, Payment, PlanLine, Report)
@@ -35,6 +36,11 @@ OF_ANY_CALLER = (Alert, Call, Review)
 
 def work_in(session: Session, site_id: int) -> None:
     session.info["site"] = site_id
+
+
+def hide_money(session: Session) -> None:
+    """For guests. Records about money are left out of everything this session reads."""
+    session.info["no_money"] = True
 
 
 def any_site(session: Session) -> None:
@@ -61,6 +67,10 @@ def only_this_site(state) -> None:
     rules += [(kind, kind.site_id == site_id) for kind in OF_A_SITE]
     rules += [(kind, kind.worker_id.in_(here)) for kind in OF_A_WORKER]
     rules += [(kind, or_(kind.worker_id.is_(None), kind.worker_id.in_(here))) for kind in OF_ANY_CALLER]
+    if state.session.info.get("no_money"):
+        # What was said or written freely can name an amount, so it is left out whole.
+        rules += [(kind, false()) for kind in (Payment, Call, Change, MorningSummary)]
+        rules += [(Report, Report.topic.not_in(MONEY)), (Review, Review.topic.not_in((*MONEY, "message")))]
     state.statement = state.statement.options(*(with_loader_criteria(kind, rule) for kind, rule in rules))
 
 

@@ -9,11 +9,11 @@
   {{ ui.avatar(worker.name, "size-14 text-xl") }}
   <div class="min-w-0 flex-1 basis-60"><h1 class="text-2xl font-semibold tracking-tight">{{ worker.name }}</h1><p class="text-sm text-muted">{{ "ID " ~ worker.number if worker.number else "No ID yet" }}, {{ worker.trade or "no trade yet" }}, {{ worker.language | language }}</p></div>
   {{ ui.standing(worker) }}
-  <a href="/wages/{{ worker.id }}" class="button-quiet">{{ icon("wallet") }}Payslip</a>
+  {% if shows_money %}<a href="/wages/{{ worker.id }}" class="button-quiet">{{ icon("wallet") }}Payslip</a>{% endif %}
   {% if manager %}<a href="/workers/{{ worker.id }}/edit" class="button-quiet">{{ icon("pencil") }}Edit</a>{% endif %}
 </div>
 <dl class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-  {% for label, value, about in [("Days", wages.half_days | days, "this month"), ("Overtime", wages.overtime_minutes | hours, "this month"), ("Earned", wages.earned_paise | money, "this month"), ("Still to pay", wages.balance_paise | money, "every month so far")] %}
+  {% for label, value, about in [("Days", wages.half_days | days, "this month"), ("Overtime", wages.overtime_minutes | hours, "this month"), ("Earned", wages.earned_paise | money, "this month"), ("Still to pay", wages.balance_paise | money, "every month so far")] if shows_money or label in ("Days", "Overtime") %}
   <div class="panel p-4 sm:p-5"><dt class="text-sm font-medium text-muted">{{ label }}</dt><dd class="mt-2 text-2xl font-semibold tracking-tight">{{ value }}</dd><dd class="text-xs text-muted">{{ about }}</dd></div>
   {% endfor %}
 </dl>
@@ -27,7 +27,7 @@
       {% for item in items %}
       <li class="flex items-start gap-3 px-5 py-3.5">
         <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-fill text-sm text-soft">{{ icon(item.icon) }}</span>
-        <div class="min-w-0 flex-1 text-sm"><p class="font-semibold">{{ item.title }}</p>{% if item.text %}<p class="break-words text-soft">{{ item.text }}</p>{% endif %}<p class="mt-0.5 text-xs text-muted">{{ (item.at | site_day).strftime("%d %b %Y") }}{% if item.call_id %}, <a href="/calls/{{ item.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}{% if item.told_by %}, told by {{ item.told_by }}{% endif %}{% if item.unproven %}, not from their phone{% endif %}</p></div>
+        <div class="min-w-0 flex-1 text-sm"><p class="font-semibold">{{ item.title }}</p>{% if item.text %}<p class="break-words text-soft">{{ item.text }}</p>{% endif %}<p class="mt-0.5 text-xs text-muted">{{ (item.at | site_day).strftime("%d %b %Y") }}{% if item.call_id and request.state.can_edit %}, <a href="/calls/{{ item.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}{% if item.told_by %}, told by {{ item.told_by }}{% endif %}{% if item.unproven %}, not from their phone{% endif %}</p></div>
         {% if item.status %}<span class="tag {{ tone[item.status[1]] }}">{{ item.status[0] }}</span>{% elif item.side %}<span class="text-sm font-semibold">{{ item.side }}</span>{% endif %}
       </li>
       {% else %}<li>{{ ui.empty("history", "Nothing on record yet.") }}</li>{% endfor %}
@@ -51,7 +51,7 @@
     <section class="panel p-5" aria-labelledby="details">
       <h2 id="details" class="font-semibold">Details</h2>
       <dl class="mt-2 divide-y divide-line text-sm">
-        {% for label, value in [("Employee ID", worker.number), ("Phone", worker.phone | mask), ("Same phone as", sharing | map(attribute="label") | join("; ")), ("Home state", worker.home_state), ("Daily wage", worker.daily_wage_paise | money), ("Overtime", (worker.overtime_hour_paise | money) ~ " an hour"), ("Site they named", worker.stated_site if not worker.verified else ""), ("Safety calls", "Agreed" if worker.agreed_to_calls else "Not agreed")] if value or label not in ("Site they named", "Same phone as") %}
+        {% for label, value in [("Employee ID", worker.number), ("Phone", worker.phone | mask), ("Same phone as", sharing | map(attribute="label") | join("; ")), ("Home state", worker.home_state), ("Daily wage", worker.daily_wage_paise | money), ("Overtime", (worker.overtime_hour_paise | money) ~ " an hour"), ("Site they named", worker.stated_site if not worker.verified else ""), ("Safety calls", "Agreed" if worker.agreed_to_calls else "Not agreed")] if (value or label not in ("Site they named", "Same phone as")) and (shows_money or label not in ("Daily wage", "Overtime")) %}
         <div class="flex justify-between gap-4 py-2.5"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value or "Not set" }}</dd></div>
         {% endfor %}
       </dl>

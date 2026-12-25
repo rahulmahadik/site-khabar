@@ -5,12 +5,12 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 from sqlmodel import Session, select
 
-from app.auth import signed_in
+from app.auth import not_for_guests, signed_in
 from app.deps import Db
 from app.models import Change
 from app.templating import templates
 
-router = APIRouter(prefix="/changes", dependencies=[Depends(signed_in)])
+router = APIRouter(prefix="/changes", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
 PAGE_SIZE = 50
 

@@ -49,7 +49,7 @@ def test_feed_is_newest_first_and_ends_at_its_limit(client, db):
     for number in range(12):
         db.add(Change(who="Manager", what=f"Old change {number}", at=FRIDAY - timedelta(days=2, minutes=-number)))
     db.commit()
-    feed = trends.feed(db)
+    feed = trends.feed(db, link_calls=True)
     assert [item["text"] for item in feed[:3]] == ["Half day and 1 h overtime", "Issue 1", "Old change 11"]
     assert len(feed) == trends.FEED_LENGTH
     page = client.get("/").text

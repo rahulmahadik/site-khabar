@@ -92,6 +92,7 @@ MENU = [
         ],
     ),
 ]
+CLOSED_TO_GUESTS = {"/summary", "/wages", "/calls", "/changes"}
 TABS = [
     ("/", "Today", "house"),
     ("/attendance", "Attendance", "calendar-check"),
@@ -129,5 +130,5 @@ templates.env.filters["request"] = rules.describe_request
 templates.env.globals.update(
     need_answer=NEED_ANSWER,
     tour_step=step_at,
-        tone=TONES, menu=MENU, tabs=TABS, is_here=is_here, asset=asset, icon=icon
+        tone=TONES, menu=MENU, closed_to_guests=CLOSED_TO_GUESTS, tabs=TABS, is_here=is_here, asset=asset, icon=icon
 )

@@ -14,7 +14,7 @@ from app.templating import templates
 router = APIRouter(dependencies=[Depends(signed_in)])
 
 
-def board(session: Session, now: datetime) -> dict:
+def board(request: Request, session: Session, now: datetime) -> dict:
     today = now.date()
     workers = {worker.id: worker for worker in session.exec(select(Worker))}
     here = sum(worker.left_on is None for worker in workers.values())
@@ -28,7 +28,7 @@ def board(session: Session, now: datetime) -> dict:
         "here": here,
         "metrics": trends.metrics(session, today, here),
         "chart": trends.attendance_by_day(session, trends.last_days(today, trends.CHART_DAYS)),
-        "feed": trends.feed(session),
+        "feed": trends.feed(session, link_calls=request.state.can_edit),
         "ago": trends.how_long_ago,
         "summary": on_day(session, today),
         "urgent": [report.record["urgent_en"] for report in saved_today if report.record["urgent_en"]],
@@ -47,9 +47,9 @@ def board(session: Session, now: datetime) -> dict:
 
 @router.get("/")
 def console(request: Request, session: Db, now: Now):
-    return templates.TemplateResponse(request, "console.html", board(session, now))
+    return templates.TemplateResponse(request, "console.html", board(request, session, now))
 
 
 @router.get("/board")
 def board_panel(request: Request, session: Db, now: Now):
-    return templates.TemplateResponse(request, "_board.html", board(session, now))
+    return templates.TemplateResponse(request, "_board.html", board(request, session, now))

@@ -10,6 +10,7 @@ LABELS = {topic: words["label"] for topic, words in WORDS["topics"].items()}
 ROUTES = {topic: words["goes_to"] for topic, words in WORDS["topics"].items()}
 # A person has to say yes or no to these.
 NEED_ANSWER = [topic for topic, words in WORDS["topics"].items() if words.get("needs_answer")]
+MONEY = ("advance", "wages")
 
 DayWord = Literal[
     "not_said", "today", "tomorrow", "day_after_tomorrow", "monday", "tuesday", "wednesday",

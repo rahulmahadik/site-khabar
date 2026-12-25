@@ -6,13 +6,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, select
 
 from app import rules
-from app.auth import signed_in
+from app.auth import not_for_guests, signed_in
 from app.deps import Db
 from app.models import Attendance, Call, CallEnd, Report, Turn, Worker
 from app.templating import templates
 from app.topics import LABELS
 
-router = APIRouter(prefix="/calls", dependencies=[Depends(signed_in)])
+router = APIRouter(prefix="/calls", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
 LIST_LENGTH = 50
 Show = Literal["all", "phone", "browser"]

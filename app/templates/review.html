@@ -14,7 +14,7 @@
       {% set review = row.review %}
       <tr>
         <td>{% if row.worker %}{{ ui.person(row.worker, row.worker.trade) }}{% else %}<span class="font-semibold">Not known</span>{% endif %}</td>
-        <td class="max-w-sm"><p class="font-semibold">{{ row.what }}</p><p class="text-xs text-muted">{{ review.topic | topic }}{% if review.call_id %}, <a href="/calls/{{ review.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}</p></td>
+        <td class="max-w-sm"><p class="font-semibold">{{ row.what }}</p><p class="text-xs text-muted">{{ review.topic | topic }}{% if review.call_id and request.state.can_edit %}, <a href="/calls/{{ review.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}</p></td>
         <td data-label="Who called"><span class="max-md:text-right">{{ review.phone | mask }}<span class="block text-xs text-muted">{% if row.reporter %}{{ row.reporter.label }}, {% endif %}{{ review.created_at | when }}</span></span></td>
         <td>{% if show == "waiting" %}<ul class="flex flex-wrap gap-1.5">{% for flag in row.flags %}<li class="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">{{ flag }}</li>{% endfor %}</ul>{% else %}<span class="text-muted">{{ review.decided_at | when }}</span>{% endif %}</td>
         {% if show == "waiting" and can_edit %}

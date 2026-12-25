@@ -59,6 +59,8 @@ def signed_in(request: Request, session: Db, now: Now) -> None:
     here = next((site for site in request.state.sites if site.id == found.site_id), request.state.sites[0])
     request.state.site = here
     sites.work_in(session, here.id)
+    if not request.state.can_edit:
+        sites.hide_money(session)
 
 
 def manager_only(request: Request) -> None:
@@ -69,6 +71,11 @@ def manager_only(request: Request) -> None:
 def staff_only(request: Request) -> None:
     if not request.state.can_edit:
         raise HTTPException(403, "Guests can only look")
+
+
+def not_for_guests(request: Request) -> None:
+    if not request.state.can_edit:
+        raise HTTPException(403, "This page is not open to guests")
 
 
 def sign_in_needed(request: Request, _error: SignInNeeded):

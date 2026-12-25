@@ -80,7 +80,7 @@ def metrics(session: Session, today: date, workers: int) -> list[dict]:
     ]
 
 
-def feed(session: Session) -> list[dict]:
+def feed(session: Session, link_calls: bool) -> list[dict]:
     """The newest things that happened, from calls and from the console."""
     items = []
     reported = session.exec(
@@ -97,7 +97,7 @@ def feed(session: Session) -> list[dict]:
                 "tone": "bad" if report.danger else "wait" if report.topic in NEED_ANSWER else "off",
                 "title": f"{worker.label}: {LABELS[report.topic].lower()}",
                 "text": report.summary_en or report.summary,
-                "path": f"/calls/{report.call_id}" if report.call_id else None,
+                "path": f"/calls/{report.call_id}" if report.call_id and link_calls else None,
             }
         )
     marked = session.exec(
@@ -116,7 +116,7 @@ def feed(session: Session) -> list[dict]:
                 "tone": "good",
                 "title": f"{worker.label}: attendance",
                 "text": f"{rules.day_text(row.half_days)}{overtime}",
-                "path": f"/calls/{row.call_id}" if row.call_id else None,
+                "path": f"/calls/{row.call_id}" if row.call_id and link_calls else None,
             }
         )
     for change in session.exec(select(Change).order_by(Change.id.desc()).limit(FEED_LENGTH)):

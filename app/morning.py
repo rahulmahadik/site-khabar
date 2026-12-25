@@ -14,7 +14,7 @@ from sqlmodel import Session, func, select
 
 from app import rules, sites
 from app.attendance import on_leave
-from app.auth import signed_in, staff_only
+from app.auth import not_for_guests, signed_in, staff_only
 from app.deps import Db, Now, Voice, site_now
 from app.languages import VOICES
 from app.models import Attendance, DailyReport, MorningSummary, Report
@@ -24,7 +24,7 @@ from app.templating import templates
 from app.topics import NEED_ANSWER, WORDS, Shape
 
 log = logging.getLogger(__name__)
-router = APIRouter(prefix="/summary", dependencies=[Depends(signed_in)])
+router = APIRouter(prefix="/summary", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
 READY_AT_HOUR = 6
 MAX_TEXT = 900

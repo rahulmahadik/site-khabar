@@ -3,7 +3,7 @@
 {% set manager = request.state.is_manager %}
 {% block title %}Requests, Site Khabar{% endblock %}
 {% block main %}
-{{ ui.header("Requests", "Advances, leave and material. Only the manager can say yes or no. The worker hears the answer on the next call.") }}
+{{ ui.header("Requests", "Advances, leave and material. Only the manager can say yes or no. The worker hears the answer on the next call." if request.state.can_edit else "Leave and material. Only the manager can say yes or no.") }}
 <div class="mb-4 flex flex-wrap gap-2">{% for key, label, count in chips %}<a href="/requests?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}</div>
 <div class="panel overflow-hidden">
   {% if requests %}
@@ -15,7 +15,7 @@
         <td>{{ ui.person(worker, worker.trade) }}</td>
         <td data-label="Request" class="font-semibold">{{ report | request }}</td>
         <td data-label="Reason" class="max-w-72 text-soft">{{ report.summary_en or report.summary or "Not said" }}</td>
-        <td data-label="Asked" class="text-muted"><span class="max-md:text-right">{{ report.created_at | when }}<span class="block text-xs">{% if report.call_id %} <a href="/calls/{{ report.call_id }}" class="link">{{ report.source | source }}</a>{% else %} {{ report.source | source }}{% endif %}</span></span></td>
+        <td data-label="Asked" class="text-muted"><span class="max-md:text-right">{{ report.created_at | when }}<span class="block text-xs">{% if report.call_id and request.state.can_edit %} <a href="/calls/{{ report.call_id }}" class="link">{{ report.source | source }}</a>{% else %} {{ report.source | source }}{% endif %}</span></span></td>
         <td class="max-md:pt-3">
           {% if show == "open" and manager %}
           <div class="flex w-full gap-2 md:w-auto">{% for decision, label, style in [("approved", "Approve", "button"), ("refused", "Refuse", "button-quiet")] %}<form method="post" action="/requests/{{ report.id }}" class="flex-1"><input type="hidden" name="decision" value="{{ decision }}"><button class="{{ style }} w-full py-2">{{ label }}</button></form>{% endfor %}</div>

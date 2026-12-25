@@ -88,7 +88,10 @@ def show_all(request: Request, session: Session, now: datetime, show: Show):
 def show_one(
     request: Request, session: Session, now: datetime, worker: Worker, problems=None, kind="all", page=1
 ):
+    shows_money = request.state.can_edit
     items = history.history(session, worker, kind)
+    if not shows_money:
+        items = [item | {"side": ""} for item in items]
     start = (page - 1) * history.PAGE_SIZE
     details = {
         "worker": worker,
@@ -96,7 +99,8 @@ def show_one(
         "wages": rules.work_out_wages(session, worker, now.date()),
         "days": history.recent_days(session, worker, now.date()),
         "items": items[start : start + history.PAGE_SIZE],
-        "kinds": history.KINDS,
+        "kinds": {key: label for key, label in history.KINDS.items() if shows_money or key != "money"},
+        "shows_money": shows_money,
         "kind": kind,
         "page": page,
         "more": len(items) > start + history.PAGE_SIZE,

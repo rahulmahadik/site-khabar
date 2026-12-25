@@ -22,7 +22,8 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 
 | | Guest | Supervisor | Manager |
 | --- | --- | --- | --- |
-| Look at every page, wages included | Yes | Yes | Yes |
+| Look at attendance, plan, issues, leave, material, stock, gear and reports | Yes | Yes | Yes |
+| Look at wages, payments, advances, calls, changes and the morning summary | No | Yes | Yes |
 | Use the worker line | No | Yes | Yes |
 | Attendance, plan, issues, stock, gear, announcements, daily report | No | Yes | Yes |
 | Approve reports under To check | No | Yes | Yes |
@@ -30,7 +31,7 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 | Approve money, leave and material | No | No | Yes |
 | Workers, wages, payments, settings and sites | No | No | Yes |
 
-A guest sees everything, so give the PIN only to people who may see wages.
+A guest sees no wages, payments or advances. Call words, changes and the morning summary can mention money in passing, so guests do not see those either. A guest still sees names, attendance and issues, and money someone mentions in another kind of report is not filtered out.
 
 ## Who is calling
 

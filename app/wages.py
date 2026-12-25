@@ -8,13 +8,13 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, case, func, select
 
 from app import rules
-from app.auth import signed_in
+from app.auth import not_for_guests, signed_in
 from app.deps import Db, Now
 from app.export import csv_file
 from app.models import Attendance, Payment, Site, Worker
 from app.templating import templates
 
-router = APIRouter(prefix="/wages", dependencies=[Depends(signed_in)])
+router = APIRouter(prefix="/wages", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
 
 def chosen_month(now: Now, month: str = "") -> date:
