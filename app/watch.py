@@ -12,6 +12,7 @@ from app.call_log import fetch_missed
 from app.danger import call_manager
 from app.missed import ALIVE_EVERY, note_alive
 from app.models import utc_now
+from app.old_records import remove_old
 from app.own_voice import delete_finished
 from app.rules import site_day
 
@@ -19,6 +20,7 @@ log = logging.getLogger(__name__)
 router = APIRouter()
 
 LOOK_EVERY = 10
+TIDY_EVERY = 720
 ENOUGH_ROOM = 50 * 1024 * 1024
 
 
@@ -47,6 +49,8 @@ def look(state, rounds: int) -> None:
     if rounds % LOOK_EVERY == 0:
         call_manager(state.engine, state.sarvam, state.outbound, state.settings, now)
         fetch_missed(state.engine, state.call_log, state.health, now)
+    if rounds % TIDY_EVERY == 0:
+        remove_old(state.engine, now)
 
 
 async def keep_watch(state) -> None:

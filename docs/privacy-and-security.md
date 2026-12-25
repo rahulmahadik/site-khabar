@@ -7,7 +7,7 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 - The words of each call as text, including things the worker did not confirm. **The audio is not kept.**
 - Names, phone numbers, employee IDs, wages, attendance, payments, requests and reports.
 - It all sits in one SQLite file on the machine that runs the app. The file is not encrypted, so protect the machine and its backups.
-- Nothing is deleted by itself. When a worker has left, the manager can remove their name, phone and words from their profile. Days, wages and payments stay without a name. A daily report or summary that mentions them has to be dealt with by hand.
+- Nothing is deleted by itself unless the manager chooses a time under **Settings**, from 3 months to 2 years. Then old calls with their words, checked reports, closed issues, summaries and old announcements are deleted for good. Attendance, wages, payments, stock, the change log and anything still open stay. Backups keep what they had. When a worker has left, the manager can remove their name, phone and words from their profile. Days, wages and payments stay without a name. A daily report or summary that mentions them has to be dealt with by hand.
 
 ## What is sent to Sarvam
 
@@ -65,7 +65,7 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 
 - Tell workers what is recorded and why, and get their agreement.
 - Serve it over HTTPS.
-- Decide how long to keep records, and who holds the backups.
+- Decide how long to keep records, set it under **Settings**, and who holds the backups.
 
 ## Found a problem?
 

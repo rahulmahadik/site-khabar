@@ -11,6 +11,7 @@
   {{ form.text("name", "Name", given, problems, required=true, maxlength=80) }}
   {{ form.text("number", "Employee ID", given, problems, type="number", hint="Next free number") }}
   {{ form.text("phone", "Phone number", given, problems, type="tel", hint="Keep " ~ (worker.phone | mask) if worker else "Start with +91 or +65", required=not worker) }}
+  {% if doubt %}<p class="notice-warn sm:col-span-2">This number came in by phone as an Indian one. It could also be a {{ doubt }} number. Ask them before you tick the check below.</p>{% endif %}
   {{ form.choose("language", "Language", languages.items(), given, problems) }}
   {{ form.text("home_state", "Home state", given, problems, maxlength=40) }}
   {% endcall %}

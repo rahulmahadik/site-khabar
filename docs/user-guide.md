@@ -59,7 +59,9 @@ Each worker gets a 4 digit employee ID that is unique on the site. It is printed
 
 If workers often call from another phone, turn on worker PINs under **Settings**. Then set a 4 digit PIN on each worker's page and tell it to them in person. PINs are off by default, and attendance and money still wait for your check.
 
-Fill in when work starts and ends under **Settings**, and the app shows who came late or left early. If work ends after midnight, the whole shift counts for the day it began. This never changes pay.
+Fill in when work starts and ends under **Settings**, and the app shows who came late or left early. If work ends after midnight, the whole shift counts for the day it began. Add the length of the break, and it is taken off the time on site for anyone who was there more than five hours. This never changes pay.
+
+**Old records** under **Settings** removes old calls, checked reports and closed issues after the time you choose. It is off until you choose one, and what it removes cannot be brought back.
 
 Under **Settings** you can also change the site name and the pay day, and add another site. Each site has its own workers and records.
 

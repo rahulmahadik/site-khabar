@@ -120,6 +120,12 @@ def test_a_time_that_does_not_fit_is_asked_again(said, part, after, question):
     assert missing.value.question == question
 
 
+@pytest.mark.parametrize(("left", "on_site"), [(480 + 540, 480), (480 + 300, 300), (480 + 301, 241)])
+def test_a_break_is_taken_off_a_long_day(left, on_site):
+    site = Site(name="x", break_minutes=60)
+    assert hours.compare(site, DayTimes(came=480, left=left)) == {"on_site": on_site}
+
+
 def test_without_site_hours_nothing_is_late():
     assert hours.compare(NO_HOURS, DayTimes(came=700, left=800)) == {"on_site": 100}
 

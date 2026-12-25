@@ -16,6 +16,8 @@ from app.rules import Missing
 DAY = 24 * 60
 # Someone who says eight o'clock two minutes before eight is not wrong.
 SLACK = 10
+# Someone who was there for less than this has most likely not had the break.
+LONG_ENOUGH_FOR_A_BREAK = 5 * 60
 SPOKEN = re.compile(r"(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?")
 
 FROM_A_FORM = r"^(([01]\d|2[0-3]):[0-5]\d)?$"
@@ -123,14 +125,16 @@ def find_times(session: Session, worker_id: int, day: date) -> DayTimes | None:
 
 
 def compare(site: Site | None, times: DayTimes) -> dict[str, int]:
-    """Minutes late, minutes left early, and minutes on site, as far as they are known."""
+    """Minutes late, minutes left early, and minutes on site without the break, as far as they are known."""
     hours, found = site_hours(site), {}
     if hours and times.came is not None and times.came > hours[0]:
         found["late"] = times.came - hours[0]
     if hours and times.left is not None and times.left < hours[1]:
         found["early"] = hours[1] - times.left
     if times.came is not None and times.left is not None:
-        found["on_site"] = times.left - times.came
+        there = times.left - times.came
+        rested = site.break_minutes if site and there > LONG_ENOUGH_FOR_A_BREAK else 0
+        found["on_site"] = there - rested
     return found
 
 

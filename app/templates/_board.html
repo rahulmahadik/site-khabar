@@ -86,7 +86,7 @@
     {% if summary %}
     <section class="panel p-5" aria-labelledby="summary">
       <h2 id="summary" class="flex items-center gap-2 font-semibold"><span class="text-accent">{{ icon("sunrise") }}</span>Morning summary</h2>
-      <p id="summary-text" class="mt-2 leading-relaxed text-soft">{{ ui.words(reader.line(summary.text)) }}</p>
+      <p id="summary-text" class="mt-2 leading-relaxed text-soft">{{ ui.words(reader.line(summary.text_hi if reader.language == "hi-IN" and summary.text_hi else summary.text)) }}</p>
       <a href="/summary" class="link mt-3 inline-block text-sm">Listen or see the facts</a>
     </section>
     {% endif %}

@@ -1,0 +1,108 @@
+"""Removes old records for good, after the time the manager chose for the site. Off unless they choose one."""
+
+from datetime import datetime, timedelta
+
+from sqlmodel import Session, delete, or_, select
+
+from app import sites
+from app.models import (
+    Alert,
+    Call,
+    CallEnd,
+    DailyReport,
+    Emergency,
+    EmergencyAttempt,
+    EmergencyCall,
+    MorningSummary,
+    Notice,
+    NoticeHeard,
+    OwnVoice,
+    PlanLine,
+    Report,
+    Review,
+    Ride,
+    Site,
+    Turn,
+)
+from app.reading import forget
+
+CHOICES = [
+    ("0", "Kept until someone removes them"),
+    ("3", "Removed after 3 months"),
+    ("6", "Removed after 6 months"),
+    ("12", "Removed after 1 year"),
+    ("24", "Removed after 2 years"),
+]
+DAYS_IN_A_MONTH = 31
+# Everything else about a report is finished.
+UNFINISHED = ("open", "in_progress")
+
+
+def remove_old(engine, now: datetime) -> None:
+    with Session(engine) as session:
+        kept_for = {site.id: site.keep_months for site in session.exec(select(Site)).all()}
+    for site_id, months in kept_for.items():
+        if months:
+            with Session(engine) as session:
+                sites.work_in(session, site_id)
+                # A caller nobody could name belongs to no site, so the site that keeps things longest decides.
+                everyone_agrees = all(kept_for.values()) and months == max(kept_for.values())
+                remove_from_site(session, now - timedelta(days=months * DAYS_IN_A_MONTH), everyone_agrees)
+
+
+def remove_from_site(session: Session, before: datetime, with_unknown: bool) -> None:
+    def ids(table, *rules) -> list:
+        return list(session.exec(select(table.id).where(*rules)))
+
+    def known(table):
+        return or_(table.worker_id.is_not(None), with_unknown)
+
+    def drop(table, column, values: list) -> None:
+        session.exec(delete(table).where(column.in_(values)))
+
+    day = before.date()
+    calls = ids(Call, Call.created_at < before, known(Call))
+    reports = finished_reports(session, before)
+    alerts = ids(Alert, Alert.created_at < before, Alert.handled_at.is_not(None), known(Alert))
+    forget(session, words_of(session, calls, reports, alerts))
+
+    drop(Turn, Turn.call_id, calls)
+    drop(CallEnd, CallEnd.call_id, calls)
+    drop(Call, Call.id, calls)
+    drop(Report, Report.id, reports)
+    drop(Alert, Alert.id, alerts)
+    drop(Review, Review.id, ids(Review, Review.created_at < before, Review.status != "waiting", known(Review)))
+    for table in (DailyReport, Ride, PlanLine):
+        drop(table, table.id, ids(table, table.day < day))
+    old_days = list(session.exec(select(MorningSummary.day).where(MorningSummary.day < day)))
+    session.exec(
+        delete(MorningSummary).where(MorningSummary.day.in_(old_days), MorningSummary.site_id == session.info["site"])
+    )
+    notices = ids(Notice, Notice.last_day < day)
+    drop(NoticeHeard, NoticeHeard.notice_id, notices)
+    drop(OwnVoice, OwnVoice.notice_id, notices)
+    drop(Notice, Notice.id, notices)
+    emergencies = ids(Emergency, Emergency.created_at < before)
+    rung = ids(EmergencyCall, EmergencyCall.emergency_id.in_(emergencies))
+    drop(EmergencyAttempt, EmergencyAttempt.call_id, rung)
+    drop(EmergencyCall, EmergencyCall.id, rung)
+    drop(Emergency, Emergency.id, emergencies)
+    session.commit()
+
+
+def finished_reports(session: Session, before: datetime) -> list[int]:
+    """An advance that is approved and not yet paid stays, and so does the first report of a problem still open."""
+    unpaid = (Report.topic == "advance") & (Report.status == "approved") & Report.paid_at.is_(None)
+    old = select(Report.id).where(Report.created_at < before, Report.status.not_in(UNFINISHED), ~unpaid)
+    found = set(session.exec(old))
+    joined = dict(session.exec(select(Report.id, Report.same_as).where(Report.same_as.is_not(None))).all())
+    return [report_id for report_id in found if all(later in found for later, first in joined.items() if first == report_id)]
+
+
+def words_of(session: Session, calls: list, reports: list, alerts: list) -> set[str]:
+    turns = session.exec(select(Turn.said, Turn.reply).where(Turn.call_id.in_(calls))).all()
+    told = session.exec(select(Report.summary, Report.summary_en).where(Report.id.in_(reports))).all()
+    transcripts = session.exec(select(CallEnd.transcript).where(CallEnd.call_id.in_(calls))).all()
+    warnings = session.exec(select(Alert.said).where(Alert.id.in_(alerts))).all()
+    lines = {line["text"] for transcript in transcripts for line in transcript}
+    return {text for pair in (*turns, *told) for text in pair} | lines | set(warnings)

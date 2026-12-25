@@ -12,7 +12,10 @@
 {% endif %}
 {% if summary %}
 <article class="panel p-5 sm:p-7">
-  <div class="max-w-3xl text-lg leading-relaxed">{{ ui.words(request.state.reader.line(summary.text)) }}</div>
+  {% if summary.text_hi %}
+  {% set texts = [("en", summary.text), ("hi", summary.text_hi)] %}
+  {% for code, text in (texts | reverse if request.state.reader.language == "hi-IN" else texts) %}<p lang="{{ code }}" class="max-w-3xl {{ 'text-lg leading-relaxed' if loop.first else 'mt-4 border-t border-line pt-4 text-muted' }}">{{ text }}</p>{% endfor %}
+  {% else %}<div class="max-w-3xl text-lg leading-relaxed">{{ ui.words(request.state.reader.line(summary.text)) }}</div>{% endif %}
   {{ player.player(summary.day, languages) }}
 </article>
 <section class="panel mt-5 p-5 sm:p-7" aria-labelledby="facts">

@@ -1,12 +1,14 @@
 """What the manager can change here, and what is set up in the .env file."""
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
 from pydantic import Field, ValidationInfo, field_validator
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
-from app import hours
+from app import hours, old_records
 from app.audit import Who, note
 from app.auth import manager_only, show_site, signed_in
 from app.config import Settings
@@ -24,6 +26,8 @@ class SiteForm(ConsoleForm):
     name: str = Field(min_length=1, max_length=60)
     pay_day: int = Field(ge=0, le=31)
     worker_pins: bool = False
+    break_minutes: int = Field(default=0, ge=0, le=180)
+    keep_months: Literal["0", "3", "6", "12", "24"] = "0"
     starts_at: str = Field(default="", pattern=hours.FROM_A_FORM)
     ends_at: str = Field(default="", pattern=hours.FROM_A_FORM)
 
@@ -59,10 +63,13 @@ def show(request: Request, session: Session, settings, sarvam, outbound, status=
             "name": site.name,
             "pay_day": site.pay_day,
             "worker_pins": site.worker_pins,
+            "break_minutes": site.break_minutes,
+            "keep_months": str(site.keep_months),
             "starts_at": "" if site.starts_at is None else hours.clock(site.starts_at),
             "ends_at": "" if site.ends_at is None else hours.clock(site.ends_at),
         },
         "adding": {},
+        "keep_choices": old_records.CHOICES,
         "problems": {},
         "parts": set_up(settings, sarvam.ready, outbound.ready, request.app.state.call_log.ready),
     }
@@ -81,12 +88,15 @@ def save(
     form, problems = check(SiteForm, given)
     if form:
         site = this_site(session)
-        site.name, site.pay_day = form.name, form.pay_day
+        site.name, site.pay_day, site.break_minutes = form.name, form.pay_day, form.break_minutes
         site.starts_at, site.ends_at = hours.from_console(form.starts_at), hours.from_console(form.ends_at)
         session.add(site)
         if form.worker_pins != site.worker_pins:
             site.worker_pins = form.worker_pins
             note(session, who, f"Turned {'on' if form.worker_pins else 'off'} worker PINs")
+        if int(form.keep_months) != site.keep_months:
+            site.keep_months = int(form.keep_months)
+            note(session, who, f"Old records are now {dict(old_records.CHOICES)[form.keep_months].lower()}")
         work = f", work from {form.starts_at} to {form.ends_at}" if form.starts_at else ""
         note(session, who, f"Changed settings: {form.name}, pay day {form.pay_day or 'not set'}{work}")
         try:

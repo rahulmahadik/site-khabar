@@ -96,12 +96,21 @@ def caller_phone(session: Session, given: str) -> str:
     return without_added_code(session, found[0], tidy(given)) if found else ""
 
 
+def other_country(phone: str) -> str:
+    """The country code an Indian number could also begin with, if a +91 was put in front of it on the way."""
+    abroad = full(f"+{phone.removeprefix('+91')}") if phone.startswith("+91") else ""
+    return f"+{parse(abroad).country_code}" if abroad and is_valid(parse(abroad)) else ""
+
+
 def without_added_code(session: Session, phone: str, sent: str) -> str:
     """Some phone lines put +91 or a 0 in front of a number that already has its own country code."""
     if not re.fullmatch(r"((\+|00)?910?|0)\d{10}", sent):
         return phone
     foreign = f"+{phone.removeprefix('+91')}"
     owners = list(session.exec(select(Worker.phone).where(Worker.phone.in_([phone, foreign]))))
+    if not owners and not is_valid(parse(phone)):
+        # No Indian phone can have this number, so the +91 was put in front of one from another country.
+        return full(foreign) or phone
     if foreign not in owners:
         return phone
     if phone in owners:

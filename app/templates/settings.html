@@ -13,8 +13,10 @@
     {{ form.text("pay_day", "Pay day of the month, 0 for none", given, problems, type="number", required=true) }}
     <p class="-mt-2 text-sm text-muted">Workers hear the next pay day when they ask about wages.</p>
     <div><div class="grid grid-cols-2 gap-3">{{ form.text("starts_at", "Work starts at", given, problems, type="time") }}{{ form.text("ends_at", "Work ends at", given, problems, type="time") }}</div>
-    <p class="mt-2 text-sm text-muted">Used to show who came late or left early. It never changes pay. If work ends after midnight, the whole shift counts for the day it began.</p></div>
+    <div class="mt-4">{{ form.text("break_minutes", "Break in minutes, 0 for none", given, problems, type="number", required=true) }}</div>
+    <p class="mt-2 text-sm text-muted">Used to show who came late or left early, and how long they were on site without the break. It never changes pay. If work ends after midnight, the whole shift counts for the day it began.</p></div>
     <div>{{ form.tick("worker_pins", "Ask for a PIN when a worker calls from another phone", given) }}<p class="text-sm text-muted">Set each worker's 4 digit PIN on their page. Attendance and money still wait for a check.</p></div>
+    <div>{{ form.choose("keep_months", "Old records", keep_choices, given, problems) }}<p class="mt-2 text-sm text-muted">Removes old calls, checked reports, closed issues and summaries for good. Attendance, wages, payments, stock and anything still open always stay.</p></div>
     <button class="button justify-self-start">Save</button>
   </form>
   {% else %}

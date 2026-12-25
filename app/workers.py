@@ -14,7 +14,7 @@ from app.deps import Db, Now
 from app.forms import ConsoleForm, Given, check
 from app.languages import NAMES
 from app.models import Payment, Worker
-from app.phones import NOT_FULL, typed_phone
+from app.phones import NOT_FULL, other_country, typed_phone
 from app.sites import this_site
 from app.templating import templates
 
@@ -123,7 +123,8 @@ def show_one(
 
 def show_form(request: Request, session: Session, given: dict, worker: Worker | None = None, problems=None):
     uses_pins = this_site(session).worker_pins
-    page = {"given": given, "worker": worker, "problems": problems or {}, "uses_pins": uses_pins}
+    doubt = other_country(worker.phone) if worker and not worker.verified else ""
+    page = {"given": given, "worker": worker, "problems": problems or {}, "uses_pins": uses_pins, "doubt": doubt}
     status = 422 if problems else 200
     return templates.TemplateResponse(request, "worker_form.html", page, status_code=status)
 

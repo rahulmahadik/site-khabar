@@ -20,7 +20,7 @@
 - In the browser, one sentence can hold several reports, and Sarvam 105B splits them. Two small things of the same kind are sometimes kept as one report. Words that fit no report are asked about again.
 - On the phone, the agent chooses what to record and speaks the app's words. It can mishear or word something differently. What it recorded is read back before it is saved.
 - An extra +91 in front of a foreign number can look like a real Indian number. If both belong to workers, the line asks for an ID. If only the foreign one does, that worker is assumed.
-- Someone who registers by calling from abroad can be saved with an extra +91 in front. Check the number on their page.
+- Someone who registers by calling from abroad can have an extra +91 in front of their number. The app takes it off when no Indian number looks like that. When both are possible, it warns on their page before you check them.
 - The browser line needs internet and a microphone. There is no offline mode.
 - One recording is up to 28 seconds.
 - Asking again the same day for leave or the same tool changes the first request. For an advance or the same material, the line asks whether to change the first one, and after a no it offers the new one beside it.
@@ -33,7 +33,7 @@
 - The line records attendance for today and yesterday. Yesterday waits for a supervisor's check. Older days are corrected in the console.
 - A site has one set of work hours, not one for each trade. Changing them also changes what is shown as late on past days.
 - Without work hours in Settings, a night shift is not recognised, and what is told after midnight counts for the new day.
-- Hours on site are the time between coming and leaving. Breaks are not taken off.
+- Hours on site are the time between coming and leaving. The break from Settings is taken off after five hours, whether they took it or not.
 - A late or missed ride shows on Today. Nobody is called or sent a message about it.
 - An employee ID or a PIN can be misheard. The line reads the name back before it goes on, and a wrong PIN can be tried three times.
 - A worker belongs to one site at a time. When they move, their past days show on the new site and no longer on the old one.
@@ -46,9 +46,9 @@
 - Undo shows for 20 seconds and only to the person who did it. It is lost if the app restarts, and refused if someone changed the record since.
 - The danger alert, its sound and its notification need a console page open. No message is sent.
 - "Yes, that is right" to "Shall I cancel it?" can mean two things, so the line asks once more. A plain yes is enough.
-- The morning summary is written in English and can be heard in Hindi.
+- The morning summary is written in English and Hindi, and can be heard in any of the ten languages.
 - Wages are days and overtime at a fixed rate. There is no tax, provident fund or other deduction, so a payslip here is a record and not a legal document.
-- Records stay until someone removes them. One worker's details can be removed after they leave, but not old records in bulk.
+- Old records are removed only if the manager chooses a time in Settings. Attendance, payments and the change log always stay.
 - It is one app with one SQLite file. That suits a few sites, not a large company.
 
 ## When something is down

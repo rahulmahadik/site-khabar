@@ -21,6 +21,9 @@ class Site(SQLModel, table=True):
     # Minutes after midnight. An end that is not after the start is on the next day.
     starts_at: int | None = None
     ends_at: int | None = None
+    break_minutes: int = 0
+    # 0 keeps them for ever.
+    keep_months: int = 0
 
 
 class Worker(SQLModel, table=True):
@@ -266,6 +269,7 @@ class MorningSummary(SQLModel, table=True):
     day: date = Field(primary_key=True)
     facts: dict = Field(sa_column=Column(JSON))
     text: str
+    text_hi: str = ""
     spoken: dict = Field(default_factory=dict, sa_column=Column(JSON))
 
 

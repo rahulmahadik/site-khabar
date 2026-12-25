@@ -130,6 +130,7 @@ def attendance_page(request: Request, session: Db, now: Now, day: Day, show: Sho
         "show": show,
         "sheet": day_sheet(session, day),
         "hours": hours.site_hours(this_site(session)),
+        "rest": this_site(session).break_minutes,
         "day": day,
         "week": week,
         "today": today,

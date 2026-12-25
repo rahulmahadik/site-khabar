@@ -15,7 +15,7 @@ def example(country):
     return format_number(example_number_for_type(country, PhoneNumberType.MOBILE), PhoneNumberFormat.E164)
 
 
-SINGAPORE, INDIA, MYANMAR = example("SG"), example("IN"), example("MM")
+SINGAPORE, INDIA, MYANMAR, ABROAD = example("SG"), example("IN"), example("MM"), example("DK")
 # The same numbers as people type them, without the country code.
 SG, IN = SINGAPORE.removeprefix("+65"), INDIA.removeprefix("+91")
 OTHER_SINGAPORE = SINGAPORE[:-1] + "0"
@@ -168,3 +168,23 @@ def test_an_indian_worker_is_not_mistaken_for_a_foreign_one(client):
     client.post("/workers", data=NEW | {"phone": f"+9165{SG}"})
     assert start(client, f"+9165{SG}")["name"] == "Asha"
     assert start(client, SINGAPORE, "2")["known"] is False
+
+
+def test_someone_from_abroad_registers_without_the_added_code(client, db):
+    """No Indian number starts like this one, so the +91 in front was added on the way."""
+    start(client, f"+91{ABROAD[1:]}")
+    assert db.exec(select(Call)).one().phone == ABROAD
+
+
+def test_a_number_that_could_be_indian_is_kept_as_it_came(client, db):
+    start(client, INDIA)
+    assert db.exec(select(Call)).one().phone == INDIA
+
+
+def test_the_manager_is_warned_about_a_number_that_fits_two_countries(client, db):
+    db.add(Worker(id=90, name="Asha", phone=f"+9165{SG}"))
+    db.add(Worker(id=91, name="Bina", phone=INDIA))
+    db.add(Worker(id=92, name="Chitra", phone=f"+9165{OTHER_SINGAPORE[3:]}", verified=True))
+    db.commit()
+    warned = ["could also be a +65 number" in client.get(f"/workers/{worker_id}/edit").text for worker_id in (90, 91, 92)]
+    assert warned == [True, False, False]
