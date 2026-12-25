@@ -4,6 +4,10 @@
 
 **Construction workers speak in their own language. The site gets a clear record.**
 
+Site Khabar is a voice agent. It listens, works out what the worker needs, asks for what is missing, reads it back, and gets the task done after a clear yes.
+
+It works in the browser today. The phone agent is not connected yet.
+
 <img src="docs/hackathon-badge.gif" alt="My participant badge for the Sarvam Year-End Hackathon" width="360">
 
 ### Sarvam Year-End Hackathon
@@ -20,7 +24,7 @@ Solo entry · Stop Procrastinating track
 ## The problem
 
 When a worker only tells someone about a day's work, a leave or a danger, it can be forgotten.<br>
-I want speaking to be enough to leave a record, with no form, no app and no menu.
+I want speaking to be enough, with no form, no app and no menu.
 
 That is why I chose the Stop Procrastinating track. On a site the small jobs get put off: marking the register, answering a leave, writing the daily report. Here one sentence does the job at once, and what still needs a person stays on the Today page until someone deals with it.
 
@@ -29,6 +33,22 @@ That is why I chose the Stop Procrastinating track. On a site the small jobs get
 | A worker speaks and hears it back | It is saved only after a yes |
 | --- | --- |
 | ![Attendance read back in Hindi](docs/images/call-read-back.webp) | ![Attendance saved](docs/images/call-saved.webp) |
+
+## How the agent works
+
+One example, from the first call to a finished task. Ramesh needs an advance.
+
+| Step | What happens | Done by |
+| --- | --- | --- |
+| 1. Listen | He says in Hindi that he needs an advance | **Saaras** turns speech into text |
+| 2. Who is calling | His own phone names him. From an unknown phone, it asks for an employee ID | Code checks the phone. **Sarvam 105B** picks out a spoken ID or name |
+| 3. What he wants | An advance, and not a danger | **Decisions API** scores every topic, and danger, in one go |
+| 4. Details | He gave no amount, so it asks how much. He says two thousand | **Sarvam 105B** fills in the request. Code sees what is missing |
+| 5. Read back | "A request for an advance of 2000 rupees. This is not an approval. Shall I record it for the manager?" | **Bulbul** speaks every reply |
+| 6. Act | He says yes. The request is saved and waits for the manager, who approves it | **Decisions API** makes sure the yes is clear. Code saves it |
+| 7. Follow up | His next call begins with the answer. The manager pays him and marks it as paid, and it comes off what he is owed | Code keeps the answer. **Bulbul** says it |
+
+Plain code does the arithmetic and never saves the same recording twice. In the console, **Dictate** writes down the supervisor's speech, **Mayura** translates and **Document AI** reads delivery challans. [Which model does what, and why](docs/sarvam.md).
 
 ## Try the demo
 
@@ -42,16 +62,13 @@ Open http://localhost:8010, choose **Open the demo** and follow the ten steps. T
 
 ## What works today
 
-This runs in the browser. The phone line is not connected yet, and calling workers is switched off until it is set up.
-
 > **Not tried with real workers yet.** My tests use faked Sarvam calls. I also ran a small check against the real Sarvam service in Hindi, Bengali, Odia and Marathi, using computer-made speech. See [known limits](docs/limits.md).
 
 **For the worker**
 
 - **Speak** about attendance, wages, an advance, leave, material, safety, tools or how the work is going, in eight Indian languages.
-- **Hear it back.** Nothing becomes a record without a clear yes.
 - **Danger goes first.** It is on the console before the yes. The worker is told to move away and tell the supervisor in person.
-- **Answers come back.** The next call begins with the manager's decision, any problem the worker raised that has been closed, and any new announcement.
+- **News on the next call:** the manager's answers, problems that were closed, and announcements.
 - **Today's task** in their own language, and a way to say it is finished.
 
 **For the site**
@@ -66,25 +83,6 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 - **Emergency alert**, written once, checked in every language, then called out. Tested with faked calls only.
 - **Workers who leave** are no longer counted or called, and their personal details can be removed.
 - **Several sites**, three roles, search, a list of every change, and the whole console in Hindi or English.
-
-## How it flows
-
-```mermaid
-flowchart LR
-    A([Worker speaks]) --> B[Understand<br>Saaras, Prism, 105B]
-    B --> C[Read back<br>Bulbul]
-    C --> D{Clear yes?}
-    D -- yes --> E[(Site console)]
-    D -- correction --> B
-    D -- no --> F[Not saved]
-    B -. danger, at once .-> E
-```
-
-The models listen, sort and speak. Plain code does the arithmetic, keeps one attendance per worker per day, and does not save the same recording twice.
-
-## Sarvam products used
-
-Saaras hears, the Decisions API judges, Sarvam 105B fills in the record, Bulbul speaks, Mayura translates, Dictate writes the daily report, and Document AI reads challans. [Which model does what, and why](docs/sarvam.md).
 
 ## Run your own site
 
