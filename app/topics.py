@@ -10,6 +10,7 @@ LABELS = {topic: words["label"] for topic, words in WORDS["topics"].items()}
 ROUTES = {topic: words["goes_to"] for topic, words in WORDS["topics"].items()}
 # A person has to say yes or no to these.
 NEED_ANSWER = [topic for topic, words in WORDS["topics"].items() if words.get("needs_answer")]
+ISSUES = ("safety", "tools", "work_update", "wages")
 MONEY = ("advance", "wages")
 # A PIN is not enough for these. They change pay, so a supervisor looks first.
 PAY = (*MONEY, "attendance")

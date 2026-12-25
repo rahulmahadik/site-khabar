@@ -81,6 +81,7 @@ def signed_in(request: Request, session: Db, settings: Config, now: Now) -> None
     sites.work_in(session, here.id)
     if not request.state.can_edit:
         sites.hide_money(session)
+    request.state.limits = session.info
 
 
 def manager_only(request: Request) -> None:

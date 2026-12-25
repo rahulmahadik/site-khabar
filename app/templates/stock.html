@@ -20,10 +20,10 @@
         <td data-label="Left"><span><span class="text-lg font-semibold">{{ level.left | quantity }}</span> <span class="text-muted">{{ item.unit }}</span></span></td>
         <td data-label="Warn at" class="text-muted">{{ item.low_at | quantity if item.low_at else "No warning" }}</td>
         <td data-label="Status"><span class="tag {{ tone['bad' if level.low else 'good'] }}">{{ "Low" if level.low else "Enough" }}</span></td>
-        {% if can_edit %}<td class="max-md:pt-3">
+        {% if can_edit %}<td class="@max-2xl:pt-3">
           <form method="post" action="/stock/items/{{ item.id }}" class="flex items-center gap-2" data-busy="Saving">
             <select name="kind" aria-label="What happened to {{ item.name }}" class="field mt-0 w-auto py-2 text-sm"><option value="used">Used</option><option value="received">Received</option></select>
-            <input name="quantity" required inputmode="decimal" aria-label="How much {{ item.name }}" placeholder="{{ item.unit }}" class="field mt-0 w-full min-w-20 py-2 text-sm md:w-24" {% if moving == item.id %}aria-invalid="true" aria-describedby="move-problem"{% endif %}>
+            <input name="quantity" required inputmode="decimal" aria-label="How much {{ item.name }}" placeholder="{{ item.unit }}" class="field mt-0 w-full min-w-20 py-2 text-sm @2xl:w-24" {% if moving == item.id %}aria-invalid="true" aria-describedby="move-problem"{% endif %}>
             <button class="button-quiet py-2">Save</button>
           </form>
           {% if moving == item.id %}<p id="move-problem" role="alert" class="mt-1.5 text-sm text-danger">{{ move_problems.quantity or "Check this." }}</p>{% endif %}
@@ -43,7 +43,7 @@
   </ul>
 </section>
 {% if can_edit %}
-{% macro window(id, title) %}<dialog id="{{ id }}" aria-labelledby="{{ id }}-title" {% if (id == "photo" and photo_problem) or (id == "add" and problems) %}data-start-open{% endif %} class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-surface p-5 text-ink shadow-pop backdrop:bg-slate-950/50 open:animate-enter max-md:mb-4"><div class="mb-3 flex items-start justify-between"><h2 id="{{ id }}-title" class="text-lg font-semibold">{{ title }}</h2><button type="button" data-close aria-label="Close" class="cursor-pointer rounded-lg p-1.5 text-lg text-muted hover:bg-fill">{{ icon("x") }}</button></div>{{ caller() }}</dialog>{% endmacro %}
+{% macro window(id, title) %}<dialog id="{{ id }}" aria-labelledby="{{ id }}-title" {% if (id == "photo" and photo_problem) or (id == "add" and problems) %}data-start-open{% endif %} class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-surface p-5 text-ink shadow-pop backdrop:bg-slate-950/50 open:animate-enter @max-2xl:mb-4"><div class="mb-3 flex items-start justify-between"><h2 id="{{ id }}-title" class="text-lg font-semibold">{{ title }}</h2><button type="button" data-close aria-label="Close" class="cursor-pointer rounded-lg p-1.5 text-lg text-muted hover:bg-fill">{{ icon("x") }}</button></div>{{ caller() }}</dialog>{% endmacro %}
 {% call window("photo", "Read a delivery challan") %}
 <form method="post" action="/stock/challans" enctype="multipart/form-data" data-busy="Sending the photo">
   <label class="block text-sm font-medium text-soft">Photo or PDF, up to 10 MB<input type="file" name="photo" required accept="image/jpeg,image/png,application/pdf" class="field file:mr-3 file:rounded-md file:border-0 file:bg-fill file:px-3 file:py-1.5 file:font-medium file:text-ink"></label>

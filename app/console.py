@@ -8,9 +8,9 @@ from app.auth import signed_in
 from app.deps import Db, Now
 from app.models import Alert, DailyReport, Emergency, Report, Worker
 from app.morning import on_day
-from app.review import waiting_count
 from app.sites import this_site
 from app.templating import templates
+from app.waiting import waiting
 
 router = APIRouter(dependencies=[Depends(signed_in)])
 
@@ -34,7 +34,7 @@ def board(request: Request, session: Session, now: datetime) -> dict:
         "summary": on_day(session, today),
         "urgent": [report.record["urgent_en"] for report in saved_today if report.record["urgent_en"]],
         "rides": hours.rides_to_look_at(session, site, hours.shift_day(site, now)),
-        "to_check": waiting_count(session),
+        "to_check": waiting(session)["/review"],
         "emergency": session.exec(select(Emergency).where(Emergency.state == "calling")).first(),
         "alerts": session.exec(
             select(Alert).where(Alert.handled_at.is_(None)).order_by(Alert.id.desc())

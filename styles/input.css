@@ -2,6 +2,7 @@
 @import "./fonts.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant side-closed (&:where([data-side="closed"] *));
 
 @theme {
   --font-sans: "Anek", ui-sans-serif, system-ui, sans-serif;
@@ -226,11 +227,15 @@
   @apply max-w-[85%] rounded-2xl px-4 py-2.5 text-base animate-enter;
 }
 
+@utility tip {
+  @apply pointer-events-none fixed z-50 -translate-y-1/2 rounded-lg border border-white/10 bg-side px-3 py-1.5 text-sm font-medium whitespace-nowrap text-white shadow-pop;
+}
+
 @utility link {
   @apply font-medium text-info underline decoration-info/40 underline-offset-4 hover:decoration-info;
 }
 
-/* A table that turns into cards on a phone. Each cell carries its own label. */
+/* A table that turns into cards when there is little room. Each cell carries its own label. */
 @utility data {
   @apply w-full text-left text-sm;
 
@@ -246,7 +251,7 @@
   & tbody tr:last-child td {
     @apply border-b-0;
   }
-  @media (width < 48rem) {
+  @container (width < 42rem) {
     & thead {
       @apply sr-only;
     }

@@ -132,10 +132,6 @@ def flags_for(session: Session, review: Review, worker: Worker | None) -> list[s
     return flags
 
 
-def waiting_count(session: Session) -> int:
-    return session.exec(select(func.count()).select_from(Review).where(Review.status == "waiting")).one()
-
-
 @router.get("")
 def review_page(request: Request, session: Db, show: Show = "waiting"):
     found = session.exec(select(Review).order_by(Review.id.desc())).all()

@@ -21,12 +21,43 @@ document.addEventListener("submit", (event) => {
   button.disabled = true;
 });
 
-// The theme is kept in this browser. Light is the default.
+// With the menu closed, each icon says its name on hover and on keyboard focus.
+const tip = document.createElement("div");
+tip.className = "tip";
+tip.hidden = true;
+tip.setAttribute("aria-hidden", "true");
+document.body.append(tip);
+
+function showTip(event) {
+  const named = document.documentElement.dataset.side === "closed" && event.target.closest("aside [data-tip]");
+  if (!named) return hideTip();
+  const { top, right, height } = named.getBoundingClientRect();
+  tip.textContent = named.dataset.tip;
+  tip.style.left = `${right + 10}px`;
+  tip.style.top = `${top + height / 2}px`;
+  tip.hidden = false;
+}
+function hideTip() {
+  tip.hidden = true;
+}
+document.addEventListener("pointerover", showTip);
+document.addEventListener("focusin", (event) => event.target.matches(":focus-visible") && showTip(event));
+document.addEventListener("focusout", hideTip);
+document.addEventListener("scroll", hideTip, true);
+document.addEventListener("keydown", (event) => event.key === "Escape" && hideTip());
+
+// The theme and the menu are kept in this browser.
 document.addEventListener("click", (event) => {
   if (event.target.closest("[data-theme-toggle]")) {
     const root = document.documentElement;
     root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
     localStorage.setItem("theme", root.dataset.theme);
+  }
+  if (event.target.closest("[data-side-toggle]")) {
+    const root = document.documentElement;
+    root.dataset.side = root.dataset.side === "closed" ? "open" : "closed";
+    localStorage.setItem("side", root.dataset.side);
+    hideTip();
   }
   if (event.target.closest("[data-print]")) window.print();
   const opener = event.target.closest("[data-open]");

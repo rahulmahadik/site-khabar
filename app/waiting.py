@@ -1,0 +1,22 @@
+"""How much is waiting for someone, for the numbers in the menu."""
+
+from sqlmodel import Session, func, select
+
+from app.models import Report, Review
+from app.topics import ISSUES, NEED_ANSWER
+
+
+def waiting(session: Session) -> dict[str, int]:
+    """By page. An issue that several people reported counts once."""
+    is_open = select(func.count()).select_from(Report).where(Report.status == "open")
+    return {
+        "/review": session.exec(select(func.count()).select_from(Review).where(Review.status == "waiting")).one(),
+        "/requests": session.exec(is_open.where(Report.topic.in_(NEED_ANSWER))).one(),
+        "/issues": session.exec(is_open.where(Report.topic.in_(ISSUES), Report.same_as.is_(None))).one(),
+    }
+
+
+def menu_counts(request) -> dict[str, int]:
+    """With its own session, because an error page is drawn after the first one has closed."""
+    with Session(request.app.state.engine, info=dict(request.state.limits)) as session:
+        return waiting(session)

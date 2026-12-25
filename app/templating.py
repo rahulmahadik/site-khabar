@@ -15,6 +15,7 @@ from app.models import Call, CallEnd
 from app.spoken_clips import clip_address
 from app.topics import NEED_ANSWER, WHO
 from app.tour import step_at
+from app.waiting import menu_counts
 
 LANGUAGE_COOKIE = "site_khabar_language"
 
@@ -142,6 +143,7 @@ templates.env.globals.update(
     tour_step=step_at,
     tone=TONES,
     menu=MENU,
+    menu_counts=menu_counts,
     closed_to_guests=CLOSED_TO_GUESTS,
     tabs=TABS,
     is_here=is_here,
