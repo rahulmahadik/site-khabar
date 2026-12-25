@@ -457,21 +457,23 @@ class Conversation:
         return self.say("pay_day", day=say_date(self.call.language, day)) + " " if day else ""
 
     def fill_attendance(self, shape) -> str:
+        late = shape.day == "yesterday"
+        day = self.today - timedelta(days=1) if late else self.today
         # What is already on the register is not told to another phone.
-        existing = (
-            rules.find_attendance(self.session, self.worker.id, self.today) if self.may_hear_private else None
-        )
+        existing = rules.find_attendance(self.session, self.worker.id, day) if self.may_hear_private else None
         half_days, minutes = rules.work_out_attendance(shape, existing)
         self.set_fields(
-            {"day": self.today.isoformat(), "half_days": half_days, "overtime_minutes": minutes},
+            {"day": day.isoformat(), "half_days": half_days, "overtime_minutes": minutes, "late": late},
             {
-                "Day": f"{self.today:%d %b %Y}",
+                "Day": f"{day:%d %b %Y}",
                 "Worked": rules.day_text(half_days),
                 "Overtime": rules.hours_text(minutes),
             },
         )
+        change = "confirm_attendance_change" if existing else "confirm_attendance"
         return self.read_back(
-            "confirm_attendance_change" if existing else "confirm_attendance",
+            "confirm_yesterday" if late else change,
+            day=say_date(self.call.language, day),
             part=self.say("full" if half_days == 2 else "half"),
             overtime=say_overtime(self.call.language, minutes),
         )
@@ -625,7 +627,9 @@ class Conversation:
             rules.hold_for_review(self.session, self.worker, draft, origin, self.now)
             self.call.state, self.call.draft = "ended", None
             return f"{self.say('saved_review')} {self.say('goodbye')}"
-        if self.is_proven or draft["topic"] == "safety":
+        # A day that has passed changes pay, so a person looks at it first.
+        late = draft["fields"].get("late", False)
+        if (self.is_proven and not late) or draft["topic"] == "safety":
             rules.save_record(self.session, subject, draft, origin, self.now)
             return f"{self.say('saved')} {self.next_topic()}"
         rules.hold_for_review(self.session, subject, draft, origin, self.now)

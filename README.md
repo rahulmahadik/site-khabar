@@ -22,6 +22,8 @@ Solo entry · Stop Procrastinating track
 When a worker only tells someone about a day's work, a leave or a danger, it can be forgotten.<br>
 I want speaking to be enough to leave a record, with no form, no app and no menu.
 
+That is why I chose the Stop Procrastinating track. On a site the small jobs get put off: marking the register, answering a leave, writing the daily report. Here one sentence does the job at once, and what still needs a person stays on the Today page until someone deals with it.
+
 ![The Today page of a made-up site](docs/images/today.webp)
 
 | A worker speaks and hears it back | It is saved only after a yes |
@@ -55,7 +57,7 @@ This runs in the browser. The phone line is not connected yet, and calling worke
 **For the site**
 
 - **Today** puts danger, reports to check, counts and open work on one page.
-- **To check** holds what came from another phone or a new caller. A name is not proof, so it counts only after a person approves it.
+- **To check** holds what came from another phone or a new caller, and attendance told a day late. It counts only after a person approves it.
 - **Attendance, wages and payslips**, worked out by code from what was confirmed, with CSV downloads.
 - **Requests, issues, stock, safety gear, plans and announcements.** Repeat reports of one problem become one issue. A photo of a delivery challan fills the stock list.
 - **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.

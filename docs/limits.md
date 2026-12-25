@@ -13,7 +13,7 @@
 
 - The browser line needs internet and a microphone. There is no offline mode.
 - One recording is up to 28 seconds.
-- The line records attendance for today only. Earlier days are corrected in the console.
+- The line records attendance for today and yesterday. Yesterday waits for a supervisor's check. Older days are corrected in the console.
 - A worker belongs to one site at a time. When they move, their past days show on the new site and no longer on the old one.
 - There is one password for each role, so Changes shows the role and not the person.
 - In the Hindi console, what people said or wrote stays in the language it was saved in. The morning summary is written in English and can be heard in Hindi.

@@ -97,8 +97,8 @@ def find_attendance(session: Session, worker_id: int, day: date) -> Attendance |
 
 
 def work_out_attendance(shape: AttendanceShape, existing: Attendance | None) -> tuple[int, int]:
-    if shape.day != "today":
-        raise NotAllowed("only_today")
+    if shape.day == "earlier_day":
+        raise NotAllowed("too_old")
     if shape.part != "not_said":
         half_days = 2 if shape.part == "full" else 1
     elif existing:

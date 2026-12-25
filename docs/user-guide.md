@@ -67,13 +67,13 @@ It is written after six each morning from yesterday's records. Read it, or hear 
 
 ![Reports from phones that do not belong to the worker](images/review.webp)
 
-A report lands under **To check** when it came from a phone that is not the worker's own, when one worker reported for another, or when the caller is new. The labels say what to look at, such as "The register says full day". Nothing here counts until you approve it. Safety reports never wait here.
+A report lands under **To check** when it came from a phone that is not the worker's own, when one worker reported for another, when the caller is new, or when a worker tells yesterday's attendance a day late. The labels say what to look at, such as "The register says full day". Nothing here counts until you approve it. Safety reports never wait here.
 
 ### Attendance
 
 ![The week, one row for each worker](images/attendance.webp)
 
-Workers fill this in by speaking. Choose a day to correct it. Past days can only be changed here, not on the line.
+Workers fill this in by speaking. Choose a day to correct it. A worker can still tell yesterday's attendance on the line, and it waits under **To check**. Older days can only be changed here.
 
 ### Plan the work
 
@@ -114,7 +114,7 @@ You need no app and no reading. For now the line runs in the browser on the site
 
 | You can say | What happens |
 | --- | --- |
-| I came to work today, full day or half day | Your attendance is saved |
+| I came to work today, full day or half day | Your attendance is saved. If you forgot yesterday, say so and the supervisor checks it |
 | How much money is due to me? | You hear your days, what you earned and what is left |
 | I need an advance of 2,000 rupees | The manager gets the request |
 | I need leave from tomorrow for three days | The manager gets the request |
@@ -143,7 +143,7 @@ If you call from someone else's phone, the line asks for your employee ID. What 
 
 | आप बोल सकते हैं | क्या होगा |
 | --- | --- |
-| आज काम पर आया, पूरा दिन या आधा दिन | आपकी हाज़िरी दर्ज होगी |
+| आज काम पर आया, पूरा दिन या आधा दिन | आपकी हाज़िरी दर्ज होगी। बीते कल की भूल गए हों तो बताइए, सुपरवाइज़र जाँच करेगा |
 | मेरे कितने पैसे बाक़ी हैं? | आप अपने दिन, कमाई और बाक़ी पैसे सुनेंगे |
 | मुझे दो हज़ार रुपये एडवांस चाहिए | अर्ज़ी मैनेजर के पास जाएगी |
 | कल से तीन दिन की छुट्टी चाहिए | अर्ज़ी मैनेजर के पास जाएगी |

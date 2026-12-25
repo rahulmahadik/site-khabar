@@ -55,6 +55,8 @@ def people_reported_from(session: Session, review: Review) -> int:
 def attendance_flags(session: Session, review: Review) -> list[str]:
     fields, flags = review.draft["fields"], []
     day, claim = date.fromisoformat(fields["day"]), (fields["half_days"], fields["overtime_minutes"])
+    if fields.get("late"):
+        flags.append("Told a day late")
     row = rules.find_attendance(session, review.worker_id, day)
     if row:
         same = (row.half_days, row.overtime_minutes) == claim

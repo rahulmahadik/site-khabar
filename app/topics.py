@@ -30,7 +30,7 @@ class IdentityShape(Shape):
 
 
 class AttendanceShape(Shape):
-    day: Literal["today", "earlier_day"]
+    day: Literal["today", "yesterday", "earlier_day"]
     part: Literal["full", "half", "not_said"]
     overtime_said: bool
     overtime_hours: int
@@ -119,7 +119,8 @@ HINTS = {
     "anything not said, and always for site.",
     "attendance": "part is full if they say they came, are present or worked without saying half. "
     "part is not_said if they only mention overtime. overtime_said is true if they mention overtime, "
-    "including saying there was none. Half an hour is 30 overtime_minutes. Use 0 for numbers not said.",
+    "including saying there was none. day is today if no day is said. day is yesterday for कल, काल, "
+    "গতকাল, ગઈકાલે, ನಿನ್ನೆ, ଗତକାଲି, நேற்று or నిన్న. Any day before that, such as परसों, is earlier_day. Half an hour is 30 overtime_minutes. Use 0 for numbers not said.",
     "advance": "amount_rupees is the amount asked for, or 0 if not said. " + SUMMARY,
     "leave": "first_day and last_day are the first and last days of leave as spoken. The Hindi word "
     "कल means tomorrow here. For a calendar date use date and fill the matching date and month number, "

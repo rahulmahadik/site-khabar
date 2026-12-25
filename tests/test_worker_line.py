@@ -104,7 +104,21 @@ def test_missing_detail_is_asked_for(call, db):
     assert rows(db, Attendance)[0].half_days == 2
 
 
-def test_only_todays_attendance_is_taken(call, db):
+def test_yesterday_told_late_waits_for_a_check(call, db, client):
+    phone = call()
+    reply = phone.speak("कल पूरा दिन और ढाई घंटे", {**FULL, "day": "yesterday"}, topic="attendance")
+    assert "बीते कल, 24 दिसंबर की हाज़िरी: पूरा दिन, ओवरटाइम 2 घंटे 30 मिनट" in reply
+    assert "जाँच के बाद" in phone.yes()
+    assert rows(db, Attendance) == []
+    [review] = rows(db, Review)
+    page = client.get("/review").text
+    assert "Full day on 24 Dec, 2 h 30 min overtime" in page and "Told a day late" in page
+    client.post(f"/review/{review.id}", data={"decision": "approved"})
+    [row] = rows(db, Attendance)
+    assert (row.day, row.half_days, row.overtime_minutes) == (date(2026, 12, 24), 2, 150)
+
+
+def test_older_attendance_is_not_taken(call, db):
     reply = call().speak("कल पूरा दिन", {**FULL, "day": "earlier_day"}, topic="attendance")
     assert "सिर्फ़ आज" in reply
     assert rows(db, Attendance) == []

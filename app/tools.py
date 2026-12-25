@@ -67,7 +67,7 @@ class SafetyBody(NoteBody):
 
 
 class AttendanceBody(TopicBody):
-    day: Literal["today", "earlier_day"] = "today"
+    day: Literal["today", "yesterday", "earlier_day"] = "today"
     part: Literal["full", "half", "not_said"] = "not_said"
     overtime_said: bool = False
     overtime_hours: int = 0

@@ -17,7 +17,7 @@ label = "Safety"
 goes_to = "supervisor"
 
 [topics.attendance]
-means = "reports being present, or how much they worked today: full day, half day or overtime"
+means = "reports being present, or how much they worked today or on a day before: full day, half day or overtime"
 label = "Attendance"
 goes_to = "supervisor"
 

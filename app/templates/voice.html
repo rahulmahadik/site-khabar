@@ -4,7 +4,7 @@
 {% block scripts %}<script src="{{ asset('voice.js') }}" defer></script>{% endblock %}
 {% block main %}
 {{ ui.header("Worker line", "Try the line in the browser. Pick a worker, start the call and speak.") }}
-{% if not ready %}<p class="notice-warn mb-4">Set SARVAM_API_KEY in .env and restart. Calls cannot be understood until then.</p>{% endif %}
+{% if not ready %}<p class="notice-warn mb-4">Set SARVAM_API_KEY in .env and restart. Calls cannot be understood until then. <a href="/calls" class="link">See a finished call</a></p>{% endif %}
 <div class="grid items-start gap-6 lg:grid-cols-[25rem_1fr] xl:gap-10">
   <section id="line" aria-label="Phone" class="mx-auto flex h-[calc(100dvh-13rem)] max-h-[46rem] min-h-[34rem] w-full max-w-[25rem] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-side text-white shadow-pop dark:border-slate-700">
     <form id="caller" hx-post="/voice/calls" hx-target="#line" hx-disabled-elt="find button" class="flex min-h-0 flex-1 flex-col">
