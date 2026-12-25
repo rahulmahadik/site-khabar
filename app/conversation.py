@@ -1,6 +1,7 @@
 """One spoken turn at a time: understand, read back, save only after yes."""
 
 from datetime import date, datetime, timedelta
+from functools import cached_property
 from textwrap import shorten
 from uuid import NAMESPACE_URL, uuid5
 
@@ -496,10 +497,21 @@ class Conversation:
         self.turn.alerted = True
 
     def settles_known_danger(self, answers: dict) -> bool:
-        """A plain yes or no to a danger read-back is not a new danger."""
+        """The danger being read back can make any answer to it sound like a new one."""
+        if self.call.draft is None or not self.call.draft["danger"]:
+            return False
         answer = answers.get("answer", {"yes": 0, "no": 0})
-        known = self.call.draft is not None and self.call.draft["danger"]
-        return known and max(answer["yes"], answer["no"]) >= SURE
+        if max(answer["yes"], answer["no"]) >= SURE:
+            return True
+        return not names_a_danger(self.turn.said) and self.on_its_own["danger"] < DANGER_LIKELY
+
+    @cached_property
+    def on_its_own(self) -> dict:
+        """The same words without the question before them. If they cannot be sorted, they count as a danger."""
+        try:
+            return self.sarvam.decide({"worker_said": self.turn.said}, {"danger": DANGER_QUESTION, "help": HELP_QUESTION})
+        except SarvamUnavailable:
+            return {"danger": 1.0, "help": 0.0}
 
     def keep_danger(self) -> None:
         if self.call.draft and self.call.draft["topic"] == "safety":
@@ -941,9 +953,13 @@ class Conversation:
         own = self.worker.phone == self.call.phone
         if self.offered_more():
             return self.say("help_more_own" if own else "help_more_other")
+        return f"{self.what_it_does()} {self.say('help_offer')}"
+
+    def what_it_does(self) -> str:
+        own = self.worker is not None and self.worker.phone == self.call.phone
         day = rules.find_attendance(self.session, self.worker.id, self.shift_day) if own else None
         example = self.say("help_try_leave" if day else "help_try_day")
-        return f"{self.say('help_own' if own else 'help_other')} {example} {self.say('help_offer')}"
+        return f"{self.say('help_own' if own else 'help_other')} {example}"
 
     def offered_more(self) -> str:
         """The last reply, if it told what the line can do and offered to tell the rest."""
@@ -1329,6 +1345,8 @@ class Conversation:
         if answer["no"] >= LIKELY:
             self.hear_more()
             return self.drop()
+        if not self.turn.alerted and self.on_its_own["help"] >= LIKELY:
+            return f"{self.what_it_does()} {self.call.draft['read_back']}"
         self.call.misses += 1
         if self.call.misses >= MAX_MISSES:
             return self.give_up()

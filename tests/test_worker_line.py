@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 from sqlmodel import select
 
+from app.languages import say
 from app.models import Alert, Attendance, Payment, Report, Review, Turn, Worker
 from app.sarvam import Heard, SarvamUnavailable
 from app.topics import in_order
@@ -396,3 +397,28 @@ def test_spoken_work_update_knows_if_it_is_blocked(call, db, blocked, status):
     assert ("Blocked" if blocked else "Going on") in reply
     phone.yes()
     assert rows(db, Report)[0].status == status
+
+
+def ask_during_a_danger(call, sarvam, monkeypatch, said, alone):
+    """The open question makes the answer sound like a danger. Without it, the scores are the given ones."""
+    phone = call()
+    phone.speak("चौथी मंज़िल पर तार खुला है", {"summary": "तार खुला है", "summary_en": "Open wire"}, topic="safety", danger=0.95)
+    decide = sarvam.decide
+
+    def in_context(state, questions):
+        return decide(state, questions) if "phone_line_asked" in state else alone
+
+    monkeypatch.setattr(sarvam, "decide", in_context)
+    return phone.speak(said, danger=0.9)
+
+
+def test_asking_what_the_line_can_do_is_answered_before_the_open_question(call, db, sarvam, monkeypatch):
+    reply = ask_during_a_danger(call, sarvam, monkeypatch, "तुम क्या कर सकते हो?", {"danger": 0.04, "help": 0.95})
+    assert say("hi-IN", "help_own") in reply and "तार खुला है" in reply
+    assert say("hi-IN", "help_offer") not in reply
+    assert len(rows(db, Alert)) == 1
+
+
+def test_a_second_danger_during_the_question_is_a_new_alert(call, db, sarvam, monkeypatch):
+    ask_during_a_danger(call, sarvam, monkeypatch, "वह उठ नहीं रहा", {"danger": 0.6, "help": 0.0})
+    assert len(rows(db, Alert)) == 2
