@@ -217,7 +217,7 @@ def test_the_agent_checks_the_pin(pins_on, from_another_phone, db):
     draft = from_another_phone("equipment", summary="हेलमेट", item="Helmet", count=1)
     from_another_phone("confirm", draft_id=draft["draft_id"], answer="yes")
     assert len(rows(db, Report)) == 1
-    draft = from_another_phone("attendance", part="full")
+    draft = from_another_phone("attendance", day="today", part="full")
     assert "जाँच के बाद" in from_another_phone("confirm", draft_id=draft["draft_id"], answer="yes")["say"]
 
 

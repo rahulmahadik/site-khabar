@@ -69,7 +69,7 @@ def test_normal_phone(given, expected):
 
 
 def test_attendance_is_saved_only_after_confirm(tool, db):
-    draft = tool("attendance", part="full", overtime_hours="2", overtime_minutes="30")
+    draft = tool("attendance", day="today", part="full", overtime_hours="2", overtime_minutes="30")
     assert draft["status"] == "confirm"
     assert "पूरा दिन, ओवरटाइम 2 घंटे 30 मिनट" in draft["say"]
     assert rows(db, Attendance) == []
@@ -82,7 +82,7 @@ def test_attendance_is_saved_only_after_confirm(tool, db):
 def test_attendance_can_go_back_and_forth_in_one_call(tool, db, client):
     for minute, (part, half_days) in enumerate([("full", 2), ("half", 1), ("full", 2), ("half", 1)]):
         client.app.dependency_overrides[site_now] = lambda minute=minute: FRIDAY.replace(minute=minute)
-        draft = tool("attendance", part=part)
+        draft = tool("attendance", day="today", part=part)
         tool("confirm", draft_id=draft["draft_id"], answer="yes")
         assert [row.half_days for row in rows(db, Attendance)] == [half_days]
 
@@ -123,7 +123,7 @@ def test_one_call_cannot_confirm_for_another(tool, db):
 
 @pytest.mark.parametrize(
     ("name", "question"),
-    [("attendance", "आधा दिन?"), ("advance", "कितने रुपये"), ("leave", "किस दिन से")],
+    [("attendance", "आज की बात है"), ("advance", "कितने रुपये"), ("leave", "किस दिन से")],
 )
 def test_missing_details_are_asked_for(tool, name, question):
     result = tool(name)
@@ -198,7 +198,7 @@ def test_danger_from_a_hidden_number_is_recorded(tool, db):
 
 
 def test_replies_use_the_workers_language(tool):
-    assert "আধা দিন" in tool("attendance", phone="+910000000004", part="half")["say"]
+    assert "আধা দিন" in tool("attendance", day="today", phone="+910000000004", part="half")["say"]
 
 
 def test_calls_at_the_same_moment_do_not_mix(client, db):
@@ -210,7 +210,7 @@ def test_calls_at_the_same_moment_do_not_mix(client, db):
             return client.post(f"/tools/{path}", json=body, headers=BEARER).json()
 
         post("caller")
-        asked = post("attendance", part="full", overtime_hours=number)
+        asked = post("attendance", day="today", part="full", overtime_hours=number)
         return post("confirm", draft_id=asked["draft_id"], answer="yes")["status"]
 
     phones = {worker.id: worker.phone for worker in db.exec(select(Worker)) if worker.id not in (5, 7)}

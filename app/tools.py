@@ -1,30 +1,70 @@
 """What the phone agent calls during a call. It shares its rules with the browser."""
 
 import logging
-from datetime import datetime
+import re
+from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal
 from uuid import NAMESPACE_URL, uuid5
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
-from pydantic import BaseModel, BeforeValidator, Field, model_validator
+from pydantic import BeforeValidator, model_validator
+from sqlalchemy import text as sql
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
 from app import alerting, identity, pins, records, rules
+from app.agent_input import (
+    AgentBody,
+    Choice,
+    Danger,
+    Number,
+    Text,
+    WholeNumber,
+    YesNo,
+    fields_of,
+    sent,
+    short,
+    text,
+)
 from app.conversation import Conversation, greet, open_call
 from app.deps import Db, Now, follow_up, require_secret
 from app.languages import DEFAULT, NAMES, say
-from app.models import Call, EmergencyCall, Site, Turn, Worker, utc_now
+from app.models import Call, EmergencyCall, Site, Turn, Worker, new_id, utc_now
 from app.spoken_numbers import digit_runs
 from app.topics import SHAPES, DayWord, IdentityShape, PartOfDay
 
 log = logging.getLogger(__name__)
 
 CODES = {name.lower(): code for code, name in NAMES.items()}
+# The longest a call can be set to last.
+LONGEST_CALL = timedelta(hours=1)
+# How each field is asked for again. The others use one general line.
+QUESTIONS = {
+    "for_employee_id": "ask_other_id",
+    "for_another_worker": "ask_other_id",
+    "day": "ask_day",
+    "part": "ask_part",
+    "overtime_said": "bad_overtime",
+    "overtime_hours": "bad_overtime",
+    "overtime_minutes": "bad_overtime",
+    "came_part": "ask_part_of_day",
+    "left_part": "ask_part_of_day",
+    "at_part": "ask_part_of_day",
+    "way": "ask_way",
+    "status": "ask_ride",
+    "what": "ask_cancel",
+    "amount_rupees": "ask_amount",
+    "first_day": "ask_leave_start",
+    "first_date": "ask_leave_start",
+    "first_month": "ask_leave_start",
+    "last_day": "ask_leave_length",
+    "last_date": "ask_leave_length",
+    "last_month": "ask_leave_length",
+    "number_of_days": "ask_leave_length",
+}
 
 
 class AlwaysAnswers(APIRoute):
@@ -36,13 +76,13 @@ class AlwaysAnswers(APIRoute):
         async def answered(request: Request):
             try:
                 return await handle(request)
-            except (HTTPException, RequestValidationError):
+            except HTTPException:
                 raise
             except Exception:
                 log.exception("%s failed", request.url.path)
-                spoken = str((await request.json()).get("language_name", "")).lower()
-                line = say(CODES.get(spoken, DEFAULT), "try_again")
-                return JSONResponse(answer("failed", line) | {"greeting": line})
+                language = language_code((await fields_of(request)).get("language_name"))
+                start = {"known": False, "greeting": say(language, "ask_identity")}
+                return JSONResponse(answer("failed", say(language, "try_again")) | start)
 
         return answered
 
@@ -50,44 +90,33 @@ class AlwaysAnswers(APIRoute):
 router = APIRouter(prefix="/tools", dependencies=[Depends(require_secret)], route_class=AlwaysAnswers)
 
 
-def id_as_text(given: Any) -> str:
-    """An agent may send 1001, 1001.0 or "1001", and 8 for eight o'clock."""
-    return str(int(given)) if isinstance(given, float) else str(given)
-
-
 def pin_as_text(given: Any) -> str:
     """A number loses its first zeros on the way."""
-    return f"{int(given):0{pins.LENGTH}d}" if isinstance(given, int | float) else str(given)
+    return text(given).zfill(pins.LENGTH) if re.fullmatch(r"\d+\.0+", str(given)) or isinstance(given, int) else text(given)
 
 
-SpokenId = Annotated[str, BeforeValidator(id_as_text)]
-SpokenTime = Annotated[str, BeforeValidator(id_as_text)]
+class CallBody(AgentBody):
+    # Sarvam leaves out what it does not know, even these three.
+    interaction_id: Text = ""
+    phone: Text = ""
+    language_name: Text = ""
 
-
-class CallBody(BaseModel):
-    interaction_id: str = Field(min_length=1, max_length=200)
-    phone: str = ""
-    language_name: str = ""
-
-    @model_validator(mode="before")
-    @classmethod
-    def empty_means_not_said(cls, body: Any) -> Any:
-        if not isinstance(body, dict):
-            return body
-        return {key: value for key, value in body.items() if value not in ("", None)}
+    def question(self) -> str:
+        """What to ask again, if a field was not clear."""
+        return next((QUESTIONS.get(name, "say_again") for name in type(self).model_fields if name in self.unclear), "")
 
 
 class IdentityBody(CallBody):
-    name: str = ""
-    name_en: str = ""
-    site: str = ""
-    employee_id: SpokenId = ""
+    name: Text = ""
+    name_en: Text = ""
+    site: Text = ""
+    employee_id: Text = ""
 
 
 class TopicBody(CallBody):
     # Filled only when the caller is speaking for another worker.
-    for_employee_id: SpokenId = ""
-    for_another_worker: bool = False
+    for_employee_id: Text = ""
+    for_another_worker: YesNo = False
 
 
 class PinBody(CallBody):
@@ -95,107 +124,155 @@ class PinBody(CallBody):
 
 
 class NoteBody(TopicBody):
-    summary: str = Field(default="", max_length=600)
-    summary_en: str = Field(default="", max_length=600)
+    summary: short(600) = ""
+    summary_en: short(600) = ""
 
 
 class SafetyBody(NoteBody):
     # Treated as danger unless the agent clearly says it is not.
-    danger: bool = True
+    danger: Danger = True
 
 
-class AttendanceBody(TopicBody):
-    day: Literal["today", "yesterday", "earlier_day"] = "today"
-    part: Literal["full", "half", "not_said"] = "not_said"
-    overtime_said: bool = False
-    overtime_hours: int = 0
-    overtime_minutes: int = 0
+class DayBody(TopicBody):
+    day: Annotated[Literal["not_said", "today", "yesterday", "earlier_day"], Choice] = "not_said"
+
+    def question(self) -> str:
+        return super().question() or ("ask_day" if self.day == "not_said" else "")
 
 
-class TimesBody(TopicBody):
-    day: Literal["today", "yesterday", "earlier_day"] = "today"
-    came: SpokenTime = ""
-    came_part: PartOfDay = "not_said"
-    left: SpokenTime = ""
-    left_part: PartOfDay = "not_said"
+class AttendanceBody(DayBody):
+    part: Annotated[Literal["full", "half", "not_said"], Choice] = "not_said"
+    overtime_said: YesNo = False
+    overtime_hours: Number = 0
+    overtime_minutes: WholeNumber = 0
+
+    @model_validator(mode="after")
+    def settle_overtime(self):
+        """2.5 hours is 2 hours and 30 minutes. Overtime without a number is asked about, not taken as none."""
+        told = {"overtime_hours", "overtime_minutes"} & self.model_fields_set
+        rest = round(self.overtime_hours % 1 * 60)
+        if (self.overtime_said and not told) or (rest and self.overtime_minutes):
+            self.unclear.add("overtime_hours")
+        self.overtime_said = self.overtime_said or bool(self.overtime_hours or self.overtime_minutes)
+        self.overtime_hours, self.overtime_minutes = int(self.overtime_hours), rest or self.overtime_minutes
+        return self
+
+
+class TimesBody(DayBody):
+    came: Text = ""
+    came_part: Annotated[PartOfDay, Choice] = "not_said"
+    left: Text = ""
+    left_part: Annotated[PartOfDay, Choice] = "not_said"
 
 
 class TransportBody(TopicBody):
-    way: Literal["not_said", "to_site", "from_site"] = "not_said"
-    status: Literal["not_said", "picked_up", "waiting", "missed", "late", "dropped"] = "not_said"
-    at: SpokenTime = ""
-    at_part: PartOfDay = "not_said"
+    way: Annotated[Literal["not_said", "to_site", "from_site"], Choice] = "not_said"
+    status: Annotated[
+        Literal["not_said", "picked_up", "waiting", "missed", "late", "dropped"], Choice
+    ] = "not_said"
+    at: Text = ""
+    at_part: Annotated[PartOfDay, Choice] = "not_said"
 
 
 class EquipmentBody(NoteBody):
-    item: str = Field(default="", max_length=80)
-    count: int = 0
+    item: short(80) = ""
+    count: WholeNumber = 0
 
 
 class MaterialBody(NoteBody):
-    material: str = Field(default="", max_length=60)
-    quantity: float = 0
-    unit: str = Field(default="", max_length=20)
+    material: short(60) = ""
+    quantity: Number = 0
+    unit: short(20) = ""
 
 
 class WorkUpdateBody(NoteBody):
     # Kept as an open issue unless the agent clearly says the work is going on.
-    blocked: bool = True
+    blocked: YesNo = True
     # True only when the caller says the task they were given today is finished.
-    finished_task: bool = False
+    finished_task: YesNo = False
 
 
 class CancelBody(CallBody):
-    what: Literal[
-        "not_said", "attendance", "times", "transport", "advance", "leave", "material", "equipment", "work_update",
-        "safety", "wages",
+    what: Annotated[
+        Literal[
+            "not_said", "attendance", "times", "transport", "advance", "leave", "material", "equipment",
+            "work_update", "safety", "wages",
+        ],
+        Choice,
     ] = "not_said"
 
 
 class AdvanceBody(NoteBody):
-    amount_rupees: int = 0
+    amount_rupees: WholeNumber = 0
 
 
 class LeaveBody(NoteBody):
-    first_day: DayWord = "not_said"
-    first_date: int = 0
-    first_month: int = 0
-    last_day: DayWord = "not_said"
-    last_date: int = 0
-    last_month: int = 0
-    number_of_days: int = 0
+    first_day: Annotated[DayWord, Choice] = "not_said"
+    first_date: WholeNumber = 0
+    first_month: WholeNumber = 0
+    last_day: Annotated[DayWord, Choice] = "not_said"
+    last_date: WholeNumber = 0
+    last_month: WholeNumber = 0
+    number_of_days: WholeNumber = 0
 
 
 class ConfirmBody(CallBody):
-    draft_id: str = Field(min_length=1)
-    answer: Literal["yes", "no"]
+    draft_id: Text = ""
+    # Empty when the answer was not a clear yes or no.
+    answer: Annotated[Literal["", "yes", "no"], Choice] = ""
 
 
-class AlertAnswerBody(BaseModel):
-    emergency_call_id: str
-    answer: Literal["safe", "needs_help"]
+class AlertAnswerBody(AgentBody):
+    emergency_call_id: Text = ""
+    language_name: Text = ""
+    answer: Annotated[Literal["", "safe", "needs_help"], Choice] = ""
 
 
-def find_call(session: Session, body: CallBody, now: datetime) -> Call:
+def language_code(name: Any) -> str:
+    return CODES.get(str(name).strip().lower(), DEFAULT)
+
+
+def call_going_on(session: Session, body: CallBody, now: datetime) -> Call | None:
+    """For a request without an interaction ID: the call that made this draft, or the newest from this phone."""
+    phone = rules.normal_phone(body.phone)
+    since = select(Call).where(Call.source == "phone", Call.created_at > now - LONGEST_CALL)
+    newest_first = session.exec(since.order_by(Call.created_at.desc(), sql("rowid DESC")))
+    recent = [call for call in newest_first if phone in ("", call.phone)]
+    if isinstance(body, ConfirmBody) and body.draft_id:
+        saved = session.get(Turn, body.draft_id)
+        made_by = saved.call_id if saved else ""
+        for call in recent:
+            if call.id == made_by or (call.draft or {}).get("id") == body.draft_id:
+                return call
+    return next((call for call in recent if phone and call.state != "ended"), None)
+
+
+def find_call(session: Session, body: CallBody, now: datetime, starts: bool = False) -> Call:
     """The same interaction always gets the same call, however often it is sent."""
-    call = session.get(Call, body.interaction_id)
+    if body.interaction_id:
+        call = session.get(Call, body.interaction_id)
+    else:
+        # The start of a call never joins an earlier one, which may have been someone else.
+        call = None if starts else call_going_on(session, body, now)
     if call:
         return call
-    phone = rules.normal_phone(body.phone) or f"hidden:{body.interaction_id}"
-    language = CODES.get(body.language_name.lower(), DEFAULT)
-    call = open_call(session, phone, language, id=body.interaction_id, source="phone", created_at=now)
+    call_id = body.interaction_id or new_id()
+    phone = rules.normal_phone(body.phone) or f"hidden:{call_id}"
+    call = open_call(
+        session, phone, language_code(body.language_name), id=call_id, source="phone", created_at=now
+    )
     session.add(call)
     try:
         session.commit()
     except IntegrityError:
         session.rollback()
-        call = session.get(Call, body.interaction_id)
+        call = session.get(Call, call_id)
     return call
 
 
 @router.post("/caller")
-def caller(body: CallBody, session: Db, now: Now) -> dict:
-    call = find_call(session, body, now)
+def caller(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now) -> dict:
+    call = find_call(session, body, now, starts=True)
     worker = session.get(Worker, call.worker_id) if call.worker_id else None
     if worker is None:
         return {
@@ -283,6 +360,9 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
     if taken_back:
         # Said again after a cancel, the same words are a new report and not the one saved before.
         details["after"] = taken_back
+    question = body.question()
+    if question:
+        details["unclear"] = sorted(body.unclear)
     draft_id = draft_id_for(call, topic, details)
     earlier = conversation.earlier_today(topic) if about is None else None
     if earlier and earlier.draft_id != draft_id:
@@ -296,11 +376,11 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
 
     said = details.get("summary") or details.get("summary_en") or topic
     shape = None
-    if topic in SHAPES:
+    if topic in SHAPES and not question:
         shape = SHAPES[topic](**{key: details[key] for key in SHAPES[topic].model_fields})
     if call.draft and call.draft["topic"] != topic:
         call.misses = 0
-    say = conversation.fill_shape(topic, shape, [said], draft_id, danger, about)
+    say = conversation.fill_shape(topic, shape, [said], draft_id, danger, about, question)
     session.add(call)
     session.commit()
     if call.state == "confirming":
@@ -311,7 +391,7 @@ def prepare(session: Session, now: datetime, topic: str, body: CallBody, danger:
 
 
 @router.post("/identity")
-def settle_identity(body: IdentityBody, session: Db, now: Now) -> dict:
+def settle_identity(body: Annotated[IdentityBody, sent(IdentityBody)], session: Db, now: Now) -> dict:
     """Reads back a name and employee ID, or asks for what would settle who is calling."""
     call = find_call(session, body, now)
     conversation = talk(session, call, now)
@@ -333,7 +413,7 @@ def settle_identity(body: IdentityBody, session: Db, now: Now) -> dict:
 
 
 @router.post("/pin")
-def check_pin(body: PinBody, session: Db, now: Now) -> dict:
+def check_pin(body: Annotated[PinBody, sent(PinBody)], session: Db, now: Now) -> dict:
     """Checks the PIN of a caller on another phone. It never settles pay."""
     call = find_call(session, body, now)
     conversation = talk(session, call, now)
@@ -347,7 +427,7 @@ def check_pin(body: PinBody, session: Db, now: Now) -> dict:
 
 
 @router.post("/message")
-def message(body: NoteBody, session: Db, now: Now) -> dict:
+def message(body: Annotated[NoteBody, sent(NoteBody)], session: Db, now: Now) -> dict:
     """Keeps the words of a caller nobody could place, for a supervisor to assign."""
     call = find_call(session, body, now)
     conversation = talk(session, call, now)
@@ -367,40 +447,38 @@ def message(body: NoteBody, session: Db, now: Now) -> dict:
 
 
 @router.post("/attendance")
-def attendance(body: AttendanceBody, session: Db, now: Now) -> dict:
-    if body.overtime_hours or body.overtime_minutes:
-        body.overtime_said = True
+def attendance(body: Annotated[AttendanceBody, sent(AttendanceBody)], session: Db, now: Now) -> dict:
     return prepare(session, now, "attendance", body)
 
 
 @router.post("/times")
-def times(body: TimesBody, session: Db, now: Now) -> dict:
+def times(body: Annotated[TimesBody, sent(TimesBody)], session: Db, now: Now) -> dict:
     """When the worker came and left, as they say it. Code works out the rest."""
     return prepare(session, now, "times", body)
 
 
 @router.post("/transport")
-def transport(body: TransportBody, session: Db, now: Now) -> dict:
+def transport(body: Annotated[TransportBody, sent(TransportBody)], session: Db, now: Now) -> dict:
     return prepare(session, now, "transport", body)
 
 
 @router.post("/wages")
-def wages(body: NoteBody, session: Db, now: Now) -> dict:
+def wages(body: Annotated[NoteBody, sent(NoteBody)], session: Db, now: Now) -> dict:
     return prepare(session, now, "wages", body)
 
 
 @router.post("/advance")
-def advance(body: AdvanceBody, session: Db, now: Now) -> dict:
+def advance(body: Annotated[AdvanceBody, sent(AdvanceBody)], session: Db, now: Now) -> dict:
     return prepare(session, now, "advance", body)
 
 
 @router.post("/leave")
-def leave(body: LeaveBody, session: Db, now: Now) -> dict:
+def leave(body: Annotated[LeaveBody, sent(LeaveBody)], session: Db, now: Now) -> dict:
     return prepare(session, now, "leave", body)
 
 
 @router.post("/safety", dependencies=[Depends(follow_up)])
-def safety(body: SafetyBody, session: Db, now: Now) -> dict:
+def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, now: Now) -> dict:
     call = find_call(session, body, now)
     unknown = call.worker_id is None
     if body.danger or unknown:
@@ -414,22 +492,22 @@ def safety(body: SafetyBody, session: Db, now: Now) -> dict:
 
 
 @router.post("/equipment")
-def equipment(body: EquipmentBody, session: Db, now: Now) -> dict:
+def equipment(body: Annotated[EquipmentBody, sent(EquipmentBody)], session: Db, now: Now) -> dict:
     return prepare(session, now, "tools", body)
 
 
 @router.post("/material")
-def material(body: MaterialBody, session: Db, now: Now) -> dict:
+def material(body: Annotated[MaterialBody, sent(MaterialBody)], session: Db, now: Now) -> dict:
     return prepare(session, now, "material", body)
 
 
 @router.post("/work-update")
-def work_update(body: WorkUpdateBody, session: Db, now: Now) -> dict:
+def work_update(body: Annotated[WorkUpdateBody, sent(WorkUpdateBody)], session: Db, now: Now) -> dict:
     return prepare(session, now, "work_update", body)
 
 
 @router.post("/cancel")
-def cancel(body: CancelBody, session: Db, now: Now) -> dict:
+def cancel(body: Annotated[CancelBody, sent(CancelBody)], session: Db, now: Now) -> dict:
     """Takes back something the caller reported today. What is settled already goes to a supervisor."""
     if body.what == "equipment":
         body.what = "tools"
@@ -437,7 +515,7 @@ def cancel(body: CancelBody, session: Db, now: Now) -> dict:
 
 
 @router.post("/todays-work")
-def todays_work(body: CallBody, session: Db, now: Now) -> dict:
+def todays_work(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now) -> dict:
     call = find_call(session, body, now)
     conversation = talk(session, call, now)
     if conversation.worker is None:
@@ -446,14 +524,18 @@ def todays_work(body: CallBody, session: Db, now: Now) -> dict:
 
 
 @router.post("/confirm", dependencies=[Depends(follow_up)])
-def confirm(body: ConfirmBody, session: Db, now: Now) -> dict:
+def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, now: Now) -> dict:
     """Saves the read-back draft after a yes. Sending it again repeats the first answer."""
     call = find_call(session, body, now)
     conversation = talk(session, call, now)
     saved = session.get(Turn, body.draft_id)
     if saved and saved.call_id == call.id:
         return answer(after_yes(call), saved.reply, body.draft_id, waiting_for_yes(call))
-    if call.draft is None or call.draft["id"] != body.draft_id or call.state != "confirming":
+    waiting = waiting_for_yes(call)
+    if waiting and (not body.draft_id or (body.draft_id == waiting and not body.answer)):
+        # Without a clear answer to a known question, the question is asked again.
+        return answer("confirm", call.draft["read_back"], waiting)
+    if not waiting or body.draft_id != waiting:
         return answer("not_saved", conversation.say("dropped"))
     if body.answer == "no":
         say = conversation.drop()
@@ -482,9 +564,13 @@ def confirm(body: ConfirmBody, session: Db, now: Now) -> dict:
 
 
 @router.post("/alert-answer")
-def alert_answer(body: AlertAnswerBody, session: Db) -> dict:
+def alert_answer(body: Annotated[AlertAnswerBody, sent(AlertAnswerBody)], session: Db) -> dict:
+    if not body.emergency_call_id:
+        return answer("failed", say(language_code(body.language_name), "try_again"))
     call = session.get(EmergencyCall, body.emergency_call_id)
     if call is None:
         raise HTTPException(404, "No such emergency call")
+    if not body.answer:
+        return answer("ask", say(call.language, "say_again"))
     alerting.record_answer(session, call, body.answer)
     return answer("saved", say(call.language, f"alert_{call.answer}"))

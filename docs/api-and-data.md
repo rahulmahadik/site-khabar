@@ -2,7 +2,9 @@
 
 ## Endpoints for a phone agent
 
-All are `POST` with JSON and need `Authorization: Bearer <AGENT_SECRET>`. Without a secret in `.env` they answer 503. Every body carries the call's `interaction_id`, and most carry `phone` and `language_name`.
+All are `POST` with JSON and need `Authorization: Bearer <AGENT_SECRET>`. Without a secret in `.env` they answer 503. Every body can carry the call's `interaction_id`, `phone` and `language_name`.
+
+Every field may arrive as text, such as `"true"` or `"2.0"`, or be empty or missing. A clear value is understood in any letter case. An empty one counts as not said. For anything unclear, and for an amount or a day that is missing, the status is `ask` and `say` asks for it again. A danger that is not a clear `false` or `no` counts as danger. Without an `interaction_id`, the newest open call from the same phone in the last hour is used.
 
 | Path | What it does |
 | --- | --- |

@@ -8,6 +8,7 @@ from sqlmodel import Session, select, text
 from app.config import Settings
 from app.db import make_engine
 from app.deps import site_now
+from app.languages import say
 from app.models import Emergency, EmergencyCall, Worker
 from app.outbound import CallsNotSent, Outbound
 from tests.conftest import BEARER, CAMPAIGN_SECRET, FRIDAY, PIN, sign_in_as
@@ -174,6 +175,18 @@ def test_guests_can_look_but_not_call(client, alert, phones):
         response = client.post(f"/emergency{path}", data={"text": "x", "language": "en-IN"})
         assert response.status_code == 403
     assert phones.batches == []
+
+
+@pytest.mark.parametrize("unclear", [{}, {"answer": ""}, {"answer": "fine I think"}])
+def test_an_unclear_answer_is_asked_again_and_never_safe(client, alert, phones, db, unclear):
+    press(client, alert, "call")
+    call = call_of(db, "Ramesh Yadav")
+    body = {"emergency_call_id": call.id}
+    asked = client.post("/tools/alert-answer", json=body | unclear, headers=BEARER).json()
+    assert (asked["status"], asked["say"]) == ("ask", say("hi-IN", "say_again"))
+    assert not call_of(db, "Ramesh Yadav").answer
+    assert says(client, call, " Needs Help ").json()["status"] == "saved"
+    assert call_of(db, "Ramesh Yadav").answer == "needs_help"
 
 
 def test_unknown_call_answer_is_refused(client):

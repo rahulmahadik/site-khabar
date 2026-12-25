@@ -242,11 +242,11 @@ def test_queue_shows_on_the_front_page_and_guests_only_look(client, db):
 def test_agent_settles_who_is_calling(tool, db):
     start = tool("caller", phone="+910000000005")
     assert start["known"] is False and "एक से ज़्यादा लोग" in start["greeting"]
-    assert tool("attendance", phone="+910000000005", part="full")["status"] == "ask"
+    assert tool("attendance", day="today", phone="+910000000005", part="full")["status"] == "ask"
     draft = tool("identity", phone="+910000000005", employee_id=1007.0)
     assert draft["status"] == "confirm" and "1 0 0 7" in draft["say"]
     tool("confirm", phone="+910000000005", draft_id=draft["draft_id"], answer="yes")
-    draft = tool("attendance", phone="+910000000005", part="full")
+    draft = tool("attendance", day="today", phone="+910000000005", part="full")
     tool("confirm", phone="+910000000005", draft_id=draft["draft_id"], answer="yes")
     assert [row.worker_id for row in rows(db, Attendance)] == [7]
 
@@ -265,8 +265,8 @@ def test_agent_leaves_a_message_when_nobody_can_be_placed(tool, db):
 
 def test_agent_reports_for_a_coworker(tool, db):
     own = {"phone": "+910000000001"}
-    assert tool("attendance", **own, for_another_worker=True, part="full")["status"] == "ask"
-    draft = tool("attendance", **own, for_employee_id=1007, part="full")
+    assert tool("attendance", day="today", **own, for_another_worker=True, part="full")["status"] == "ask"
+    draft = tool("attendance", day="today", **own, for_employee_id=1007, part="full")
     assert "आईडी 1 0 0 7 के लिए" in draft["say"]
     tool("confirm", **own, draft_id=draft["draft_id"], answer="yes")
     [review] = rows(db, Review)

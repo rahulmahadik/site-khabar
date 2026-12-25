@@ -244,13 +244,13 @@ def test_a_guest_can_see_times_but_not_set_them(day_shift, client, db):
 def test_a_night_shift_told_after_midnight(tool, clock, db, client):
     set_hours(db, 1200, 300)
     clock(at(5, 10))
-    asked = tool("attendance", part="full")
+    asked = tool("attendance", day="today", part="full")
     assert "24 दिसंबर" in asked["say"]
     assert tool("confirm", draft_id=asked["draft_id"], answer="yes")["status"] == "saved"
     assert rows(db, Attendance)[0].day == YESTERDAY
     assert rows(db, Review) == []
     assert tool("caller", interaction="next")["attendance_today"] is True
-    asked = tool("times", came="8:15", left="now")
+    asked = tool("times", day="today", came="8:15", left="now")
     assert "24 दिसंबर: आने का समय रात 8:15, जाने का समय सुबह 5:10" in asked["say"]
     tool("confirm", draft_id=asked["draft_id"], answer="yes")
     [row] = rows(db, DayTimes)
@@ -319,7 +319,7 @@ def test_a_pin_is_enough_for_times_and_transport_but_not_attendance(day_shift, t
     asked = tool("identity", phone=OTHER_PHONE, employee_id="1001")
     assert tool("confirm", phone=OTHER_PHONE, draft_id=asked["draft_id"], answer="yes")["status"] == "pin"
     tool("pin", phone=OTHER_PHONE, pin="4729")
-    for path, fields in [("times", {"came": 8}), ("transport", ride("dropped")), ("attendance", {"part": "full"})]:
+    for path, fields in [("times", {"day": "today", "came": 8}), ("transport", ride("dropped")), ("attendance", {"day": "today", "part": "full"})]:
         asked = tool(path, phone=OTHER_PHONE, **fields)
         tool("confirm", phone=OTHER_PHONE, draft_id=asked["draft_id"], answer="yes")
     assert (len(rows(db, DayTimes)), len(rows(db, Ride)), len(rows(db, Attendance))) == (1, 1, 0)

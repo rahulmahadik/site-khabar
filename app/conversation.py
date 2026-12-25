@@ -604,13 +604,15 @@ class Conversation:
         return self.fill_shape(topic, shape, said, draft_id, danger, about)
 
     def fill_shape(
-        self, topic: str, shape, said: list[str], draft_id: str, danger: bool, about: int | None = None
+        self, topic: str, shape, said: list[str], draft_id: str, danger: bool, about: int | None = None, question: str = ""
     ) -> str:
         """Works out the record and reads it back, or asks for what is missing."""
         self.call.draft = {
             "id": draft_id, "topic": topic, "said": said, "danger": danger, "about": about, "fields": {}
         }
         try:
+            if question:
+                raise rules.Missing(question)
             return getattr(self, f"fill_{topic}", self.fill_note)(shape)
         except rules.Missing as missing:
             self.call.misses += 1
