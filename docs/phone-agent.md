@@ -415,7 +415,7 @@ curl -X POST <YOUR_ADDRESS>/tools/attendance \
   -d '{"interaction_id": "test-1", "phone": "+910000000001", "language_name": "Hindi", "day": "today", "part": "full"}'
 ```
 
-The number belongs to a made-up worker. The answer reads the attendance back. Nothing is saved until `confirm`.
+The number belongs to a made-up worker and is not a valid phone number. The answer reads the attendance back. Nothing is saved until `confirm`.
 
 ## 7. Webhook
 

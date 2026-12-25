@@ -1,6 +1,7 @@
-"""Numbers here are made up, or are the public examples of the phone number library."""
+"""Numbers written here cannot be real. Where a valid one is needed, the phone number library gives its own example."""
 
 import pytest
+from phonenumbers import PhoneNumberFormat, PhoneNumberType, example_number_for_type, format_number
 from sqlmodel import select
 
 from app.models import Call, Worker
@@ -9,31 +10,35 @@ from app.settings_page import set_up
 from tests.conftest import BEARER
 from tests.test_workers import NEW, find
 
-SINGAPORE, INDIA = "+6581234567", "+918123456789"
+
+def example(country):
+    return format_number(example_number_for_type(country, PhoneNumberType.MOBILE), PhoneNumberFormat.E164)
+
+
+SINGAPORE, INDIA, MYANMAR = example("SG"), example("IN"), example("MM")
+# The same numbers as people type them, without the country code.
+SG, IN = SINGAPORE.removeprefix("+65"), INDIA.removeprefix("+91")
+OTHER_SINGAPORE = SINGAPORE[:-1] + "0"
 
 
 @pytest.mark.parametrize(
     ("given", "stored"),
     [
-        *((given, SINGAPORE) for given in (
-            "+6581234567", "+65 8123 4567", "+65-8123-4567", "(+65) 8123 4567", "+65 (8123) 4567", "006581234567",
-            "00 65 8123 4567", " +65\u00a08123\u20114567 ", "\u202a+65 8123 4567\u202c", "＋６５ ８１２３ ４５６７",
+        *((given, "+6500000099") for given in (
+            "+6500000099", "+65 0000 0099", "+65-0000-0099", "(+65) 0000 0099", "+65 (0000) 0099", "006500000099",
+            "00 65 0000 0099", " +65\u00a00000\u20110099 ", "\u202a+65 0000 0099\u202c", "＋６５ ００００ ００９９",
         )),
-        *((given, INDIA) for given in (
-            "8123456789", "81234 56789", "08123456789", "+91 81234 56789", "918123456789", "0091 81234-56789",
-            "+91 081234 56789", "८१२३४५६७८९",
+        *((given, "+910000000099") for given in (
+            "0000000099", "00000 00099", "000000 00099", "+91 00000 00099", "910000000099", "0091 00000-00099",
+            "००००००००९९",
         )),
-        ("00000 00099", "+910000000099"),
-        ("910000000099", "+910000000099"),
-        ("+44 (0)7400 123456", "+447400123456"),
-        ("447400123456", "+447400123456"),
+        (f"+91 0{IN}", INDIA),
+        (example("GB").replace("+44", "+44 (0)"), example("GB")),
         ("+1 (415) 555-0100", "+14155550100"),
         ("14155550100", "+14155550100"),
-        ("971501234567", "+971501234567"),
-        ("+977 984-1234567", "+9779841234567"),
-        ("8801812345678", "+8801812345678"),
-        ("+3725123456", "+3725123456"),
-        ("9591234567", "+919591234567"),
+        *((example(country).removeprefix("+"), example(country)) for country in ("AE", "BD", "GB", "NP")),
+        (MYANMAR, MYANMAR),
+        (MYANMAR.removeprefix("+"), f"+91{MYANMAR.removeprefix('+')}"),
     ],
 )
 def test_numbers_are_kept_in_one_form(given, stored):
@@ -43,11 +48,11 @@ def test_numbers_are_kept_in_one_form(given, stored):
 @pytest.mark.parametrize(
     ("given", "message"),
     [
-        *((given, NO_COUNTRY) for given in ("81234567", "9123 4567", "6123-4567")),
-        *((given, TWO_COUNTRIES) for given in ("6581234567", "65 8123 4567")),
+        *((given, NO_COUNTRY) for given in (SG, f"9{SG[1:4]} {SG[4:]}", f"6{SG[1:4]}-{SG[4:]}")),
+        *((given, TWO_COUNTRIES) for given in (f"65{SG}", f"65 {SG[:4]} {SG[4:]}")),
         *((given, NOT_FULL) for given in (
-            "123", "+", "00", "+65 8123", "+65 8123 4567 89", "+999 1234567", "+91 81234 5678", "0065 8123", "0012345678", "12345678", "812345678",
-            "98123456789", "phone", "8123456789 or 8123456780", "+65+81234567", "1" * 40, "0",
+            "123", "+", "00", "+65 0000", "+65 0000 0099 89", "+999 1234567", "+91 00000 0009", "0065 0000", "0012345678",
+            "12345678", "800000009", "98000000009", "phone", "0000000099 or 0000000098", "+65+00000099", "1" * 40, "0",
         )),
     ],
 )
@@ -58,16 +63,16 @@ def test_other_numbers_say_what_to_type(given, message):
 
 
 def test_a_singapore_worker_is_added_and_changed(client, db):
-    client.post("/workers", data=NEW | {"phone": "+65 8123 4567"})
+    client.post("/workers", data=NEW | {"phone": "+65 0000 0099"})
     asha = find(db, "Asha")
-    assert asha.phone == SINGAPORE
-    client.post(f"/workers/{asha.id}", data=NEW | {"phone": "0091 (81234) 56789"})
-    assert find(db, "Asha").phone == INDIA
+    assert asha.phone == "+6500000099"
+    client.post(f"/workers/{asha.id}", data=NEW | {"phone": "0091 (00000) 00098"})
+    assert find(db, "Asha").phone == "+910000000098"
 
 
 @pytest.mark.parametrize("message", [NO_COUNTRY, TWO_COUNTRIES, NOT_FULL])
 def test_the_form_explains_in_both_languages(client, db, caplog, message):
-    given = {NO_COUNTRY: "8123 4567", TWO_COUNTRIES: "65 8123 4567", NOT_FULL: "8123"}[message]
+    given = {NO_COUNTRY: SG, TWO_COUNTRIES: f"65 {SG}", NOT_FULL: "8123"}[message]
     form = NEW | {"phone": given}
     assert message in client.post("/workers", data=form).text
     client.post("/language", data={"language": "hi"})
@@ -78,7 +83,7 @@ def test_the_form_explains_in_both_languages(client, db, caplog, message):
     assert given not in caplog.text
 
 
-@pytest.mark.parametrize("sent", ["+6581234567", "6581234567", "006581234567", " 6581234567", 6581234567, "6581234567.0"])
+@pytest.mark.parametrize("sent", [SINGAPORE, f"65{SG}", f"0065{SG}", f" 65{SG}", int(f"65{SG}"), f"65{SG}.0"])
 def test_a_singapore_caller_is_known_with_or_without_the_plus(client, db, sent):
     client.post("/workers", data=NEW | {"phone": SINGAPORE})
     start = client.post("/tools/caller", json={"interaction_id": "1", "phone": sent}, headers=BEARER).json()
@@ -86,19 +91,19 @@ def test_a_singapore_caller_is_known_with_or_without_the_plus(client, db, sent):
     assert db.exec(select(Call)).one().phone == SINGAPORE
 
 
-@pytest.mark.parametrize("sent", ["+918123456789", "918123456789", "8123456789", "08123456789"])
+@pytest.mark.parametrize("sent", [INDIA, f"91{IN}", IN, f"0{IN}"])
 def test_an_indian_caller_is_known_however_the_number_comes(client, db, sent):
-    client.post("/workers", data=NEW | {"phone": "81234 56789"})
+    client.post("/workers", data=NEW | {"phone": IN})
     start = client.post("/tools/caller", json={"interaction_id": "1", "phone": sent}, headers=BEARER).json()
     assert start["known"] is True
 
 
 def test_a_number_that_fits_two_workers_names_nobody(client, db):
-    for name, phone in (("Asha", "+6581234567"), ("Bina", "+916581234567")):
+    for name, phone in (("Asha", SINGAPORE), ("Bina", f"+9165{SG}")):
         client.post("/workers", data=NEW | {"name": name, "phone": phone})
-    start = client.post("/tools/caller", json={"interaction_id": "1", "phone": "6581234567"}, headers=BEARER).json()
+    start = client.post("/tools/caller", json={"interaction_id": "1", "phone": f"65{SG}"}, headers=BEARER).json()
     assert start["known"] is False
-    for number, phone, known in (("2", "+6581234567", True), ("3", "+916581234567", False)):
+    for number, phone, known in (("2", SINGAPORE, True), ("3", f"+9165{SG}", False)):
         body = {"interaction_id": number, "phone": phone}
         assert client.post("/tools/caller", json=body, headers=BEARER).json()["known"] is known
 
@@ -109,7 +114,7 @@ def test_sample_numbers_stay_as_they_are(db):
 
 @pytest.mark.parametrize(
     ("typed", "called"),
-    [("006581234567", [SINGAPORE]), ("81234 56789", [INDIA]), ("81234567", []), ("6581234567", [])],
+    [("006500000099", ["+6500000099"]), (IN, [INDIA]), (SG, []), (f"65{SG}", [])],
 )
 def test_the_manager_is_called_only_on_a_clear_number(client, phones, typed, called):
     client.app.state.settings.manager_phone = typed
@@ -129,9 +134,9 @@ def start(client, sent, number="1"):
     ("registered", "sent"),
     [
         *((SINGAPORE, sent) for sent in (
-            "+916581234567", "916581234567", "00916581234567", "+91 65 8123 4567", "06581234567", "+9106581234567",
+            f"+9165{SG}", f"9165{SG}", f"009165{SG}", f"+91 65 {SG}", f"065{SG}", f"+91065{SG}",
         )),
-        ("+3725123456", "+913725123456"),
+        (MYANMAR, f"+91{MYANMAR[1:]}"),
     ],
 )
 def test_an_added_indian_code_still_finds_the_one_worker(client, db, registered, sent):
@@ -145,21 +150,21 @@ def test_an_added_indian_code_still_finds_the_one_worker(client, db, registered,
 def test_an_added_code_never_picks_between_people(client, db):
     client.post("/workers", data=NEW | {"phone": SINGAPORE})
     client.post("/workers", data=NEW | {"name": "Bina", "phone": SINGAPORE})
-    assert start(client, "+916581234567")["known"] is False
+    assert start(client, f"+9165{SG}")["known"] is False
     asha, bina = find(db, "Asha"), find(db, "Bina")
-    client.post(f"/workers/{bina.id}", data=NEW | {"name": "Bina", "phone": "+916581234567"})
-    assert start(client, "+916581234567", "2")["known"] is False
-    assert start(client, "06581234567", "4")["known"] is False
+    client.post(f"/workers/{bina.id}", data=NEW | {"name": "Bina", "phone": f"+9165{SG}"})
+    assert start(client, f"+9165{SG}", "2")["known"] is False
+    assert start(client, f"065{SG}", "4")["known"] is False
     assert start(client, SINGAPORE, "3")["employee_id"] == str(asha.number)
 
 
-@pytest.mark.parametrize("sent", ["+916581234568", "+656581234567", "+9181234567", "+446581234567", "81234567", "06581234568"])
+@pytest.mark.parametrize("sent", [f"+91{OTHER_SINGAPORE[1:]}", f"+6565{SG}", f"+91{SG}", f"+4465{SG}", SG, f"0{OTHER_SINGAPORE[1:]}"])
 def test_nothing_else_is_matched_more_loosely(client, sent):
     client.post("/workers", data=NEW | {"phone": SINGAPORE})
     assert start(client, sent)["known"] is False
 
 
 def test_an_indian_worker_is_not_mistaken_for_a_foreign_one(client):
-    client.post("/workers", data=NEW | {"phone": "+916581234567"})
-    assert start(client, "+916581234567")["name"] == "Asha"
+    client.post("/workers", data=NEW | {"phone": f"+9165{SG}"})
+    assert start(client, f"+9165{SG}")["name"] == "Asha"
     assert start(client, SINGAPORE, "2")["known"] is False

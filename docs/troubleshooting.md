@@ -13,7 +13,7 @@
 | The line keeps asking for yes or no | Say a clear yes, or say what is wrong. A hum does not count |
 | The line asks for an employee ID | The phone is not registered, or several workers share it. The ID is on the worker's profile |
 | The line says the PIN is off for a while | It was wrong three times. Wait 30 minutes, or let the manager set a new one on the worker's page |
-| "The country code is missing" when adding a worker | Type + and the country code first, such as +65 8123 4567 |
+| "The country code is missing" when adding a worker | Type +, then the country code, then the number |
 | The phone line does not know a registered worker | Check the number on their page, with its country code. If two workers fit, the line has to ask |
 | The phone line greets in the wrong language | Check the language on the worker's page. In Sarvam, `first_language` has to be saved into **First language**, and the greeting translations generated again |
 | The phone agent only says it is not sure the words arrived | The app cannot be reached. Check that it runs and that the address in the tools is right |

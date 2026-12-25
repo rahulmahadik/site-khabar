@@ -17,8 +17,8 @@ from sqlmodel import Session, select
 
 from app.models import Worker
 
-NOT_FULL = "Type the full number with + and the country code, such as +91 81234 56789 or +65 8123 4567."
-NO_COUNTRY = "The country code is missing. Type it in front, such as +65 8123 4567 for a Singapore number."
+NOT_FULL = "Type + first, then the country code, then the full number."
+NO_COUNTRY = "The country code is missing. Type it in front of the number, such as +91 or +65."
 TWO_COUNTRIES = "This could be a number from India or Singapore. Type it again with +91 or +65 in front."
 
 

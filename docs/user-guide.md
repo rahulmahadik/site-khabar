@@ -49,7 +49,7 @@ To record money you paid, open the worker under **Workers** and use **Record a p
 
 Add workers under **Workers**, or let them register by calling. A worker who registered by voice is marked as unverified until you check the name and number and tick the box.
 
-**Phone numbers can be from any country.** Type + and the country code first, such as +91 81234 56789 or +65 8123 4567. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the line knows who is calling, and the language you choose is the one it speaks with them.
+**Phone numbers can be from any country.** Type +, then the country code, then the number. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the line knows who is calling, and the language you choose is the one it speaks with them.
 
 Each worker gets a 4 digit employee ID that is unique on the site. It is printed on the payslip. Tell them the number, because the line asks for it when they call from another phone.
 

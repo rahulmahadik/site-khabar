@@ -151,8 +151,8 @@ Dec = "दिस"
 "Check this." = "इसे देख लें।"
 "Enter a number." = "नंबर लिखें।"
 "Enter a number of zero or more." = "शून्य या उससे बड़ा नंबर लिखें।"
-"Type the full number with + and the country code, such as +91 81234 56789 or +65 8123 4567." = "+ और देश के कोड के साथ पूरा नंबर लिखें, जैसे +91 81234 56789 या +65 8123 4567।"
-"The country code is missing. Type it in front, such as +65 8123 4567 for a Singapore number." = "देश का कोड नहीं लिखा है। उसे नंबर से पहले लिखें, जैसे सिंगापुर के नंबर के लिए +65 8123 4567।"
+"Type + first, then the country code, then the full number." = "पहले + फिर देश का कोड और फिर पूरा नंबर लिखें।"
+"The country code is missing. Type it in front of the number, such as +91 or +65." = "देश का कोड नहीं लिखा है। उसे नंबर से पहले लिखें, जैसे +91 या +65।"
 "This could be a number from India or Singapore. Type it again with +91 or +65 in front." = "यह नंबर भारत का भी हो सकता है और सिंगापुर का भी। इसे आगे +91 या +65 लगाकर फिर से लिखें।"
 
 # Topics

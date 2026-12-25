@@ -8,13 +8,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-# Clearly made up, or the public example numbers of the phone number library.
-EXAMPLES = {
-    "8123456789", "9591234567", "6581234567", "6581234568", "8123456780", "98123456789",
-    "81234567", "91234567", "61234567", "656581234567",
-}
 PHONE = re.compile(
-    r"(?<![\w.])(?:"
+    r"(?<![\w.+])(?:"
     r"(?:(?:\+|00)?91[ -]?|0)?[6-9]\d{4}[ -]?\d{5}"  # India
     r"|(?:\+|00)?65[ -]?[3689]\d{3}[ -]?\d{4}|[689]\d{3} ?\d{4}"  # Singapore
     r")(?![\w-])"
@@ -44,14 +39,8 @@ def tracked() -> list[str]:
 def problems(text: str) -> set[str]:
     """What kind of private thing is in the text. Never the thing itself."""
     text = "".join(str(unicodedata.decimal(letter, letter)) for letter in text)
-    numbers = {re.sub(r"\D", "", number) for number in PHONE.findall(text)}
     found = {kind for kind, pattern in PRIVATE.items() if pattern.search(text)}
-    return found | ({"a phone number"} if any(is_real(number) for number in numbers) else set())
-
-
-def is_real(number: str) -> bool:
-    number = number.lstrip("0")
-    return not {number, number.removeprefix("91")} & EXAMPLES
+    return found | ({"a phone number"} if PHONE.search(text) else set())
 
 
 def test_no_tracked_file_holds_something_private():
@@ -91,6 +80,8 @@ def test_the_settings_example_has_no_values():
     ("text", "kind"),
     [
         ("+91 98" + "765 43210", "a phone number"),
+        ("+91 81" + "234 56789", "a phone number"),
+        ("+65 81" + "23 4567", "a phone number"),
         ("098765" + "43210", "a phone number"),
         ("९८७६५" + "४३२१०", "a phone number"),
         ("+65 98" + "76 5432", "a phone number"),
@@ -106,6 +97,6 @@ def test_private_things_are_found(text, kind):
     assert problems(text) == {kind}
 
 
-@pytest.mark.parametrize("text", ["+910000000001", "+15550109999", "+91 81234 56789", "+65 8123 4567", "2026-12-25", "₹12,500"])
+@pytest.mark.parametrize("text", ["+910000000001", "+15550109999", "+91 00000 00099", "+65 0000 0099", "2026-12-25", "₹12,500"])
 def test_made_up_numbers_are_fine(text):
     assert problems(text) == set()
