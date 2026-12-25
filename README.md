@@ -164,6 +164,21 @@ In the browser. The table above shows what the phone line can do.
 - **A clear message when something is down.** The console says what still works, or that a backup model is in use, and takes the message away by itself.
 - **Several sites**, and the whole console in Hindi or English. A worker's words show in the reader's language first, with the original below.
 
+## Where else this could work
+
+Site Khabar is built and tested for construction sites only. The same steps (someone speaks, it is read back, saved after a yes, sent to the right person, and everyone hears the news) fit other places where people work in groups, away from a screen.
+
+| Place | What someone says | What happens next |
+| --- | --- | --- |
+| Internet providers | "The line is cut where they are digging the road" | The field team gets a call, and customers who ring hear that it is already known |
+| Milk collection | "I gave twelve litres, and yesterday nobody came" | The litres are saved, and the missed pickup goes to the route manager |
+| Schools | "The bus is late" | The office sees it, and parents hear it in their language |
+| Electricity and water | "A wire is down near the school" | Danger goes first, and the control room sees it at once |
+| Farms | "I came today and picked twenty kilos" | The day and the weight are saved after a yes |
+| Village offices | "Water will come from six to eight tomorrow" | People who have registered hear it in their language |
+
+These are ideas, not built and not tested. [More places, and what would have to change](docs/where-else.md).
+
 ## Run your own site
 
 ```sh
@@ -186,6 +201,7 @@ Open http://localhost:8000. [Setup](docs/setup.md) explains every setting, backu
 | [Sarvam products](docs/sarvam.md) | Which model is used where |
 | [API and data](docs/api-and-data.md) | The phone agent endpoints and the tables |
 | [Privacy and security](docs/privacy-and-security.md) | What is kept, who sees it and what is sent out |
+| [Where else](docs/where-else.md) | Other places the same steps could fit, and what would have to change |
 | [Known limits](docs/limits.md) | What is not tried or not possible yet, in a few lines |
 | [Troubleshooting](docs/troubleshooting.md) | When something does not work |
 
