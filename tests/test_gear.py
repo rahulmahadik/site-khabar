@@ -49,3 +49,17 @@ def test_guests_only_look(client):
     client.post("/login", data={"password": PIN})
     assert "Give gear</button>" not in client.get("/gear").text
     assert client.post("/gear", data=HELMET).status_code == 403
+
+
+def test_giving_one_worker_gear_keeps_the_others_need_open(client, db):
+    needs = {"topic": "tools", "routed_to": "supervisor", "said": "x", "item": "Helmet"}
+    db.add(Report(draft_id="1", worker_id=1, summary_en="Ramesh needs a helmet", **needs))
+    db.flush()
+    for number in (2, 3):
+        db.add(Report(draft_id=str(number), worker_id=number, summary_en=f"Worker {number} needs one", same_as=1, **needs))
+    db.commit()
+    client.post("/gear", data={"worker_id": "1", "item": "Helmet", "count": "1", "report_id": "1"})
+    db.expire_all()
+    found = [(report.status, report.same_as) for report in db.exec(select(Report).order_by(Report.id))]
+    assert found == [("closed", None), ("open", None), ("open", 2)]
+    assert "Worker 2 needs one" in client.get("/issues").text

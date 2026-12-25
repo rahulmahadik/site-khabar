@@ -43,6 +43,14 @@ def without_gear(session: Session, item: str) -> list[Worker]:
     return session.exec(rules.working().where(Worker.id.not_in(have)).order_by(Worker.name)).all()
 
 
+def keep_the_others_open(session: Session, report_id: int) -> None:
+    """One worker has their gear. The next one who asked now carries the issue."""
+    others = session.exec(select(Report).where(Report.same_as == report_id).order_by(Report.id)).all()
+    for other in others:
+        other.same_as = None if other is others[0] else others[0].id
+        session.add(other)
+
+
 def show_gear(request: Request, session: Session, show: Show, status: int = 200, **more):
     everything = find_gear(session)
     asked = session.exec(
@@ -102,11 +110,13 @@ def give(request: Request, session: Db, now: Now, who: Who, given: Given):
     session.add(GearIssue(worker_id=worker.id, item=item, count=form.count, given_on=now.date()))
     note(session, who, f"Gave {form.count} {item} to {worker.label}")
     if form.report_id:
-        session.exec(
+        met = session.exec(
             update(Report)
             .where(Report.id == form.report_id, Report.worker_id == worker.id, Report.topic == "tools")
             .values(status="closed", decided_at=now)
         )
+        if met.rowcount:
+            keep_the_others_open(session, form.report_id)
     session.commit()
     return RedirectResponse("/gear", 303)
 
