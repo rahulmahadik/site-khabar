@@ -114,6 +114,7 @@ sequenceDiagram
 | Danger reports | Yes | Yes |
 | Reads back, and saves after a yes | Yes | Yes |
 | Takes a message from an unknown caller | Yes | Yes |
+| Takes a delivery note, feedback or a complaint from visitors | Built and tested in the app, not connected to the phone yet | Yes |
 | Times, the ride, wages, advance, leave, material, tools, work updates, today's task, cancelling, PINs | Built and tested in the app, not connected to the phone yet | Yes |
 
 | A real danger report | A new danger, on whichever page is open |
@@ -146,14 +147,15 @@ In the browser. The table above shows what the phone line can do.
 **For the site**
 
 - **Today** puts danger, reports to check, counts and open work on one page.
-- **To check** holds what came from another phone or a new caller, and what was told a day late. It counts only after a person approves it.
+- **To check** holds what came from another phone or a new caller, and what was told a day late. It counts only after a person approves it. A danger from someone unknown waits at the top until a person confirms it.
+- **Visitors**, such as a driver, a supplier, a neighbour or a client, need no ID. They tell the line what they came for, or scan a poster and write it on a short page.
 - **Attendance, wages and payslips**, worked out by code from what was confirmed, with CSV downloads.
 - **Transport and times:** who is still waiting for the vehicle, who missed it, and who came late or left early. It never changes pay.
 - **Announcements** spoken once by the manager or supervisor, checked in every language, then heard by each worker on their next call. The page shows who has heard them. Managers and supervisors can have one spoken in their own voice, if they record their consent. It is off until then and can be deleted.
 - **Requests, issues, stock, safety gear and plans.** Repeat reports of one problem become one issue. A photo of a delivery challan fills the stock list.
 - **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.
 - **Weekly and incident reports** to print.
-- **Emergency alert**, written once, checked in every language, then called out. No real emergency call has been made yet.
+- **Emergency alert**, written once, checked in every language, then called out to approved workers, those on site first. A test list can limit who is ever called. No real emergency call has been made yet.
 - **Workers who leave** are no longer counted or called, and their personal details can be removed.
 - **A login for each supervisor**, added, limited to a site or turned off by the manager. Every change shows who made it.
 - **Search as you type** from any page with `/` or Ctrl+K, and a menu that folds away and counts what waits.

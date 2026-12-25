@@ -111,6 +111,9 @@ IN_HINDI = {
     "Brick work, Third floor, 200 bricks. Water line finished, Second floor": "ईंट का काम, तीसरी मंज़िल, 200 ईंटें। पानी की लाइन पूरी, दूसरी मंज़िल",
 }
 
+# Said by a neighbour, so a person has to confirm it.
+DANGER = ("गेट के बाहर बिजली का तार लटक रहा है", "An electric wire is hanging outside the gate")
+
 MANAGER, SUPERVISOR = "Anita Rao", "Meera Nair"
 
 
@@ -278,6 +281,13 @@ def add_visits(session: Session, today: date) -> None:
         )
 
 
+def add_newcomers(session: Session, today: date) -> None:
+    """A danger from an unknown phone, and someone who registered by calling. Both wait for a person."""
+    session.add(Alert(turn_id="sample-unknown", phone="+910000100055", said=DANGER[0], state="to_confirm", created_at=at(today, 0, 8)))
+    session.add(Translation(said=DANGER[0], language="en-IN", text=DANGER[1]))
+    session.add(Worker(name="Ratan Das", phone="+910000100056", language="bn-IN", site_id=sites.this_site(session).id, verified=False))
+
+
 def add_notices(session: Session, today: date) -> None:
     for number, (text, worker_ids, texts) in enumerate(NOTICES):
         notice = Notice(
@@ -357,6 +367,7 @@ def fill(session: Session, now: datetime) -> None:
     add_gear(session, today)
     add_reviews(session, today, workers)
     add_visits(session, today)
+    add_newcomers(session, today)
     add_notices(session, today)
     add_translations(session)
     add_daily_report(session, today)
