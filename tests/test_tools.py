@@ -9,9 +9,8 @@ from app.deps import site_now
 from app.main import create_app
 from app.models import Alert, Attendance, Call, Report, Worker
 from app.rules import normal_phone
-from tests.conftest import FRIDAY
+from tests.conftest import BEARER, FRIDAY
 
-BEARER = {"Authorization": "Bearer agent-test"}
 RAMESH = "+910000000001"
 
 

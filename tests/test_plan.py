@@ -1,7 +1,7 @@
 from sqlmodel import select
 
 from app.models import PlanLine
-from tests.conftest import PIN, SECRET, person
+from tests.conftest import BEARER, PIN, person, sign_in_as
 
 TOMORROW = "/plan?day=2026-12-26"
 
@@ -42,8 +42,7 @@ def test_failed_translation_can_be_tried_again(client, db, sarvam):
 
 
 def test_guests_only_look(client):
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+    sign_in_as(client, PIN)
     assert "Save the plan" not in client.get("/plan").text
     assert client.post("/plan", data={}).status_code == 403
 
@@ -74,10 +73,9 @@ def test_part_of_a_task_or_another_phone_does_not_finish_it(db, call):
 
 def test_agent_marks_the_task_done(client, db):
     body = {"interaction_id": "1", "phone": "+910000000001", "summary_en": "Finished"}
-    headers = {"Authorization": f"Bearer {SECRET}"}
     asked = body | {"blocked": "false", "finished_task": "true"}
-    draft = client.post("/tools/work-update", json=asked, headers=headers).json()
-    client.post("/tools/confirm", json=body | {"draft_id": draft["draft_id"], "answer": "yes"}, headers=headers)
+    draft = client.post("/tools/work-update", json=asked, headers=BEARER).json()
+    client.post("/tools/confirm", json=body | {"draft_id": draft["draft_id"], "answer": "yes"}, headers=BEARER)
     assert lines(db, "2026-12-25")[1].done_at is not None
 
 

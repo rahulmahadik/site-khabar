@@ -5,7 +5,7 @@ import pytest
 from sqlmodel import select
 
 from app.models import Challan, StockItem, StockUpdate
-from tests.conftest import PIN
+from tests.conftest import PIN, sign_in_as
 
 CEMENT = {"name": "Cement", "unit": "bags", "low_at": "10"}
 JPEG = b"\xff\xd8\xff photo"
@@ -147,8 +147,7 @@ def test_reading_service_down(client, sarvam, db):
 
 
 def test_guests_cannot_change_stock(client):
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+    sign_in_as(client, PIN)
     assert "Add a material" not in client.get("/stock").text
     assert client.post("/stock/items", data=CEMENT).status_code == 403
     assert client.post("/stock/challans", files={"photo": ("a.jpg", JPEG)}).status_code == 403

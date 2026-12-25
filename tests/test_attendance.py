@@ -6,7 +6,7 @@ import pytest
 from sqlmodel import select
 
 from app.models import Attendance, Report, Worker
-from tests.conftest import PIN
+from tests.conftest import PIN, sign_in_as
 
 FULL = {"half_days": "2", "overtime_minutes": "90"}
 
@@ -79,9 +79,8 @@ def test_approved_leave_shows_on_the_register(client, db):
     assert "Friday 25: Leave" in client.get("/attendance?day=2026-12-24").text
 
 
-def test_guests_cannot_mark(client, db):
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+def test_guests_cannot_mark(client):
+    sign_in_as(client, PIN)
     assert "data-open=\"edit\"" not in client.get("/attendance").text
     assert client.get("/attendance/1/edit").status_code == 403
     assert client.post("/attendance/1", data=FULL).status_code == 403

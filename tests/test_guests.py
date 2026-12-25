@@ -18,7 +18,7 @@ from app.models import (
     Worker,
 )
 from app.templating import CLOSED_TO_GUESTS
-from tests.conftest import FRIDAY, PIN, SUPERVISOR
+from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as
 from tests.test_auth import every_route
 
 SECRET_WORDS = "Zebra"
@@ -68,8 +68,7 @@ def every_page(app) -> list[str]:
 
 
 def sign_in(client, password):
-    client.post("/logout")
-    client.post("/login", data={"password": password})
+    sign_in_as(client, password)
 
 
 def leaks(text: str) -> bool:

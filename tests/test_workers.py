@@ -2,10 +2,10 @@ import pytest
 from sqlmodel import select
 
 from app.models import Payment, Worker
-from tests.conftest import PIN
+from tests.conftest import PIN, sign_in_as
 
 NEW = {
-    "name": "Asha", "phone": "98765 00000", "language": "bn-IN", "trade": "Mason",
+    "name": "Asha", "phone": "00000 00099", "language": "bn-IN", "trade": "Mason",
     "home_state": "West Bengal", "daily_wage": "700", "overtime_hour": "100", "verified": "true",
 }
 
@@ -18,9 +18,9 @@ def find(db, name):
 def test_add_a_worker(client, db):
     page = client.post("/workers", data=NEW).text
     asha = find(db, "Asha")
-    assert (asha.phone, asha.daily_wage_paise, asha.verified) == ("+919876500000", 70_000, True)
+    assert (asha.phone, asha.daily_wage_paise, asha.verified) == ("+910000000099", 70_000, True)
     assert asha.agreed_to_calls is False
-    assert "Asha" in page and "9876500000" not in page
+    assert "Asha" in page and "0000000099" not in page
     assert "Added worker Asha, ID 109" in client.get("/changes").text
 
 
@@ -62,9 +62,8 @@ def test_payment_lowers_the_balance(client, db):
     assert refused.status_code == 422 and "above zero" in refused.text
 
 
-def test_guests_can_only_look(client, db):
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+def test_guests_can_only_look(client):
+    sign_in_as(client, PIN)
     page = client.get("/workers/1").text
     assert "Add worker" not in page and "Edit" not in page
     for path in ("/workers", "/workers/1", "/workers/1/payments"):
@@ -85,7 +84,7 @@ def test_older_changes_are_on_the_next_page(client):
     assert "₹2 paid" in client.get(f"/changes?before={link}").text
 
 
-def test_a_new_wage_does_not_change_days_already_worked(client, db):
+def test_a_new_wage_does_not_change_days_already_worked(client):
     client.post("/attendance/1?day=2026-12-24", data={"half_days": "2", "overtime_minutes": "0"})
     client.post("/workers/1", data=NEW | {"phone": "", "daily_wage": "1000"})
     client.post("/attendance/1", data={"half_days": "2", "overtime_minutes": "0"})

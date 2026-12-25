@@ -2,9 +2,7 @@ import pytest
 from sqlmodel import select
 
 from app.models import Payment, Report
-from tests.conftest import PIN, SECRET
-
-BEARER = {"Authorization": f"Bearer {SECRET}"}
+from tests.conftest import BEARER, PIN, sign_in_as
 
 
 @pytest.fixture
@@ -76,8 +74,7 @@ def test_wrong_decisions_are_refused(client, ask):
     assert client.post("/requests/999", data={"decision": "approved"}).status_code == 404
     report = ask("advance", amount_rupees=5)
     assert decide(client, report, "maybe").status_code == 422
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+    sign_in_as(client, PIN)
     assert decide(client, report, "approved").status_code == 403
     assert "Approve</button>" not in client.get("/requests").text
 
@@ -94,7 +91,7 @@ def test_approved_advance_is_paid_once(client, ask, db):
     assert "-₹2,000" in client.get("/workers/1").text
 
 
-def test_material_is_asked_for_decided_and_heard(client, ask, tool, db):
+def test_material_is_asked_for_decided_and_heard(client, ask, tool):
     assert tool("material")["say"].startswith("कौन सा सामान")
     report = ask("material", material="Cement", quantity="20", unit="bags", summary_en="Cement has run out")
     assert (report.item, report.quantity, report.routed_to) == ("Cement", "20 bags", "manager")

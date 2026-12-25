@@ -87,7 +87,7 @@ def test_nothing_of_another_site_is_shown(client, other):
         assert MARK not in shown and "98,765" not in shown and "87,654" not in shown, page
 
 
-def test_records_of_another_site_cannot_be_opened_or_changed(client, other, db):
+def test_records_of_another_site_cannot_be_opened_or_changed(client, other):
     worker = other["worker"]
     for path in [f"/workers/{worker}", f"/wages/{worker}", f"/calls/{other['call']}", "/print/incident/1"]:
         assert client.get(path).status_code == 404, path

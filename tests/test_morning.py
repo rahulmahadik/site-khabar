@@ -6,7 +6,7 @@ from sqlmodel import select
 from app import morning
 from app.config import SITE_TIMEZONE
 from app.models import Attendance, DailyReport, MorningSummary, Report, StockItem, StockUpdate
-from tests.conftest import FRIDAY, PIN
+from tests.conftest import FRIDAY, PIN, sign_in_as
 from tests.test_reports import RECORD
 
 THURSDAY = date(2026, 12, 24)
@@ -92,8 +92,7 @@ def test_empty_days_and_guests(client):
     assert "is written after 6 in the morning" in client.get("/summary").text
     assert "no summary for this day" in client.get("/summary?day=2026-12-01").text
     assert client.get("/summary/2026-12-01/audio.mp3").status_code == 404
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+    sign_in_as(client, PIN)
     assert client.post("/summary").status_code == 403
 
 

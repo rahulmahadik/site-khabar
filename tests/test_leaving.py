@@ -4,7 +4,7 @@ from sqlmodel import Session, SQLModel, select
 
 from app.models import Attendance, EmergencyCall, PlanLine, Report, Review, Site, Worker
 from app.sample_week import fill
-from tests.conftest import FRIDAY, PIN, SUPERVISOR
+from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as
 
 FULL = {"day": "today", "part": "full", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
 
@@ -100,6 +100,5 @@ def test_moving_needs_a_real_other_site_and_a_manager(client):
     assert "Move to another site" not in client.get("/workers/1").text
     assert client.post("/workers/1/move", data={"site_id": 1}).status_code == 404
     assert client.post("/workers/1/move", data={"site_id": 9}).status_code == 404
-    client.post("/logout")
-    client.post("/login", data={"password": SUPERVISOR})
+    sign_in_as(client, SUPERVISOR)
     assert client.post("/workers/1/move", data={"site_id": 2}).status_code == 403

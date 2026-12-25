@@ -10,9 +10,8 @@ from app.config import Settings
 from app.deps import site_now
 from app.main import create_app
 from app.models import Call, CallEnd, Report
-from tests.conftest import FRIDAY, SECRET, SIGNING_SECRET
+from tests.conftest import BEARER, FRIDAY, SECRET, SIGNING_SECRET
 
-BEARER = {"Authorization": f"Bearer {SECRET}"}
 NOW = int(FRIDAY.timestamp())
 
 # The example payload from the Sarvam docs, with a sample worker's number.

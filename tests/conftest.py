@@ -17,6 +17,7 @@ from app.sites import work_in
 from app.topics import TOPICS
 
 SECRET = "agent-test"
+BEARER = {"Authorization": f"Bearer {SECRET}"}
 SIGNING_SECRET = "whsec_test"
 CAMPAIGN_SECRET = "whsec_campaign"
 PASSWORD = "manager-password"
@@ -140,6 +141,11 @@ def visitor(engine, sarvam, phones, monkeypatch):
 def client(visitor):
     visitor.post("/login", data={"password": PASSWORD})
     return visitor
+
+
+def sign_in_as(client, password):
+    client.post("/logout")
+    client.post("/login", data={"password": password})
 
 
 @pytest.fixture

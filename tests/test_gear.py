@@ -2,7 +2,7 @@ import pytest
 from sqlmodel import select
 
 from app.models import GearIssue, Report
-from tests.conftest import PIN
+from tests.conftest import PIN, sign_in_as
 
 HELMET = {"worker_id": "1", "item": "helmet", "count": "1"}
 
@@ -45,8 +45,7 @@ def test_wrong_gear_is_refused(client, db, change):
 
 
 def test_guests_only_look(client):
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+    sign_in_as(client, PIN)
     assert "Give gear</button>" not in client.get("/gear").text
     assert client.post("/gear", data=HELMET).status_code == 403
 

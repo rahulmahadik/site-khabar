@@ -2,9 +2,8 @@ import pytest
 from sqlmodel import select
 
 from app.models import Notice
-from tests.conftest import PIN, SECRET, person
+from tests.conftest import BEARER, PIN, person, sign_in_as
 
-BEARER = {"Authorization": f"Bearer {SECRET}"}
 START = {"text": "Work starts at 8 tomorrow.", "days": "2"}
 
 
@@ -53,7 +52,6 @@ def test_english_is_used_when_it_cannot_be_translated(client, sarvam, greeting):
 def test_wrong_and_guest_announcements_are_refused(client, db):
     for change in ({"text": ""}, {"days": "0"}, {"days": "61"}):
         assert client.post("/announcements", data=START | change).status_code == 422
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+    sign_in_as(client, PIN)
     assert client.post("/announcements", data=START).status_code == 403
     assert db.exec(select(Notice)).all() == []

@@ -6,7 +6,7 @@ import pytest
 from sqlmodel import select
 
 from app.models import DailyReport, Report
-from tests.conftest import FRIDAY, PIN
+from tests.conftest import FRIDAY, PIN, sign_in_as
 
 RECORD = {
     "summary": "तीसरी मंज़िल पर 200 ईंटें लगीं", "summary_en": "200 bricks were laid on the third floor",
@@ -89,8 +89,7 @@ def test_day_filter_and_export(client, speak):
 
 
 def test_guests_cannot_report(client, speak):
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+    sign_in_as(client, PIN)
     assert client.get("/reports").status_code == 200
     assert client.get("/reports/new").status_code == 403
     assert speak().status_code == 403

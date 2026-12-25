@@ -1,10 +1,8 @@
 import pytest
 
 from app.models import Alert
-from tests.conftest import SECRET
+from tests.conftest import BEARER
 from tests.test_worker_line import NOTE, rows
-
-BEARER = {"Authorization": f"Bearer {SECRET}"}
 
 
 @pytest.fixture

@@ -10,10 +10,8 @@ from app.db import make_engine
 from app.deps import site_now
 from app.models import Emergency, EmergencyCall, Worker
 from app.outbound import CallsNotSent, Outbound
-from tests.conftest import CAMPAIGN_SECRET, FRIDAY, PIN, SECRET
+from tests.conftest import BEARER, CAMPAIGN_SECRET, FRIDAY, PIN, sign_in_as
 from tests.test_hooks import sign
-
-BEARER = {"Authorization": f"Bearer {SECRET}"}
 
 
 @pytest.fixture
@@ -132,7 +130,7 @@ def test_a_call_for_help_stays(client, alert, db):
     assert "Needs help" in client.get(f"/emergency/{alert.id}").text
 
 
-def test_failed_sending_is_shown_and_can_be_tried_again(client, alert, phones, db):
+def test_failed_sending_is_shown_and_can_be_tried_again(client, alert, phones):
     phones.broken = True
     press(client, alert, "call")
     assert "Call not sent" in client.get(f"/emergency/{alert.id}").text
@@ -170,8 +168,7 @@ def test_nothing_is_called_when_calling_is_off(client, alert, phones):
 
 
 def test_guests_can_look_but_not_call(client, alert, phones):
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+    sign_in_as(client, PIN)
     assert "Call 2 workers now" not in client.get("/emergency").text
     for path in ("", f"/{alert.id}/call", f"/{alert.id}/again", f"/{alert.id}/end"):
         response = client.post(f"/emergency{path}", data={"text": "x", "language": "en-IN"})

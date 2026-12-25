@@ -7,9 +7,7 @@ from app.config import SITE_TIMEZONE
 from app.deps import site_now
 from app.models import Alert, Report
 from app.rules import site_day
-from tests.conftest import PASSWORD, PIN, SECRET
-
-BEARER = {"Authorization": f"Bearer {SECRET}"}
+from tests.conftest import BEARER, PASSWORD, PIN, sign_in_as
 
 
 @pytest.fixture
@@ -25,7 +23,7 @@ def report(client, db):
     return send
 
 
-def test_an_issue_moves_from_open_to_closed_and_back(client, report, db):
+def test_an_issue_moves_from_open_to_closed_and_back(client, report):
     issue = report("equipment", summary_en="Needs helmets", item="Helmet", count="2")
     assert "Helmet, 2" in client.get("/issues").text
     for status in ("in_progress", "closed", "open"):
@@ -65,16 +63,15 @@ def test_export(client, report):
     assert "Needs helmets" not in client.get("/issues/export.csv?topic=safety").text
 
 
-def test_guests_cannot_move_issues(client, report, db):
+def test_guests_cannot_move_issues(client, report):
     issue = report("safety", summary_en="Broken railing")
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+    sign_in_as(client, PIN)
     assert "Close</button>" not in client.get("/issues").text
     assert client.post(f"/issues/{issue.id}", data={"status": "closed"}).status_code == 403
     assert client.post("/issues/alerts/1").status_code == 403
 
 
-def test_age_is_counted_in_site_days(client, report, db):
+def test_age_is_counted_in_site_days(client, report):
     just_after_midnight = datetime(2026, 12, 25, 0, 30, tzinfo=SITE_TIMEZONE)
     client.app.dependency_overrides[site_now] = lambda: just_after_midnight
     report("safety", summary_en="Broken railing")
@@ -85,7 +82,7 @@ def test_age_is_counted_in_site_days(client, report, db):
     assert "1 day old" in client.get("/issues").text
 
 
-def test_progress_is_information_not_an_issue(client, report, db):
+def test_progress_is_information_not_an_issue(client, report):
     update = report("work-update", summary_en="Second floor water line is finished", blocked="false")
     assert update.status == "noted"
     for page in ("/issues", "/issues?show=closed", "/issues/export.csv"):

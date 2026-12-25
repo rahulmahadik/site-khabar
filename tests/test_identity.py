@@ -7,10 +7,9 @@ from app import identity
 from app.db import make_engine
 from app.models import Alert, Attendance, Call, Payment, Report, Review, Site, Worker
 from app.sites import any_site
-from tests.conftest import FRIDAY, PIN, SECRET, person
+from tests.conftest import BEARER, FRIDAY, PIN, person, sign_in_as
 from tests.test_worker_line import ADVANCE, FULL, HALF, NOTE, rows
 
-BEARER = {"Authorization": f"Bearer {SECRET}"}
 OTHER_PHONE = "+15550107777"
 
 
@@ -181,14 +180,14 @@ def test_reporting_for_a_coworker_is_recorded_as_such(call, db, client):
     assert "told by Ramesh Yadav, ID 101" in client.get("/workers/7").text
 
 
-def test_coworker_needs_an_id(call, db):
+def test_coworker_needs_an_id(call):
     phone = call()
     asked = phone.speak("कमला का पूरा दिन", person("कमला", name_en="Kamla"), topic="attendance", for_other=0.9)
     assert "उनकी कर्मचारी आईडी बोलिए" in asked
     assert "आईडी 105 के लिए" in phone.speak("एक सौ पाँच", person(employee_id="105"), FULL)
 
 
-def test_coworkers_money_is_not_told(call, db):
+def test_coworkers_money_is_not_told(call):
     phone = call()
     reply = phone.speak("102 का कितना बाकी है", person(employee_id="102"), topic="wages", for_other=0.9)
     assert "दर्ज फ़ोन पर बताई जाती है" in reply
@@ -244,8 +243,7 @@ def test_queue_shows_on_the_front_page_and_guests_only_look(client, db):
     hold(db, 1)
     [review] = rows(db, Review)
     assert "1 report needs someone to check who sent it" in client.get("/").text
-    client.post("/logout")
-    client.post("/login", data={"password": PIN})
+    sign_in_as(client, PIN)
     assert "Approve</button>" not in client.get("/review").text
     assert decide(client, review, "approved").status_code == 403
 

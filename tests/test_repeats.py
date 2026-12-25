@@ -2,9 +2,7 @@ import pytest
 from sqlmodel import select
 
 from app.models import Report
-from tests.conftest import SECRET
-
-BEARER = {"Authorization": f"Bearer {SECRET}"}
+from tests.conftest import BEARER
 
 
 @pytest.fixture
