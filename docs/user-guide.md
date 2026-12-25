@@ -67,6 +67,7 @@ Under **Settings** you can also change the site name and the pay day, and add an
 
 Open **Settings**, then **Manage logins**. Add each supervisor by name and choose one site or every site. The password is shown once, so write it down or hand it over then. They sign in with their name and that password, and their name shows on what they approve and change.
 
+- A supervisor can change the password to one of their own under **Settings**, then **Change password**. That signs them out everywhere else.
 - **New password** replaces a forgotten one. The old one stops working.
 - **Turn off** signs them out at once. **Turn on** gives them a new password.
 - Set `MANAGER_NAME` in `.env` to show your own name too.

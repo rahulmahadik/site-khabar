@@ -10,9 +10,10 @@ from app.config import SITE_TIMEZONE, Settings
 from app.db import make_engine
 from app.deps import site_now
 from app.main import create_app
-from app.models import Worker
+from app.models import Supervisor, Worker
 from app.outbound import CallsNotSent
 from app.parts import SORTED, PartsShape
+from app.passwords import hash_password
 from app.sarvam import Heard, SarvamUnavailable
 from app.sites import work_in
 from app.topics import TOPICS
@@ -23,6 +24,7 @@ SIGNING_SECRET = "whsec_test"
 CAMPAIGN_SECRET = "whsec_campaign"
 PASSWORD = "manager-password"
 SUPERVISOR = "supervisor-password"
+SUPERVISOR_HASH = hash_password(SUPERVISOR)
 PIN = "246810"
 FRIDAY = datetime(2026, 12, 25, 18, 0, tzinfo=SITE_TIMEZONE)
 
@@ -151,7 +153,6 @@ def visitor(engine, sarvam, phones, monkeypatch):
         agent_secret=SECRET,
         webhook_signing_secret=SIGNING_SECRET,
         console_password=PASSWORD,
-        supervisor_password=SUPERVISOR,
         guest_pin=PIN,
         manager_phone="+15550109999",
         campaign_signing_secret=CAMPAIGN_SECRET,
@@ -170,8 +171,16 @@ def client(visitor):
 
 
 def sign_in_as(client, password):
+    """A supervisor signs in with a name. The manager and a guest only have a password or a PIN."""
+    name = ""
+    if password == SUPERVISOR:
+        name = "Kiran Rao"
+        with Session(client.app.state.engine) as session:
+            if session.exec(select(Supervisor).where(Supervisor.name == name)).first() is None:
+                session.add(Supervisor(name=name, password_hash=SUPERVISOR_HASH))
+                session.commit()
     client.post("/logout")
-    client.post("/login", data={"password": password})
+    return client.post("/login", data={"name": name, "password": password}, follow_redirects=False)
 
 
 @pytest.fixture

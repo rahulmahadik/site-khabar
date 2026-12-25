@@ -40,7 +40,6 @@ Fill in `.env` before starting. Then open http://localhost:8000 and sign in. The
 | `SARVAM_API_KEY` | Hearing, speaking, translating, reading a challan | |
 | `CONSOLE_PASSWORD` | Signing in as the manager | At least 12 characters |
 | `MANAGER_NAME` | Showing the manager's name on approvals and changes | Optional |
-| `SUPERVISOR_PASSWORD` | One shared login for supervisors | At least 12 characters. Optional. A login for each person is better, under **Settings** |
 | `GUEST_PIN` | Letting someone look without changing anything | At least 6 characters. Optional |
 | `AGENT_SECRET` | The phone line | A long random value of your own. See [Connect a phone agent](phone-agent.md) |
 | `WEBHOOK_SIGNING_SECRET` | The end of each phone call | Shown by Sarvam when you save the webhook |

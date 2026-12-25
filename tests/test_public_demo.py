@@ -35,7 +35,7 @@ def service():
 
 @pytest.fixture
 def site(tmp_path, service, clock, monkeypatch):
-    for name in ("AGENT_SECRET", "SUPERVISOR_PASSWORD", "GUEST_PIN", "MANAGER_PHONE", "SARVAM_VOICE_AGENTS_API_KEY"):
+    for name in ("AGENT_SECRET", "GUEST_PIN", "MANAGER_PHONE", "SARVAM_VOICE_AGENTS_API_KEY"):
         monkeypatch.setenv(name, "a-real-secret-value")
     monkeypatch.setenv("OUTBOUND_CALLS", "on")
     (tmp_path / "copies").mkdir()

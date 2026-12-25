@@ -67,7 +67,7 @@ def test_removing_details_leaves_no_trace_of_the_person(client, call, db):
 
 def test_only_the_manager_may_do_this(visitor):
     for password in (SUPERVISOR, PIN):
-        visitor.post("/login", data={"password": password})
+        sign_in_as(visitor, password)
         assert visitor.post("/workers/1/left").status_code == 403
         assert visitor.post("/workers/1/erase").status_code == 403
 

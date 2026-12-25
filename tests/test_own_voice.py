@@ -14,7 +14,7 @@ from app.own_voice import CONSENT, agrees
 from app.sarvam import Sarvam
 from app.templating import LANGUAGE_COOKIE
 from app.watch import look
-from tests.conftest import PIN, SUPERVISOR, sign_in_as
+from tests.conftest import PIN, sign_in_as
 from tests.test_logins import give, sign_in  # noqa: F401
 from tests.test_notices import announce, check  # noqa: F401
 
@@ -164,12 +164,11 @@ def test_the_change_log_has_the_consent_and_the_deletion(client, db, record):
     ]
 
 
-def test_only_a_known_person_can_use_their_voice(client, record):
-    for password in (SUPERVISOR, PIN):
-        sign_in_as(client, password)
-        assert client.get("/announcements/1/voice").status_code == 403
-        assert client.post("/announcements/1/voice", files={"audio": ("a.wav", recording())}).status_code == 403
-        assert "Use my own voice" not in client.get("/announcements").text
+def test_a_guest_cannot_use_their_voice(client, record):
+    sign_in_as(client, PIN)
+    assert client.get("/announcements/1/voice").status_code == 403
+    assert client.post("/announcements/1/voice", files={"audio": ("a.wav", recording())}).status_code == 403
+    assert "Use my own voice" not in client.get("/announcements").text
 
 
 def test_a_supervisor_with_their_own_login_can(client, record, give):  # noqa: F811

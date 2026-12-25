@@ -44,10 +44,9 @@ CONSENT = {
 REFUSALS = {"not", "no", "never", "don't", "dont", "disagree", "नहीं", "नही", "ना", "मत", "असहमत"}
 
 
-def own_login_only(request: Request) -> None:
-    """The shared supervisor password does not say who is speaking. The public demo clones nobody."""
-    if request.app.state.visitor or not request.state.own_login:
-        raise HTTPException(403, "Only someone with their own login can use their own voice")
+def not_for_visitors(request: Request) -> None:
+    if request.app.state.visitor:
+        raise HTTPException(403, "The demo copies nobody's voice")
 
 
 router = APIRouter(prefix="/announcements/{notice_id}/voice", dependencies=[Depends(signed_in), Depends(staff_only)])
@@ -114,13 +113,13 @@ def still_playing(notice: Notice, today: date) -> None:
         raise HTTPException(409, "This announcement has finished")
 
 
-@router.get("", dependencies=[Depends(own_login_only)])
+@router.get("", dependencies=[Depends(not_for_visitors)])
 def voice_page(request: Request, now: Now, notice: Found):
     still_playing(notice, now.date())
     return show(request, notice)
 
 
-@router.post("", dependencies=[Depends(own_login_only)])
+@router.post("", dependencies=[Depends(not_for_visitors)])
 def make(request: Request, session: Db, sarvam: Voice, now: Now, who: Who, notice: Found, audio: UploadFile):
     still_playing(notice, now.date())
     sample, _ = read_recording(audio)

@@ -43,8 +43,6 @@ def matches(given: str, expected: SecretStr, shortest: int) -> bool:
 def role_for(settings: Settings, given: str) -> str | None:
     if matches(given, settings.console_password, MIN_PASSWORD):
         return "manager"
-    if matches(given, settings.supervisor_password, MIN_PASSWORD):
-        return "supervisor"
     if matches(given, settings.guest_pin, MIN_PIN):
         return "guest"
     return None
@@ -70,12 +68,12 @@ def signed_in(request: Request, session: Db, settings: Config, now: Now) -> None
     if found is None or found.expires_at <= now.timestamp():
         raise SignInNeeded
     person = session.get(Supervisor, found.supervisor_id) if found.supervisor_id else None
-    if person and not person.active:
+    if (found.role == "supervisor" and person is None) or (person and not person.active):
         raise SignInNeeded
     request.state.role = found.role
     request.state.who = full_name(settings, found.role, person)
     request.state.is_manager = found.role == "manager"
-    request.state.own_login = request.state.is_manager or person is not None
+    request.state.person = person
     request.state.can_edit = found.role in ("manager", "supervisor")
     allowed = person.site_id if person else None
     request.state.sites = [site for site in sites.all_sites(session) if allowed in (None, site.id)]

@@ -185,6 +185,7 @@ def create_app(
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     for module in ROUTED:
         app.include_router(module.router)
+    app.include_router(logins.own)
 
     app.add_exception_handler(auth.SignInNeeded, auth.sign_in_needed)
 

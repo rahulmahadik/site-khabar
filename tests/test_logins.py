@@ -2,6 +2,7 @@ import re
 from datetime import timedelta
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlmodel import Session, select, text
 
 from app.db import make_engine
@@ -17,7 +18,7 @@ from app.models import (
     Supervisor,
     Worker,
 )
-from tests.conftest import FRIDAY, PASSWORD, PIN, SUPERVISOR, sign_in_as
+from tests.conftest import FRIDAY, PASSWORD, PIN, sign_in_as
 from tests.test_worker_line import FULL
 
 PAGE = "/settings/supervisors"
@@ -78,7 +79,7 @@ def test_a_wrong_name_or_password_gets_the_same_answer(client, give, name, right
 
 def test_the_shared_logins_work_without_a_name_only(client, give):
     give()
-    for shared in (PASSWORD, SUPERVISOR, PIN):
+    for shared in (PASSWORD, PIN):
         assert sign_in(client, "", shared) == 303
         assert sign_in(client, "Meera Nair", shared) == 401
 
@@ -179,7 +180,7 @@ def test_the_worker_line_keeps_to_the_site_too(client, give, second_site, db, ca
 
 def test_only_the_manager_manages_logins(client, give):
     password = give()
-    for sign in ({"password": SUPERVISOR}, {"password": PIN}, {"name": "Meera Nair", "password": password}):
+    for sign in ({"password": PIN}, {"name": "Meera Nair", "password": password}):
         client.post("/logout")
         client.post("/login", data=sign)
         assert client.get(PAGE).status_code == 403
@@ -268,3 +269,54 @@ def test_a_day_set_in_the_console_changes_only_after_a_check(client, call, db):
     db.expire_all()
     row = db.exec(select(Attendance)).one()
     assert (row.half_days, row.edited_by) == (2, "")
+
+
+def change(client, old, new, again=None):
+    return client.post("/settings/password", data={"old": old, "new": new, "again": new if again is None else again})
+
+
+def test_a_supervisor_changes_their_own_password(client, give, db):
+    given, mine = give(), "my own long password"
+    here = client
+    sign_in(here, "Meera Nair", given)
+    assert "Change password" in here.get("/settings").text
+    elsewhere = TestClient(client.app)
+    sign_in(elsewhere, "Meera Nair", given)
+    assert change(here, given, mine).status_code == 200
+    assert here.get("/settings/password").status_code == 200
+    assert elsewhere.get("/", follow_redirects=False).headers["location"] == "/login"
+    assert sign_in(elsewhere, "Meera Nair", given) == 401
+    assert sign_in(elsewhere, "Meera Nair", mine) == 303
+    change_noted = db.exec(select(Change).order_by(Change.id.desc())).first()
+    assert (change_noted.who, change_noted.what) == ("Meera Nair, supervisor", "Changed their own password")
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "again", "problem"),
+    [
+        ("wrong", "my own long password", None, "That is not your password now."),
+        ("", "too short", None, "Use at least 12 characters."),
+        ("", "my own long password", "another long password", "This is not the same"),
+    ],
+)
+def test_a_password_that_cannot_be_used_is_explained(client, give, old, new, again, problem):
+    given = give()
+    sign_in(client, "Meera Nair", given)
+    page = change(client, old or given, new, again)
+    assert page.status_code == 422 and problem in page.text and new not in page.text
+    assert sign_in(client, "Meera Nair", given) == 303
+
+
+def test_the_password_now_cannot_be_guessed_there(client, give):
+    given = give()
+    sign_in(client, "Meera Nair", given)
+    for _ in range(10):
+        change(client, "wrong", "my own long password")
+    assert change(client, given, "my own long password").status_code == 429
+
+
+@pytest.mark.parametrize("password", [PASSWORD, PIN])
+def test_the_manager_and_a_guest_have_no_password_here(client, password):
+    sign_in_as(client, password)
+    assert "Change password" not in client.get("/settings").text
+    assert client.get("/settings/password").status_code == 403 == change(client, password, "x" * 12).status_code

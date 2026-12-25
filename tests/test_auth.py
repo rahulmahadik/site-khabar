@@ -10,7 +10,7 @@ from app.config import Settings
 from app.deps import site_now
 from app.main import create_app
 from app.models import LoginSession
-from tests.conftest import FRIDAY, PASSWORD, PIN, SUPERVISOR
+from tests.conftest import FRIDAY, PASSWORD, PIN, SUPERVISOR, sign_in_as
 
 
 def login(visitor, password):
@@ -30,7 +30,7 @@ def test_calls_need_a_login(visitor):
 
 @pytest.mark.parametrize("password", [PASSWORD, SUPERVISOR, PIN])
 def test_password_and_pin_open_the_console(visitor, password):
-    response = login(visitor, password)
+    response = sign_in_as(visitor, password)
     cookie = response.headers["set-cookie"]
     assert response.status_code == 303
     assert "HttpOnly" in cookie and "SameSite=lax" in cookie
@@ -106,9 +106,9 @@ def test_a_wrong_link_is_explained_in_words(client, path, advice):
 
 
 def test_supervisor_runs_the_site_but_not_the_money(visitor):
-    login(visitor, SUPERVISOR)
+    sign_in_as(visitor, SUPERVISOR)
     marked = visitor.post("/attendance/1", data={"half_days": "2", "overtime_minutes": "0"})
-    assert marked.status_code == 200 and "Supervisor" in visitor.get("/changes").text
+    assert marked.status_code == 200 and "Kiran Rao, supervisor" in visitor.get("/changes").text
     for path in ("/plan", "/stock", "/reports/new", "/emergency"):
         assert visitor.get(path).status_code == 200
     for path in ("/workers", "/workers/1/payments", "/settings", "/requests/1", "/requests/1/paid"):

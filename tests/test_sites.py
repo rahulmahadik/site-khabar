@@ -27,7 +27,7 @@ from app.models import (
 from app.morning import write_if_missing
 from app.repeats import join_repeats
 from app.sites import work_in
-from tests.conftest import FRIDAY, PIN, SUPERVISOR
+from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as
 
 TODAY = FRIDAY.date()
 MARK = "Peepal"
@@ -122,7 +122,7 @@ def test_adding_a_site_opens_it(client):
 
 def test_who_may_add_and_change_the_site(visitor, engine):
     for password in (SUPERVISOR, PIN):
-        visitor.post("/login", data={"password": password})
+        sign_in_as(visitor, password)
         assert visitor.post("/settings/sites", data={"new_name": "X"}).status_code == 403
         assert visitor.post("/site", data={"site_id": 1}).status_code == 200
         assert visitor.post("/site", data={"site_id": 99}).status_code == 404

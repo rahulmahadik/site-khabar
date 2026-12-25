@@ -17,7 +17,6 @@ class Settings(BaseSettings):
     console_password: SecretStr = SecretStr("")
     # Shown next to what the manager approves or changes.
     manager_name: str = ""
-    supervisor_password: SecretStr = SecretStr("")
     guest_pin: SecretStr = SecretStr("")
 
     # Writes the morning summary by itself after six.

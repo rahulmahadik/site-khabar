@@ -29,7 +29,7 @@
       <p class="mt-1 text-sm text-muted">{% if request.app.state.demo %}No password is needed for the demo.{% else %}Use your own name and password, the manager's password or a guest PIN.{% endif %}</p>
       {% if request.app.state.demo %}<form method="post" action="/demo" class="mt-7 rounded-xl border border-line bg-surface p-5"><p class="text-sm text-soft">Everything here is made up. Look around freely, nobody is called.</p>{% if request.app.state.visitor %}<p class="mt-2 text-sm text-soft">You get your own private copy. It is deleted after two quiet hours. The real phone line's number is given to the judges in the submission.</p>{% endif %}<button class="button mt-4 hidden w-full py-3 text-base lg:block">Open the demo</button></form>
       {% else %}<form method="post" action="/login" class="mt-7 flex flex-col gap-4" data-busy="Signing in">
-        <label class="text-sm font-medium text-soft">Name, for a supervisor with their own login
+        <label class="text-sm font-medium text-soft">Name, for a supervisor
           <input name="name" value="{{ name }}" maxlength="60" autocomplete="username" autocapitalize="words" spellcheck="false" class="field py-3">
         </label>
         <label class="text-sm font-medium text-soft">Password or PIN

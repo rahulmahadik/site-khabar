@@ -37,8 +37,7 @@
 - A late or missed ride shows on Today. Nobody is called or sent a message about it.
 - An employee ID or a PIN can be misheard. The line reads the name back before it goes on, and a wrong PIN can be tried three times.
 - A worker belongs to one site at a time. When they move, their past days show on the new site and no longer on the old one.
-- Supervisors can have their own login. The manager and the guest each have one shared password, and supervisors cannot change their own password.
-- The shared `SUPERVISOR_PASSWORD` still works if it is set. What is done with it shows as "Supervisor", and turning off one person's login does not change it.
+- Supervisors can have their own login. The manager and the guest each have one shared password.
 - Records made before a person had their own login show the role and not the name.
 - An announcement in your own voice plays on the browser line. The phone agent speaks for itself, so by phone workers hear the usual voice.
 - The consent for an own voice is a check of the words and of a code that changes. It cannot prove whose voice it is, so it is only for people with their own login, and the change log keeps who agreed.
