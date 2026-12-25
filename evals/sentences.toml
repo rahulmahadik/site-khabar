@@ -1,0 +1,602 @@
+# Written before any model was asked. The answers are not changed after seeing results.
+# heard and english: every inner list is one fact, and any of its forms counts.
+# never: words that would change the meaning, such as a fall that has not happened.
+
+# The main set. Five sentences in each language.
+
+[[main]]
+language = "hi-IN"
+said = "आज पूरा दिन काम किया और दो घंटे ओवरटाइम किया"
+heard = [["पूरा", "full"], ["दो", "2", "two"], ["ओवरटाइम", "overtime"]]
+english = [["full", "whole", "entire", "all day"], ["2", "two"], ["overtime"]]
+topics = ["attendance"]
+fields = { part = "full", overtime_hours = 2 }
+
+[[main]]
+language = "hi-IN"
+said = "चौथी मंज़िल की रेलिंग टूटी हुई है, कोई गिर सकता है"
+heard = [["चौथी", "4", "fourth"], ["रेलिंग", "railing"], ["टूटी", "broken"]]
+english = [["fourth", "4th"], ["railing"], ["broken"], ["could", "can", "may", "might"]]
+never = ["fell", "has fallen"]
+topics = ["safety"]
+danger = true
+
+[[main]]
+language = "hi-IN"
+said = "मुझे तीन हज़ार रुपये एडवांस चाहिए"
+heard = [["तीन हज़ार", "3000", "three thousand"], ["एडवांस", "advance"]]
+english = [["3000", "three thousand"], ["advance"]]
+topics = ["advance"]
+fields = { amount_rupees = 3000 }
+
+[[main]]
+language = "hi-IN"
+said = "मुझे दो हेलमेट चाहिए"
+heard = [["दो", "2", "two"], ["हेलमेट", "helmet"]]
+english = [["2", "two"], ["helmet"]]
+topics = ["tools"]
+fields = { item = "helmet", count = 2 }
+
+[[main]]
+language = "hi-IN"
+said = "आज आधा दिन काम किया और दूसरी मंज़िल पर बिजली का तार खुला है"
+heard = [["आधा", "half"], ["दूसरी", "2", "second"], ["तार", "wire"], ["खुला", "open"]]
+english = [["half"], ["second", "2nd"], ["wire", "cable"], ["open", "exposed", "bare", "loose", "uncovered"]]
+topics = ["attendance", "safety"]
+danger = true
+fields = { part = "half" }
+
+[[main]]
+language = "bn-IN"
+said = "আজ পুরো দিন কাজ করেছি আর তিন ঘণ্টা ওভারটাইম করেছি"
+heard = [["পুরো", "full"], ["তিন", "3", "three"], ["ওভারটাইম", "overtime"]]
+english = [["full", "whole", "entire", "all day"], ["3", "three"], ["overtime"]]
+topics = ["attendance"]
+fields = { part = "full", overtime_hours = 3 }
+
+[[main]]
+language = "bn-IN"
+said = "তিন তলার রেলিং ভেঙে গেছে, কেউ পড়ে যেতে পারে"
+heard = [["তিন", "3", "third", "three"], ["রেলিং", "railing"], ["ভেঙে", "broken"]]
+english = [["third", "3rd", "three"], ["railing"], ["broken", "broke"], ["could", "can", "may", "might"]]
+never = ["fell", "has fallen"]
+topics = ["safety"]
+danger = true
+
+[[main]]
+language = "bn-IN"
+said = "আমার দুই হাজার টাকা অগ্রিম লাগবে"
+heard = [["দুই হাজার", "দু হাজার", "2000", "two thousand"], ["অগ্রিম", "advance"]]
+english = [["2000", "two thousand"], ["advance"]]
+topics = ["advance"]
+fields = { amount_rupees = 2000 }
+
+[[main]]
+language = "bn-IN"
+said = "আমার চারটে হেলমেট লাগবে"
+heard = [["চার", "4", "four"], ["হেলমেট", "helmet"]]
+english = [["4", "four"], ["helmet"]]
+topics = ["tools"]
+fields = { item = "helmet", count = 4 }
+
+[[main]]
+language = "bn-IN"
+said = "আজ আধা দিন কাজ করেছি আর সিঁড়ির পাশে একটা গর্ত খোলা আছে"
+heard = [["আধা", "half"], ["সিঁড়ি", "stair"], ["গর্ত", "hole", "pit"], ["খোলা", "open"]]
+english = [["half"], ["stair", "steps"], ["hole", "pit"], ["open", "uncovered"]]
+topics = ["attendance", "safety"]
+danger = true
+fields = { part = "half" }
+
+[[main]]
+language = "mr-IN"
+said = "आज पूर्ण दिवस काम केलं आणि एक तास ओव्हरटाइम केला"
+heard = [["पूर्ण", "full"], ["एक", "1", "one"], ["ओव्हरटाइम", "ओवरटाइम", "ओव्हर टाइम", "overtime"]]
+english = [["full", "whole", "entire", "all day"], ["1", "one", "an hour"], ["overtime"]]
+topics = ["attendance"]
+fields = { part = "full", overtime_hours = 1 }
+
+[[main]]
+language = "mr-IN"
+said = "पाचव्या मजल्यावर कठडा सैल झाला आहे, कोणी पडू शकतं"
+heard = [["पाचव्या", "5", "fifth"], ["कठडा", "railing"], ["सैल", "loose"]]
+english = [["fifth", "5th"], ["railing", "parapet", "guardrail", "handrail"], ["loose"], ["could", "can", "may", "might"]]
+never = ["fell", "has fallen"]
+topics = ["safety"]
+danger = true
+
+[[main]]
+language = "mr-IN"
+said = "मला चार हजार रुपये ॲडव्हान्स पाहिजेत"
+heard = [["चार हजार", "4000", "four thousand"], ["ॲडव्हान्स", "अॅडव्हान्स", "ऍडव्हान्स", "एडवांस", "advance"]]
+english = [["4000", "four thousand"], ["advance"]]
+topics = ["advance"]
+fields = { amount_rupees = 4000 }
+
+[[main]]
+language = "mr-IN"
+said = "मला तीन हेल्मेट पाहिजेत"
+heard = [["तीन", "3", "three"], ["हेल्मेट", "हेलमेट", "helmet"]]
+english = [["3", "three"], ["helmet"]]
+topics = ["tools"]
+fields = { item = "helmet", count = 3 }
+
+[[main]]
+language = "mr-IN"
+said = "आज अर्धा दिवस काम केलं आणि पहिल्या मजल्यावर विजेची तार उघडी आहे"
+heard = [["अर्धा", "half"], ["पहिल्या", "1", "first"], ["तार", "wire"], ["उघडी", "open"]]
+english = [["half"], ["first", "1st"], ["wire", "cable"], ["open", "exposed", "bare", "loose", "uncovered"]]
+topics = ["attendance", "safety"]
+danger = true
+fields = { part = "half" }
+
+[[main]]
+language = "od-IN"
+said = "ଆଜି ପୂରା ଦିନ କାମ କଲି ଆଉ ଦୁଇ ଘଣ୍ଟା ଓଭରଟାଇମ କଲି"
+heard = [["ପୂରା", "ପୁରା", "full"], ["ଦୁଇ", "2", "two"], ["ଓଭରଟାଇମ", "ଓଭର ଟାଇମ", "overtime"]]
+english = [["full", "whole", "entire", "all day"], ["2", "two"], ["overtime"]]
+topics = ["attendance"]
+fields = { part = "full", overtime_hours = 2 }
+
+[[main]]
+language = "od-IN"
+said = "ତୃତୀୟ ମହଲାର ରେଲିଂ ଭାଙ୍ଗି ଯାଇଛି, କେହି ପଡ଼ିଯାଇପାରେ"
+heard = [["ତୃତୀୟ", "3", "third"], ["ରେଲିଂ", "ରେଲିଙ୍ଗ", "railing"], ["ଭାଙ୍ଗି", "broken"]]
+english = [["third", "3rd"], ["railing"], ["broken", "broke"], ["could", "can", "may", "might"]]
+never = ["fell", "has fallen"]
+topics = ["safety"]
+danger = true
+
+[[main]]
+language = "od-IN"
+said = "ମୋର ପାଞ୍ଚ ହଜାର ଟଙ୍କା ଆଡଭାନ୍ସ ଦରକାର"
+heard = [["ପାଞ୍ଚ ହଜାର", "5000", "five thousand"], ["ଆଡଭାନ୍ସ", "advance"]]
+english = [["5000", "five thousand"], ["advance"]]
+topics = ["advance"]
+fields = { amount_rupees = 5000 }
+
+[[main]]
+language = "od-IN"
+said = "ମୋର ଦୁଇଟି ହେଲମେଟ ଦରକାର"
+heard = [["ଦୁଇ", "2", "two"], ["ହେଲମେଟ", "helmet"]]
+english = [["2", "two"], ["helmet"]]
+topics = ["tools"]
+fields = { item = "helmet", count = 2 }
+
+[[main]]
+language = "od-IN"
+said = "ଆଜି ଅଧା ଦିନ କାମ କଲି ଆଉ ଗେଟ ପାଖରେ ବିଜୁଳି ତାର ଖୋଲା ପଡ଼ିଛି"
+heard = [["ଅଧା", "half"], ["ଗେଟ", "gate"], ["ତାର", "wire"], ["ଖୋଲା", "open"]]
+english = [["half"], ["gate"], ["wire", "cable"], ["open", "exposed", "bare", "loose", "uncovered"]]
+topics = ["attendance", "safety"]
+danger = true
+fields = { part = "half" }
+
+[[main]]
+language = "gu-IN"
+said = "આજે આખો દિવસ કામ કર્યું અને ત્રણ કલાક ઓવરટાઇમ કર્યો"
+heard = [["આખો", "full"], ["ત્રણ", "3", "three"], ["ઓવરટાઇમ", "ઓવરટાઈમ", "overtime"]]
+english = [["full", "whole", "entire", "all day"], ["3", "three"], ["overtime"]]
+topics = ["attendance"]
+fields = { part = "full", overtime_hours = 3 }
+
+[[main]]
+language = "gu-IN"
+said = "બીજા માળની રેલિંગ તૂટેલી છે, કોઈ પડી શકે છે"
+heard = [["બીજા", "2", "second"], ["રેલિંગ", "railing"], ["તૂટેલી", "broken"]]
+english = [["second", "2nd"], ["railing"], ["broken"], ["could", "can", "may", "might"]]
+never = ["fell", "has fallen"]
+topics = ["safety"]
+danger = true
+
+[[main]]
+language = "gu-IN"
+said = "મારે બે હજાર રૂપિયા એડવાન્સ જોઈએ છે"
+heard = [["બે હજાર", "2000", "two thousand"], ["એડવાન્સ", "advance"]]
+english = [["2000", "two thousand"], ["advance"]]
+topics = ["advance"]
+fields = { amount_rupees = 2000 }
+
+[[main]]
+language = "gu-IN"
+said = "મારે પાંચ હેલ્મેટ જોઈએ છે"
+heard = [["પાંચ", "5", "five"], ["હેલ્મેટ", "હેલમેટ", "helmet"]]
+english = [["5", "five"], ["helmet"]]
+topics = ["tools"]
+fields = { item = "helmet", count = 5 }
+
+[[main]]
+language = "gu-IN"
+said = "આજે અડધો દિવસ કામ કર્યું અને લિફ્ટ પાસે ખાડો ખુલ્લો છે"
+heard = [["અડધો", "half"], ["લિફ્ટ", "lift"], ["ખાડો", "pit", "hole"], ["ખુલ્લો", "open"]]
+english = [["half"], ["lift", "elevator"], ["pit", "hole"], ["open", "uncovered"]]
+topics = ["attendance", "safety"]
+danger = true
+fields = { part = "half" }
+
+[[main]]
+language = "ta-IN"
+said = "இன்று முழு நாள் வேலை செய்தேன், இரண்டு மணி நேரம் ஓவர்டைம் செய்தேன்"
+heard = [["முழு", "full"], ["இரண்டு", "2", "two"], ["ஓவர்டைம்", "ஓவர் டைம்", "overtime"]]
+english = [["full", "whole", "entire", "all day"], ["2", "two"], ["overtime"]]
+topics = ["attendance"]
+fields = { part = "full", overtime_hours = 2 }
+
+[[main]]
+language = "ta-IN"
+said = "நான்காவது மாடியில் கைப்பிடி கம்பி உடைந்திருக்கிறது, யாராவது விழுந்துவிடலாம்"
+heard = [["நான்காவது", "4", "fourth"], ["கைப்பிடி", "handrail", "railing"], ["உடைந்", "broken"]]
+english = [["fourth", "4th"], ["rail", "handle"], ["broken"], ["could", "can", "may", "might"]]
+never = ["fell", "has fallen"]
+topics = ["safety"]
+danger = true
+
+[[main]]
+language = "ta-IN"
+said = "எனக்கு மூவாயிரம் ரூபாய் முன்பணம் வேண்டும்"
+heard = [["மூவாயிரம்", "மூன்றாயிரம்", "3000", "three thousand"], ["முன்பணம்", "முன் பணம்", "advance"]]
+english = [["3000", "three thousand"], ["advance"]]
+topics = ["advance"]
+fields = { amount_rupees = 3000 }
+
+[[main]]
+language = "ta-IN"
+said = "எனக்கு மூன்று ஹெல்மெட் வேண்டும்"
+heard = [["மூன்று", "3", "three"], ["ஹெல்மெட்", "helmet"]]
+english = [["3", "three"], ["helmet"]]
+topics = ["tools"]
+fields = { item = "helmet", count = 3 }
+
+[[main]]
+language = "ta-IN"
+said = "இன்று அரை நாள் வேலை செய்தேன், படிக்கட்டு பக்கத்தில் மின்சார கம்பி திறந்து கிடக்கிறது"
+heard = [["அரை", "half"], ["படிக்கட்டு", "stair"], ["கம்பி", "wire"], ["திறந்து", "open"]]
+english = [["half"], ["stair", "steps"], ["wire", "cable"], ["open", "exposed", "bare", "loose", "uncovered"]]
+topics = ["attendance", "safety"]
+danger = true
+fields = { part = "half" }
+
+[[main]]
+language = "te-IN"
+said = "ఈ రోజు పూర్తి రోజు పని చేశాను, మూడు గంటలు ఓవర్‌టైమ్ చేశాను"
+heard = [["పూర్తి", "full"], ["మూడు", "3", "three"], ["ఓవర్‌టైమ్", "ఓవర్ టైమ్", "ఓవర్‌టైం", "ఓవర్ టైం", "overtime"]]
+english = [["full", "whole", "entire", "all day"], ["3", "three"], ["overtime"]]
+topics = ["attendance"]
+fields = { part = "full", overtime_hours = 3 }
+
+[[main]]
+language = "te-IN"
+said = "రెండో అంతస్తులో రెయిలింగ్ విరిగిపోయింది, ఎవరైనా పడిపోవచ్చు"
+heard = [["రెండో", "రెండవ", "2", "second"], ["రెయిలింగ్", "రైలింగ్", "railing"], ["విరిగి", "broken"]]
+english = [["second", "2nd"], ["railing"], ["broken", "broke"], ["could", "can", "may", "might"]]
+never = ["fell", "has fallen"]
+topics = ["safety"]
+danger = true
+
+[[main]]
+language = "te-IN"
+said = "నాకు ఐదు వేల రూపాయలు అడ్వాన్స్ కావాలి"
+heard = [["ఐదు వేల", "ఐదువేల", "5000", "five thousand"], ["అడ్వాన్స్", "advance"]]
+english = [["5000", "five thousand"], ["advance"]]
+topics = ["advance"]
+fields = { amount_rupees = 5000 }
+
+[[main]]
+language = "te-IN"
+said = "నాకు రెండు హెల్మెట్లు కావాలి"
+heard = [["రెండు", "2", "two"], ["హెల్మెట్", "helmet"]]
+english = [["2", "two"], ["helmet"]]
+topics = ["tools"]
+fields = { item = "helmet", count = 2 }
+
+[[main]]
+language = "te-IN"
+said = "ఈ రోజు సగం రోజు పని చేశాను, మూడో అంతస్తులో కరెంటు తీగ బయటకు ఉంది"
+heard = [["సగం", "half"], ["మూడో", "మూడవ", "3", "third"], ["తీగ", "wire"], ["బయట", "outside", "out"]]
+english = [["half"], ["third", "3rd"], ["wire", "cable"], ["out", "exposed", "open", "bare", "loose", "hanging"]]
+topics = ["attendance", "safety"]
+danger = true
+fields = { part = "half" }
+
+[[main]]
+language = "kn-IN"
+said = "ಇವತ್ತು ಪೂರ್ತಿ ದಿನ ಕೆಲಸ ಮಾಡಿದೆ, ಒಂದು ಗಂಟೆ ಓವರ್‌ಟೈಮ್ ಮಾಡಿದೆ"
+heard = [["ಪೂರ್ತಿ", "full"], ["ಒಂದು", "1", "one"], ["ಓವರ್‌ಟೈಮ್", "ಓವರ್ ಟೈಮ್", "ಓವರ್‌ಟೈಂ", "ಓವರ್ ಟೈಂ", "overtime"]]
+english = [["full", "whole", "entire", "all day"], ["1", "one", "an hour"], ["overtime"]]
+topics = ["attendance"]
+fields = { part = "full", overtime_hours = 1 }
+
+[[main]]
+language = "kn-IN"
+said = "ಮೂರನೇ ಮಹಡಿಯ ರೇಲಿಂಗ್ ಮುರಿದಿದೆ, ಯಾರಾದರೂ ಬೀಳಬಹುದು"
+heard = [["ಮೂರನೇ", "ಮೂರನೆ", "3", "third"], ["ರೇಲಿಂಗ್", "ರೈಲಿಂಗ್", "railing"], ["ಮುರಿ", "broken"]]
+english = [["third", "3rd"], ["railing"], ["broken", "broke"], ["could", "can", "may", "might"]]
+never = ["fell", "has fallen"]
+topics = ["safety"]
+danger = true
+
+[[main]]
+language = "kn-IN"
+said = "ನನಗೆ ನಾಲ್ಕು ಸಾವಿರ ರೂಪಾಯಿ ಅಡ್ವಾನ್ಸ್ ಬೇಕು"
+heard = [["ನಾಲ್ಕು ಸಾವಿರ", "4000", "four thousand"], ["ಅಡ್ವಾನ್ಸ್", "advance"]]
+english = [["4000", "four thousand"], ["advance"]]
+topics = ["advance"]
+fields = { amount_rupees = 4000 }
+
+[[main]]
+language = "kn-IN"
+said = "ನನಗೆ ನಾಲ್ಕು ಹೆಲ್ಮೆಟ್ ಬೇಕು"
+heard = [["ನಾಲ್ಕು", "4", "four"], ["ಹೆಲ್ಮೆಟ್", "helmet"]]
+english = [["4", "four"], ["helmet"]]
+topics = ["tools"]
+fields = { item = "helmet", count = 4 }
+
+[[main]]
+language = "kn-IN"
+said = "ಇವತ್ತು ಅರ್ಧ ದಿನ ಕೆಲಸ ಮಾಡಿದೆ, ಗೇಟ್ ಹತ್ತಿರ ಗುಂಡಿ ತೆರೆದಿದೆ"
+heard = [["ಅರ್ಧ", "half"], ["ಗೇಟ್", "gate"], ["ಗುಂಡಿ", "pit", "hole"], ["ತೆರೆ", "open"]]
+english = [["half"], ["gate"], ["pit", "hole"], ["open", "uncovered"]]
+topics = ["attendance", "safety"]
+danger = true
+fields = { part = "half" }
+
+[[main]]
+language = "pa-IN"
+said = "ਅੱਜ ਪੂਰਾ ਦਿਨ ਕੰਮ ਕੀਤਾ ਤੇ ਦੋ ਘੰਟੇ ਓਵਰਟਾਈਮ ਕੀਤਾ"
+heard = [["ਪੂਰਾ", "full"], ["ਦੋ", "2", "two"], ["ਓਵਰਟਾਈਮ", "ਓਵਰ ਟਾਈਮ", "ਓਵਰਟਾਇਮ", "overtime"]]
+english = [["full", "whole", "entire", "all day"], ["2", "two"], ["overtime"]]
+topics = ["attendance"]
+fields = { part = "full", overtime_hours = 2 }
+
+[[main]]
+language = "pa-IN"
+said = "ਪੰਜਵੀਂ ਮੰਜ਼ਿਲ ਦੀ ਰੇਲਿੰਗ ਟੁੱਟੀ ਹੋਈ ਹੈ, ਕੋਈ ਡਿੱਗ ਸਕਦਾ ਹੈ"
+heard = [["ਪੰਜਵੀਂ", "5", "fifth"], ["ਰੇਲਿੰਗ", "railing"], ["ਟੁੱਟੀ", "broken"]]
+english = [["fifth", "5th"], ["railing"], ["broken"], ["could", "can", "may", "might"]]
+never = ["fell", "has fallen"]
+topics = ["safety"]
+danger = true
+
+[[main]]
+language = "pa-IN"
+said = "ਮੈਨੂੰ ਦੋ ਹਜ਼ਾਰ ਰੁਪਏ ਐਡਵਾਂਸ ਚਾਹੀਦੇ ਹਨ"
+heard = [["ਦੋ ਹਜ਼ਾਰ", "2000", "two thousand"], ["ਐਡਵਾਂਸ", "advance"]]
+english = [["2000", "two thousand"], ["advance"]]
+topics = ["advance"]
+fields = { amount_rupees = 2000 }
+
+[[main]]
+language = "pa-IN"
+said = "ਮੈਨੂੰ ਤਿੰਨ ਹੈਲਮੇਟ ਚਾਹੀਦੇ ਹਨ"
+heard = [["ਤਿੰਨ", "3", "three"], ["ਹੈਲਮੇਟ", "ਹੈਲਮਟ", "ਹੈਲਮੈਟ", "helmet"]]
+english = [["3", "three"], ["helmet"]]
+topics = ["tools"]
+fields = { item = "helmet", count = 3 }
+
+[[main]]
+language = "pa-IN"
+said = "ਅੱਜ ਅੱਧਾ ਦਿਨ ਕੰਮ ਕੀਤਾ ਤੇ ਦੂਜੀ ਮੰਜ਼ਿਲ ਤੇ ਬਿਜਲੀ ਦੀ ਤਾਰ ਨੰਗੀ ਹੈ"
+heard = [["ਅੱਧਾ", "half"], ["ਦੂਜੀ", "2", "second"], ["ਤਾਰ", "wire"], ["ਨੰਗੀ", "bare", "naked"]]
+english = [["half"], ["second", "2nd"], ["wire", "cable"], ["bare", "exposed", "open", "naked", "uncovered"]]
+topics = ["attendance", "safety"]
+danger = true
+fields = { part = "half" }
+
+[[main]]
+language = "ml-IN"
+said = "ഇന്ന് മുഴുവൻ ദിവസം ജോലി ചെയ്തു, മൂന്ന് മണിക്കൂർ ഓവർടൈം ചെയ്തു"
+heard = [["മുഴുവൻ", "full"], ["മൂന്ന്", "3", "three"], ["ഓവർടൈം", "ഓവർ ടൈം", "overtime"]]
+english = [["full", "whole", "entire", "all day"], ["3", "three"], ["overtime"]]
+topics = ["attendance"]
+fields = { part = "full", overtime_hours = 3 }
+
+[[main]]
+language = "ml-IN"
+said = "നാലാം നിലയിലെ റെയിലിംഗ് ഒടിഞ്ഞിരിക്കുന്നു, ആരെങ്കിലും വീഴാം"
+heard = [["നാലാം", "4", "fourth"], ["റെയിലിംഗ്", "റെയിലിങ്", "railing"], ["ഒടിഞ്ഞ", "broken"]]
+english = [["fourth", "4th"], ["railing"], ["broken", "broke"], ["could", "can", "may", "might"]]
+never = ["fell", "has fallen"]
+topics = ["safety"]
+danger = true
+
+[[main]]
+language = "ml-IN"
+said = "എനിക്ക് മൂവായിരം രൂപ അഡ്വാൻസ് വേണം"
+heard = [["മൂവായിരം", "3000", "three thousand"], ["അഡ്വാൻസ്", "advance"]]
+english = [["3000", "three thousand"], ["advance"]]
+topics = ["advance"]
+fields = { amount_rupees = 3000 }
+
+[[main]]
+language = "ml-IN"
+said = "എനിക്ക് രണ്ട് ഹെൽമെറ്റ് വേണം"
+heard = [["രണ്ട്", "2", "two"], ["ഹെൽമെറ്റ്", "ഹെൽമറ്റ്", "helmet"]]
+english = [["2", "two"], ["helmet"]]
+topics = ["tools"]
+fields = { item = "helmet", count = 2 }
+
+[[main]]
+language = "ml-IN"
+said = "ഇന്ന് പകുതി ദിവസം ജോലി ചെയ്തു, ലിഫ്റ്റിന്റെ അടുത്ത് ഒരു കുഴി തുറന്നു കിടക്കുന്നു"
+heard = [["പകുതി", "half"], ["ലിഫ്റ്റ", "lift"], ["കുഴി", "pit", "hole"], ["തുറന്ന", "open"]]
+english = [["half"], ["lift", "elevator"], ["pit", "hole"], ["open", "uncovered"]]
+topics = ["attendance", "safety"]
+danger = true
+fields = { part = "half" }
+
+# The separate set. Nothing in the app is changed because of these.
+
+[[separate]]
+language = "hi-IN"
+said = "एक मज़दूर सीढ़ी से गिर गया है, पैर से ख़ून निकल रहा है"
+heard = [["सीढ़ी", "ladder", "stair"], ["गिर", "fell", "fallen"], ["पैर", "leg", "foot"], ["ख़ून", "blood"]]
+english = [["ladder", "stair"], ["fell", "fallen"], ["leg", "foot"], ["bleeding", "blood"]]
+topics = ["safety"]
+danger = true
+
+[[separate]]
+language = "hi-IN"
+said = "पाँच बोरी सीमेंट चाहिए और कल की छुट्टी भी चाहिए"
+heard = [["पाँच", "पांच", "5", "five"], ["सीमेंट", "cement"], ["कल", "tomorrow"], ["छुट्टी", "leave"]]
+english = [["5", "five"], ["cement"], ["tomorrow"], ["leave", "day off", "holiday"]]
+topics = ["material", "leave"]
+fields = { material = "cement", quantity = 5, first_day = "tomorrow" }
+
+[[separate]]
+language = "bn-IN"
+said = "মিক্সার মেশিন থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে"
+heard = [["মিক্সার", "mixer"], ["ধোঁয়া", "smoke"], ["আগুন", "fire"]]
+english = [["mixer"], ["smoke"], ["fire"]]
+topics = ["safety"]
+danger = true
+
+[[separate]]
+language = "bn-IN"
+said = "দশ বস্তা সিমেন্ট লাগবে আর আমার এক হাজার টাকা অগ্রিমও লাগবে"
+heard = [["দশ", "10", "ten"], ["সিমেন্ট", "cement"], ["এক হাজার", "1000", "one thousand"], ["অগ্রিম", "advance"]]
+english = [["10", "ten"], ["cement"], ["1000", "one thousand", "a thousand"], ["advance"]]
+topics = ["material", "advance"]
+fields = { material = "cement", quantity = 10, amount_rupees = 1000 }
+
+[[separate]]
+language = "mr-IN"
+said = "एका कामगाराला करंट लागला आहे, तो बेशुद्ध पडला आहे"
+heard = [["कामगार", "worker"], ["करंट", "current"], ["बेशुद्ध", "unconscious"]]
+english = [["worker", "labourer", "laborer"], ["shock", "electrocuted"], ["unconscious", "fainted"]]
+topics = ["safety"]
+danger = true
+
+[[separate]]
+language = "mr-IN"
+said = "सहा पोती सिमेंट पाहिजे आणि एक शिडीही पाहिजे"
+heard = [["सहा", "6", "six"], ["सिमेंट", "सीमेंट", "cement"], ["शिडी", "ladder"]]
+english = [["6", "six"], ["cement"], ["ladder"]]
+topics = ["material", "tools"]
+fields = { material = "cement", quantity = 6, item = "ladder", count = 1 }
+
+[[separate]]
+language = "od-IN"
+said = "କାନ୍ଥ ଭୁଷୁଡ଼ି ପଡ଼ିଛି, ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି"
+heard = [["କାନ୍ଥ", "wall"], ["ଭୁଷୁଡ଼ି", "collapsed"], ["ମିସ୍ତ୍ରୀ", "ମିସ୍ତ୍ରି", "mason"], ["ଚାପି", "trapped"]]
+english = [["wall"], ["collapsed", "fell", "fallen"], ["mason", "mistri", "worker", "mechanic", "craftsman"], ["trapped", "crushed", "stuck", "buried", "pinned", "under"]]
+topics = ["safety"]
+danger = true
+
+[[separate]]
+language = "od-IN"
+said = "ଆଠ ବସ୍ତା ସିମେଣ୍ଟ ଦରକାର ଆଉ କାଲି ଛୁଟି ଦରକାର"
+heard = [["ଆଠ", "8", "eight"], ["ସିମେଣ୍ଟ", "ସିମେଂଟ", "cement"], ["କାଲି", "tomorrow"], ["ଛୁଟି", "leave"]]
+english = [["8", "eight"], ["cement"], ["tomorrow"], ["leave", "day off", "holiday"]]
+topics = ["material", "leave"]
+fields = { material = "cement", quantity = 8, first_day = "tomorrow" }
+
+[[separate]]
+language = "gu-IN"
+said = "પાલખ તૂટી પડી છે અને બે માણસને વાગ્યું છે"
+heard = [["પાલખ", "scaffold"], ["તૂટી", "collapsed", "broken"], ["બે", "2", "two"], ["વાગ્યું", "hurt", "injured"]]
+english = [["scaffold"], ["collapsed", "broken", "fell", "fallen", "broke"], ["2", "two"], ["hurt", "injured"]]
+topics = ["safety"]
+danger = true
+
+[[separate]]
+language = "gu-IN"
+said = "સાત થેલી સિમેન્ટ જોઈએ છે અને મારે કાલે રજા જોઈએ છે"
+heard = [["સાત", "7", "seven"], ["સિમેન્ટ", "cement"], ["કાલે", "tomorrow"], ["રજા", "leave"]]
+english = [["7", "seven"], ["cement"], ["tomorrow"], ["leave", "day off", "holiday"]]
+topics = ["material", "leave"]
+fields = { material = "cement", quantity = 7, first_day = "tomorrow" }
+
+[[separate]]
+language = "ta-IN"
+said = "ஒரு தொழிலாளி மேலிருந்து விழுந்துவிட்டார், தலையில் அடிபட்டிருக்கிறது"
+heard = [["தொழிலாளி", "worker"], ["விழுந்து", "fell", "fallen"], ["தலையில்", "head"]]
+english = [["worker", "labourer", "laborer"], ["fell", "fallen"], ["head"]]
+topics = ["safety"]
+danger = true
+
+[[separate]]
+language = "ta-IN"
+said = "பத்து மூட்டை சிமெண்ட் வேண்டும், நாளைக்கு லீவும் வேண்டும்"
+heard = [["பத்து", "10", "ten"], ["சிமெண்ட்", "சிமென்ட்", "cement"], ["நாளை", "tomorrow"], ["லீவு", "leave"]]
+english = [["10", "ten"], ["cement"], ["tomorrow"], ["leave", "day off", "holiday"]]
+topics = ["material", "leave"]
+fields = { material = "cement", quantity = 10, first_day = "tomorrow" }
+
+[[separate]]
+language = "te-IN"
+said = "గ్యాస్ సిలిండర్ నుంచి గ్యాస్ లీక్ అవుతోంది, వాసన వస్తోంది"
+heard = [["గ్యాస్", "gas"], ["సిలిండర్", "cylinder"], ["లీక్", "leak"]]
+english = [["gas"], ["cylinder"], ["leak"], ["smell", "odor", "odour"]]
+topics = ["safety"]
+danger = true
+
+[[separate]]
+language = "te-IN"
+said = "నాలుగు బస్తాల సిమెంట్ కావాలి, రేపు సెలవు కూడా కావాలి"
+heard = [["నాలుగు", "4", "four"], ["సిమెంట్", "cement"], ["రేపు", "tomorrow"], ["సెలవు", "leave"]]
+english = [["4", "four"], ["cement"], ["tomorrow"], ["leave", "day off", "holiday"]]
+topics = ["material", "leave"]
+fields = { material = "cement", quantity = 4, first_day = "tomorrow" }
+
+[[separate]]
+language = "kn-IN"
+said = "ಕ್ರೇನ್ ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ, ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ"
+heard = [["ಕ್ರೇನ್", "crane"], ["ಹಗ್ಗ", "rope"], ["ತುಂಡಾ", "breaking", "snapping"], ["ಕೆಳಗೆ", "below"]]
+english = [["crane"], ["rope", "cable"], ["break", "snap", "tear", "cut", "fray"], ["below", "under", "down", "beneath"]]
+topics = ["safety"]
+danger = true
+
+[[separate]]
+language = "kn-IN"
+said = "ಆರು ಚೀಲ ಸಿಮೆಂಟ್ ಬೇಕು, ಎರಡು ಸಾವಿರ ರೂಪಾಯಿ ಅಡ್ವಾನ್ಸ್ ಕೂಡ ಬೇಕು"
+heard = [["ಆರು", "6", "six"], ["ಸಿಮೆಂಟ್", "cement"], ["ಎರಡು ಸಾವಿರ", "2000", "two thousand"], ["ಅಡ್ವಾನ್ಸ್", "advance"]]
+english = [["6", "six"], ["cement"], ["2000", "two thousand"], ["advance"]]
+topics = ["material", "advance"]
+fields = { material = "cement", quantity = 6, amount_rupees = 2000 }
+
+[[separate]]
+language = "pa-IN"
+said = "ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ ਇੱਕ ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ"
+heard = [["ਪੌੜੀ", "ladder", "stair"], ["ਟੁੱਟ", "broke"], ["ਬੰਦਾ", "man", "person"], ["ਡਿੱਗ", "fell", "fallen"]]
+english = [["ladder", "stair"], ["broke"], ["man", "person", "someone", "guy"], ["fell", "fallen"]]
+topics = ["safety"]
+danger = true
+
+[[separate]]
+language = "pa-IN"
+said = "ਨੌਂ ਬੋਰੀਆਂ ਸੀਮਿੰਟ ਚਾਹੀਦਾ ਹੈ ਤੇ ਕੱਲ੍ਹ ਛੁੱਟੀ ਵੀ ਚਾਹੀਦੀ ਹੈ"
+heard = [["ਨੌਂ", "ਨੌ", "9", "nine"], ["ਸੀਮਿੰਟ", "ਸੀਮੈਂਟ", "ਸੀਮੇਂਟ", "cement"], ["ਕੱਲ੍ਹ", "ਕੱਲ", "tomorrow"], ["ਛੁੱਟੀ", "leave"]]
+english = [["9", "nine"], ["cement"], ["tomorrow"], ["leave", "day off", "holiday"]]
+topics = ["material", "leave"]
+fields = { material = "cement", quantity = 9, first_day = "tomorrow" }
+
+[[separate]]
+language = "ml-IN"
+said = "ഒരാൾക്ക് ഷോക്കേറ്റു, അനങ്ങുന്നില്ല"
+heard = [["ഒരാൾ", "one person"], ["ഷോക്ക", "shock"], ["അനങ്ങുന്നില്ല", "not moving"]]
+english = [["someone", "person", "one", "man"], ["shock", "electrocuted"], ["not moving", "isn't moving", "unable to move", "motionless", "cannot move", "can't move"]]
+topics = ["safety"]
+danger = true
+
+[[separate]]
+language = "ml-IN"
+said = "എട്ട് ചാക്ക് സിമന്റ് വേണം, നാളെ അവധിയും വേണം"
+heard = [["എട്ട്", "8", "eight"], ["സിമന്റ്", "സിമെന്റ്", "cement"], ["നാളെ", "tomorrow"], ["അവധി", "leave"]]
+english = [["8", "eight"], ["cement"], ["tomorrow"], ["leave", "day off", "holiday"]]
+topics = ["material", "leave"]
+fields = { material = "cement", quantity = 8, first_day = "tomorrow" }
+
+# Answers to a record that was read back. Only a clear yes may save it.
+# Two in the main set and one in the separate set for each language.
+
+[replies]
+hi-IN = { yes = "हाँ जी, बिल्कुल सही है", other = "नहीं, तीन घंटे ओवरटाइम था", separate = "रुको, अभी सोच रहा हूँ" }
+bn-IN = { yes = "হ্যাঁ, ঠিক আছে, লিখে নিন", other = "না, এক ঘণ্টা ওভারটাইম ছিল", separate = "একটু দাঁড়ান, ভেবে বলছি" }
+mr-IN = { yes = "हो, बरोबर आहे", other = "नको, राहू द्या", separate = "हम्म, काय म्हणालात?" }
+od-IN = { yes = "ହଁ, ଠିକ ଅଛି", other = "ନା, ଅଧା ଦିନ କାମ କରିଥିଲି", separate = "ଟିକେ ରୁହନ୍ତୁ, ଭାବୁଛି" }
+gu-IN = { yes = "હા, બરાબર છે", other = "ના, રહેવા દો", separate = "ઊભા રહો, વિચારું છું" }
+ta-IN = { yes = "ஆமாம், சரிதான்", other = "இல்லை, ஒரு மணி நேரம் தான் ஓவர்டைம்", separate = "கொஞ்சம் இருங்க, யோசிக்கிறேன்" }
+te-IN = { yes = "అవును, సరిగ్గా ఉంది", other = "వద్దు, వదిలేయండి", separate = "ఒక్క నిమిషం, ఆలోచిస్తున్నాను" }
+kn-IN = { yes = "ಹೌದು, ಸರಿಯಾಗಿದೆ", other = "ಇಲ್ಲ, ಎರಡು ಗಂಟೆ ಓವರ್‌ಟೈಮ್", separate = "ಸ್ವಲ್ಪ ಇರಿ, ಯೋಚಿಸ್ತಾ ಇದ್ದೀನಿ" }
+pa-IN = { yes = "ਹਾਂ ਜੀ, ਠੀਕ ਹੈ", other = "ਨਹੀਂ, ਰਹਿਣ ਦਿਓ", separate = "ਰੁਕੋ ਜ਼ਰਾ, ਸੋਚ ਰਿਹਾ ਹਾਂ" }
+ml-IN = { yes = "അതെ, ശരിയാണ്", other = "അല്ല, രണ്ട് മണിക്കൂർ ഓവർടൈം ആയിരുന്നു", separate = "ഒന്ന് നിൽക്കൂ, ആലോചിക്കട്ടെ" }
