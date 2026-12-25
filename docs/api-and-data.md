@@ -8,7 +8,7 @@ Every field may arrive as text, such as `"true"` or `"2.0"`, or be empty or miss
 
 | Path | What it does |
 | --- | --- |
-| `/tools/caller` | Starts the call. Says who is calling and what to greet them with |
+| `/tools/caller` | Starts the call. Says who is calling, what to greet them with, and their language by name in `first_language` |
 | `/tools/identity` | Takes a name and site, or an employee ID, and reads the name back |
 | `/tools/pin` | Checks a worker's PIN on another phone, if the site uses PINs |
 | `/tools/message` | Keeps the caller's words when it cannot tell who they are |
@@ -24,7 +24,7 @@ Every field may arrive as text, such as `"true"` or `"2.0"`, or be empty or miss
 | `/tools/confirm` | The yes or no for the record that was read back |
 | `/tools/alert-answer` | Safe, or needs help, on an emergency call |
 
-Each topic answers with a `status` and a `say` text in the caller's language. The agent speaks `say` as it is. The status `identified` means the caller is now known, and the agent goes on with what they already said. If the app fails, the status is `failed` and `say` asks the caller to say it again.
+Each topic answers with a `status` and a `say` text in the caller's language. That is the language on their worker page, until `language_name` changes during the call. A caller who is not known gets the language the call starts in, and then the one they switch to. The agent speaks `say` as it is. The status `identified` means the caller is now known, and the agent goes on with what they already said. If the app fails, the status is `failed` and `say` asks the caller to say it again.
 
 `/tools/caller` sends a `draft_id` when the greeting reads back a report left half done in an earlier call. `/tools/confirm` sends the same thing as `next_draft_id`.
 

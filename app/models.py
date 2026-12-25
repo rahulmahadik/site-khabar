@@ -179,6 +179,9 @@ class Call(SQLModel, table=True):
     phone: str
     worker_id: int | None = Field(default=None, foreign_key="worker.id")
     language: str = "hi-IN"
+    # What the phone agent last said the language is. Only a change means that the caller switched.
+    agent_language: str = "hi-IN"
+    switched_language: bool = False
     source: str = "browser"
     state: str = "listening"
     draft: dict | None = Field(default=None, sa_column=Column(JSON))

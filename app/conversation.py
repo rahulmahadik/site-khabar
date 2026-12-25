@@ -441,6 +441,8 @@ class Conversation:
         """The caller has said yes to a name and ID. That names them, but proves nothing."""
         self.worker = self.session.get(Worker, self.call.draft["fields"]["worker_id"])
         self.call.worker_id = self.worker.id
+        if self.call.source == "phone" and not self.call.switched_language:
+            self.call.language = supported(self.worker.language)
         self.clear()
         if self.worker.phone == self.call.phone:
             return self.welcome("")
@@ -1018,7 +1020,7 @@ class Conversation:
             other = self.subject
             text = f"{self.say('about_other', name=other.name, number=one_by_one(other.number))} {text}"
             self.call.draft = {**self.call.draft, "shown": {"For": other.label} | self.call.draft["shown"]}
-        self.call.draft = {**self.call.draft, "read_back": text}
+        self.call.draft = {**self.call.draft, "read_back": text, "language": self.call.language}
         self.call.state = "confirming"
         self.turn.record = {"topic": self.call.draft["topic"], "shown": self.call.draft["shown"]}
         return text

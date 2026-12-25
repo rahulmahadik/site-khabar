@@ -68,6 +68,15 @@ QUESTIONS = {
 }
 
 
+def language_after_failure(request: Request, fields: dict) -> str:
+    """The language of the call if it can still be read, or else what the agent sent."""
+    try:
+        with Session(request.app.state.engine) as session:
+            return session.get(Call, str(fields.get("interaction_id"))).language
+    except Exception:
+        return language_code(fields.get("language_name"))
+
+
 class AlwaysAnswers(APIRoute):
     """If the app itself fails, the agent still gets a line to say, and it never claims anything was saved."""
 
@@ -81,8 +90,8 @@ class AlwaysAnswers(APIRoute):
                 raise
             except Exception:
                 log.exception("%s failed", request.url.path)
-                language = language_code((await fields_of(request)).get("language_name"))
-                start = {"known": False, "greeting": say(language, "ask_identity")}
+                language = language_after_failure(request, await fields_of(request))
+                start = {"known": False, "first_language": NAMES[language], "greeting": say(language, "ask_identity")}
                 return JSONResponse(answer("failed", say(language, "try_again")) | start)
 
         return answered
@@ -248,6 +257,16 @@ def call_going_on(session: Session, body: CallBody, now: datetime) -> Call | Non
     return next((call for call in recent if phone and call.state != "ended"), None)
 
 
+def follow_language(call: Call, name: str) -> bool:
+    """The agent's language is a default until it changes. Then the caller has switched, and the replies follow."""
+    spoken = CODES.get(name.lower())
+    if spoken in (None, call.agent_language):
+        return False
+    call.agent_language = call.language = spoken
+    call.switched_language = True
+    return True
+
+
 def find_call(session: Session, body: CallBody, now: datetime, starts: bool = False) -> Call:
     """The same interaction always gets the same call, however often it is sent."""
     if body.interaction_id:
@@ -256,12 +275,18 @@ def find_call(session: Session, body: CallBody, now: datetime, starts: bool = Fa
         # The start of a call never joins an earlier one, which may have been someone else.
         call = None if starts else call_going_on(session, body, now)
     if call:
+        if follow_language(call, body.language_name):
+            session.add(call)
+            session.commit()
         return call
     call_id = body.interaction_id or new_id()
     phone = caller_phone(session, body.phone) or f"hidden:{call_id}"
-    call = open_call(
-        session, phone, language_code(body.language_name), id=call_id, source="phone", created_at=now
-    )
+    sent = language_code(body.language_name)
+    call = open_call(session, phone, sent, id=call_id, source="phone", created_at=now)
+    if starts:
+        call.agent_language = sent
+    else:
+        follow_language(call, body.language_name)
     session.add(call)
     try:
         session.commit()
@@ -284,6 +309,7 @@ def caller(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now) -> 
             "site": "",
             "language": call.language,
             "language_name": NAMES[call.language],
+            "first_language": NAMES[call.language],
             "attendance_today": False,
             "draft_id": "",
             "greeting": greet(session, call, None, now),
@@ -300,6 +326,7 @@ def caller(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now) -> 
         "site": site.name if site else worker.stated_site,
         "language": call.language,
         "language_name": NAMES[call.language],
+        "first_language": NAMES[call.language],
         "attendance_today": rules.find_attendance(session, worker.id, day) is not None,
         "draft_id": waiting_for_yes(call),
         "greeting": greeting,
@@ -537,7 +564,8 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, now: N
     waiting = waiting_for_yes(call)
     if waiting and (not body.draft_id or (body.draft_id == waiting and not body.answer)):
         # Without a clear answer to a known question, the question is asked again.
-        return answer("confirm", call.draft["read_back"], waiting)
+        same = call.draft.get("language", call.language) == call.language
+        return answer("confirm", call.draft["read_back"] if same else conversation.say("yes_or_no"), waiting)
     if not waiting or body.draft_id != waiting:
         return answer("not_saved", conversation.say("dropped"))
     if body.answer == "no":

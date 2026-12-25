@@ -304,6 +304,10 @@ def test_older_database_gets_ids_and_shared_phones(tmp_path):
 
 @pytest.mark.parametrize("language", NAMES)
 def test_the_agent_goes_on_as_soon_as_the_id_is_confirmed(tool, db, language):
+    ramesh = db.get(Worker, 1)
+    ramesh.language = language
+    db.add(ramesh)
+    db.commit()
     in_language = {"language_name": NAMES[language]}
     tool("caller", **in_language)
     draft = tool("identity", employee_id="1001", **in_language)
