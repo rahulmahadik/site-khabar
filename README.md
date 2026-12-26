@@ -28,9 +28,9 @@ It cannot make a site safe. It writes a spoken warning down with a time and keep
 | | In Hindi | In English |
 | --- | --- | --- |
 | Worker | आज पूरा दिन काम किया और दो घंटे ओवरटाइम | Worked the full day today, and two hours of overtime |
-| Line | ठीक है, लिख लिया: आज पूरा दिन, ओवरटाइम 2 घंटे। और कुछ? | Okay, I noted full day today, overtime 2 hours. Anything else? |
+| Line | ठीक है, मैंने लिख लिया: आज पूरा दिन, ओवरटाइम 2 घंटे। और कुछ बताना है? | Okay, I have noted full day today, overtime 2 hours. Anything else? |
 | Worker | दो हज़ार एडवांस चाहिए | I need an advance of two thousand |
-| Line | अच्छा, लिख लिया: 2000 रुपये का एडवांस। और क्या लिखूँ? | Alright, I noted an advance of 2000 rupees. What else shall I note? |
+| Line | अच्छा जी, मैंने लिख लिया: 2000 रुपये का एडवांस। और क्या लिखूँ? | Alright, I have noted an advance of 2000 rupees. What else shall I note? |
 | Worker | नहीं, तीन हज़ार | No, three thousand |
 | Line | जी, अब यह लिखा है: 3000 रुपये का एडवांस। और कोई बात? | Got it. Now it is an advance of 3000 rupees. Is there more? |
 | Worker | बस, इतना ही | That is all |

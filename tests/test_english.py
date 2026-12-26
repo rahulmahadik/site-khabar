@@ -28,7 +28,7 @@ def words_of(page):
 def test_attendance_and_the_one_yes_in_english(phone, db):
     assert "Good evening Ramesh Yadav. Welcome to Site Khabar." in phone.greeting
     noted = unescape(phone.speak("I worked the full day today", FULL, topic="attendance"))
-    assert "I noted full day today, overtime 2 hours 30 minutes. Anything else?" in noted
+    assert f"I have noted full day today, overtime 2 hours 30 minutes. {ways('en-IN', 'more')[0]}" in noted
     asked = unescape(phone.speak("That is all"))
     assert "Is everything right?" in asked
     assert "What shall I change?" in phone.no() and rows(db, Attendance) == []

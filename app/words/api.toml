@@ -129,7 +129,7 @@ group = "What a worker tells"
 name = "Anything, in the caller's own words"
 does = "The main one. The app sorts the words itself, also when they hold several things or change something noted before. With finished it reads everything back and asks for the one yes. When only words for the manager were noted, it passes them on without a question, unless the caller takes them back."
 example = { interaction_id = "call-1", phone = "+910000000001", language_name = "Hindi", words = "आज पूरा दिन काम किया और दो हेलमेट चाहिए" }
-gives = { status = "done", say = "ठीक है, लिख लिया: आज पूरा दिन; दो हेलमेट। और कुछ?", draft_id = "", next_draft_id = "" }
+gives = { status = "done", say = "ठीक है, मैंने लिख लिया: आज पूरा दिन; दो हेलमेट। और कुछ बताना है?", draft_id = "", next_draft_id = "" }
 
 [[endpoint]]
 path = "/tools/attendance"
@@ -137,7 +137,7 @@ group = "What a worker tells"
 name = "Attendance and overtime"
 does = "Notes a full or half day, with overtime."
 example = { interaction_id = "call-1", phone = "+910000000001", day = "today", part = "full", overtime_said = true, overtime_hours = 2 }
-gives = { status = "done", say = "ठीक है, लिख लिया: आज पूरा दिन, ओवरटाइम 2 घंटे। और कुछ?", draft_id = "", next_draft_id = "" }
+gives = { status = "done", say = "ठीक है, मैंने लिख लिया: आज पूरा दिन, ओवरटाइम 2 घंटे। और कुछ बताना है?", draft_id = "", next_draft_id = "" }
 
 [[endpoint]]
 path = "/tools/times"
