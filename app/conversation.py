@@ -3,6 +3,7 @@
 from datetime import date, datetime, timedelta
 from functools import cached_property
 from textwrap import shorten
+from types import SimpleNamespace
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -790,17 +791,20 @@ class Conversation(Notes, DangerTalk):
         if does == "removes":
             self.take_out(self.meant(answers))
             return self.tell()
-        if does == "changes":
-            chosen = self.meant(answers)[-1]
-            asked = self.change(chosen)
+        chosen = self.to_change(answers) if does == "changes" else None
+        if chosen:
             others = [topic for topic in self.topics_in(answers) if answers[topic] >= SURE and topic not in (chosen["topic"], "cancel", "correction")]
-            if others and not is_only_a_number(self.turn.said):
+            others = [] if is_only_a_number(self.turn.said) else others
+            self.told_again = True
+            asked = self.change(chosen, bool(others))
+            if others:
                 self.take_parts(others, asked=chosen | {"read_back": ""})
             return self.tell(asked) if asked else self.go_through()
         if does == "separate":
             if self.stands_beside(self.meant(answers)[-1]):
                 return self.tell()
             self.separate = True
+        does = "" if does == "changes" else does
         if self.no_danger == "safe" and not does and set(self.topics_in(answers)) <= {"safety"} and not self.is_all(answers):
             # "There is no danger, all is well" is good to hear, and nothing to note.
             self.answers.append(f"{self.okay()},")
@@ -1079,11 +1083,24 @@ class Conversation(Notes, DangerTalk):
 
     def fill_attendance(self, shape) -> None:
         day = self.day_of(shape.day)
-        existing = self.on_register(day)
-        half_days, minutes = rules.work_out_attendance(shape, existing)
+        existing, noted = self.on_register(day), self.noted_day(day)
+        half_days, minutes = rules.work_out_attendance(shape, noted or existing)
+        if noted:
+            part = "full" if half_days == 2 else "half"
+            hours, rest = divmod(minutes, 60)
+            overtime = {"overtime_said": shape.overtime_said or bool(minutes), "overtime_hours": hours, "overtime_minutes": rest}
+            self.call.draft = self.call.draft | {"read": self.call.draft["read"] | {"part": part} | overtime}
         if existing and (existing.half_days, existing.overtime_minutes) == (half_days, minutes):
             raise self.already_saved(existing)
         self.read_attendance(day, half_days, minutes)
+
+    def noted_day(self, day: date) -> SimpleNamespace | None:
+        """What this call has noted for that day. New words about it leave the rest as it was."""
+        about = self.call.draft["about"]
+        for note in [] if self.separate else self.call.noted:
+            if (note["topic"], note["about"], note["fields"].get("day")) == ("attendance", about, day.isoformat()):
+                return SimpleNamespace(**note["fields"])
+        return None
 
     def day_of(self, word: str) -> date:
         """Yesterday and today can be the same shift, for someone who worked through the night."""

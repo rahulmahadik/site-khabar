@@ -41,6 +41,9 @@ UNCLEAR_TWICE = 2
 # A phone call that has been quiet for so long is over, also if nobody told the app.
 QUIET_FOR = timedelta(minutes=5)
 MOST_AT_ONCE = 4
+# After one of these the caller can no longer know what is noted.
+NOT_CLEAR = ("what_to_change", "unclear", "left_out", "say_again", "not_heard")
+ONE_KIND = {"material", "tools"}
 
 REPLY_QUESTION = {
     "type": "choice",
@@ -188,7 +191,9 @@ class Notes:
 
     def begin_notes(self) -> None:
         self.new, self.changed, self.gone, self.answers = [], [], [], []
-        self.separate = self.saved = False
+        # Things that were told once more and are the same as before.
+        self.same = []
+        self.separate = self.saved = self.told_again = False
 
     # What is said
 
@@ -224,7 +229,12 @@ class Notes:
         """The whole reply: what was noted, an answer, and then a question or the way on."""
         if not question:
             question = self.ask_if_right() if self.is_at_the_end else self.once("more")
-        return " ".join(filter(None, [self.noted_line(), *self.answers, question]))
+        text = " ".join(filter(None, [self.noted_line(), *self.answers, question]))
+        if not text:
+            # Every way to ask for more was used, and nothing is different. The caller still needs an answer.
+            self.changed = self.same
+            text = self.noted_line() or ways(self.call.language, "more")[-1]
+        return text
 
     def phrase(self, item: dict) -> str:
         """A note in the language that is spoken now, short enough for a list."""
@@ -295,6 +305,8 @@ class Notes:
         self.call.noted = [kept if note is old else note for note in self.call.noted]
         if without_wording(kept["fields"]) != without_wording(old["fields"]) or self.has_new_words(kept, old):
             self.changed.append(kept)
+        else:
+            (self.changed if self.told_again else self.same).append(kept)
 
     def has_new_words(self, kept: dict, old: dict) -> bool:
         return kept["topic"] in ("safety", "work_update", "correction") and kept["fields"]["summary"] != old["fields"]["summary"]
@@ -357,18 +369,35 @@ class Notes:
             return notes
         return [notes[int(best) - 1]] if best.isdecimal() and which[best] >= LIKELY else notes[-1:]
 
+    def to_change(self, answers: dict | None) -> dict | None:
+        """The note that a change is about. "2000 advance, no, 3000" never changes the day of work, also if nothing else
+        is noted. Then it is something new."""
+        chosen = self.meant(answers)[-1]
+        named = {topic for topic in CHANGES if (answers or {}).get(topic, 0) >= LIKELY}
+        named |= ONE_KIND if named & ONE_KIND else set()
+        fits = not named or chosen["topic"] in named or chosen["topic"] not in CHANGES or answers[chosen["topic"]] >= LIKELY
+        if fits or is_only_a_number(self.turn.said):
+            return chosen
+        return next((note for note in reversed(self.call.noted) if note["topic"] in named), None)
+
     def take_out(self, chosen: list[dict]) -> None:
         for note in chosen:
             self.call.noted = [other for other in self.call.noted if other["id"] != note["id"]]
             self.gone.append(note)
 
-    def change(self, chosen: dict) -> str:
+    def change(self, chosen: dict, tells_more: bool = False) -> str:
         """Only the new words are read, and they change only what they name. What is different is told."""
         before = self.call.noted
         family = [note["id"] for note in before if note["of"] == chosen["of"] and note["id"] != chosen["id"]]
         self.call.noted = [note for note in before if note["id"] != chosen["id"]]
         self.separate = chosen.get("beside", False)
-        asked = self.fill(chosen["topic"], [*chosen["said"], self.turn.said], chosen["id"], chosen["danger"], chosen["about"], self.changed_shape(chosen))
+        shape, is_same = self.changed_shape(chosen)
+        told, misses = self.call.told, self.call.misses
+        asked = self.fill(chosen["topic"], [*chosen["said"], self.turn.said], chosen["id"], chosen["danger"], chosen["about"], shape)
+        if asked and shape is None and chosen.get("read"):
+            # The new words name no detail, and all of the others are known already.
+            asked, self.call.told, self.call.misses, self.call.noted = "", told, misses, before
+            self.clear()
         if asked:
             # Something is still missing. The note stays as it was until that is known.
             self.call.noted = before
@@ -382,24 +411,29 @@ class Notes:
             fresh.remove(still)
         self.changed += [note for note in fresh if note["id"] not in family]
         self.keep_places(before)
-        if self.new or self.changed or self.answers:
+        if is_same and not self.changed:
+            self.changed.append(chosen)
+        if self.new or self.changed or self.answers or tells_more:
             return ""
         question = self.once("what_to_change")
         if not question:
             self.note_words([self.turn.said], chosen["about"])
         return question
 
-    def changed_shape(self, note: dict):
-        """Nothing if the new words name no other detail. Then they are read together with the first ones."""
+    def changed_shape(self, note: dict) -> tuple:
+        """The note with its change, and whether the words only tell again what is noted. There is no shape if they name
+        no detail at all. Then they are read together with the first ones."""
         topic, before = note["topic"], note.get("read")
         if topic not in CHANGES or before is None or self.sarvam is None:
-            return None
+            return None, False
         asked = instructions(topic, self.language_name()) + ONLY_THE_NEW
         new = self.sarvam.extract(asked, self.turn.said, CHANGES[topic][0]).model_dump()
         after = changed(topic, before, new)
-        if after == before:
-            return None
-        return SHAPES[topic](items=[after]) if topic in LISTS else SHAPES[topic](**after)
+        is_same = after == before and any(new[key] not in ("", 0, False, "not_said") for fields in CHANGES[topic][1] for key in fields)
+        # A note from a tool of its own has no words that could be read once more, only the name of its topic.
+        if after == before and not is_same and topic not in note["said"]:
+            return None, False
+        return SHAPES[topic](items=[after]) if topic in LISTS else SHAPES[topic](**after), is_same
 
     def keep_places(self, before: list[dict]) -> None:
         places = {note["id"]: at for at, note in enumerate(before)}
@@ -445,13 +479,33 @@ class Notes:
         """Everything that is noted, once, with the one question that saves it."""
         if not self.call.noted:
             return self.say_goodbye()
-        told = "; ".join(dict.fromkeys(self.phrase(note) for note in self.call.noted))
-        who = self.say("to_name", name=self.worker.name) if self.worker else ""
-        text = self.once("all_right", who=who, list=told).strip() or self.ask_if_right()
+        text = self.whole_list() or self.ask_if_right()
         self.wait_for_the_yes(text)
         return text
 
+    def whole_list(self) -> str:
+        """Everything that is noted. After something unclear it is read again, also if all ways to say it were used."""
+        values = {
+            "who": self.say("to_name", name=self.worker.name) if self.worker else "",
+            "list": "; ".join(dict.fromkeys(self.phrase(note) for note in self.call.noted)),
+        }
+        text = self.once("all_right", **values)
+        if not text and self.was_unclear:
+            self.call.told = [*self.call.told, "all_right again"]
+            text = ways(self.call.language, "all_right")[-1].format(**values)
+        return text.strip()
+
+    @property
+    def was_unclear(self) -> bool:
+        """Something was not understood since the list was read the last time."""
+        last = next((line for line in reversed(self.call.told) if line.startswith((*NOT_CLEAR, "all_right"))), "all_right")
+        return not last.startswith("all_right")
+
     def ask_if_right(self) -> str:
+        if self.was_unclear:
+            text = self.whole_list()
+            self.wait_for_the_yes(text)
+            return text
         text = self.once("still_right") or self.say("say_yes")
         self.wait_for_the_yes(" ".join(filter(None, [self.noted_line_again(), text])))
         return text
@@ -550,7 +604,7 @@ class Notes:
     def not_right_yet(self, is_no: bool) -> str:
         """Asked once what is wrong, and never again in the same words."""
         self.call.misses += 1
-        question = self.once("what_to_change" if is_no else "say_yes")
+        question = self.whole_list() if self.was_unclear and not is_no else self.once("what_to_change" if is_no else "say_yes")
         if self.call.misses >= MAX_MISSES or not question:
             return self.leave_to_a_person()
         self.wait_for_the_yes(question)

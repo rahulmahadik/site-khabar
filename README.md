@@ -39,7 +39,7 @@ It cannot make a site safe. It writes a spoken warning down with a time and keep
 
 One yes at the end saves everything. If the call breaks off before it, the notes wait for a person and nothing is lost.
 
-The code here and the live demo talk like this. My phone line does not have it yet: it still asks for a yes after each report.
+The code here, the live demo and my phone line all talk like this.
 
 **A danger does not wait for the end.** The line asks at once: "The railing on the third floor is broken. Shall I send the alert to the manager now?" The manager's screen shows calmly that it is being checked, and the yes makes it a red alarm. Without a clear answer it goes to the top as "please check now".
 

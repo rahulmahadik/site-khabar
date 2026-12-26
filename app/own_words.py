@@ -15,6 +15,8 @@ from app.site_words import has_grown
 LOOK_AGAIN = 0.2
 # While a sentence is still being said, its next version comes within seconds.
 STILL_SPEAKING = timedelta(seconds=20)
+# A single word is only the start of a sentence if the rest comes at once, before an answer to it can be heard.
+IN_ONE_BREATH = timedelta(seconds=3)
 STANDING = ("state", "draft", "waiting", "noted", "told", "danger", "roll_call", "misses")
 
 
@@ -42,9 +44,19 @@ def as_it_stood(call: Call, last: Turn | None, words: str) -> dict:
     last ones, so one sentence is never two reports."""
     before = call.before or {}
     goes_on = last is not None and before.get("turn") == last.id and utc_now() - last.started_at < STILL_SPEAKING
-    if goes_on and has_grown(last.said, words):
+    if goes_on and (has_grown(last.said, words) or is_the_rest_of(call, last, words)):
         return {key: before.get(key) for key in STANDING}
     return {key: getattr(call, key) for key in STANDING}
+
+
+def is_the_rest_of(call: Call, last: Turn, words: str) -> bool:
+    """"No", and half a second later "No, that is all". What was saved, and an answer about a danger, stay as they are."""
+    if utc_now() - last.started_at > IN_ONE_BREATH or last.status == "saved" or last.alerted:
+        return False
+    if any((standing or {}).get(key) for standing in (call.before, {key: getattr(call, key) for key in STANDING}) for key in ("danger", "roll_call")):
+        return False
+    start, whole = words_of(last.said), words_of(words)
+    return 0 < len(start) < len(whole) and whole[: len(start)] == start
 
 
 def hear(session: Session, sarvam: Sarvam, call: Call, words: str, now: datetime) -> Turn:

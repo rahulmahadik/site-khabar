@@ -74,7 +74,9 @@ def only_a_filler(words: str) -> bool:
 
 
 def nothing_more(words: str) -> bool:
-    return is_one_of(words, ALL)
+    """Also after a no: "no, that is all"."""
+    first, _, rest = " ".join(plain_words(words)).partition(" ")
+    return is_one_of(words, ALL) or (first in NO and rest in ALL)
 
 
 def item_named(words: str) -> str:
