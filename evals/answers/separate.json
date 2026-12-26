@@ -1,5 +1,15 @@
 {
- "date": "2026-12-26",
+ "asked": {
+  "speech": "2026-12-25",
+  "fields sarvam-105b": "2026-12-25",
+  "fields gemma4": "2026-12-25",
+  "translation sarvam-105b": "2026-12-25",
+  "translation gemma4": "2026-12-25",
+  "translation mayura": "2026-12-25",
+  "sorting": "2026-12-25",
+  "reply": "2026-12-25",
+  "whole path": "2026-12-26"
+ },
  "rupees": 13.98,
  "languages": 10,
  "answers": [

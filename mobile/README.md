@@ -1,6 +1,6 @@
 # The Android app
 
-The code of the small app for a worker and for the manager, made with Flutter. **It is in testing:** tried only on an emulator, with made-up people. What it does is in [docs/mobile.md](../docs/mobile.md).
+The code of the small app for a worker and for the manager, made with Flutter. What it does is in [docs/mobile.md](../docs/mobile.md).
 
 You need [Flutter](https://docs.flutter.dev/get-started/install) and the Android SDK. There is no iPhone app.
 

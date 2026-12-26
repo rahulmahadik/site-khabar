@@ -2,7 +2,7 @@
 
 A small app for the few people who want one. Most workers need none: they call the line or use the browser. The app holds no rules of its own. It shows what the server says.
 
-**I have tried it only on an emulator, with made-up people.** Not on a real phone yet, and not with a real voice. There is no iPhone app.
+There is no iPhone app. [Known limits](limits.md) says what is not tried yet.
 
 ![Five screens of the app in front of a building site at sunset](images/app-wide.webp)
 
@@ -38,7 +38,7 @@ The buttons are in the language chosen on the first page. What the server writes
 ## Safety
 
 - The key of a phone is kept in Android's own safe storage. The server keeps only a hash of it.
-- The released app talks only to a server with HTTPS.
+- The app talks only to a server with HTTPS, unless it is a test build.
 - A worker's phone sees the records of that one worker and nothing of the manager.
 - The app asks for the microphone and the camera, and for nothing else.
 - Movement stops if the phone is set to remove animations.

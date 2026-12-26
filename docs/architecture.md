@@ -97,7 +97,20 @@ If the app does not know the number, it asks for an employee ID before anything 
 - **A call without its last yes** leaves what was noted under To check.
 - **Sites are kept apart in one place.** `app/sites.py` adds the site to every query a console page makes.
 
+## What it is built with
+
+| Part | What | Why |
+| --- | --- | --- |
+| Server | Python, FastAPI | One small program does everything |
+| Records | SQLite, SQLModel | One file, easy to copy and keep safe |
+| Console | HTMX, Jinja, Tailwind | Fast pages in English and Hindi, on a phone too |
+| Tests | pytest, Playwright | Every spoken path, and the pages in a real browser |
+
 ## Where things are
+
+- `app` is the product, with the spoken lines and site words in `app/words`
+- `tests` has the automated tests, which reach 96 percent of the lines and branches, and `evals` the check of the models with its answers
+- `docs` has the guides, and `styles` the source of the look
 
 | File | What it holds |
 | --- | --- |

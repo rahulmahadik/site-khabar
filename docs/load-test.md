@@ -45,11 +45,11 @@ Records that got a yes: 2380. Lost: 0. Double: 0. Without a yes: 0.
 
 Memory rose from 130 MB to about 285 MB in the first half and was at 261 MB at the end. One request of 11,773 lost its connection.
 
-## What I changed after it
+## Why it holds
 
-- **Every call has its own database connection** while it waits for the models. With 15 shared ones, 100 calls held each other up, and the console with them.
+- **Every call has its own database connection** while it waits for the models, so calls do not hold up each other or the console.
 - **What the line says after a failure is looked up on the side**, so one failing call does not slow down the others.
-- **Several things told in one breath are read at the same time.** With the real models, five things take 2.7 seconds and not 3.5.
+- **Several things told in one breath are read at the same time.** With the real models, five things take 2.7 seconds.
 
 ## Run it again
 

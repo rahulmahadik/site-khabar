@@ -159,16 +159,14 @@ def shape_of(calls: list[dict]) -> dict:
     }
 
 
-def before_and_after(found: Kept) -> list[str]:
-    before, after = whole_calls(kept("before")["answers"]), whole_calls(found.old)
+def answers_to_give(found: Kept) -> list[str]:
     rows = []
     for name, wanted in (("One thing told", lambda topics: len(topics) == 1), ("Two things told", lambda topics: len(topics) > 1)):
-        for way, calls in (("a question for each thing", before), ("one yes at the end", after)):
-            chosen = [one for one in calls if wanted(EVERYONE[one["about"]]["topics"])]
-            shape = shape_of(chosen)
-            right = of([wrong_fields(EVERYONE[one["about"]], one["answer"]["saved"]) for one in chosen])
-            rows.append((name, way, len(chosen), right, f"{shape['answers']:.1f}", f"{shape['yes']:.1f}", shape["most"]))
-    return table(("Call", "Way of talking", "Calls", "Saved right", "Answers to give", "Of these, yes", "Most answers in one call"), rows)
+        chosen = [one for one in whole_calls(found.old) if wanted(EVERYONE[one["about"]]["topics"])]
+        shape = shape_of(chosen)
+        right = of([wrong_fields(EVERYONE[one["about"]], one["answer"]["saved"]) for one in chosen])
+        rows.append((name, len(chosen), right, f"{shape['answers']:.1f}", f"{shape['yes']:.1f}", shape["most"]))
+    return table(("Call", "Calls", "Saved right", "Answers to give", "Of these, yes", "Most answers in one call"), rows)
 
 
 def itself(found: Kept) -> list[str]:
@@ -244,7 +242,7 @@ def fill(guide: Path, parts: dict[str, list[str]]) -> None:
 def main() -> None:
     found = Kept()
     fill(DOCS / "benchmarks.md", {
-        "products": products(found), "noise": loud(found), "questions": before_and_after(found), "itself": itself(found), "misses": misses(found),
+        "products": products(found), "noise": loud(found), "questions": answers_to_give(found), "itself": itself(found), "misses": misses(found),
     })
     fill(DOCS / "load-test.md", {which: under_load(which) for which in kept("load")})
 

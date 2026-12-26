@@ -282,12 +282,14 @@ def main() -> None:
     except TooDear as problem:
         sys.exit(f"{problem}. Nothing was kept but the recordings.")
     file, spent = ANSWERS / f"{given.set}.json", asker.meter.spent
+    asked = {one["step"]: str(site_now().date()) for one in answers}
     if given.only:
         before = json.loads(file.read_text("utf-8"))
         again = {(one["step"], one["about"]) for one in answers}
         answers = [one for one in before["answers"] if (one["step"], one["about"]) not in again] + answers
         spent += before["rupees"]
-    kept = {"date": str(site_now().date()), "rupees": round(spent, 2), "languages": len({one["language"] for one in SENTENCES[given.set].values()}), "answers": answers}
+        asked = before["asked"] | asked
+    kept = {"asked": asked, "rupees": round(spent, 2), "languages": len({one["language"] for one in SENTENCES[given.set].values()}), "answers": answers}
     file.write_text(json.dumps(kept, ensure_ascii=False, indent=1) + "\n", "utf-8")
     print(f"{len(answers)} answers kept, about {asker.meter.spent:.2f} rupees")
 

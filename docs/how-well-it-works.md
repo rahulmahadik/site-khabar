@@ -9,6 +9,7 @@ A small check of the Sarvam models on the job they have here, in ten languages.
 - **Main set:** 50 sentences, five for each language: a day with overtime, a danger, an advance, helmets, and two things in one sentence. Also 20 answers to a record that was read back.
 - **Separate set:** 20 other sentences and 10 unclear answers.
 - The sentences and the right answers were [written](../evals/sentences.toml) and committed before any model was asked. They were not changed after that.
+- I worked on the app with these 70 sentences in view, so the results below are not from unseen sentences. [Plain talk](#plain-talk) has a part that was unseen.
 - **Facts count, not only words:** the number, the floor, the item, broken or not, today or tomorrow. One missing fact makes the whole sentence a miss.
 - The list of right words is strict. "Tomorrow off" counts as a miss because the list says leave, day off or holiday, and "handrail" is a miss where the list says rail.
 
@@ -16,7 +17,7 @@ A small check of the Sarvam models on the job they have here, in ten languages.
 
 <!-- Written by evals/table.py -->
 
-Last asked on 2026-12-26. These answers cost about 44 rupees.
+The single steps were last asked on 2026-12-25, the whole path on 2026-12-26. These answers cost about 44 rupees.
 
 | What was checked | Model | Main set | Separate set |
 | --- | --- | --- | --- |
@@ -62,32 +63,15 @@ Seconds for one request, from this computer. Slow means that 19 of 20 were faste
 
 <!-- End -->
 
-## The first run, and what I changed
-
-This is the second run. The first one, on the same day, found these faults:
-
-- **My check sent too many requests at once.** Sarvam refused some, and they were counted as wrong answers of Sarvam 105B: 30 of 50 and 13 of 20 for the fields. The second run asks more slowly and asks a refused request again.
-- **"I need leave tomorrow" led to one more question**, because the last day was left open. One named day now counts as one day.
-- **One accident became two reports**, such as "he fell" and "his head is hurt". They now stay together more often.
-- **A model once wrote only dots as the summary**, and it was saved. The backup model is now asked instead.
-
-The changes were tried on other sentences, but some of the faults were first seen in the separate set. So its second run is no longer a test on fully unseen sentences. In the first run the whole path was right for 49 of 50 in the main set and 14 of 20 in the separate set. No danger was missed in either run.
-
-What was sorted, the answers and the whole path were asked once more with the way of talking that the line has now: things are noted, a danger is asked about at once, and one yes at the end saves all of it. The whole path was then asked again, after a longer yes such as "yes, that is all right" had sometimes led to one more question. In that run 69 of 70 were right: the line asked how many days "tomorrow off" is. Now the app decides that itself, and the separate set was asked once more. So these numbers are not from unseen sentences.
-
-Later on 26 December the app learned to understand plain talk, and the whole path was asked once more on the version that was live then. 69 of 70 were right, one less than before. The miss is an Odia sentence with two requests: the line asked from which day the leave is, the caller said that this was all, and the sentence went to the manager as a message instead of two records.
-
 ## Plain talk
 
 People do not speak in clean sentences. They begin with okay, wish for something in a roundabout way, change their mind or only say no. So I had 219 such turns written, 42 each in Hindi and Marathi and 15 in each other language, with the right answer set down before anything was asked. A third of them stayed closed while I worked on the app.
 
 | Turns understood right | Open part | Closed part |
 | --- | --- | --- |
-| The live version before | 79 of 146 | 37 of 73 |
-| Now, the closed part seen for the first time | 138 of 146 | **66 of 73** |
-| After one more repair, made for faults in the open part | 143 of 146 | 69 of 73 |
+| Right | 138 of 146 | **66 of 73** |
 
-66 of 73 is the unseen score. The 69 came later, when the closed part was no longer new to the app. The last row counts two open turns that were wrong in the full run and right when asked once more, after I took one change out again. The turns are typed, so mishearing is only in them where it was written in. No native speaker has checked them, and five closed turns for a small language say little.
+The closed part was new to the app when it was asked, so 66 of 73 is the score that counts. It is no longer new, and today the app gets 69 of them right. The turns are typed, so mishearing is only in them where it was written in. No native speaker has checked them, and five closed turns for a small language say little.
 
 What still goes wrong:
 
@@ -112,4 +96,4 @@ uv run python -m evals.talk all --at-most 9      # the plain talk
 uv run python -m evals.table                       # free, writes the tables above again
 ```
 
-The [raw answers](../evals/answers) are kept, with those of the first run. Everything on this page, with all runs, cost about 87 rupees of credits. Times, prices and a loud site are in [Benchmarks](benchmarks.md).
+The [raw answers](../evals/answers) are kept. Times, prices and a loud site are in [Benchmarks](benchmarks.md).

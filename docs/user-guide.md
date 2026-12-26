@@ -61,7 +61,7 @@ If the worker says that it was a mistake, it goes away by itself. **Issues** kee
 
 Advances, leave and material wait here. Only the manager can approve or refuse. The worker hears the answer at the start of their next call. After you hand over an advance, choose **Mark as paid**, and it is taken off what the site owes them. Approving a change to an advance that is already paid does not change the payment, so correct that yourself.
 
-**Add a reason or ask** opens one request. Write a reason with your answer, or ask the worker a question, such as "How much do you need this week?". This calls nobody. Then **Call and tell the worker** lets the voice agent ring them, if calling back is set up. It tells the answer only after the worker has said their employee ID. The page shows what they will hear, how the call went and what they answered. If the call does not reach them, they hear it on their next call. You can change the answer until they have heard it. The same link is on some reports under **To check**. No real call back has been made yet. [Calling a worker back](call-back.md) has all the rules.
+**Add a reason or ask** opens one request. Write a reason with your answer, or ask the worker a question, such as "How much do you need this week?". This calls nobody. Then **Call and tell the worker** lets the voice agent ring them, if calling back is set up. It tells the answer only after the worker has said their employee ID. The page shows what they will hear, how the call went and what they answered. If the call does not reach them, they hear it on their next call. You can change the answer until they have heard it. The same link is on some reports under **To check**. [Calling a worker back](call-back.md) has all the rules.
 
 ### Check wages
 
@@ -207,7 +207,7 @@ Write the message once and check it in every language before anyone is called. E
 
 ![The roll-call of a made-up site, with those who need help on top](images/roll-call.webp)
 
-Those marked present today are called first. Whoever has not said that they are safe is called once more. **Stop the alert** stops everyone still waiting. Calls go out only when calling is set up, and none has been made for real yet. [Emergency calls](emergency-calls.md) explains the setup and how to try it with only your own number.
+Those marked present today are called first. Whoever has not said that they are safe is called once more. **Stop the alert** stops everyone still waiting. Calls go out only when calling is set up. [Emergency calls](emergency-calls.md) explains the setup and how to try it with only your own number.
 
 ## Worker
 
@@ -219,7 +219,27 @@ The line greets you by name if it knows your phone, with good morning, good afte
 2. The line says in a few words what it noted, and asks if there is more. Go on, or say what is wrong, such as "no, 3000". You can change something from earlier too.
 3. When you are done, say "that is all". The line tells everything once. Say **yes**, and it is saved. No day, sum, leave or material is saved without your yes. If you only asked the line to tell the manager something, it goes on when you say that there is nothing else. Changed your mind? Say "do not tell the manager", and nothing is sent.
 
-Everything below works in the browser and is connected to my phone line. Only attendance with overtime and danger have been tried there with real calls so far.
+### One call, word for word
+
+| | In Hindi | In English |
+| --- | --- | --- |
+| Worker | आज पूरा दिन काम किया और दो घंटे ओवरटाइम | Worked the full day today, and two hours of overtime |
+| Line | ठीक है, मैंने लिख लिया: आज पूरा दिन, ओवरटाइम 2 घंटे। और कुछ बताना है? | Okay, I have noted full day today, overtime 2 hours. Anything else? |
+| Worker | दो हज़ार एडवांस चाहिए | I need an advance of two thousand |
+| Line | अच्छा जी, मैंने लिख लिया: 2000 रुपये का एडवांस। और क्या लिखूँ? | Alright, I have noted an advance of 2000 rupees. What else shall I note? |
+| Worker | नहीं, तीन हज़ार | No, three thousand |
+| Line | जी, अब यह लिखा है: 3000 रुपये का एडवांस। और कोई बात? | Got it. Now it is an advance of 3000 rupees. Is there more? |
+| Worker | बस, इतना ही | That is all |
+| Line | आज पूरा दिन, ओवरटाइम 2 घंटे; 3000 रुपये का एडवांस। सब सही है? | Full day today, overtime 2 hours; an advance of 3000 rupees. Is everything right? |
+| Worker | हाँ | Yes |
+
+Days, money, leave and material are saved after one yes at the end. A message only for the manager is passed on when the worker says that this was all, and not if they take it back. If the call breaks off before the yes, the notes wait for a person and nothing is lost.
+
+**A danger does not wait for the end.** The line asks at once: "The railing on the third floor is broken. Shall I send the alert to the manager now?" The manager's screen shows calmly that it is being checked, and the yes makes it a red alarm. Without a clear answer it goes to the top as "please check now".
+
+### What you can say
+
+This works in the browser and on the phone line. [Known limits](limits.md) says what is not tried on the phone yet.
 
 | You can say | What happens |
 | --- | --- |

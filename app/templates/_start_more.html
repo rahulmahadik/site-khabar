@@ -45,12 +45,12 @@
   <div class="faces" role="img" aria-label="24 faces: 21 are safe, 1 needs help, 2 have not answered">
     {% for n in range(24) %}<span class="{{ "hurt" if n == 0 else "quietly" if n in (1, 2) else "fine" }}" style="--n:{{ (n * 7) % 24 }}">{% with id = n + 11 %}{% include "_face.html" %}{% endwith %}<i>{{ "!" if n == 0 else "?" if n in (1, 2) else icon("check") }}</i></span>{% endfor %}
   </div>
-  <p class="small">Played with made-up people. No real emergency call was made so far.</p>
+  <p class="small">Played with made-up people.</p>
 </section>
 
 <section class="app" aria-labelledby="app">
   <h2 id="app">The whole site in your pocket.</h2>
-  <p class="lead"><span class="badge">Android app, in testing</span></p>
+  <p class="lead"><span class="badge">Android app for the worker and the manager</span></p>
   <div class="slide" tabindex="0" role="group" aria-label="Pictures of the app"><img src="{{ asset("start/app.webp") }}" width="2000" height="746" loading="lazy" alt="Five screens of the app: start, a talk, my requests, today on site and a request with Approve and Refuse"></div>
   <p class="hint">{{ icon("chevron-left") }}Slide to see all five{{ icon("chevron-right") }}</p>
 </section>

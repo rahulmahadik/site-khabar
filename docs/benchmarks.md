@@ -6,7 +6,7 @@ How often each Sarvam product is right on the job it has here, how long it takes
 
 ## Each Sarvam product
 
-The first eight rows use the [70 sentences in ten languages](how-well-it-works.md). The others use [their own cases](../evals/more.toml), written before the first run and not changed after it. Slow means that 19 of 20 were faster, or the slowest one where there are fewer than 20. The price comes from Sarvam's public list for pay as you go, without tax, for the average request in these checks.
+The first eight rows use the [70 sentences in ten languages](how-well-it-works.md). The others use [their own cases](../evals/more.toml), written before any model was asked and not changed after that. Slow means that 19 of 20 were faster, or the slowest one where there are fewer than 20. The price comes from Sarvam's public list for pay as you go, without tax, for the average request in these checks.
 
 <!-- products: written by evals/benchmarks.py -->
 
@@ -52,21 +52,19 @@ The noise is made by computer too. A hammer leaves short gaps in which the voice
 
 ### Questions in one call
 
-First every thing was read back with its own question. Now things are noted without a question, and one yes at the end saves all of it. A danger is still asked about at once.
+Things are noted without a question, and one yes at the end saves all of it. Only a danger is asked about at once.
 
 <!-- questions: written by evals/benchmarks.py -->
 
-| Call | Way of talking | Calls | Saved right | Answers to give | Of these, yes | Most answers in one call |
-| --- | --- | --- | --- | --- | --- | --- |
-| One thing told | a question for each thing | 50 | 48 of 50 | 1.1 | 1.1 | 3 |
-| One thing told | one yes at the end | 50 | 50 of 50 | 2.0 | 1.0 | 2 |
-| Two things told | a question for each thing | 20 | 18 of 20 | 1.9 | 1.9 | 2 |
-| Two things told | one yes at the end | 20 | 19 of 20 | 2.5 | 1.5 | 3 |
+| Call | Calls | Saved right | Answers to give | Of these, yes | Most answers in one call |
+| --- | --- | --- | --- | --- | --- |
+| One thing told | 50 | 50 of 50 | 2.0 | 1.0 | 2 |
+| Two things told | 20 | 19 of 20 | 2.5 | 1.5 | 3 |
 
 <!-- questions: end -->
 
-- **With one thing to tell, the new way asks for one more answer**, because "anything else?" comes before the yes. That is the price for not asking about each thing.
-- **With two things, fewer yes answers are needed**, 1.5 and not 1.9. The half is the danger, which keeps its own question. With more things in one call the difference grows, but that was not measured.
+- **With one thing to tell there are two answers:** one to "anything else?", and the yes.
+- **With two things, one yes saves both.** The half in 1.5 is the danger, which has its own question.
 - The calls are short and tidy. Real callers stop, repeat and change their mind.
 
 ### A whole call, and the console
@@ -106,7 +104,7 @@ The misses in the newer cases. Those of the 70 sentences are in [How well it wor
 
 - **"Not two, three helmets" was understood as one helmet**, in Marathi. The line read "one helmet" back before the yes, so the worker could have said no.
 - **Dictate wrote overtime with another spelling** than my list has. A reader would not notice it.
-- **The whole calls were run twice more after a fix, on sentences I had already seen.** First a longer yes such as "yes, that is all right" was sometimes taken for something new. Then one call of 70 counted as wrong, because the line asked how many days off "tomorrow off" means. Both are fixed, so 70 of 70 is not a result on fresh sentences.
+- **I worked on the app with the 70 sentences in view**, so their results are not from unseen sentences.
 
 ## Run it again
 

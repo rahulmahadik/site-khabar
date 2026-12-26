@@ -123,8 +123,9 @@ def said(name: str, about: str) -> str:
 def tables() -> str:
     kept = {name: json.loads((ANSWERS / f"{name}.json").read_text("utf-8")) for name in SENTENCES}
     judged = {name: judge(name, found["answers"]) for name, found in kept.items()}
-    days = " and ".join(dict.fromkeys(found["date"] for found in kept.values()))
-    lines = [f"Last asked on {days}. These answers cost about {sum(found['rupees'] for found in kept.values()):.0f} rupees.", ""]
+    asked = {step: day for found in kept.values() for step, day in found["asked"].items()}
+    path = asked.pop("whole path")
+    lines = [f"The single steps were last asked on {' and '.join(sorted(set(asked.values())))}, the whole path on {path}. These answers cost about {sum(found['rupees'] for found in kept.values()):.0f} rupees.", ""]
     lines += ["| What was checked | Model | Main set | Separate set |", "| --- | --- | --- | --- |"]
     for label, model, step in ROWS:
         lines.append(f"| {label} | {model} | {' | '.join(count(judged[name].get(step, [])) for name in SENTENCES)} |")
