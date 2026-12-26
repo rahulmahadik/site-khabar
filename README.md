@@ -138,6 +138,7 @@ uv run uvicorn app.main:app
 | [Setup](docs/setup.md) | Running it yourself, and changing the words |
 | [Phone agent](docs/phone-agent.md) | Connecting your own Sarvam Voice Agent |
 | [Emergency calls](docs/emergency-calls.md) | Setting them up, and trying them with only your own number |
+| [Calling a worker back](docs/call-back.md) | Telling a worker the manager's answer by phone, and what it never does |
 | [Helper](docs/helper.md) | An agent in Sarvam Cowork that answers questions from the guides |
 | [Architecture](docs/architecture.md) | How a spoken sentence becomes a record |
 | [API and data](docs/api-and-data.md) | How the phone tools answer, and every table |
@@ -152,7 +153,7 @@ uv run uvicorn app.main:app
 
 ## Limits
 
-It is not an emergency service. In an emergency call 112. Real calls were tried only from my own phone, in Hindi and Marathi, and only for some kinds of reports. Emergency calls to workers were tested with stand-ins only. [All known limits](docs/limits.md).
+It is not an emergency service. In an emergency call 112. Real calls were tried only from my own phone, in Hindi and Marathi, and only for some kinds of reports. Emergency calls and calls back to workers were tested with stand-ins only. [All known limits](docs/limits.md).
 
 ## Licence
 

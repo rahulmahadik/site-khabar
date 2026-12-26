@@ -79,13 +79,14 @@ Answer:
 
 `POST /tools/identity`
 
-For a phone that is not known. Takes a name and site, or an employee ID, and reads the name back.
+For a phone that is not known. Takes an employee ID, or the words and name of someone new. A driver or a client who comes this way is still taken as a visitor.
 
 | Field | Type | What it is |
 | --- | --- | --- |
 | `interaction_id` | string | The id of the call. The same id always means the same call |
 | `phone` | string | The caller's number, with country code. A worker is found by it |
 | `language_name` | string | The language that the caller speaks now, in English, such as Hindi |
+| `words` | string | What the caller said, complete and in their own language |
 | `name` | string | The caller's name, as they said it |
 | `name_en` | string | The same name in English letters |
 | `site` | string | The site they work at |
@@ -807,7 +808,44 @@ Answer:
 ```
 
 - **401:** The secret is wrong or missing
-- **404:** There is no such emergency call
+- **404:** There is no such call
+- **503:** The secret is not set in .env, so the endpoint is off
+
+## Calling back
+
+### What they said on a call back
+
+`POST /tools/call-back-answer`
+
+Everything the person says on a call that tells the manager's answer. The app first checks the employee ID, and the PIN if the worker has one. Only then the answer is in the line to say.
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `call_back_id` | string | The number that came with the call back |
+| `language_name` | string | The language that the caller speaks now, in English, such as Hindi |
+| `words` | string | What the caller said, complete and in their own language |
+
+```json
+{
+  "call_back_id": "17",
+  "language_name": "Hindi",
+  "words": "1001"
+}
+```
+
+Answer:
+
+```json
+{
+  "status": "done",
+  "say": "आपका 2000 रुपये का एडवांस मंज़ूर हो गया है।",
+  "draft_id": "",
+  "next_draft_id": ""
+}
+```
+
+- **401:** The secret is wrong or missing
+- **404:** There is no such call
 - **503:** The secret is not set in .env, so the endpoint is off
 
 ## Results from Sarvam
@@ -864,7 +902,7 @@ Whether the call was answered, and what was said if it broke off. It needs no se
 | --- | --- | --- |
 | `attempt_id`, needed | string | The id of this try to call |
 | `status` | string | How the call ended |
-| `webhook_config`, needed | object | Sent back as it was given with the call. Its metadata holds emergency_call_id and the random key of that call, proof |
+| `webhook_config`, needed | object | Sent back as it was given with the call. Its metadata holds emergency_call_id or call_back_id and the random key of that call, proof |
 | `interaction_transcript` | object | What was said, line by line |
 
 ```json
@@ -874,6 +912,42 @@ Whether the call was answered, and what was said if it broke off. It needs no se
   "webhook_config": {
     "metadata": {
       "emergency_call_id": "e-17",
+      "proof": "the random key of this call"
+    }
+  }
+}
+```
+
+Answer:
+
+```json
+{
+  "ok": true
+}
+```
+
+- **401:** The key is not the one of this call
+- **422:** The result cannot be read
+
+### A call back has ended
+
+`POST /hooks/call-back`
+
+How one call back ended: connected, no_answer, busy or failed. It needs no secret, but the random key of that one call. The transcript is not read.
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `attempt_id`, needed | string | The id of this try to call |
+| `status` | string | How the call ended |
+| `webhook_config`, needed | object | Sent back as it was given with the call. Its metadata holds emergency_call_id or call_back_id and the random key of that call, proof |
+
+```json
+{
+  "attempt_id": "a-4",
+  "status": "no_answer",
+  "webhook_config": {
+    "metadata": {
+      "call_back_id": 17,
       "proof": "the random key of this call"
     }
   }

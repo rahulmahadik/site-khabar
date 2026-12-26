@@ -16,7 +16,7 @@ A worker is found by their phone number, with or without the plus sign. If an ex
 
 `/tools/confirm` sends the next thing to answer as `next_draft_id` if the reply asks one more thing.
 
-Sarvam sends two results, also described there: when a call has ended, and when an emergency call has ended. The first needs the bearer secret and a signature no older than five minutes in `Sarvam-Timestamp` and `Sarvam-Signature`. The second needs the random key of that one call.
+Sarvam sends three results, also described there: when a call has ended, when an emergency call has ended, and when a call back has ended. The first needs the bearer secret and a signature no older than five minutes in `Sarvam-Timestamp` and `Sarvam-Signature`. The other two need the random key of that one call.
 
 A call the app did not hear, or one from a time when it was failing, also puts the worker's words under To check.
 
@@ -55,6 +55,7 @@ Everything is in one SQLite file.
 | `gearissue`, `notice`, `noticeheard` | Gear given out, announcements with their translations, who they are for and who heard them |
 | `ownvoice` | Announcements in someone's own voice, with who agreed and when. Only while the announcement plays |
 | `emergency`, `emergencycall`, `emergencyattempt` | Alerts, and for each worker the result of the call, their words and the floor they named |
+| `answer` | What the manager answered or asked about a request, each try to call the worker, and what the worker said |
 | `translation` | A worker's words in the reader's language, so each is translated once |
 | `change` | Who changed what |
 | `alive`, `outage` | When the app was last running, and the times it was off or failing |

@@ -21,7 +21,7 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 - **Today** puts danger, reports to check, counts and open work on one page.
 - **A danger is shown calmly until it is sure.** First "Being checked with the worker", without a sound. If someone is already hurt or there is a fire, it says "Possible accident, being checked", with the sound. After a yes it is the red alarm. Without a clear answer it is at the top as "Could not be confirmed, please check now", with the number to ring. One press closes a false alarm, and the weekly report counts them.
 - **To check** holds what came from another phone or a new caller, and what was told a day late. It counts only after a person approves it. A danger from someone unknown waits at the top until a person confirms it.
-- **Visitors**, such as a driver, a supplier, a neighbour or a client, need no ID. They tell the line what they came for, or scan a poster and write it on a short page.
+- **Visitors**, such as a driver, a supplier, a neighbour or a client, need no ID. They tell the line what they came for, ask about the site and hear what the manager has written for them, or scan a poster and write it on a short page.
 - **Attendance, wages and payslips**, worked out by code from what was confirmed, with CSV downloads.
 - **Transport and times:** who is still waiting for the vehicle, who missed it, and who came late or left early. It never changes pay.
 - **Announcements** spoken once by the manager or supervisor, checked in every language, then heard by each worker on their next call. The page shows who has heard them. Managers and supervisors can have one spoken in their own voice, if they record their consent. It is off until then and can be deleted.
@@ -29,6 +29,7 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 - **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.
 - **Weekly and incident reports** to print.
 - **Emergency alert**, written once, checked in every language, then called out to approved workers, those on site first. Each one is asked "are you safe?", and only a clear yes counts. A test list can limit who is ever called. No real emergency call has been made yet.
+- **Calling the worker back.** The manager adds a reason or a question to an answer and can press a button that lets the voice agent call the worker with it. It checks who picks up first. Off by default, and no real call back has been made yet.
 - **Workers who leave** are no longer counted or called, and their personal details can be removed.
 - **A login for each supervisor**, added, limited to a site or turned off by the manager. Every change shows who made it.
 - **Search as you type** from any page with `/` or Ctrl+K, and a menu that folds away and counts what waits.
@@ -53,4 +54,4 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 - [ ] Trying every kind of report with a real call
 - [ ] Connecting PINs to the phone line
 - [ ] Letting workers on a real site try it
-- [ ] A first real emergency call to test phones
+- [ ] A first real emergency call and a first real call back to test phones

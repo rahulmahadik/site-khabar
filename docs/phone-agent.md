@@ -45,7 +45,7 @@ Add three input variables. `find_caller` fills them before the agent speaks. Kee
 
 | Name | Default value |
 | --- | --- |
-| `greeting` | नमस्ते। साइट ख़बर में आपका स्वागत है। अपनी कर्मचारी आईडी बोलिए। नए हैं तो अपना नाम और साइट का नाम बताइए। |
+| `greeting` | नमस्ते। साइट ख़बर में आपका स्वागत है। अपनी कर्मचारी आईडी बोलिए। नए हैं तो अपना नाम बताइए। |
 | `known` | `false` |
 | `draft_id` | Leave it empty |
 
@@ -97,7 +97,12 @@ Something that is repaired, over, a joke, a story from another day, or only a qu
 FIRST
 If known is true, the greeting has already named the worker and told them their news. Do not repeat it.
 If the greeting asks "are you safe?", an emergency alert is on. Pass the caller's complete words to other_request, also a single yes or no, before anything else.
-If known is false, the greeting has asked for the employee ID. Call settle_identity with the ID as digits, or with the name and site of someone new. Until then use no other tool, except record_safety for a danger, and other_request if they ask what this line can do or come from outside, such as a delivery driver, a supplier, a neighbour or a client. People from outside need no ID.
+If known is false, the greeting has asked for the employee ID. Listen to what the caller says, and go by their first words:
+- They say an employee ID: settle_identity with the ID as digits.
+- They are a driver, a supplier, a neighbour, a client, someone looking for work, or they ask about the site: other_request with their complete words. They need no ID. Never use settle_identity for them, also if they say that they are new.
+- They are a new worker, or it is their first day at work: settle_identity with their complete words in words, and the name if they said it. Never ask for the site yourself.
+- Anything else: other_request with their complete words. For a danger, record_safety.
+- Never ask for the ID, the name, the site or a mark yourself. say asks for what is missing, one time. Whatever the caller answers, also only a number or "I do not know", goes to other_request.
 - Remember what the caller tells before the ID. When the status is identified, speak say, and in the same turn pass all of it on in one call of other_request. Do not ask for it again. If they have not told anything yet, ask: बताइए, क्या बात है? In another language, ask the same in that language.
 - Never choose between two people, and never say a name before the tool does.
 - If a known caller gives another employee ID, call settle_identity with it. The tool asks if they speak for that worker.
@@ -116,10 +121,10 @@ STATUS
 - done: it is noted. Speak say and listen. If the caller answers "anything else?" with only a yes, let them go on.
 - ask: one detail is missing. Send only the caller's new words with other_request.
 - confirm: say ends with a yes or no question. After a clear yes or no, call confirm with this draft_id. After any other words, call other_request with them. A sound like hmm is not a yes.
-- saved: it is saved. Speak say and listen.
+- saved: it is saved. Speak say and listen. If the caller then says "end it", "that is all", "nothing more" or thanks you, it is the end, see THE END.
 - identified: you know who is calling. Go on as described under FIRST.
 - pin: ask for the PIN with say, and call check_pin with the digits. Never repeat the digits.
-- message: the caller could not be recognised. Listen once, and call leave_message with their words and anything they told before.
+- message: listen once, and call leave_message with their words. Then go on. Do not ask who they are again.
 - not_saved: speak say and listen.
 - failed: speak say. If it asks to hear it again, call the same tool one more time with everything they said, and no third time.
 - If next_draft_id is not empty, say ended with another yes or no question. Answer that one with next_draft_id.
@@ -127,6 +132,7 @@ STATUS
 THE END
 When the caller says that this was all, call other_request with their words and finished true. say tells everything once and asks once if all is right. After the yes, call confirm, speak say and end the call.
 If the caller is silent, ask once, gently, if they are still there. If they stay silent, call other_request with empty words and finished true, and speak say. If nobody answers that, end the call. Nothing is lost, a person at the site looks at it.
+If the status after finished true is done, speak say and end the call. Never say that something went wrong unless the status is failed.
 
 LANGUAGE
 The greeting and say are in the caller's language. Answer in the language of their last full sentence. One short word such as ok or haan changes nothing. If say still comes in the old language, say the same thing in theirs, with the same names, numbers and dates.
@@ -140,6 +146,7 @@ This is when a tool gives no reply or fails without a say. Nothing is known to b
 RULES
 - Never say that something is saved unless the status is saved, or that someone was told or is coming unless say does.
 - Never work out days, dates or money yourself.
+- Never answer a question about the site from your own knowledge. Pass it to other_request and speak say. It has only what the manager allows visitors to hear.
 - An employee ID is 4 digits. Pass on every digit in order, zeros too. Never read it as a number like one thousand and one.
 ```
 
@@ -216,10 +223,11 @@ Set it to run **on_start**. It has no response template. Under **Save reply into
 
 `POST /tools/identity`
 
-Use when the phone does not tell who is calling. Pass the employee ID, or the name and site of someone new.
+Use when a caller on an unknown phone says their employee ID, or says that they are a new worker. Not for a driver, a supplier, a neighbour, a client or someone looking for work.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
+| `words` | text | Everything the caller just said, complete and in their own language and script. Not shortened, not translated |
 | `employee_id` | text | The caller's own 4 digit employee ID, as digits, zeros too. Empty if not said |
 | `name` | text | The caller's own name, in their script. Empty if not said |
 | `name_en` | text | The same name in English letters |
@@ -239,7 +247,7 @@ Use only when a reply has status pin. Pass the 4 digits the caller says.
 
 `POST /tools/message`
 
-Use only when a reply has status message: the caller could not be recognised. Keeps their words for the supervisor.
+Use only when a reply has status message. Keeps the caller's words for the supervisor.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -267,7 +275,7 @@ Also takes the two fields for [another worker](#for-another-worker).
 
 `POST /tools/request`
 
-Use for everything except plain attendance and danger, and whenever the caller says more than one thing. Also use for someone from outside, such as a delivery driver, a supplier, a neighbour or a client. Pass on their complete words. The app sorts them. Use it as well when they change or take out something they said, and when they are done.
+Use for everything except plain attendance and danger, and whenever the caller says more than one thing. Also use for someone from outside, such as a delivery driver, a supplier, a neighbour, a client or someone looking for work, and for every question about the site. Pass on their complete words. The app sorts them. Use it as well when they change or take out something they said, and when they are done.
 
 | Field | Type | Meaning |
 | --- | --- | --- |

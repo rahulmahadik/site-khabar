@@ -21,6 +21,8 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 - For an announcement in someone's own voice: one short recording of the consent sentence, to check the words and to copy the voice. The app does not store it and saves no voice at Sarvam. The finished announcement is deleted when it stops or when someone deletes it.
 - What workers said, to be translated for whoever reads the console.
 - Photos of delivery challans.
+- For a call back, when it is switched on: the worker's phone number, name and the name of the site, then the manager's answer once the worker has said their ID. The agent also hears the ID and the PIN.
+- The manager's reason or question, to be translated for the worker.
 - For emergency calls, when they are switched on: the phone numbers of approved workers who agreed to be called, the message, and what they answer.
 
 ## Who can do what
@@ -35,7 +37,7 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 | Delete what a visitor told | No | No | Yes |
 | Approve reports under To check | No | Yes | Yes |
 | Send an emergency alert | No | Yes | Yes |
-| Approve money, leave and material | No | No | Yes |
+| Approve money, leave and material, ask the worker about it, have them called | No | No | Yes |
 | Workers, wages, payments, settings, sites and supervisor logins | No | No | Yes |
 
 A supervisor who is limited to one site sees and changes only that site, also on the worker line.
@@ -47,7 +49,7 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 - Only an approved worker makes records and alarms at once. A name or an ID is a claim.
 - **A caller's number can be faked.** Knowing the number is a help and not proof, so look at the change log and talk to people when something seems wrong.
 - A danger is always taken, from anyone. From a worker's own phone, or from someone who gave a worker's ID, the line asks if the manager shall be alerted, and the yes starts the alarm. The second kind is marked "from another phone, please confirm". From anyone else a person has to confirm it before the alarm starts. Calls to all workers only ever start when a manager presses and confirms.
-- People from outside need no ID. They hear nothing about workers, money or the site, and what they tell changes no other record by itself.
+- People from outside need no ID. About the site they hear only what the manager has written under **Settings**, **What visitors may hear**, and nothing about workers, money, plans or dangers, and what they tell changes no other record by itself.
 - Numbers from any country are kept in one form, with + and the country code. If a number could belong to two workers, the line asks for an ID.
 - A site can turn on 4 digit worker PINs. They are off by default. The right PIN on another phone is enough for reports about work, tools and material. Attendance, wages and advances still wait for a check, and money is still not told.
 - Three wrong tries lock a PIN for 30 minutes, counted over all calls. The PIN is compared by code and kept as a salted hash. Four digits are easy to guess for someone who has the database file, so do not reuse a bank PIN.
@@ -55,7 +57,7 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 - If fetching missed calls is switched on, the app asks Sarvam for the calls from the times it was off, with their numbers and words. It is off by default. A PIN is taken out of these too, if the worker's ID was also said.
 - What a blocked caller says is not kept, and neither is the transcript. Only the time and the number of the call are kept, and a danger with its words.
 - Anything else that is said from another phone waits for a check and does not count until it is approved.
-- Wages, plans and answers are told only on the worker's own phone. If several workers share a phone, any of them can say another's ID and hear it.
+- Wages, plans and answers are told only on the worker's own phone. When the line calls a worker back, whoever picks up has to say the employee ID, and the PIN if the site uses PINs, before they hear a word about the request. If several workers share a phone, any of them can say another's ID and hear it.
 
 ## How the app protects itself
 

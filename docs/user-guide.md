@@ -61,6 +61,8 @@ If the worker says that it was a mistake, it goes away by itself. **Issues** kee
 
 Advances, leave and material wait here. Only the manager can approve or refuse. The worker hears the answer at the start of their next call. After you hand over an advance, choose **Mark as paid**, and it is taken off what the site owes them. Approving a change to an advance that is already paid does not change the payment, so correct that yourself.
 
+**Add a reason or ask** opens one request. Write a reason with your answer, or ask the worker a question, such as "How much do you need this week?". This calls nobody. Then **Call and tell the worker** lets the voice agent ring them, if calling back is set up. It tells the answer only after the worker has said their employee ID. The page shows what they will hear, how the call went and what they answered. If the call does not reach them, they hear it on their next call. You can change the answer until they have heard it. The same link is on some reports under **To check**. No real call back has been made yet. [Calling a worker back](call-back.md) has all the rules.
+
 ### Check wages
 
 ![The wage sheet for one month](images/wages.webp)
@@ -142,6 +144,10 @@ A delivery driver, a supplier, a neighbour or a client can use the same line wit
 **Visitors** shows it with their own words and the translation. Complaints and marks of 1 or 2 start under **To follow up**. **Make it an issue** and **Note the delivery** are one tap each, and nothing else changes attendance, wages, stock or issues. A noted delivery is listed on the **Stock** page as a reminder, so add the material there yourself. The manager can delete an entry with its words.
 
 ![The poster with a square code, in English, Hindi and Tamil](images/poster.webp)
+
+**What visitors may hear.** Under **Settings**, the manager writes up to six short texts: what the site is, the address or a landmark, the gate and timings, whom to ask for, how to deliver, and how to ask for work. The line reads out only these words, in the caller's language. Any other question is noted under **Visitors**, and the line offers that you call back. It never calls a visitor itself, so **Today** shows who is waiting for a call.
+
+**Someone new on their first day** only says so and gives their name. With one site they are not asked for it. The line tells them that they are waiting for approval and that the supervisor will tell them where to work, and **Today** shows that a new worker is waiting.
 
 **A poster for the gate.** Under **Settings**, type the number of your phone line if you have one, choose a third language and press **Make the poster**. The square code opens a short feedback page in the phone's browser, in ten Indian languages and English, without a sign in. What is sent there also lands under **Visitors**. Open the console with its public address before you print, because the code holds that address. **Close the feedback page** makes printed posters stop working, and the next poster gets a new code.
 
