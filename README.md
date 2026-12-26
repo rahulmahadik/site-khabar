@@ -77,6 +77,7 @@ Models listen and word things. Plain code knows who is calling, checks, counts a
 | Dictate | Writes down the supervisor's daily report and announcements |
 | Mayura | Translates plans, announcements and emergency alerts |
 | Document AI | Reads a photo of a delivery challan |
+| Cowork | A private helper beside the app. It answers how-to questions from [the public guides](docs/helper.md) |
 
 [Why each one, where it is in the code, and what happens when it fails](docs/sarvam.md).
 
@@ -137,6 +138,7 @@ uv run uvicorn app.main:app
 | [Setup](docs/setup.md) | Running it yourself, and changing the words |
 | [Phone agent](docs/phone-agent.md) | Connecting your own Sarvam Voice Agent |
 | [Emergency calls](docs/emergency-calls.md) | Setting them up, and trying them with only your own number |
+| [Helper](docs/helper.md) | An agent in Sarvam Cowork that answers questions from the guides |
 | [Architecture](docs/architecture.md) | How a spoken sentence becomes a record |
 | [API and data](docs/api-and-data.md) | How the phone tools answer, and every table |
 | [Privacy and security](docs/privacy-and-security.md) | What is kept, who sees it and what is sent out |
