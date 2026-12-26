@@ -397,7 +397,7 @@ def caller(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now) -> 
             "greeting": greeting,
         }
     site = session.get(Site, worker.site_id) if worker.site_id else None
-    greeting = greet(session, call, worker, now)
+    greeting = call.last_line = greet(session, call, worker, now)
     day = talk(session, call, now).shift_day
     session.commit()
     return {
@@ -512,7 +512,7 @@ def prepare(
     if call.danger:
         # The agent can send several things at once. All are noted, and the danger is still what is asked about.
         say = open_question(call)
-    call.last_at = utc_now()
+    call.last_line, call.last_at = say, utc_now()
     session.add(call)
     session.commit()
     return answer(conversation.outcome, say, waiting_for_yes(call))
@@ -620,6 +620,13 @@ def transport(body: Annotated[TransportBody, sent(TransportBody)], session: Db, 
 
 @router.post("/wages")
 def wages(body: Annotated[NoteBody, sent(NoteBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    """The agent also takes this tool when somebody wants a raise, so the words are sorted first if there are any."""
+    call = find_call(session, body, now)
+    if body.summary and call.worker_id and call.state == "listening" and not body.for_another_worker and not body.for_employee_id:
+        with within(ANSWER_WITHIN):
+            if talk(session, call, now, sarvam).is_a_wish(body.summary):
+                turn = hear(session, sarvam, call, body.summary, now)
+                return answer(turn.status, turn.reply, waiting_for_yes(call))
     return prepare(session, sarvam, now, "wages", body)
 
 
@@ -663,7 +670,7 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
     elif not told:
         conversation.alert(hurt=hurt)
     say = open_question(call) if told and call.danger else conversation.danger_heard()
-    call.last_at = utc_now()
+    call.last_line, call.last_at = say, utc_now()
     session.add(call)
     session.commit()
     if call.danger:
@@ -705,7 +712,10 @@ def todays_work(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now
     conversation = talk(session, call, now)
     if conversation.worker is None:
         return who_is_it(session, call, conversation)
-    return answer("done", conversation.todays_work())
+    call.last_line = conversation.todays_work()
+    session.add(call)
+    session.commit()
+    return answer("done", call.last_line)
 
 
 @router.post("/request", dependencies=[Depends(follow_up)])
@@ -724,7 +734,7 @@ def request(body: Annotated[RequestBody, sent(RequestBody)], session: Db, sarvam
         if body.finished and not waiting_for_yes(call) and call.state == "listening" and call.noted:
             # The caller said their last thing and that it was all in one breath.
             conversation = talk(session, call, now)
-            reply = turn.reply = conversation.sum_up()
+            reply = turn.reply = call.last_line = conversation.sum_up()
             turn.status = conversation.outcome
             session.add_all([call, turn])
             session.commit()
@@ -750,10 +760,11 @@ def sum_up(session: Session, call: Call, now: datetime) -> dict:
         reply = conversation.not_right_yet(is_no=False) if call.draft["topic"] == "all" else conversation.leave_to_a_person()
     else:
         if call.state == "clarifying":
-            conversation.note_words(call.draft["said"], call.draft.get("about"))
+            if call.draft["topic"] != "message":
+                conversation.note_words(call.draft["said"], call.draft.get("about"))
             conversation.clear()
         reply = conversation.sum_up()
-    call.last_at = utc_now()
+    call.last_line, call.last_at = reply, utc_now()
     session.add(call)
     session.commit()
     return answer(conversation.outcome, reply, waiting_for_yes(call))
@@ -796,7 +807,7 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam
     if body.answer == "no":
         with within(ANSWER_WITHIN):
             reply = say_no(conversation)
-        call.last_at = utc_now()
+        call.last_line, call.last_at = reply, utc_now()
         session.add(call)
         session.commit()
         return answer("confirm" if waiting_for_yes(call) else conversation.settled or "not_saved", reply, waiting_for_yes(call))
@@ -820,7 +831,7 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam
             practises = conversation.practises
             turn.reply = conversation.save()
             turn.status = "ask" if practises else turn.status
-    call.last_at = utc_now()
+    call.last_line, call.last_at = turn.reply, utc_now()
     session.add_all([call, turn])
     session.commit()
     return answer(turn.status, turn.reply, body.draft_id, waiting_for_yes(call))
@@ -840,7 +851,7 @@ def unclear_answer(session: Session, call: Call, conversation: Conversation) -> 
         reply = conversation.not_right_yet(is_no=False)
     else:
         reply = conversation.say("yes_or_no")
-    call.last_at = utc_now()
+    call.last_line, call.last_at = reply, utc_now()
     session.add(call)
     session.commit()
     return answer(conversation.outcome, reply, waiting_for_yes(call))

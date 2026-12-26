@@ -21,6 +21,8 @@ def decision(language: str, report: Report, status: str = "") -> str:
         values = {"amount": rules.rupees(report.amount_paise)}
     elif report.topic == "material":
         values = {"item": report.spoken or rules.describe_request(report)}
+    elif report.topic == "wish":
+        return say(language, f"tools_{status or report.status}", item=report.spoken or rules.describe_request(report))
     else:
         values = {"start": say_date(language, report.leave_from), "end": say_date(language, report.leave_to)}
     return say(language, f"{report.topic}_{status or report.status}", **values)

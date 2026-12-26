@@ -26,16 +26,10 @@ def test_every_language_tells_what_the_line_can_do(tool, tell, db, code):
     tool("caller")
     first = tell("what can you do", **HELP)
     assert first["status"] == "done"
-    for key in ("help_own", "help_try_day", "help_offer"):
-        assert say(code, key) in first["say"]
+    assert first["say"] == f"{say(code, 'help_own')} {say(code, 'help_offer')}"
     more = tell("tell me more", more=0.95, wages=0.7)
     assert say(code, "help_more_own") in more["say"] and say(code, "help_offer") not in more["say"]
     assert language_of(more["say"], code) == code
-
-
-def test_the_example_fits_what_is_still_missing(tell, yes, db):
-    yes(tell("आज पूरा दिन काम किया", FULL, topic="attendance"))
-    assert "एक दिन की छुट्टी चाहिए" in tell("तुम क्या कर सकते हो", **HELP)["say"]
 
 
 def test_an_unknown_caller_hears_what_the_line_is_and_can_still_say_who_they_are(tool, tell, db):

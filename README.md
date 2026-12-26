@@ -37,7 +37,7 @@ It cannot make a site safe. It writes a spoken warning down with a time and keep
 | Line | आज पूरा दिन, ओवरटाइम 2 घंटे; 3000 रुपये का एडवांस। सब सही है? | Full day today, overtime 2 hours; an advance of 3000 rupees. Is everything right? |
 | Worker | हाँ | Yes |
 
-One yes at the end saves everything. If the call breaks off before it, the notes wait for a person and nothing is lost.
+Days, money, leave and material are saved after one yes at the end. A message only for the manager is passed on when the worker says that this was all, and not if they take it back. If the call breaks off before the yes, the notes wait for a person and nothing is lost.
 
 The code here, the live demo and my phone line all talk like this.
 
@@ -55,7 +55,7 @@ flowchart LR
     B([Worker, browser]) -->|speaks| S[Saaras hears]
     V --> K[Site Khabar notes it]
     S --> K
-    K -->|one clear yes| R[(Record)]
+    K -->|days, money, leave, material:<br>after a clear yes| R[(Record)]
     R --> M([Manager's screen])
     K <-->|what is it about,<br>is it a danger, was it a yes| P[Prism]
     K <-->|day, amount, place| L[Sarvam 105B]

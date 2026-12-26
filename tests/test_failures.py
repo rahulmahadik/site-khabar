@@ -63,7 +63,7 @@ def test_a_dropped_phone_call_is_kept_once(tool, client, db):
 def test_three_silences_end_the_call_and_keep_the_notes(call, db):
     phone = call()
     phone.speak("दो हज़ार एडवांस", ADVANCE, topic="advance")
-    assert "मैं सुन रहा हूँ" in phone.speak("")
+    assert say("hi-IN", "not_heard") in phone.speak("")
     assert "2000 रुपये का एडवांस। सब सही है?" in phone.speak("")
     last = phone.speak("")
     assert "सुपरवाइज़र के लिए रख दी हैं" in last and "data-ended" in last
@@ -77,14 +77,14 @@ def test_a_word_between_silences_starts_the_count_again(call):
     assert "data-ended" not in phone.speak("")
 
 
-def test_noise_never_saves(call, db):
+def test_noise_never_saves_and_is_kept_nowhere(call, db):
     phone = call()
     phone.speak("दो हज़ार एडवांस", ADVANCE, topic="advance")
     for _ in range(3):
         phone.speak("श्श्श")
     call()
     assert rows(db, Report) == []
-    assert {review.topic for review in rows(db, Review)} == {"advance", "message"}
+    assert {review.topic for review in rows(db, Review)} == {"advance"}
 
 
 @pytest.mark.parametrize("step", ["transcribe", "extract"])

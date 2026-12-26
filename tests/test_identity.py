@@ -72,7 +72,7 @@ def test_a_known_name_from_an_unknown_phone_is_asked_for_the_id(stranger, db):
 
 def test_wrong_ids_are_never_guessed_and_end_in_a_message(stranger, db, client):
     assert "यह आईडी नहीं मिली" in stranger.speak("999", person(employee_id="999"))
-    assert "पहचान नहीं पाया" in stranger.speak("999", person(employee_id="999"))
+    assert say("hi-IN", "ask_message") in stranger.speak("999", person(employee_id="999"))
     assert "लिख लिया" in stranger.speak("मेरी मज़दूरी नहीं मिली")
     [review] = rows(db, Review)
     assert (review.worker_id, review.topic, review.phone) == (None, "message", OTHER_PHONE)

@@ -117,4 +117,4 @@ def remove_words(session: Session, worker: Worker) -> None:
     held = select(Review.id).where(or_(Review.worker_id == worker.id, Review.reporter_id == worker.id))
     session.exec(delete(Answer).where(or_(Answer.worker_id == worker.id, Answer.review_id.in_(held))))
     session.exec(delete(Review).where(or_(Review.worker_id == worker.id, Review.reporter_id == worker.id)))
-    session.exec(update(Call).where(Call.worker_id == worker.id).values(phone="", draft=None, waiting=[], noted=[], told=[], danger=None, before=None, asked_by_manager=None, guest=None))
+    session.exec(update(Call).where(Call.worker_id == worker.id).values(phone="", draft=None, waiting=[], noted=[], told=[], danger=None, before=None, asked_by_manager=None, guest=None, last_line=""))

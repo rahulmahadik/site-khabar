@@ -17,7 +17,7 @@ LOOK_AGAIN = 0.2
 STILL_SPEAKING = timedelta(seconds=20)
 # A single word is only the start of a sentence if the rest comes at once, before an answer to it can be heard.
 IN_ONE_BREATH = timedelta(seconds=3)
-STANDING = ("state", "draft", "waiting", "noted", "told", "danger", "roll_call", "asked_by_manager", "misses", "guest")
+STANDING = ("state", "draft", "waiting", "noted", "told", "danger", "roll_call", "asked_by_manager", "misses", "guest", "last_line")
 
 
 def last_turn(session: Session, call: Call) -> Turn | None:
@@ -41,13 +41,18 @@ def is_answered(call: Call, last: Turn | None, words: str) -> bool:
     return bool(asked) and asked in last.reply
 
 
+def has_just_saved(call: Call) -> bool:
+    """What the last words saved stays saved. Words that follow at once are new ones."""
+    return any(line.startswith("saved ") and line not in ((call.before or {}).get("told") or []) for line in call.told)
+
+
 def as_it_stood(call: Call, last: Turn | None, words: str) -> dict:
     """How the call stood before this sentence began. If these words are only more of the last ones, that is before the
     last ones, so one sentence is never two reports."""
     before = call.before or {}
-    goes_on = last is not None and before.get("turn") == last.id and utc_now() - last.started_at < STILL_SPEAKING
+    goes_on = last is not None and before.get("turn") == last.id and utc_now() - last.started_at < STILL_SPEAKING and not has_just_saved(call)
     if goes_on and (has_grown(last.said, words) or is_the_rest_of(call, last, words)):
-        return {key: before.get(key) for key in STANDING}
+        return {key: before.get(key, "" if key == "last_line" else None) for key in STANDING}
     return {key: getattr(call, key) for key in STANDING}
 
 
@@ -82,7 +87,7 @@ def hear(session: Session, sarvam: Sarvam, call: Call, words: str, now: datetime
             call.sqlmodel_update(standing)
             call.before = standing | {"turn": turn_id}
             conversation = Conversation(session, sarvam, call, turn, now)
-            turn.reply = conversation.hear_words()
+            turn.reply = call.last_line = conversation.hear_words()
         turn.status, turn.done, call.last_at = conversation.outcome, True, utc_now()
         session.add_all([call, turn])
         session.commit()

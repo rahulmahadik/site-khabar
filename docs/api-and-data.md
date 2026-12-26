@@ -12,7 +12,7 @@ Each topic answers with a `status` and a `say` text in the caller's language. `d
 
 A worker is found by their phone number, with or without the plus sign. If an extra +91 or 0 stands in front of a foreign number, the worker is still found when exactly one fits. If two could fit, the caller has to say their ID.
 
-`/tools/request` asks Sarvam's models, so it gives itself 8.5 seconds in all, and tries the backup model within that time. The same words sent again get the same answer. It saves nothing before the one yes at the end of the call.
+`/tools/request` asks Sarvam's models, so it gives itself 8.5 seconds in all, and tries the backup model within that time. The same words sent again get the same answer. It saves no day, sum, leave or material before the one yes at the end of the call. Words only for the manager are passed on when the caller says that this was all.
 
 `/tools/confirm` sends the next thing to answer as `next_draft_id` if the reply asks one more thing.
 

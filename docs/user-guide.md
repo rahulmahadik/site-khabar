@@ -217,7 +217,7 @@ The line greets you by name if it knows your phone, with good morning, good afte
 
 1. Say what you want in your own language. For example: "I worked a full day today and two hours overtime".
 2. The line says in a few words what it noted, and asks if there is more. Go on, or say what is wrong, such as "no, 3000". You can change something from earlier too.
-3. When you are done, say "that is all". The line tells everything once. Say **yes**, and it is saved. Nothing is saved without your yes.
+3. When you are done, say "that is all". The line tells everything once. Say **yes**, and it is saved. No day, sum, leave or material is saved without your yes. If you only asked the line to tell the manager something, it goes on when you say that there is nothing else. Changed your mind? Say "do not tell the manager", and nothing is sent.
 
 Everything below works in the browser and is connected to my phone line. Only attendance with overtime and danger have been tried there with real calls so far.
 
@@ -237,10 +237,14 @@ Everything below works in the browser and is connected to my phone line. Only at
 | Make my advance 1,000, or cancel my leave | What you asked for today is changed or cancelled after your yes |
 | The wall I told you about is on the third floor, not the second | The line reads the old and the new, and changes the report after your yes |
 | My work is finished | Your task is marked as done after your yes |
+| Please ask the manager to raise my pay, or the food is not good | The manager gets it under Requests, in your own words, and you hear the answer on your next call |
+| Wait a moment, or say that again | The line waits, or says its last words once more |
 | What can you do? | You hear a few examples. Say "tell me more" for the rest |
 | Was my leave approved? Is my attendance marked? What did I report today? | You hear what is on record, only on your own phone |
 
 You can change or cancel what you reported yourself today. If you ask for another advance or more of the same material, the line first asks whether to change the first one. Say no, and it offers the new one as a separate request. If it is already approved or paid, or it is about safety, it waits in To check, and nothing changes until someone approves it. The old value stays in the change log. A new detail about a danger is added to it.
+
+If the line does not understand you, it asks one short question about what it heard. If that does not help, it offers to pass your words to the manager. Unclear words are never saved without your yes.
 
 If the call drops or goes quiet before your last yes, nothing is lost. What you told waits for the supervisor, who checks it.
 
@@ -266,7 +270,9 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 
 1. अपनी भाषा में अपनी बात बोलिए। जैसे: "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"।
 2. लाइन थोड़े शब्दों में बताएगी कि क्या लिखा, और पूछेगी कि और कुछ है क्या। आगे बोलिए, या ग़लती हो तो बताइए, जैसे "नहीं, तीन हज़ार"। पहले बताई बात भी बदल सकते हैं।
-3. बात पूरी हो जाए तो "बस, इतना ही" बोलिए। लाइन सब कुछ एक बार सुनाएगी। **हाँ** बोलिए और सब दर्ज हो जाएगा। आपके हाँ के बिना कुछ सेव नहीं होता।
+3. बात पूरी हो जाए तो "बस, इतना ही" बोलिए। लाइन सब कुछ एक बार सुनाएगी। **हाँ** बोलिए और सब दर्ज हो जाएगा। हाज़िरी, पैसा, छुट्टी या सामान आपके हाँ के बिना सेव नहीं होता। सिर्फ़ मैनेजर तक कोई बात पहुँचानी हो, तो "और कुछ नहीं" बोलते ही वह चली जाती है। मन बदल जाए तो "मैनेजर को मत बताओ" बोलिए, फिर कुछ नहीं भेजा जाता।
+
+लाइन को बात समझ न आए तो वह एक छोटा सवाल पूछती है। फिर भी न समझे तो पूछती है कि क्या आपकी बात ऐसे ही मैनेजर तक पहुँचा दे।
 
 आज अपनी बताई बात आप बोलकर बदल या रद्द कर सकते हैं। जो मंज़ूर हो चुकी है या जिसका पैसा मिल चुका है, उसे पहले सुपरवाइज़र जाँचेगा।
 
@@ -283,6 +289,7 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 | गाड़ी नहीं आई, छूट गई, या मिल गई | साइट को दिखेगा कि कौन इंतज़ार में है |
 | मेरे कितने पैसे बाक़ी हैं? | आप अपने दिन, कमाई और बाक़ी पैसे सुनेंगे |
 | मुझे दो हज़ार रुपये एडवांस चाहिए | अर्ज़ी मैनेजर के पास जाएगी |
+| मैनेजर से बोलो पगार बढ़ा दें, या खाना ठीक नहीं है | आपकी बात आपके ही शब्दों में मैनेजर के पास जाएगी, और जवाब अगली कॉल में सुनेंगे |
 | कल से तीन दिन की छुट्टी चाहिए | अर्ज़ी मैनेजर के पास जाएगी |
 | तीसरी मंज़िल की रेलिंग टूटी है | लाइन तुरंत पूछेगी कि मैनेजर को अलर्ट भेज दूँ? हाँ बोलिए तो अलर्ट जाएगा। ग़लती से बोला हो तो बता दीजिए |
 | हेलमेट चाहिए, या सीमेंट ख़त्म है | साइट के लिए दर्ज होगा |

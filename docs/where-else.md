@@ -2,7 +2,7 @@
 
 **These are ideas. None of them is built or tested.** Site Khabar is built and tested for construction sites only.
 
-The steps would stay the same. Someone speaks, it is noted, one yes at the end saves it, it goes to the right person, and everyone hears the news.
+The steps would stay the same. Someone speaks, it is noted, one yes at the end saves what counts, it goes to the right person, and everyone hears the news.
 
 ## Field repair
 

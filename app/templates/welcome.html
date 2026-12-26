@@ -8,7 +8,7 @@
   </header>
   <main class="mx-auto w-full max-w-5xl flex-1 px-5 pt-2 pb-10 sm:px-8 sm:pt-4 lg:pt-8">
     <h1 class="max-w-3xl text-2xl font-semibold tracking-tight sm:text-4xl sm:leading-[1.1] lg:text-5xl lg:leading-[1.1]">Workers speak. The building site gets a clear record.</h1>
-    <p class="mt-3 max-w-2xl text-slate-300 max-[359px]:text-sm sm:mt-4 sm:text-lg">Site Khabar is a voice AI agent. It listens in ten Indian languages and English, notes what a worker says, and saves it after one clear yes.</p>
+    <p class="mt-3 max-w-2xl text-slate-300 max-[359px]:text-sm sm:mt-4 sm:text-lg">A voice AI agent in ten Indian languages and English. It notes what workers say. Days, money, leave and material are saved after a yes.</p>
     <p class="mt-3 font-semibold text-amber sm:mt-5 sm:text-lg">No sign up. Made-up people. Try it now.</p>
     {% if request.state.copy_is_gone %}<p role="status" class="mt-3 rounded-xl bg-white/10 px-4 py-2.5 text-sm">Your earlier copy is gone. A new one starts with your choice.</p>{% endif %}
     {% if request.app.state.last_page %}<div class="mt-3 flex flex-wrap gap-1 sm:mt-5 sm:gap-3">
@@ -16,7 +16,7 @@
       {% if request.app.state.visitor %}<form method="post" action="/logout" data-busy="Opening"><button class="min-h-11 cursor-pointer rounded-lg px-3 font-medium text-slate-300 underline underline-offset-4 transition hover:text-white">Start fresh</button></form>{% endif %}
     </div>{% endif %}
     <div class="mt-3 grid gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-4">
-      {% for path, name, title, about in [("/try", "mic", "Speak or type as a worker", "Tap a ready sentence or type your own. You get a real answer, and one yes at the end saves it. No microphone is needed."), ("/today", "house", "See the manager's screen", "Dangers, attendance, wages and requests of a made-up site, with what you just told as a worker.")] %}<a href="{{ path }}" data-opening="Opening" class="group flex items-center gap-4 rounded-2xl p-4 transition max-[359px]:gap-3 max-[359px]:p-3 md:items-start hover:brightness-110 sm:p-6 {{ "bg-amber text-slate-900" if loop.first else "border border-white/25 bg-white/10" }}">
+      {% for path, name, title, about in [("/try", "mic", "Speak or type as a worker", "Tap a ready sentence or type your own. You get a real answer. Days, money, leave and material are saved after a yes. No microphone is needed."), ("/today", "house", "See the manager's screen", "Dangers, attendance, wages and requests of a made-up site, with what you just told as a worker.")] %}<a href="{{ path }}" data-opening="Opening" class="group flex items-center gap-4 rounded-2xl p-4 transition max-[359px]:gap-3 max-[359px]:p-3 md:items-start hover:brightness-110 sm:p-6 {{ "bg-amber text-slate-900" if loop.first else "border border-white/25 bg-white/10" }}">
         <span class="grid size-12 shrink-0 place-items-center rounded-full text-2xl {{ "bg-slate-900 text-amber" if loop.first else "bg-white/15" }}">{{ icon(name) }}</span>
         <span><span data-label class="block text-lg font-semibold max-[359px]:text-base sm:text-xl">{{ title }}</span><span class="mt-1 block max-md:hidden {{ "text-slate-800" if loop.first else "text-slate-300" }}">{{ about }}</span></span>
       </a>{% endfor %}

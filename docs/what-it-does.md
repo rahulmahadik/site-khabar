@@ -7,7 +7,9 @@ Everything that works today. [Known limits](limits.md) says what is not tried ye
 All of this works in the browser. By phone, attendance with overtime and danger have been tried with real calls. Times, the ride, wages, advance, leave, material, tools, work updates, today's task, cancelling and visitors are connected, not tried with a real call yet. PINs are built, not connected.
 
 - **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in ten Indian languages: Hindi, Bengali, Marathi, Odia, Gujarati, Tamil, Telugu, Kannada, Punjabi and Malayalam, and in English. Native speakers have not checked the spoken lines yet.
-- **Just talk.** The line says in a few words what it noted and listens for more. At the end it tells everything once, and one yes saves it.
+- **Just talk.** The line says in a few words what it noted and listens for more. At the end it tells everything once. Days, money, leave and material are saved after one yes. A message only for the manager is passed on without that question, and if the caller takes it back, nothing is sent. Okay, no, wait and say that again are understood as answers to what the line just said.
+- **Ask the manager for something.** "Ask the manager to raise my pay" or "the food is not good" goes to Requests in the worker's own words. A question about pay is still answered from the records.
+- **No menus.** If the line does not understand, it asks one short question about what it heard, then offers to pass the words on, and never asks a third time.
 - **Say two things at once.** "Half a day today, and the ladder is broken" becomes two reports, the danger first.
 - **Change your mind.** "No, half day", "not cement, sand" or "remove that" changes what was noted, also something from earlier in the call. A report from today can be changed or cancelled by voice too. What is already approved or paid goes to a person first.
 - **Nothing half done is lost.** If the call ends before the last yes, what was noted waits under To check, marked with the reason.

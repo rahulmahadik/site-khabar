@@ -14,7 +14,7 @@ flowchart TB
         A <-->|what was said, what to say| T[Agent endpoints<br>/tools and /hooks]
         T --> C
         C --> L[Rules<br>identity, wages, dates]
-        L -->|own phone, clear yes| D[(SQLite)]
+        L -->|own phone, and a clear yes for<br>days, money, leave, material| D[(SQLite)]
         L -->|someone else's phone| Q[To check]
         Q -->|approved| D
         C -->|danger, being checked until its own yes| D
@@ -50,7 +50,7 @@ Plain code does the arithmetic and never saves the same report twice.
 4. A danger comes first. The console shows that it is being checked, and the line asks at once if the manager shall be alerted. A clear yes starts the alarm.
 5. For each topic, Sarvam 105B fills in a fixed form, such as a day, an amount or a place.
 6. Code checks the form, works out dates and money, and asks if something is missing.
-7. It is noted, and the line says only what it noted. Later words can change or take out any of it: the model reads only the new words, and code puts them in the place of the old ones. At the end one clear yes saves everything.
+7. It is noted, and the line says only what it noted. Later words can change or take out any of it: the model reads only the new words, and code puts them in the place of the old ones. At the end one clear yes saves days, money, leave and material. When only words for the manager were noted, they are passed on without a question, unless the caller takes them back.
 
 ## One turn on the phone
 
@@ -79,7 +79,7 @@ sequenceDiagram
 1. When the call starts, the agent sends the caller's number. The app finds the worker and answers with their language and a greeting that follows the site's clock.
 2. The agent listens, picks a tool, such as attendance, and fills in its fields.
 3. The app checks the fields with the same rules as the browser line. It answers with a status and the exact words to say.
-4. The agent speaks them. When the caller is done, one question covers everything. After a clear yes the agent calls `confirm`, and only then are the records saved. A danger has its own question, asked at once.
+4. The agent speaks them. When the caller is done, one question covers everything. After a clear yes the agent calls `confirm`, and only then are days, money, leave and material saved. A danger has its own question, asked at once.
 
 If the app does not answer during a call, the worker is told that nothing is saved and to call again in a little while. For a danger, they are told to move away and tell the supervisor now. [What happens when something is down](troubleshooting.md#when-something-is-down).
 

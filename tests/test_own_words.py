@@ -290,9 +290,10 @@ def test_goodbye_does_not_close_the_line(tell):
     assert tell("आज पूरा दिन काम किया", FULL, topic="attendance")["status"] == "done"
 
 
-def test_what_is_never_understood_becomes_a_message(tell, yes, db):
+def test_what_is_never_understood_becomes_a_message_only_after_a_yes(tell, yes, db):
     first, second = tell("अ"), tell("ब")
-    assert first["status"] == "ask" and second["status"] == "done"
+    assert first["status"] == second["status"] == "ask" and second["say"] == say("hi-IN", "pass_on")
+    assert tell("हाँ")["status"] == "done"
     assert tell("आज पूरा दिन काम किया", FULL, topic="attendance")["status"] == "done"
     assert yes()["status"] == "saved"
     [review] = rows(db, Review)

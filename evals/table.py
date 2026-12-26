@@ -26,7 +26,7 @@ def speech(sentence: dict, heard: str) -> list[str]:
 
 
 def sorting(sentence: dict, scores: dict) -> list[str]:
-    found = {topic for topic in TOPICS if scores[topic] >= LIKELY}
+    found = {topic for topic in TOPICS if scores.get(topic, 0) >= LIKELY}
     return [f"no {topic}" for topic in sentence["topics"] if topic not in found]
 
 

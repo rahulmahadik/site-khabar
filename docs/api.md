@@ -5,7 +5,7 @@ What a phone agent calls while a worker is speaking, the results that Sarvam sen
 This page is written by `uv run python -m app.api_docs`. A signed in console shows the same under `/api-docs`, and the schema for other programs under `/api-docs/openapi.json`. [Connect a phone agent](phone-agent.md) shows how to set the tools up in Sarvam.
 
 - Every field may be missing, empty or sent as text, such as "true" or "2.0". An empty one counts as not said, and anything unclear is asked about again.
-- Nothing counts before the caller's yes. What has no yes, or comes from someone the line does not know, waits for a person to check it.
+- No day, sum, leave or material counts before the caller's yes. What has no yes, or comes from someone the line does not know, waits for a person to check it.
 - The same request sent twice does not make two records.
 - If the app itself fails during a call, the answer is still 200, with the status failed and a line to say. It never claims that something was saved.
 
@@ -195,7 +195,7 @@ Answer:
 
 `POST /tools/request`
 
-The main one. The app sorts the words itself, also when they hold several things or change something noted before. With finished it reads everything back and asks for the one yes.
+The main one. The app sorts the words itself, also when they hold several things or change something noted before. With finished it reads everything back and asks for the one yes. When only words for the manager were noted, it passes them on without a question, unless the caller takes them back.
 
 | Field | Type | What it is |
 | --- | --- | --- |

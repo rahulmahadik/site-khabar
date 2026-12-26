@@ -74,6 +74,25 @@ The changes were tried on other sentences, but some of the faults were first see
 
 What was sorted, the answers and the whole path were asked once more with the way of talking that the line has now: things are noted, a danger is asked about at once, and one yes at the end saves all of it. The whole path was then asked again, after a longer yes such as "yes, that is all right" had sometimes led to one more question. In that run 69 of 70 were right: the line asked how many days "tomorrow off" is. Now the app decides that itself, and the separate set was asked once more. So these numbers are not from unseen sentences.
 
+## Plain talk
+
+People do not speak in clean sentences. They begin with okay, wish for something in a roundabout way, change their mind or only say no. So I had 219 such turns written, 42 each in Hindi and Marathi and 15 in each other language, with the right answer set down before anything was asked. A third of them stayed closed while I worked on the app.
+
+| Turns understood right | Open part | Closed part |
+| --- | --- | --- |
+| The live version before | 79 of 146 | 37 of 73 |
+| Now, the closed part seen for the first time | 138 of 146 | **66 of 73** |
+| After one more repair, made for faults in the open part | 143 of 146 | 69 of 73 |
+
+66 of 73 is the unseen score. The 69 came later, when the closed part was no longer new to the app. The last row counts two open turns that were wrong in the full run and right when asked once more, after I took one change out again. The turns are typed, so mishearing is only in them where it was written in. No native speaker has checked them, and five closed turns for a small language say little.
+
+What still goes wrong:
+
+- "Was the advance I asked for approved?" in Bengali is taken for a question about pay and passed to the manager.
+- "I came at eight in the morning and left at six in the evening" was not understood in Marathi. The line asks for the times again.
+- "I need a vehicle tomorrow" is taken for news about the ride to the site.
+- Overtime told next to the day can also land in Requests, so the manager sees it twice.
+
 ## What still goes wrong
 
 - When Saaras puts a full stop between a danger and what it could do, "someone could fall" can become a second report.
@@ -86,6 +105,7 @@ What was sorted, the answers and the whole path were asked once more with the wa
 ```sh
 uv run python -m evals.ask main --at-most 40       # spends credits, and stops at this many rupees
 uv run python -m evals.ask separate --at-most 15
+uv run python -m evals.talk all --at-most 9      # the plain talk
 uv run python -m evals.table                       # free, writes the tables above again
 ```
 

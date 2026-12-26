@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 from sqlmodel import select
 
-from app.languages import LANGUAGES, say
+from app.languages import LANGUAGES, say, ways
 from app.models import Alert, Call, Report, Review, Worker, utc_now
 from app.watch import look
 from tests.conftest import BEARER, OTHER_PHONE, RAMESH
@@ -129,7 +129,7 @@ def test_a_machine_that_stands_still_is_news_about_the_work(tell, db):
 
 def test_no_danger_and_all_is_well_is_nothing_to_note(tell, db):
     told = tell("कोई ख़तरा नहीं है, सब ठीक है", safety=0.7, danger=0.02, **SAFE)
-    assert told["say"] == "ठीक है, और कुछ?" and rows(db, Call)[-1].noted == [] and rows(db, Alert) == []
+    assert told["say"] == f"ठीक है, {ways('hi-IN', 'more')[0]}" and rows(db, Call)[-1].noted == [] and rows(db, Alert) == []
 
 
 def test_a_danger_that_only_one_of_the_two_questions_hears_is_asked_about(tell, db):

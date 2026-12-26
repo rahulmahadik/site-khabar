@@ -29,7 +29,7 @@ def test_attendance_is_noted_and_saved_only_after_the_yes_at_the_end(call, db):
     assert "आज पूरा दिन, ओवरटाइम 2 घंटे 30 मिनट। सब सही है?" in phone.that_is_all()
     assert rows(db, Attendance) == []
 
-    assert "सब दर्ज हो गया" in phone.yes()
+    assert say("hi-IN", "all_saved") in phone.yes()
     [row] = rows(db, Attendance)
     assert (row.day, row.half_days, row.overtime_minutes) == (date(2026, 12, 25), 2, 150)
 
@@ -62,12 +62,13 @@ def test_without_a_clear_yes_a_person_looks_at_the_notes(call, db):
 
 def test_words_the_line_cannot_sort_are_kept_for_the_manager(call, db, client):
     phone = call()
-    first, second = phone.speak("मेरा खाता नंबर बदल गया"), phone.speak("मेरा खाता नंबर बदल गया")
-    assert "समझ नहीं आया" in first and "लिख लिया: आपकी बात मैनेजर के लिए" in second
-    assert "सब दर्ज हो गया" in phone.yes()
+    first, second = phone.speak("मेरा खाता नंबर बदल गया"), phone.speak("खाता नंबर बदल गया")
+    assert say("hi-IN", "unclear", said="मेरा खाता नंबर बदल गया") in first and say("hi-IN", "pass_on") in second
+    assert "लिख लिया: आपकी बात मैनेजर के लिए" in phone.speak("हाँ")
+    assert say("hi-IN", "all_saved") in phone.yes()
     [review] = rows(db, Review)
     assert (review.worker_id, review.topic) == (1, "message")
-    assert review.draft["fields"]["summary"] == "मेरा खाता नंबर बदल गया"
+    assert review.draft["fields"]["summary"] == "मेरा खाता नंबर बदल गया / खाता नंबर बदल गया"
     assert "could not tell what it is about" in client.get("/review").text
     path = f"/review/{review.id}"
     assert client.post(path, data={"decision": "approved"}).status_code == 422
@@ -157,7 +158,7 @@ def test_a_failed_voice_does_not_undo_a_save(call, db, sarvam):
     phone.speak("एडवांस चाहिए", ADVANCE, topic="advance")
     sarvam.fail_on = {"speak"}
     phone.that_is_all()
-    assert "दर्ज हो गया" in phone.yes()
+    assert say("hi-IN", "all_saved") in phone.yes()
     assert len(rows(db, Report)) == 1
 
 
@@ -165,7 +166,7 @@ def test_advance_is_routed_and_never_approved(call, db):
     phone = call()
     reply = phone.speak("दो हज़ार एडवांस", ADVANCE, topic="advance")
     assert "2000 रुपये" in reply
-    assert "माँग मैनेजर को भेज रहा हूँ, वे आपको बताएँगे" in phone.yes()
+    assert say("hi-IN", "sent") in phone.yes()
     [report] = rows(db, Report)
     assert (report.amount_paise, report.routed_to, report.status) == (200_000, "manager", "open")
 
@@ -296,7 +297,7 @@ def test_replies_in_the_workers_language(call, sarvam, name, language, word):
 def test_silence_costs_nothing_more(call, sarvam):
     phone = call()
     sarvam.calls.clear()
-    assert "मैं सुन रहा हूँ" in phone.speak("")
+    assert say("hi-IN", "not_heard") in phone.speak("")
     assert sarvam.calls == ["transcribe", "speak"]
 
 

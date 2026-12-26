@@ -12,18 +12,27 @@ from sqlmodel import Session, and_, or_, select
 from app import alarms, records, rules, visits
 from app import parts as parts_of
 from app.languages import say_date, say_overtime, ways
-from app.models import Call, Review, Turn, Worker, utc_now
+from app.models import Call, Report, Review, Turn, Worker, utc_now
 from app.own_records import as_record
 from app.repeats import same_problem
 from app.sarvam import SarvamUnavailable
-from app.site_words import count_said, is_only_a_number, item_named, nothing_more, plain_no, plain_yes
+from app.site_words import (
+    count_said,
+    is_only_a_number,
+    item_named,
+    nothing_more,
+    plain_no,
+    plain_yes,
+    takes_back,
+)
 from app.spoken_numbers import one_by_one
 from app.topics import (
     CHANGES,
-    ISSUES,
+    IN_WORDS,
     LABELS,
     LISTS,
     NEED_ANSWER,
+    NEW_AMOUNT,
     ONLY_THE_NEW,
     SHAPES,
     WHO,
@@ -35,6 +44,7 @@ from app.topics import (
 LIKELY = 0.6
 SURE = 0.9
 MAYBE_MORE = 0.5
+MAYBE_BACK = 0.2
 # Asked once and then once more in other words. After that it is noted in the caller's own words.
 MAX_MISSES = 3
 UNCLEAR_TWICE = 2
@@ -42,7 +52,7 @@ UNCLEAR_TWICE = 2
 QUIET_FOR = timedelta(minutes=5)
 MOST_AT_ONCE = 4
 # After one of these the caller can no longer know what is noted.
-NOT_CLEAR = ("what_to_change", "unclear", "left_out", "say_again", "not_heard")
+NOT_CLEAR = ("what_to_change", "unclear", "pass_on", "left_out", "say_again", "not_heard")
 ONE_KIND = {"material", "tools"}
 COUNTS = {"tools": "count", "material": "quantity", "attendance": "overtime_hours"}
 
@@ -53,6 +63,8 @@ REPLY_QUESTION = {
         "yes": "Says a clear yes, or that it is right, or to go ahead",
         "no": "Says that it is not right, or refuses, without saying what is wrong",
         "change": "Says what is wrong or gives another detail, also after a no, such as: no, half day",
+        "wait": "Asks to wait a moment",
+        "again": "Asks to hear it again, or did not hear it",
         "unclear": "Only a filler sound such as hmm or uh, a question, or no clear answer",
     },
 }
@@ -65,8 +77,17 @@ BESIDE_YES_QUESTION = {
 DOES = {
     "adds": "Tell something new, ask something, say yes or no, or say that it was all",
     "changes": "Put right a detail of something noted, such as: no, 3000. Or: not cement, sand. Or: make it half a day",
-    "removes": "Want something noted taken away and nothing in its place, such as: remove that. Or: leave the leave",
+    "removes": "Want something noted taken away and nothing in its place, such as: remove that. Or: leave the leave. Or: no, do not tell the manager",
     "separate": "Say that this is another one, beside a noted one of the same kind, and not a change of it",
+}
+TURN = {
+    "tells": "Tell, ask, wish or complain about something, also if it begins with okay, no or thank you",
+    "nothing_more": "Answer that there is nothing else or that it is enough, or say thanks or goodbye, also with a few words "
+    "after it that have no clear meaning",
+    "will_tell": "Say only that there is something more, or ask the line to listen, without telling yet what it is",
+    "wait": "Ask the line to wait, to hold on or to stay on the line, also because somebody calls them or they will be right back",
+    "again": "Ask to hear once more what the line has just said, or say that they did not hear or understand it",
+    "no_meaning": "Broken or cut off words from which nobody could tell what is meant",
 }
 FINISHED = "Is the worker saying they have nothing more to say, or goodbye?"
 ASKED_FOR_MORE = " The phone line has just asked if there is anything else, so a plain no means nothing more."
@@ -120,7 +141,7 @@ def put_together(new: dict, old: dict) -> dict:
         fields = fields | {"item_count": before["item_count"]}
     if new["topic"] == "work_update":
         fields = fields | {"finished_plan_id": fields.get("finished_plan_id") or before.get("finished_plan_id")}
-    if new["topic"] in (*ISSUES, "message") and parts_of.is_within(fields["summary"], before["summary"]):
+    if new["topic"] in (*IN_WORDS, "message") and parts_of.is_within(fields["summary"], before["summary"]):
         fields = fields | {key: before[key] for key in ("summary", "summary_en")}
     said = [words for words in old["said"] if words not in new["said"]]
     return new | {"id": old["id"], "of": old["of"], "fields": fields, "said": [*said, *new["said"]], "danger": new["danger"] or old["danger"]}
@@ -138,7 +159,7 @@ def in_own_words(draft_id: str, said: list[str], about: int | None = None) -> di
 def left_open(call: Call) -> list[dict]:
     """Everything of a call that no yes was said to, also what a question was still open about."""
     draft, notes = call.draft, [*call.noted]
-    if draft and draft["topic"] not in (*WHO, "all") and draft.get("said"):
+    if draft and draft["topic"] not in (*WHO, "all", "message") and draft.get("said"):
         whole = draft.get("fields") and draft["topic"] != "visit"
         notes.append(draft if whole else in_own_words(draft["id"], draft["said"], draft.get("about")))
     notes += [in_own_words(id_after({"id": call.id}, item["said"]), [item["said"]]) for item in call.waiting]
@@ -197,7 +218,7 @@ class Notes:
         self.new, self.changed, self.gone, self.answers = [], [], [], []
         # Things that were told once more and are the same as before.
         self.same = []
-        self.separate = self.saved = self.told_again = False
+        self.separate = self.saved = self.told_again = self.asks_already = self.asked_what_it_was = False
 
     # What is said
 
@@ -223,7 +244,10 @@ class Notes:
     def noted_line(self) -> str:
         """What was just noted, changed or taken out, in one breath."""
         lines = []
-        for key, items in (("wrote", self.new), ("now_it_is", self.changed), ("taken_out", self.gone)):
+        wishes = [note for note in self.new if note["topic"] == "wish"]
+        others = [note for note in self.new if note["topic"] != "wish"]
+        noted = ("wrote", others), ("wrote_for_the_manager", wishes), ("now_it_is", self.changed), ("taken_out", self.gone)
+        for key, items in noted:
             told = list(dict.fromkeys(self.phrase(item) for item in items if not item.get("quiet")))
             if told:
                 lines.append(self.say(key, about="; ".join(told)))
@@ -231,7 +255,7 @@ class Notes:
 
     def tell(self, question: str = "") -> str:
         """The whole reply: what was noted, an answer, and then a question or the way on."""
-        if not question:
+        if not question and not self.asks_already:
             question = self.ask_if_right() if self.is_at_the_end else self.once("more")
         text = " ".join(filter(None, [self.noted_line(), *self.answers, question]))
         if not text:
@@ -247,6 +271,8 @@ class Notes:
             text = self.say("about_wages")
         elif topic == "message":
             text = self.say("about_message")
+        elif topic == "wish":
+            text = fields["spoken"].strip(" .।")
         elif topic == "cancel":
             old = records.target(self.session, self.person(item), topic, fields)
             text = self.say("about_cancel", old=self.aloud(old) if old else fields["old"])
@@ -346,9 +372,24 @@ class Notes:
         return {"does": does, "which": {"type": "choice", "instructions": which, "criteria": listed | {"all": "All of them"}}}
 
     def for_the_model(self, note: dict) -> str:
-        if note["topic"] in (*ISSUES, "message", "correction"):
+        if note["topic"] in (*IN_WORDS, "message", "correction"):
             return f"{LABELS.get(note['topic'], 'Message')}, {shorten(note['fields']['summary'], 160, placeholder='')}"
         return f"{LABELS.get(note['topic'], 'Message')}, {self.phrase(note)}"
+
+    def turn_question(self) -> dict:
+        """What the words are, seen together with the last thing the line said. That is only in this question, so that
+        its words can not make the answer sound like a topic."""
+        last = shorten(self.call.last_line, 400, placeholder="") or self.say("ask_topic")
+        asked = f"The phone line has just said to the worker: \"{last}\" What do the words of the worker do?"
+        return {"type": "choice", "instructions": asked, "criteria": TURN}
+
+    def turn_is(self, answers: dict) -> str:
+        """Nothing if the words tell something of their own, or if it is not clear enough."""
+        kinds = answers.get("turn") or {}
+        best = max(kinds, key=kinds.get, default="tells")
+        # "Hold on, I am coming" is a little of both, and both ask the line to wait for them.
+        holds = kinds.get("wait", 0) + kinds.get("will_tell", 0) if best in ("wait", "will_tell") else 0
+        return best if best != "tells" and max(kinds[best], holds) >= LIKELY else ""
 
     def change_asked_for(self, answers: dict | None) -> str:
         """Whether the words change what is noted. A number alone, such as "no, 3000", can do nothing else."""
@@ -382,7 +423,12 @@ class Notes:
         fits = not named or chosen["topic"] in named or chosen["topic"] not in CHANGES or answers[chosen["topic"]] >= LIKELY
         if fits or is_only_a_number(self.turn.said):
             return chosen
-        return next((note for note in reversed(self.call.noted) if note["topic"] in named), None)
+        other = next((note for note in reversed(self.call.noted) if note["topic"] in named), None)
+        if other or chosen["topic"] != "advance":
+            return other
+        # "Not that, write 1500" can sound a little like many things, and it is still about the sum.
+        surely = ((answers or {}).get("does") or {}).get("changes", 0) >= SURE and not any(answers[topic] >= SURE for topic in named if topic in answers)
+        return chosen if surely else None
 
     def take_out(self, chosen: list[dict]) -> None:
         for note in chosen:
@@ -411,7 +457,7 @@ class Notes:
         fresh = [note for note in self.new if note["topic"] == chosen["topic"]]
         still = next((note for note in fresh if same_place(note, chosen)), None)
         self.new = [note for note in self.new if note not in fresh]
-        if still and without_wording(still["fields"]) == without_wording(chosen["fields"]) and still["topic"] not in ISSUES:
+        if still and without_wording(still["fields"]) == without_wording(chosen["fields"]) and still["topic"] not in IN_WORDS:
             fresh.remove(still)
         self.changed += [note for note in fresh if note["id"] not in family]
         self.keep_places(before)
@@ -430,7 +476,7 @@ class Notes:
         topic, before = note["topic"], note.get("read")
         if topic not in CHANGES or before is None or self.sarvam is None:
             return None, False
-        asked = instructions(topic, self.language_name()) + ONLY_THE_NEW
+        asked = (NEW_AMOUNT if topic == "advance" else instructions(topic, self.language_name())) + ONLY_THE_NEW
         new = self.sarvam.extract(asked, self.turn.said, CHANGES[topic][0]).model_dump()
         key = COUNTS.get(topic)
         if key and (topic != "attendance" or new["overtime_said"]):
@@ -491,21 +537,60 @@ class Notes:
         """Everything that is noted, once, with the one question that saves it."""
         if not self.call.noted:
             return self.say_goodbye()
+        if all(note["topic"] == "wish" for note in self.call.noted) and not self.maybe_taken_back():
+            # It goes on in their own words and was just read back. There is no sum, day or danger that needs a yes.
+            reply = f"{self.save_all()} {self.say_goodbye()}"
+            # The phone agent hangs up after "done", and would go on listening after "saved".
+            self.saved = self.call.source != "phone"
+            return reply
         text = self.whole_list() or self.ask_if_right()
         self.wait_for_the_yes(text)
         return text
 
-    def whole_list(self) -> str:
+    def maybe_taken_back(self) -> bool:
+        """In doubt, the line asks before anybody is told."""
+        return ((self.heard or {}).get("does") or {}).get("removes", 0) >= MAYBE_BACK
+
+    def take_back(self) -> str:
+        """The caller does not want the manager to hear it. That also works a moment after the goodbye."""
+        if self.call.noted:
+            self.call.noted = []
+        for record in self.passed_on():
+            if isinstance(record, Review):
+                self.session.delete(record)
+            else:
+                records.cancel(self.session, self.worker, record, self.now, self.worker.label)
+        self.clear()
+        return self.say("not_told")
+
+    def passed_on(self) -> list[Report | Review]:
+        """What has gone to the manager in this call, or waits for a check, and is not answered yet."""
+        sent = select(Report).where(Report.call_id == self.call.id, Report.topic == "wish", Report.status == "open")
+        held = select(Review).where(Review.call_id == self.call.id, Review.topic == "wish", Review.status == "waiting")
+        return [*self.session.exec(sent).all(), *self.session.exec(held).all()]
+
+    def has_wishes(self) -> bool:
+        """Whether words for the manager are all that could be taken back."""
+        if self.call.noted:
+            return all(note["topic"] == "wish" for note in self.call.noted)
+        return bool(self.passed_on())
+
+    def whole_list(self, again: bool = False) -> str:
         """Everything that is noted. After something unclear it is read again, also if all ways to say it were used."""
         values = {
             "who": self.say("to_name", name=self.worker.name) if self.worker else "",
             "list": "; ".join(dict.fromkeys(self.phrase(note) for note in self.call.noted)),
         }
         text = self.once("all_right", **values)
-        if not text and self.was_unclear:
+        if not text and (self.was_unclear or again):
             self.call.told = [*self.call.told, "all_right again"]
             text = ways(self.call.language, "all_right")[-1].format(**values)
         return text.strip()
+
+    def whole_list_again(self) -> str:
+        text = self.whole_list(again=True)
+        self.wait_for_the_yes(text)
+        return text
 
     @property
     def was_unclear(self) -> bool:
@@ -569,7 +654,7 @@ class Notes:
         )
         for review in self.session.exec(waiting).all():
             fields = review.draft["fields"]
-            words = (fields.get("summary"), note["fields"].get("summary")) if note["topic"] in (*ISSUES, "message") else (1, 1)
+            words = (fields.get("summary"), note["fields"].get("summary")) if note["topic"] in (*IN_WORDS, "message") else (1, 1)
             if fields.get("unconfirmed") and without_wording(fields) == without_wording(note["fields"]) and words[0] == words[1]:
                 self.session.delete(review)
 
@@ -587,6 +672,8 @@ class Notes:
     def hear_the_end(self) -> str:
         """The answer to 'is everything right?'. It can also be a change, or one more thing."""
         said, draft = self.turn.said, self.call.draft
+        if takes_back(said) and self.has_wishes():
+            return self.take_back()
         if plain_yes(said):
             return f"{self.save_all()} {self.say_goodbye()}"
         if plain_no(said):
@@ -605,6 +692,10 @@ class Notes:
             self.answers.append(text)
             self.take_found(answers)
             return self.go_through()
+        if answer.get("wait", 0) >= LIKELY:
+            return self.say("wait")
+        if answer.get("again", 0) >= LIKELY:
+            return self.whole_list_again()
         self.call.state, self.call.draft = "listening", None
         misses = self.call.misses
         if does or self.topics_in(answers) or self.turn.alerted:

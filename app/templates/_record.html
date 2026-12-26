@@ -5,7 +5,7 @@
     {% if notes | default([]) %}<ul class="mt-2 divide-y divide-line text-sm">
       {% for topic, details in notes %}<li class="py-2.5"><p class="font-semibold">{{ topic | topic }}</p><dl>{% for label, value in details.items() %}<div class="flex justify-between gap-6 py-0.5"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value }}</dd></div>{% endfor %}</dl></li>{% endfor %}
     </ul><p class="mt-2 text-sm text-muted">One yes at the end saves all of it.</p>
-    {% else %}<p class="mt-2 text-sm text-muted">{{ "Nothing is waiting." if turn is defined else "What the worker says is noted here. It is saved after one yes at the end." }}</p>{% endif %}
+    {% else %}<p class="mt-2 text-sm text-muted">{{ "Nothing is waiting." if turn is defined else "What the worker says is noted here. Days, money, leave and material are saved after a yes." }}</p>{% endif %}
   </div>
   <div class="panel p-5">
     <h2 class="font-semibold">Saved from this call</h2>

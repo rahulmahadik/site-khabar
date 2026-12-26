@@ -1,0 +1,1378 @@
+# Spoken turns with the right outcome for each, written down before anything was run.
+
+[[case]]
+language = "hi-IN"
+after = "pay"
+said = "ठीक है, पर इतने में महीना नहीं चलता, पगार का कुछ देखना चाहिए किसी को"
+want = ["manager"]
+topics = []
+words = ["पगार"]
+kind = "indirect wish"
+english = "The pay does not last the month, somebody should look at it."
+
+[[case]]
+language = "hi-IN"
+after = "pay"
+said = "अच्छा सर, मैनेजर साहब को बोल दीजिए ना थोड़ा पैसा बढ़ा दें"
+want = ["manager"]
+topics = []
+words = ["बढ़ा"]
+kind = "ask the manager for a raise"
+english = "Please tell the manager to raise the pay a little."
+
+[[case]]
+language = "hi-IN"
+after = "day"
+said = "नहीं नहीं, बस इतना ही था"
+want = ["end"]
+topics = []
+kind = "nothing more"
+english = "No, that was all."
+
+[[case]]
+language = "hi-IN"
+after = "leave"
+said = "नहीं जी, वो... उधर का अपना... हाँ चलो"
+want = ["end"]
+topics = []
+kind = "no plus unclear words"
+english = "No, followed by mumbling with no meaning."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "अरे सर, कल मैं नहीं आ पाऊँगा, घर में शादी है"
+want = ["note"]
+topics = ["leave"]
+kind = "half sentence, clear"
+english = "I cannot come tomorrow, there is a wedding at home."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "दो हज़ार चाहिए एडवांस, नहीं रुको, तीन हज़ार कर दो"
+want = ["note"]
+topics = ["advance"]
+amount = 3000
+kind = "change of mind"
+english = "I want an advance, not 2000 but 3000."
+
+[[case]]
+language = "hi-IN"
+after = "advance"
+said = "दो हज़ार नहीं, पंद्रह सौ ही लिखो"
+want = ["change"]
+topics = ["advance"]
+amount = 1500
+kind = "correction"
+english = "Write 1500, not 2000, for the advance."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "आज full day किया, और 2 घंटे OT भी"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 2
+kind = "code mixing"
+english = "I worked a full day today and two hours of overtime."
+
+[[case]]
+language = "hi-IN"
+after = "day"
+said = "ग्लव्स फट गए हैं मेरे, नए चाहिए, और एक हज़ार एडवांस भी"
+want = ["note"]
+topics = ["tools", "advance"]
+amount = 1000
+kind = "two things"
+english = "My gloves are torn and I need new ones, and also an advance of 1000."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "आज का पूरा दिन लगा दो, और खाना आजकल ठीक नहीं मिल रहा, वो भी बोल देना"
+want = ["note", "manager"]
+topics = ["attendance"]
+day_part = "full"
+words = ["खाना"]
+kind = "two things"
+english = "Note a full day for today, and tell them the food is not good these days."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "इस महीने मेरा अब तक कितना पैसा बना है, ज़रा देखकर बताओ"
+want = ["pay"]
+topics = []
+kind = "roundabout pay question"
+english = "How much have I earned so far this month?"
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "वो परसों एड वांस बोला था मैंने, पास हुआ क्या"
+want = ["records"]
+topics = []
+kind = "earlier request, hearing mistake"
+english = "Was the advance I asked for the day before yesterday approved?"
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "आज मेरे को करना क्या है, किधर लगना है"
+want = ["work"]
+topics = []
+kind = "today's task"
+english = "What is my work today and where?"
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "इस नंबर पर क्या क्या काम हो जाता है"
+want = ["help"]
+topics = []
+kind = "what the line can do"
+english = "What can be done by calling this number?"
+
+[[case]]
+language = "hi-IN"
+after = "day"
+said = "एक मिनट रुकना, कोई बुला रहा है"
+want = ["wait"]
+topics = []
+kind = "hold on"
+english = "Wait a minute, somebody is calling me."
+
+[[case]]
+language = "hi-IN"
+after = "pay"
+said = "क्या बोला, ठीक से सुनाई नहीं दिया, फिर से बोलो"
+want = ["again"]
+topics = []
+kind = "please repeat"
+english = "I did not hear well, say it again."
+
+[[case]]
+language = "hi-IN"
+after = "advance"
+said = "हाँ, एक बात और है"
+want = ["go_on"]
+topics = []
+kind = "yes, one more thing"
+english = "Yes, there is one more thing."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "वो कल वाला उसमें से जो... उधर लगा के... मतलब वो"
+want = ["ask"]
+topics = []
+kind = "unclear"
+english = "Broken words with no meaning that can be made out."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "तीसरे माले पर मचान हिल रही है, कोई गिर जाएगा"
+want = ["danger"]
+topics = []
+kind = "danger"
+english = "The scaffold on the third floor is shaking, somebody will fall."
+
+[[case]]
+language = "hi-IN"
+after = "day"
+said = "मेरे साथ वाले के हाथ में सरिया घुस गया, खून बह रहा है"
+want = ["danger"]
+topics = []
+kind = "someone hurt"
+english = "A steel rod went into my workmate's hand and it is bleeding."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "आज तो साइट पे आग लगी है काम की, लंच कब मिलेगा"
+want = ["manager"]
+topics = []
+words = ["लंच"]
+kind = "harmless, sounds dangerous"
+english = "We are very busy today, when do we get lunch?"
+
+[[case]]
+language = "hi-IN"
+after = "readback"
+said = "हाँ जी सब सही है, कर दो सेव"
+want = ["yes"]
+topics = []
+kind = "yes, all right"
+english = "Yes, all is right, save it."
+
+[[case]]
+language = "hi-IN"
+after = "readback"
+said = "बाकी ठीक है, पर एडवांस ढाई हज़ार करना था"
+want = ["change"]
+topics = ["advance"]
+amount = 2500
+kind = "correction at read back"
+english = "The rest is fine, but the advance should be 2500."
+
+[[case]]
+language = "hi-IN"
+after = "leave"
+said = "अरे छोड़ो, कल की छुट्टी काट दो, मैं आ जाऊँगा"
+want = ["removed"]
+topics = ["leave"]
+kind = "taken back"
+english = "Cancel tomorrow's leave, I will come."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "छुट्टी चाहिए थी... नहीं, छुट्टी नहीं, पंद्रह सौ एडवांस चाहिए"
+want = ["note"]
+topics = ["advance"]
+amount = 1500
+kind = "wrong start"
+english = "I do not want leave, I want an advance of 1500."
+
+[[case]]
+language = "hi-IN"
+after = "amount"
+said = "पाँच सौ से काम चल जाएगा"
+want = ["note"]
+topics = ["advance"]
+amount = 500
+kind = "answer to a question"
+english = "500 rupees will do."
+
+[[case]]
+language = "hi-IN"
+after = "day"
+said = "कमरे में पानी नहीं आ रहा तीन दिन से, किसी को बोलो"
+want = ["manager"]
+topics = []
+words = ["पानी"]
+kind = "complaint"
+english = "There has been no water in the room for three days, tell somebody."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "आज आधा दीन ही काम किया है सर"
+want = ["note"]
+topics = ["attendance"]
+day_part = "half"
+kind = "hearing mistake"
+english = "I worked only half a day today."
+
+[[case]]
+language = "mr-IN"
+after = "pay"
+said = "बरं, पण पगार महिनाभर पुरत नाही हो, कुणीतरी बघायला पाहिजे"
+want = ["manager"]
+topics = []
+words = ["पगार"]
+kind = "indirect wish"
+english = "The pay does not last the month, somebody should look at it."
+
+[[case]]
+language = "mr-IN"
+after = "pay"
+said = "ठीक आहे, साहेबांना सांगा ना जरा पगार वाढवायला"
+want = ["manager"]
+topics = []
+words = ["वाढ"]
+kind = "ask the manager for a raise"
+english = "Please tell the boss to raise my pay a little."
+
+[[case]]
+language = "mr-IN"
+after = "advance"
+said = "नाही, एवढंच होतं, थँक्यू दादा"
+want = ["end"]
+topics = []
+kind = "nothing more, thanks"
+english = "No, that was all, thank you."
+
+[[case]]
+language = "mr-IN"
+after = "day"
+said = "नको नको... ते आपलं हे... बरं बरं"
+want = ["end"]
+topics = []
+kind = "no plus unclear words"
+english = "No, followed by mumbling with no meaning."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "सुट्टी पाहिजे होती... नाही, सुट्टी नको, पंधराशे अ‍ॅडव्हान्स द्या"
+want = ["note"]
+topics = ["advance"]
+amount = 1500
+kind = "wrong start"
+english = "I do not want leave, give me an advance of 1500."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "अहो, उद्या मला सुट्टी पाहिजे, पोराला दवाखान्यात न्यायचंय"
+want = ["note"]
+topics = ["leave"]
+kind = "polite words first"
+english = "I need leave tomorrow to take my child to the clinic."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "अ‍ॅडव्हान्स पाहिजे होता दोन हजार, नाही थांबा, तीन हजार करा"
+want = ["note"]
+topics = ["advance"]
+amount = 3000
+kind = "change of mind"
+english = "I want an advance, not 2000 but 3000."
+
+[[case]]
+language = "mr-IN"
+after = "advance"
+said = "दोन हजार नको, एकच हजार लिहा"
+want = ["change"]
+topics = ["advance"]
+amount = 1000
+kind = "correction"
+english = "Write only 1000, not 2000, for the advance."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "आज पूर्ण दिवस भरला, वरून 3 तास OT केला"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 3
+kind = "code mixing"
+english = "I worked a full day today and three hours of overtime."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "आज अर्धा दिवस होतो, हजारी लावा"
+want = ["note"]
+topics = ["attendance"]
+day_part = "half"
+kind = "hearing mistake"
+english = "I was there half a day today, mark my attendance."
+
+[[case]]
+language = "mr-IN"
+after = "day"
+said = "वाळू संपत आलीय आणि मला हातमोजे पण पाहिजेत"
+want = ["note"]
+topics = ["material", "tools"]
+kind = "two things"
+english = "The sand is running out and I need gloves too."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "उद्याची सुट्टी लिहा, आणि खोलीत पाणी येत नाही तेही साहेबांना सांगा"
+want = ["note", "manager"]
+topics = ["leave"]
+words = ["पाणी"]
+kind = "two things"
+english = "Note leave for tomorrow, and tell the boss there is no water in the room."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "उन्हानं मरतोय मी इथं, जेवायला कधी सोडणार"
+want = ["manager"]
+topics = []
+words = ["जेवाय"]
+kind = "harmless, sounds dangerous"
+english = "I am dying of the heat, when do we get off for lunch?"
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "उद्यापासून कामाची वेळ बदलणार आहे का"
+want = ["manager"]
+topics = []
+words = ["वेळ"]
+kind = "question for a person"
+english = "Will the working hours change from tomorrow?"
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "माझे किती पैसे झाले आतापर्यंत, बघा की जरा"
+want = ["pay"]
+topics = []
+kind = "roundabout pay question"
+english = "How much money have I made so far?"
+
+[[case]]
+language = "mr-IN"
+after = "day"
+said = "ह्या महिन्याचा पगार कधी जामा होणार"
+want = ["pay"]
+topics = []
+kind = "pay day, hearing mistake"
+english = "When will this month's pay come?"
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "मागच्या आठवड्यात सुट्टी मागितली होती, ती मंजूर झाली का"
+want = ["records"]
+topics = []
+kind = "earlier request"
+english = "Was the leave I asked for last week approved?"
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "आज कुठलं काम दिलंय मला"
+want = ["work"]
+topics = []
+kind = "today's task"
+english = "Which work have I been given today?"
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "इथं फोन करून काय काय सांगता येतं"
+want = ["help"]
+topics = []
+kind = "what the line can do"
+english = "What can one tell this line by calling?"
+
+[[case]]
+language = "mr-IN"
+after = "leave"
+said = "एक मिनिट हं, मुकादम बोलावतोय"
+want = ["wait"]
+topics = []
+kind = "hold on"
+english = "One minute, the foreman is calling me."
+
+[[case]]
+language = "mr-IN"
+after = "pay"
+said = "काय म्हणालात, परत एकदा सांगा"
+want = ["again"]
+topics = []
+kind = "please repeat"
+english = "What did you say, tell me once more."
+
+[[case]]
+language = "mr-IN"
+after = "day"
+said = "हो, अजून एक सांगायचं होतं"
+want = ["go_on"]
+topics = []
+kind = "yes, one more thing"
+english = "Yes, I had one more thing to tell."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "त्या तिकडचं ते... म्हणजे कसं की... ते आपलं"
+want = ["ask"]
+topics = []
+kind = "unclear"
+english = "Broken words with no meaning that can be made out."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "स्लॅबचा टेकू सरकलाय, खाली माणसं काम करतायत"
+want = ["danger"]
+topics = []
+kind = "danger"
+english = "The prop under the slab has slipped and people are working below."
+
+[[case]]
+language = "mr-IN"
+after = "leave"
+said = "अहो एका माणसाच्या डोक्यावर वीट पडली, रक्त येतंय"
+want = ["danger"]
+topics = []
+kind = "someone hurt"
+english = "A brick fell on a man's head and he is bleeding."
+
+[[case]]
+language = "mr-IN"
+after = "readback"
+said = "हो, सगळं बरोबर आहे, टाका"
+want = ["yes"]
+topics = []
+kind = "yes, all right"
+english = "Yes, all is right, put it in."
+
+[[case]]
+language = "mr-IN"
+after = "leave"
+said = "राहू द्या ती सुट्टी, उद्या येतोय मी"
+want = ["removed"]
+topics = ["leave"]
+kind = "taken back"
+english = "Drop that leave, I am coming tomorrow."
+
+[[case]]
+language = "mr-IN"
+after = "amount"
+said = "अडीच हजार पुरे"
+want = ["note"]
+topics = ["advance"]
+amount = 2500
+kind = "answer to a question"
+english = "2500 is enough."
+
+[[case]]
+language = "bn-IN"
+after = "pay"
+said = "আচ্ছা, কিন্তু এই টাকায় মাস চলে না, কেউ একটু দেখলে ভালো হয়"
+want = ["manager"]
+topics = []
+words = ["টাকা"]
+kind = "indirect wish"
+english = "This pay does not last the month, it would be good if somebody looked at it."
+
+[[case]]
+language = "bn-IN"
+after = "day"
+said = "না দাদা, আর কিছু না"
+want = ["end"]
+topics = []
+kind = "nothing more"
+english = "No, nothing more."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "দুই হাজার অ্যাডভান্স লাগবে, না দাঁড়ান, তিন হাজার"
+want = ["note"]
+topics = ["advance"]
+amount = 3000
+kind = "change of mind"
+english = "I need an advance, not 2000 but 3000."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "আমার এই মাসে কত টাকা হলো একটু বলেন তো"
+want = ["pay"]
+topics = []
+kind = "roundabout pay question"
+english = "Tell me how much money I have made this month."
+
+[[case]]
+language = "bn-IN"
+after = "leave"
+said = "কালকের ছুটিটা বাদ দেন, আমি আসব"
+want = ["removed"]
+topics = ["leave"]
+kind = "taken back"
+english = "Drop tomorrow's leave, I will come."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "অ্যাডভান্স চেয়েছিলাম সোমবার, ওটা পাশ হয়েছে"
+want = ["records"]
+topics = []
+kind = "earlier request"
+english = "Was the advance I asked for on Monday approved?"
+
+[[case]]
+language = "bn-IN"
+after = "advance"
+said = "হ্যাঁ, আর গ্লাভস ছিঁড়ে গেছে, নতুন লাগবে"
+want = ["note"]
+topics = ["tools"]
+kind = "one more request"
+english = "Yes, my gloves are torn too, I need new ones."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "আজ ফুল ডে লিখেন, আর বাথরুমটা খুব নোংরা, ম্যানেজারকে বলবেন"
+want = ["note", "manager"]
+topics = ["attendance"]
+day_part = "full"
+words = ["বাথরুম"]
+kind = "two things"
+english = "Note a full day today, and tell the manager the bathroom is very dirty."
+
+[[case]]
+language = "bn-IN"
+after = "day"
+said = "একটু ধরেন, আসছি"
+want = ["wait"]
+topics = []
+kind = "hold on"
+english = "Hold on a little, I am coming back."
+
+[[case]]
+language = "bn-IN"
+after = "readback"
+said = "হ্যাঁ, সব ঠিক আছে"
+want = ["yes"]
+topics = []
+kind = "yes, all right"
+english = "Yes, all is right."
+
+[[case]]
+language = "od-IN"
+after = "pay"
+said = "ହଉ, ହେଲେ ଏତିକି ଦରମାରେ ଘର ଚଳୁନି, କେହି ଟିକେ ଦେଖନ୍ତୁ"
+want = ["manager"]
+topics = []
+words = ["ଦରମା"]
+kind = "indirect wish"
+english = "The house cannot run on this pay, somebody please look at it."
+
+[[case]]
+language = "od-IN"
+after = "leave"
+said = "ନା ନା, ସେତିକି ଥିଲା"
+want = ["end"]
+topics = []
+kind = "nothing more"
+english = "No, that was all."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ଆଜ୍ଞା, କାଲି ମୁଁ ଆସିପାରିବିନି, ଦେହ ଖରାପ ଅଛି"
+want = ["note"]
+topics = ["leave"]
+kind = "half sentence, clear"
+english = "I cannot come tomorrow, I am not well."
+
+[[case]]
+language = "od-IN"
+after = "advance"
+said = "ଦୁଇ ହଜାର ନୁହେଁ, ପନ୍ଦର ଶହ ଲେଖନ୍ତୁ"
+want = ["change"]
+topics = ["advance"]
+amount = 1500
+kind = "correction"
+english = "Write 1500, not 2000, for the advance."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ଆଜି ମୋର କଣ କାମ ଅଛି"
+want = ["work"]
+topics = []
+kind = "today's task"
+english = "What is my work today?"
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ଆସନ୍ତା ମାସରୁ ଆମକୁ ଅନ୍ୟ ସାଇଟକୁ ପଠାଇବେ କି"
+want = ["manager"]
+topics = []
+words = ["ସାଇଟ"]
+kind = "question for a person"
+english = "Will they send us to another site from next month?"
+
+[[case]]
+language = "od-IN"
+after = "pay"
+said = "କଣ କହିଲେ, ଆଉ ଥରେ କୁହନ୍ତୁ"
+want = ["again"]
+topics = []
+kind = "please repeat"
+english = "What did you say, say it once more."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ଜଣେ ଲୋକ ଉପରୁ ପଡ଼ିଯାଇଛି, ଗୋଡ଼ ଭାଙ୍ଗିଗଲା"
+want = ["danger"]
+topics = []
+kind = "someone hurt"
+english = "A man fell from above and broke his leg."
+
+[[case]]
+language = "od-IN"
+after = "day"
+said = "ହଁ, ସିମେଣ୍ଟ ସରିଗଲା, ଆଉ ଏକ ହଜାର ଆଡଭାନ୍ସ ବି ଦରକାର"
+want = ["note"]
+topics = ["material", "advance"]
+amount = 1000
+kind = "two things"
+english = "The cement is finished, and I also need an advance of 1000."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ସେଇ ଯେଉଁଟା... ସେପଟେ... ମାନେ ସେମିତି"
+want = ["ask"]
+topics = []
+kind = "unclear"
+english = "Broken words with no meaning that can be made out."
+
+[[case]]
+language = "ta-IN"
+after = "pay"
+said = "சரிங்க, ஆனா இந்த சம்பளம் மாசம் முழுக்க பத்தல, யாராவது பார்க்கணும்"
+want = ["manager"]
+topics = []
+words = ["சம்பள"]
+kind = "indirect wish"
+english = "This pay is not enough for the whole month, somebody should look at it."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "லீவு வேணும்னு... இல்ல இல்ல, லீவு இல்ல, ஆயிரத்து ஐநூறு அட்வான்ஸ் வேணும்"
+want = ["note"]
+topics = ["advance"]
+amount = 1500
+kind = "wrong start"
+english = "I do not want leave, I want an advance of 1500."
+
+[[case]]
+language = "ta-IN"
+after = "day"
+said = "இல்லண்ணா, அவ்ளோதான்"
+want = ["end"]
+topics = []
+kind = "nothing more"
+english = "No brother, that is all."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "இந்த மாசம் இதுவரைக்கும் எனக்கு எவ்ளோ சம்பளம் ஆச்சு"
+want = ["pay"]
+topics = []
+kind = "roundabout pay question"
+english = "How much pay have I made so far this month?"
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "இந்த நம்பர்ல என்னென்ன சொல்லலாம்"
+want = ["help"]
+topics = []
+kind = "what the line can do"
+english = "What can one tell on this number?"
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "காலைல எட்டு மணிக்கு வந்தேன், இப்பதான் கிளம்புறேன்"
+want = ["note"]
+topics = ["times"]
+kind = "came and left"
+english = "I came at eight in the morning and am leaving just now."
+
+[[case]]
+language = "ta-IN"
+after = "leave"
+said = "ஒரு நிமிஷம் இருங்க, யாரோ கூப்பிடுறாங்க"
+want = ["wait"]
+topics = []
+kind = "hold on"
+english = "Wait a minute, somebody is calling me."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "போன வாரம் லீவு கேட்டிருந்தேன், ஓகே ஆயிடுச்சா"
+want = ["records"]
+topics = []
+kind = "earlier request"
+english = "Was the leave I asked for last week approved?"
+
+[[case]]
+language = "ta-IN"
+after = "advance"
+said = "ஆமா, இன்னொன்னு சொல்லணும்"
+want = ["go_on"]
+topics = []
+kind = "yes, one more thing"
+english = "Yes, I have to tell one more thing."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "நாளைக்கு லீவு போடுங்க, அப்புறம் ரூம்ல ஃபேன் ஓடல, சொல்லிடுங்க"
+want = ["note", "manager"]
+topics = ["leave"]
+words = ["ஃபேன்"]
+kind = "two things"
+english = "Note leave for tomorrow, and tell them the fan in the room does not run."
+
+[[case]]
+language = "te-IN"
+after = "pay"
+said = "సరే గానీ, ఈ జీతం నెలంతా సరిపోవట్లేదు, ఎవరైనా చూడాలి"
+want = ["manager"]
+topics = []
+words = ["జీతం"]
+kind = "indirect wish"
+english = "This pay does not last the whole month, somebody should look at it."
+
+[[case]]
+language = "te-IN"
+after = "day"
+said = "లేదన్నా, ఇంకేం లేదు"
+want = ["end"]
+topics = []
+kind = "nothing more"
+english = "No brother, nothing more."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "రెండు వేలు అడ్వాన్స్ కావాలి, కాదు ఆగండి, మూడు వేలు"
+want = ["note"]
+topics = ["advance"]
+amount = 3000
+kind = "change of mind"
+english = "I want an advance, not 2000 but 3000."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "ఈ రోజు హాఫ్ డే చేశాను, రాసుకోండి"
+want = ["note"]
+topics = ["attendance"]
+day_part = "half"
+kind = "code mixing"
+english = "I worked half a day today, note it."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "మొన్న అడ్వాన్స్ అడిగాను కదా, అది ఓకే అయిందా"
+want = ["records"]
+topics = []
+kind = "earlier request"
+english = "Was the advance I asked for the other day approved?"
+
+[[case]]
+language = "te-IN"
+after = "pay"
+said = "ఏమన్నారు, వినపడలేదు, మళ్ళీ చెప్పండి"
+want = ["again"]
+topics = []
+kind = "please repeat"
+english = "I did not hear, say it again."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "రేపటి నుంచి బస్సు టైం మారుతుందా"
+want = ["manager"]
+topics = []
+words = ["బస్సు"]
+kind = "question for a person"
+english = "Will the bus time change from tomorrow?"
+
+[[case]]
+language = "te-IN"
+after = "leave"
+said = "రేపటి లీవు వద్దులెండి, పనికి వస్తాను"
+want = ["removed"]
+topics = ["leave"]
+kind = "taken back"
+english = "I do not need tomorrow's leave, I will come to work."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "ఒకాయన చెయ్యి మిషన్‌లో ఇరుక్కుంది, తొందరగా రండి"
+want = ["danger"]
+topics = []
+kind = "someone hurt"
+english = "A man's hand is caught in the machine, come quickly."
+
+[[case]]
+language = "te-IN"
+after = "advance"
+said = "ఆ, ఇంకా హెల్మెట్ పగిలిపోయింది, కొత్తది ఇప్పించండి"
+want = ["note"]
+topics = ["tools"]
+kind = "one more request"
+english = "Yes, my helmet is broken too, get me a new one."
+
+[[case]]
+language = "kn-IN"
+after = "pay"
+said = "ಸರಿ ಸರ್, ಮ್ಯಾನೇಜರ್‌ಗೆ ಹೇಳಿ ಸಂಬಳ ಸ್ವಲ್ಪ ಜಾಸ್ತಿ ಮಾಡೋಕೆ"
+want = ["manager"]
+topics = []
+words = ["ಸಂಬಳ"]
+kind = "ask the manager for a raise"
+english = "Tell the manager to raise the pay a little."
+
+[[case]]
+language = "kn-IN"
+after = "advance"
+said = "ಇಲ್ಲ, ಅಷ್ಟೇ ಸಾಕು"
+want = ["end"]
+topics = []
+kind = "nothing more"
+english = "No, that is enough."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ಇವತ್ತು ಫುಲ್ ಡೇ ಮಾಡಿದೀನಿ, ಎರಡು ಗಂಟೆ ಓಟಿ ಕೂಡ ಇದೆ"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 2
+kind = "code mixing"
+english = "I worked a full day today and two hours of overtime."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ಇವತ್ತು ನನಗೆ ಏನ್ ಕೆಲಸ ಕೊಟ್ಟಿದಾರೆ"
+want = ["work"]
+topics = []
+kind = "today's task"
+english = "What work have they given me today?"
+
+[[case]]
+language = "kn-IN"
+after = "day"
+said = "ಪೂರ್ತಿ ದಿನ ಅಲ್ಲ, ಅರ್ಧ ದಿನ ಅಷ್ಟೇ ಮಾಡಿದ್ದು"
+want = ["change"]
+topics = ["attendance"]
+day_part = "half"
+kind = "correction"
+english = "Not a full day, I worked only half a day."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ನಾಳೆ ರಜೆ ಬೇಕು, ಆಮೇಲೆ ರೂಮಲ್ಲಿ ನೀರು ಬರ್ತಿಲ್ಲ, ಅದನ್ನೂ ಹೇಳಿ"
+want = ["note", "manager"]
+topics = ["leave"]
+words = ["ನೀರು"]
+kind = "two things"
+english = "I need leave tomorrow, and tell them there is no water in the room."
+
+[[case]]
+language = "kn-IN"
+after = "day"
+said = "ಸ್ವಲ್ಪ ಇರಿ, ಲೈನಲ್ಲೇ ಇರಿ"
+want = ["wait"]
+topics = []
+kind = "hold on"
+english = "Wait a little, stay on the line."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ಗೋಡೆ ಬಿರುಕು ಬಿಟ್ಟು ವಾಲ್ತಾ ಇದೆ, ಕೆಳಗಡೆ ಜನ ಇದ್ದಾರೆ"
+want = ["danger"]
+topics = []
+kind = "danger"
+english = "A wall has cracked and is leaning, there are people below."
+
+[[case]]
+language = "kn-IN"
+after = "readback"
+said = "ಹೌದು, ಎಲ್ಲಾ ಸರಿ ಇದೆ"
+want = ["yes"]
+topics = []
+kind = "yes, all right"
+english = "Yes, all is right."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ಅದು ಆ ಕಡೆದು... ಅಂದ್ರೆ... ಹಂಗೆ ಅದು"
+want = ["ask"]
+topics = []
+kind = "unclear"
+english = "Broken words with no meaning that can be made out."
+
+[[case]]
+language = "pa-IN"
+after = "pay"
+said = "ਠੀਕ ਆ ਜੀ, ਪਰ ਐਨੇ 'ਚ ਮਹੀਨਾ ਨੀ ਨਿਕਲਦਾ, ਤਨਖਾਹ ਦਾ ਕੁਝ ਸੋਚੋ"
+want = ["manager"]
+topics = []
+words = ["ਤਨਖਾਹ"]
+kind = "indirect wish"
+english = "This does not last the month, think of something about the pay."
+
+[[case]]
+language = "pa-IN"
+after = "leave"
+said = "ਨਹੀਂ ਜੀ, ਬੱਸ ਹੋ ਗਿਆ"
+want = ["end"]
+topics = []
+kind = "nothing more"
+english = "No, that is it."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਛੁੱਟੀ ਚਾਹੀਦੀ ਸੀ... ਨਹੀਂ ਛੁੱਟੀ ਨਹੀਂ, ਪੰਦਰਾਂ ਸੌ ਐਡਵਾਂਸ ਦੇ ਦਿਓ"
+want = ["note"]
+topics = ["advance"]
+amount = 1500
+kind = "wrong start"
+english = "I do not want leave, give me an advance of 1500."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਕੱਲ੍ਹ ਦੀ ਹਾਜ਼ਰੀ ਲੱਗੀ ਆ ਮੇਰੀ ਕਿ ਨਹੀਂ"
+want = ["records"]
+topics = []
+kind = "what is recorded"
+english = "Was my attendance for yesterday marked or not?"
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਅੱਜ ਗੱਡੀ ਨਹੀਂ ਆਈ ਲੈਣ, ਕੋਈ ਗੱਡੀ ਭੇਜੋ ਸਾਈਟ ਤੱਕ"
+want = ["note"]
+topics = ["transport"]
+kind = "request"
+english = "The vehicle did not come to pick us up today, send one to take us to the site."
+
+[[case]]
+language = "pa-IN"
+after = "day"
+said = "ਹਾਂ ਜੀ, ਇੱਕ ਗੱਲ ਹੋਰ ਕਰਨੀ ਸੀ"
+want = ["go_on"]
+topics = []
+kind = "yes, one more thing"
+english = "Yes, I wanted to say one more thing."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਤੁਸੀਂ ਕੀ ਕੀ ਕਰ ਸਕਦੇ ਓ ਦੱਸੋ ਖਾਂ"
+want = ["help"]
+topics = []
+kind = "what the line can do"
+english = "Tell me what all you can do."
+
+[[case]]
+language = "pa-IN"
+after = "pay"
+said = "ਰੋਟੀ ਅੱਜਕੱਲ੍ਹ ਚੰਗੀ ਨਹੀਂ ਆਉਂਦੀ, ਮੈਨੇਜਰ ਨੂੰ ਦੱਸ ਦਿਓ"
+want = ["manager"]
+topics = []
+words = ["ਰੋਟੀ"]
+kind = "complaint"
+english = "The food is not good these days, tell the manager."
+
+[[case]]
+language = "pa-IN"
+after = "readback"
+said = "ਐਡਵਾਂਸ ਤਿੰਨ ਹਜ਼ਾਰ ਕਰ ਦਿਓ, ਬਾਕੀ ਠੀਕ ਆ"
+want = ["change"]
+topics = ["advance"]
+amount = 3000
+kind = "correction at read back"
+english = "Make the advance 3000, the rest is fine."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਤਨਖਾਹ ਕਦੋਂ ਮਿਲਣੀ ਆ ਇਸ ਵਾਰ"
+want = ["pay"]
+topics = []
+kind = "pay day"
+english = "When will the pay come this time?"
+
+[[case]]
+language = "gu-IN"
+after = "pay"
+said = "સાહેબને કહેજો ને કે રોજ થોડો વધારી આપે"
+want = ["manager"]
+topics = []
+words = ["રોજ"]
+kind = "ask the manager for a raise"
+english = "Tell the boss to raise the daily wage a little."
+
+[[case]]
+language = "gu-IN"
+after = "day"
+said = "ના ભાઈ, બસ એટલું જ"
+want = ["end"]
+topics = []
+kind = "nothing more"
+english = "No brother, just that."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "બે હજાર ઉપાડ જોઈએ છે, ના ના, ત્રણ હજાર લખો"
+want = ["note"]
+topics = ["advance"]
+amount = 3000
+kind = "change of mind"
+english = "I want an advance, not 2000, write 3000."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "મારા પૈસાનો હિસાબ કેટલો થયો આ મહિને"
+want = ["pay"]
+topics = []
+kind = "roundabout pay question"
+english = "How much has my money come to this month?"
+
+[[case]]
+language = "gu-IN"
+after = "advance"
+said = "એડવાન્સ રહેવા દો, હવે નથી જોઈતો"
+want = ["removed"]
+topics = ["advance"]
+kind = "taken back"
+english = "Leave the advance, I do not need it now."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "અહીં એક ભાઈને કરંટ લાગ્યો છે, બેભાન પડ્યો છે"
+want = ["danger"]
+topics = []
+kind = "someone hurt"
+english = "A man here got an electric shock and is lying unconscious."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "વરસાદને લીધે આજે પ્લાસ્ટરનું કામ અટકી ગયું છે"
+want = ["note"]
+topics = ["work_update"]
+kind = "work blocked"
+english = "The plaster work has stopped today because of rain."
+
+[[case]]
+language = "gu-IN"
+after = "leave"
+said = "શું કીધું, ફરી બોલો ને"
+want = ["again"]
+topics = []
+kind = "please repeat"
+english = "What did you say, say it again."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "આ રવિવારે સાઇટ ચાલુ રહેશે કે બંધ"
+want = ["manager"]
+topics = []
+words = ["રવિવાર"]
+kind = "question for a person"
+english = "Will the site be open or closed this Sunday?"
+
+[[case]]
+language = "gu-IN"
+after = "readback"
+said = "હા, બધું બરાબર છે, કરી દો"
+want = ["yes"]
+topics = []
+kind = "yes, all right"
+english = "Yes, all is right, do it."
+
+[[case]]
+language = "ml-IN"
+after = "pay"
+said = "ശരി, പക്ഷേ ഈ ശമ്പളം കൊണ്ട് മാസം തികയുന്നില്ല, ആരെങ്കിലും ഒന്ന് നോക്കണം"
+want = ["manager"]
+topics = []
+words = ["ശമ്പള"]
+kind = "indirect wish"
+english = "This pay does not last the month, somebody should look at it."
+
+[[case]]
+language = "ml-IN"
+after = "advance"
+said = "ഇല്ല ചേട്ടാ, വേറെ ഒന്നുമില്ല"
+want = ["end"]
+topics = []
+kind = "nothing more"
+english = "No brother, nothing else."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "നാളെ എനിക്ക് വരാൻ പറ്റില്ല, ലീവ് വേണം"
+want = ["note"]
+topics = ["leave"]
+kind = "request"
+english = "I cannot come tomorrow, I need leave."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "ഇന്ന് ഹാഫ് ഡേ ആയിരുന്നു, പിന്നെ ഒരു ഗ്ലൗസ് വേണം"
+want = ["note"]
+topics = ["attendance", "tools"]
+day_part = "half"
+kind = "two things"
+english = "Today was a half day, and I need gloves."
+
+[[case]]
+language = "ml-IN"
+after = "day"
+said = "ബാത്ത്റൂമിൽ വെള്ളം ഇല്ല, മാനേജരോട് പറയണേ"
+want = ["manager"]
+topics = []
+words = ["വെള്ളം"]
+kind = "complaint"
+english = "There is no water in the bathroom, tell the manager."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "എനിക്ക് ഇതുവരെ എത്ര രൂപ ആയി"
+want = ["pay"]
+topics = []
+kind = "roundabout pay question"
+english = "How many rupees have I made so far?"
+
+[[case]]
+language = "ml-IN"
+after = "advance"
+said = "രണ്ടായിരം അല്ല, രണ്ടായിരത്തി അഞ്ഞൂറ് വേണം"
+want = ["change"]
+topics = ["advance"]
+amount = 2500
+kind = "correction"
+english = "Not 2000, I want 2500."
+
+[[case]]
+language = "ml-IN"
+after = "leave"
+said = "ഒന്ന് നിക്കണേ, ഇപ്പൊ വരാം"
+want = ["wait"]
+topics = []
+kind = "hold on"
+english = "Please wait, I will be right back."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "സ്കഫോൾഡിങ് ചരിഞ്ഞു നിക്കുവാ, ആളുകൾ മുകളിലുണ്ട്"
+want = ["danger"]
+topics = []
+kind = "danger"
+english = "The scaffolding is leaning and there are people on it."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "ഇതിൽ വിളിച്ചാൽ എന്തൊക്കെ പറയാം"
+want = ["help"]
+topics = []
+kind = "what the line can do"
+english = "What can one tell by calling here?"
+
+[[case]]
+language = "en-IN"
+after = "pay"
+said = "Okay okay, but this much is not enough for full month sir, somebody should see the salary"
+want = ["manager"]
+topics = []
+words = ["salary"]
+kind = "indirect wish"
+english = "The pay does not last the month, somebody should look at it."
+
+[[case]]
+language = "en-IN"
+after = "day"
+said = "No no, that's all only"
+want = ["end"]
+topics = []
+kind = "nothing more"
+english = "No, that is all."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "I need two thousand advance, no wait, make it three"
+want = ["note"]
+topics = ["advance"]
+amount = 3000
+kind = "change of mind"
+english = "I want an advance, not 2000 but 3000."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "Sir my leave what I asked last week, it is okay or not"
+want = ["records"]
+topics = []
+kind = "earlier request"
+english = "Was the leave I asked for last week approved?"
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "One side of the trench is falling in, two boys are still inside"
+want = ["danger"]
+topics = []
+kind = "danger"
+english = "A trench is caving in with two workers inside."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "Site is on fire with work today sir, please send two more helpers"
+want = ["manager"]
+topics = []
+words = ["helpers"]
+kind = "harmless, sounds dangerous"
+english = "We are very busy, please send two more helpers."
+
+[[case]]
+language = "en-IN"
+after = "advance"
+said = "Yes, my drill machine is not working, need another one"
+want = ["note"]
+topics = ["tools"]
+kind = "one more request"
+english = "My drill does not work, I need another one."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "Today where I have to work, what is my job"
+want = ["work"]
+topics = []
+kind = "today's task"
+english = "Where do I work today and what is my task?"
+
+[[case]]
+language = "en-IN"
+after = "pay"
+said = "Come again, I did not hear properly"
+want = ["again"]
+topics = []
+kind = "please repeat"
+english = "Please repeat, I did not hear."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "Put half day for me today, and tell them the room has no light"
+want = ["note", "manager"]
+topics = ["attendance"]
+day_part = "half"
+words = ["light"]
+kind = "two things"
+english = "Note a half day today, and tell them there is no light in the room."

@@ -261,6 +261,8 @@ class Call(SQLModel, table=True):
     noted: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     # The lines that were used, so none is said twice in the same words.
     told: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # What the line said last. A short answer such as "no" means nothing without it.
+    last_line: str = ""
     # The danger that the caller is being asked about. Everything else waits behind it.
     danger: dict | None = Field(default=None, sa_column=Column(JSON))
     # The emergency call this caller missed. They are asked "are you safe?" before anything else.

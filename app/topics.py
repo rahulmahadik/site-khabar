@@ -14,6 +14,10 @@ ROUTES = {topic: words["goes_to"] for topic, words in WORDS["topics"].items()}
 NEED_ANSWER = [topic for topic, words in WORDS["topics"].items() if words.get("needs_answer")]
 ISSUES = ("safety", "tools", "work_update", "wages")
 MONEY = ("advance", "wages")
+# A guest never sees these. A wish can be about pay or about a person.
+PRIVATE = (*MONEY, "wish")
+# What is told in free words. Two of them are only the same if the words are.
+IN_WORDS = (*ISSUES, "wish")
 # A PIN is not enough for these. They change pay, so a supervisor looks first.
 PAY = (*MONEY, "attendance")
 # Reports that can be put right by voice with new words.
@@ -111,6 +115,12 @@ class OwnNumbersShape(Shape):
     cut_now_rupees: int
 
 
+class WishShape(Shape):
+    title_en: str
+    summary_en: str
+    read_back: str
+
+
 class WorkUpdateShape(NoteShape):
     blocked: bool
     finished_task: bool
@@ -143,14 +153,14 @@ class VisitShape(NoteShape):
 class CancelShape(Shape):
     what: Literal[
         "not_said", "attendance", "times", "transport", "advance", "leave", "material", "tools", "work_update",
-        "safety", "wages",
+        "safety", "wages", "wish",
     ]
 
 
 class RecordsShape(Shape):
     what: Literal[
         "everything", "attendance", "times", "transport", "advance", "leave", "material", "tools", "work_update",
-        "safety", "wages",
+        "safety", "wages", "wish",
     ]
     day: Literal["today", "yesterday"]
 
@@ -189,6 +199,7 @@ SHAPES = {
     "cancel": CancelShape,
     "correction": CorrectionShape,
     "my_records": RecordsShape,
+    "wish": WishShape,
 }
 
 SUMMARY = (
@@ -273,7 +284,7 @@ HINTS = {
     "true if they say a whole task is finished. " + SUMMARY,
     "cancel": "what is the kind of report they want to cancel, or not_said if they do not name it. "
     "attendance is a day of work or overtime, times is when they came or left, transport is the vehicle to or from "
-    "the site, tools is a tool or safety gear, work_update is how the work is going.",
+    "the site, tools is a tool or safety gear, work_update is how the work is going, wish is something else they asked the manager for.",
     "correction": "They put right something they reported earlier. wrong_detail is the wrong words in the earlier report "
     "and right_detail is what belongs in their place, both in {language} script, such as दूसरी मंज़िल and तीसरी मंज़िल. "
     "summary is the earlier report with right_detail put where wrong_detail was. It never holds wrong_detail, and never "
@@ -282,8 +293,14 @@ HINTS = {
     "my_records": "They ask about something already told. what is the kind of thing they ask about: attendance is a day "
     "of work or overtime, times is when they came or left, transport is the vehicle, advance is money asked for early, "
     "material is cement and the like, tools is a tool or safety gear, work_update is how the work is going, safety is a "
-    "danger or something unsafe, wages is a question about pay. It is everything if they ask what they reported, or if "
+    "danger or something unsafe, wages is a question about pay, wish is something else they asked the manager for, such as a raise. It is everything if they ask what they reported, or if "
     "no kind is clear. day is yesterday only if they say so, else today.",
+    "wish": "A worker has a wish, a complaint or a question for the manager. title_en names it in two to four English words, such as "
+    "Pay raise or Bad food. A plain complaint is enough: 'खाना ठीक नहीं है' is Bad food, and 'the room is full of people' is Crowded room. So is a question, such as 'will the time change from tomorrow?', read back as 'you ask whether the time will change'. Only words that name no thing at all, such as 'वही वाला' or 'that one there', leave all three empty: never guess what they mean. summary_en is what they want or complain about, never who shall be told, as one short sentence in simple "
+    "English. read_back is the same as one short, natural sentence in {language} that a polite person says to the worker to check "
+    "it. It calls the worker you, says the wish itself, 'you want the manager to raise your pay', never 'you want to tell the manager', and a complaint as they made it, 'you say the food is bad', is not a question, adds nothing they did not say and leaves out polite words such as okay: "
+    "'ठीक है, मेरी पगार बढ़ाने को बोलो मैनेजर को' becomes 'आप चाहते हैं कि मैनेजर आपकी पगार बढ़ाएँ'. Leave out thanks, okay, and "
+    "anything that is not part of it.",
     "daily_report": "Every field ending in _en is in simple English, translated if needed. "
     "work has one line for each activity, with the place, the quantity and its unit. Use 0 and an "
     "empty string if not said. people has one line for each trade with how many came, never a total. "
@@ -297,6 +314,12 @@ class AttendanceChange(AttendanceShape):
     day: Literal["not_said", "today", "yesterday", "earlier_day"]
 
 
+class AdvanceChange(Shape):
+    amount_rupees: int
+    summary: str
+    summary_en: str
+
+
 class TimesChange(TimesShape):
     day: Literal["not_said", "today", "yesterday", "earlier_day"]
 
@@ -306,11 +329,16 @@ CHANGES = {
     "attendance": (AttendanceChange, [("part",), ("overtime_said", "overtime_hours", "overtime_minutes"), ("day",)]),
     "times": (TimesChange, [("came", "came_part"), ("left", "left_part"), ("day",)]),
     "transport": (TransportShape, [("way",), ("status",), ("at", "at_part")]),
-    "advance": (AdvanceShape, [("amount_rupees",)]),
+    "advance": (AdvanceChange, [("amount_rupees",)]),
     "leave": (LeaveShape, [("first_day", "first_date", "first_month"), ("last_day", "last_date", "last_month", "number_of_days")]),
     "tools": (Tool, [("item", "name_said"), ("count",)]),
     "material": (Material, [("material", "name_said"), ("quantity",), ("unit", "unit_said")]),
 }
+# They have asked for the money already, so only the sum counts.
+NEW_AMOUNT = (
+    "They put right the sum of an advance they asked for. amount_rupees is the sum they want now, as a number: पंद्रह सौ is 1500 and "
+    "ढाई हज़ार is 2500. It is 0 only if they name no sum. summary is what they want in their own words, and summary_en is the same in English."
+)
 ONLY_THE_NEW = (
     " They change something that was noted before. Read only the new words. Anything these words do not say is empty, 0, "
     "false or not_said, and never guessed. In 'not A, B' or 'not A but B' only B counts, and A is left out."

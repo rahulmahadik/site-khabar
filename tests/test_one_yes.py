@@ -160,7 +160,7 @@ def test_that_is_all_ends_a_question_about_something_unclear(tell, db):
     tell("वो नीला वाला ऊपर")
     done = tell(ALL)
     assert done["status"] == "confirm" and "सीमेंट, 5 बोरी" in done["say"]
-    assert noted(db) == ["material", "message"]
+    assert noted(db) == ["material"]
 
 
 def test_a_correction_after_the_summary_tells_only_that_one(tell, db):

@@ -56,6 +56,19 @@ pa-IN = "ਮਜ਼ਦੂਰੀ ਤਨਖ਼ਾਹ ਤਨਖਾਹ ਪੈਸੇ �
 gu-IN = "મજૂરી પગાર પૈસા હિસાબ"
 ml-IN = "കൂലി ശമ്പള പണം പൈസ കണക്ക്"
 
+# Without a number beside them, these ask for a sum too: how many rupees is it by now?
+[money]
+hi-IN = "रुपय रुपए"
+mr-IN = "रुपय"
+bn-IN = "টাকা"
+od-IN = "ଟଙ୍କା"
+ta-IN = "ரூபா காசு"
+te-IN = "రూపాయ"
+kn-IN = "ರೂಪಾಯ"
+pa-IN = "ਰੁਪ"
+gu-IN = "રૂપિયા"
+ml-IN = "രൂപ"
+
 # An advance that was taken before. Without a word that asks for money it is never a new request.
 [taken]
 hi-IN = ["लिया", "ले चुक", "लिए थे", "ली थी", "ले रखा"]
@@ -151,6 +164,34 @@ pa-IN = ["ਬੱਸ", "ਬਸ", "ਬੱਸ ਇੰਨਾ ਹੀ", "ਹੋਰ ਕ�
 gu-IN = ["બસ", "બસ એટલું જ", "એટલું જ", "બીજું કંઈ નહીં", "ના બસ", "પૂરું કરો", "ખતમ કરો", "બંધ કરો", "ફોન મૂકું છું", "આભાર", "bas etlu j", "etlu j", "biju kai nahi"]
 ml-IN = ["അത്രേയുള്ളൂ", "മതി", "വേറെ ഒന്നുമില്ല", "ഇല്ല അത്രേയുള്ളൂ", "അവസാനിപ്പിക്കൂ", "നിർത്തൂ", "കോൾ അവസാനിപ്പിക്കൂ", "വയ്ക്കുന്നു", "നന്ദി", "athreyullu", "mathi", "vere onnumilla"]
 en-IN = ["that is all", "thats all", "that is it", "nothing else", "no that is all", "no thats all", "no nothing else", "nothing more", "end it", "end the call", "end call", "finish", "finish it", "goodbye", "bye", "ok bye", "okay bye", "thank you", "thanks", "ok thank you", "okay thank you", "thank you bye"]
+
+# Words for the manager are taken back. Nobody is told then. A sentence with anything else in it goes to a model.
+[take_back]
+hi-IN = ["मत बताओ", "मत बताइए", "मत बोलो", "मत बोलना", "मत कहो", "नहीं बताना", "नहीं बोलना", "रहने दो", "रहने दीजिए", "छोड़ो", "छोड़ दो", "जाने दो", "कैंसिल", "कैंसिल करो", "कैंसल करो", "रद्द करो", "मत भेजो", "मत भेजिए", "हटा दो", "ग़लती से", "गलती से", "ग़लती से बोल दिया", "गलती से बोल दिया", "mat batao", "mat bolo", "rehne do", "chhodo", "cancel", "cancel karo", "mat bhejo", "galti se"]
+mr-IN = ["सांगू नका", "नका सांगू", "नको सांगू", "सांगू नकोस", "राहू दे", "राहू द्या", "राहूदे", "सोडा", "सोडून द्या", "जाऊ दे", "जाऊ द्या", "रद्द करा", "कॅन्सल", "कॅन्सल करा", "नको पाठवू", "पाठवू नका", "चुकून", "चुकून बोललो", "काढून टाका", "sangu naka", "rahu de", "cancel", "cancel kara"]
+bn-IN = ["বলবেন না", "বলো না", "বোলো না", "জানাবেন না", "থাক", "থাক না", "ছেড়ে দিন", "ছাড়ুন", "বাদ দিন", "বাতিল", "বাতিল করুন", "ক্যানসেল", "ক্যানসেল করুন", "ক্যান্সেল করুন", "পাঠাবেন না", "ভুল করে", "bolben na", "thak", "cancel", "cancel korun"]
+od-IN = ["କୁହନ୍ତୁ ନାହିଁ", "କୁହ ନାହିଁ", "ଜଣାନ୍ତୁ ନାହିଁ", "ଥାଉ", "ରହିବାକୁ ଦିଅ", "ରହିବାକୁ ଦିଅନ୍ତୁ", "ଛାଡ଼", "ଛାଡ଼ନ୍ତୁ", "ଛାଡ଼ି ଦିଅନ୍ତୁ", "ବାତିଲ", "ବାତିଲ କରନ୍ତୁ", "କ୍ୟାନସେଲ କରନ୍ତୁ", "ପଠାନ୍ତୁ ନାହିଁ", "ଭୁଲରେ", "kuhantu nahin", "thau", "cancel"]
+ta-IN = ["சொல்ல வேண்டாம்", "சொல்லாதீங்க", "சொல்லாதீர்கள்", "சொல்லாதே", "விட்டுடுங்க", "விட்டுவிடுங்கள்", "விடுங்க", "விடுங்கள்", "இருக்கட்டும்", "ரத்து செய்யுங்கள்", "கேன்சல்", "கேன்சல் பண்ணுங்க", "கேன்சல் செய்யுங்கள்", "அனுப்ப வேண்டாம்", "அனுப்பாதீங்க", "தவறாக", "solla vendam", "vidunga", "cancel", "cancel pannunga"]
+te-IN = ["చెప్పొద్దు", "చెప్పకండి", "చెప్పవద్దు", "వదిలేయండి", "వదిలేయ్", "వదిలేయి", "ఉండనివ్వండి", "రద్దు చేయండి", "క్యాన్సిల్", "క్యాన్సిల్ చేయండి", "పంపవద్దు", "పంపొద్దు", "పంపకండి", "పొరపాటున", "cheppoddu", "vadileyandi", "cancel", "cancel cheyandi"]
+kn-IN = ["ಹೇಳಬೇಡಿ", "ಹೇಳ್ಬೇಡಿ", "ಹೇಳುವುದು ಬೇಡ", "ಬಿಡಿ", "ಬಿಟ್ಟುಬಿಡಿ", "ಬಿಟ್ಬಿಡಿ", "ಇರಲಿ", "ಇರ್ಲಿ ಬಿಡಿ", "ರದ್ದು ಮಾಡಿ", "ಕ್ಯಾನ್ಸಲ್", "ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ", "ಕಳುಹಿಸಬೇಡಿ", "ಕಳಿಸಬೇಡಿ", "ತಪ್ಪಾಗಿ", "helabedi", "bidi", "cancel", "cancel madi"]
+pa-IN = ["ਨਾ ਦੱਸੋ", "ਨਾ ਦੱਸਿਓ", "ਨਾ ਕਹੋ", "ਨਾ ਕਹਿਓ", "ਰਹਿਣ ਦਿਓ", "ਰਹਿਣ ਦੋ", "ਛੱਡੋ", "ਛੱਡ ਦਿਓ", "ਜਾਣ ਦਿਓ", "ਰੱਦ ਕਰੋ", "ਕੈਂਸਲ", "ਕੈਂਸਲ ਕਰੋ", "ਕੈਂਸਲ ਕਰ ਦਿਓ", "ਨਾ ਭੇਜੋ", "ਗਲਤੀ ਨਾਲ", "na dasso", "rehn deo", "cancel", "cancel karo"]
+gu-IN = ["ના કહેતા", "કહેતા નહીં", "ના કહો", "ન કહેશો", "ના જણાવો", "રહેવા દો", "છોડો", "છોડી દો", "જવા દો", "રદ કરો", "કેન્સલ", "કેન્સલ કરો", "ના મોકલો", "ન મોકલો", "ભૂલથી", "na kaheta", "raheva do", "cancel", "cancel karo"]
+ml-IN = ["പറയണ്ട", "പറയേണ്ട", "പറയരുത്", "വിട്ടേക്കൂ", "വിട്ടേക്ക്", "വിടൂ", "പോട്ടെ", "റദ്ദാക്കൂ", "റദ്ദാക്കുക", "കാൻസൽ", "കാൻസൽ ചെയ്യൂ", "ക്യാൻസൽ ചെയ്യൂ", "അയക്കണ്ട", "അയക്കേണ്ട", "അബദ്ധത്തിൽ", "parayanda", "vittekku", "cancel", "cancel cheyyu"]
+en-IN = ["do not tell", "dont tell", "don't tell", "do not say", "dont say", "do not say anything", "leave it", "leave that", "let it be", "forget it", "never mind", "nevermind", "cancel", "cancel that", "cancel it", "do not send", "dont send", "do not send it", "take it back", "by mistake", "it was a mistake"]
+
+# What may stand beside them, with a no in front or behind.
+[beside_taking_back]
+hi-IN = "उनको उन्हें उसको उसे मैनेजर साहब सर को से यह ये इसे वो वह अब भी कुछ जी प्लीज़ ठीक है अच्छा सॉरी माफ़ करो भाई unko manager sahab ko se kuch"
+mr-IN = "त्यांना त्याला मॅनेजरला मॅनेजर साहेबांना हे ते ते आता काही ठीक आहे प्लीज सॉरी भाऊ tyanna manager la"
+bn-IN = "ওনাকে উনাকে তাকে ওঁকে ম্যানেজারকে এটা ওটা এখন কিছু ঠিক আছে প্লিজ সরি দাদা onake manager ke eta"
+od-IN = "ତାଙ୍କୁ ମ୍ୟାନେଜରଙ୍କୁ ଏହା ଏଇଟା ସେଇଟା ଏବେ କିଛି ଠିକ ଅଛି ପ୍ଲିଜ୍ tanku manager"
+ta-IN = "அவரிடம் அவர்கிட்ட அவருக்கு மேனேஜரிடம் மேனேஜர்கிட்ட மேலாளரிடம் இதை அதை அது இது இப்போ சரி எதுவும் ப்ளீஸ் சாரி avarkitta manager kitta"
+te-IN = "ఆయనకు ఆయనకి అతనికి మేనేజర్‌కు మేనేజర్‌కి మేనేజర్కు మేనేజర్కి ఇది అది దాన్ని ఇప్పుడు ఏమీ సరే ప్లీజ్ సారీ ayanaki manager ki"
+kn-IN = "ಅವರಿಗೆ ಅವನಿಗೆ ಮ್ಯಾನೇಜರ್‌ಗೆ ಮ್ಯಾನೇಜರ್ಗೆ ಮ್ಯಾನೇಜರಿಗೆ ಇದನ್ನು ಅದನ್ನು ಇದು ಅದು ಈಗ ಏನೂ ಸರಿ ಪ್ಲೀಸ್ ಸಾರಿ avarige manager ge"
+pa-IN = "ਉਹਨਾਂ ਉਨ੍ਹਾਂ ਉਹਨੂੰ ਉਸਨੂੰ ਨੂੰ ਮੈਨੇਜਰ ਸਾਹਿਬ ਇਹ ਉਹ ਹੁਣ ਕੁਝ ਜੀ ਠੀਕ ਹੈ ਪਲੀਜ਼ ਸੌਰੀ manager nu"
+gu-IN = "એમને તેમને એને તેને મેનેજરને સાહેબને આ તે હવે કંઈ ઠીક છે પ્લીઝ સોરી emne manager ne"
+ml-IN = "അദ്ദേഹത്തോട് അയാളോട് മാനേജരോട് മാനേജറോട് അത് ഇത് ഇപ്പോൾ ഒന്നും ശരി പ്ലീസ് സോറി manager odu"
+en-IN = "him her them the to manager boss it that this now anything okay ok please sorry just about all"
 
 # The sound of someone who is still thinking.
 [filler]

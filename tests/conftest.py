@@ -35,7 +35,9 @@ def as_shape(record, shape):
         return {"items": [record]}
     if shape is VisitShape:
         return {"read_back": record["summary"]} | record
-    return {"wants_money_now": True} | record if "wants_money_now" in shape.model_fields else record
+    if "wants_money_now" in shape.model_fields:
+        return {"wants_money_now": True} | record
+    return {key: value for key, value in record.items() if key != "wants_money_now"}
 
 
 class FakeSarvam:

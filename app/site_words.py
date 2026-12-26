@@ -14,6 +14,7 @@ TELLING = {code: set(words.split()) for code, words in SITE_WORDS["telling"].ite
 ONLY_A_DETAIL = {word for words in SITE_WORDS["beside_a_number"].values() for word in words.split()} | DIGITS.keys()
 ONE = tuple(word for words in SITE_WORDS["one"].values() for word in words.split())
 PAY = [word for words in SITE_WORDS["pay"].values() for word in words.split()]
+MONEY = [word for words in SITE_WORDS["money"].values() for word in words.split()]
 PAY_IN_ENGLISH = ("wage", "salary", "money", "earned", "my pay", "be paid", "will i get", "do i get")
 ITEMS = [(item["name"], item["said"].split(), item["heard"].split()) for item in SITE_WORDS["item"]]
 LONGER_LEAVE = [word for words in SITE_WORDS["longer_leave"].values() for word in words.split()]
@@ -52,7 +53,9 @@ def whole_answers(by_language: dict[str, list[str]]) -> set[str]:
     return {" ".join(plain_words(line)) for lines in by_language.values() for line in lines}
 
 
-YES, NO, ALL, FILLER = (whole_answers(SITE_WORDS[kind]) for kind in ("yes", "no", "all", "filler"))
+YES, NO, ALL, FILLER, TAKE_BACK = (whole_answers(SITE_WORDS[kind]) for kind in ("yes", "no", "all", "filler", "take_back"))
+BESIDE_BACK = {word for line in SITE_WORDS["beside_taking_back"].values() for word in line.split()}
+LONGEST_BACK = max(len(line.split()) for line in TAKE_BACK)
 
 
 def is_one_of(words: str, answers: set[str]) -> bool:
@@ -66,6 +69,24 @@ def plain_yes(words: str) -> bool:
 
 def plain_no(words: str) -> bool:
     return is_one_of(words, NO)
+
+
+def starts_with_no(words: str) -> bool:
+    """Such as "no, it is still...", as an answer to a question."""
+    first = " ".join(plain_words(words)).partition(" ")[0]
+    return first in NO
+
+
+def takes_back(words: str) -> bool:
+    """Such as "no, do not tell him" or "leave it", and nothing else beside it."""
+    said, found = plain_words(words), False
+    while said:
+        size = next((size for size in range(min(len(said), LONGEST_BACK), 0, -1) if " ".join(said[:size]) in TAKE_BACK), 0)
+        if not size and said[0] not in BESIDE_BACK and said[0] not in NO:
+            return False
+        found = found or bool(size)
+        said = said[size or 1 :]
+    return found
 
 
 def only_a_filler(words: str) -> bool:
@@ -116,7 +137,7 @@ def tells_of_a_past_advance(words: str) -> bool:
 
 def asks_about_pay(words: str) -> bool:
     text = " ".join(plain_words(words))
-    return any(word in text for word in (*PAY, *PAY_IN_ENGLISH))
+    return any(word in text for word in (*PAY, *PAY_IN_ENGLISH)) or (not numbers_in(words) and any(word in text for word in MONEY))
 
 
 def amounts_in(words: str) -> set[int]:
