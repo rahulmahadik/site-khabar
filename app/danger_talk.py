@@ -24,7 +24,8 @@ TRIES = 2
 DANGER_QUESTION = {
     "type": "noul",
     "instructions": "Does the worker report an injury, an accident, or a danger to someone that is there now? It is false if they "
-    "say that it is repaired or over, that there is no danger, if it is a joke or an old story, or if they only ask a question.",
+    "say that it is repaired or over, that there is no danger, if it is a joke or an old story, or if they only ask a question. "
+    "Money or leave for medicine, a treatment or an ill relative is no danger by itself.",
 }
 HURT_QUESTION = {
     "type": "noul",
@@ -41,7 +42,7 @@ NOW_QUESTION = {
         "out_of_order": "A machine, tool, helmet or other gear, power or water is not working, missing or stops the work, and "
         "nobody can be hurt by that",
         "safe": "They say that there is no danger or that all is well, or that it was a joke",
-        "none": "They only ask a question, or speak about something else",
+        "none": "They only ask a question, or speak about something else, such as money for medicine or an ill relative",
     },
 }
 # Two ways to ask the same, in one request. A danger that one of them misses is still heard.
