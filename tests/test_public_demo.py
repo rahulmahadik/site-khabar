@@ -8,6 +8,7 @@ from sqlmodel import Session, func, select
 
 from app import budget, public_demo
 from app.budget import ONE_TURN, Budget, LimitReached
+from app.deps import site_now
 from app.models import Attendance, Call, Report, Worker
 from app.public_demo import COOKIE, PublicDemo
 from app.samples import NEWS, SAYINGS, to_say
@@ -319,7 +320,10 @@ def test_ready_sentences_work_from_start_to_finish_without_spending(site, servic
     spend_all(site, client, everyone=True)
     with records(site, client) as session:
         language = session.get(Worker, int(caller)).language
-        before = len(session.exec(select(Report)).all()) + len(session.exec(select(Attendance)).all())
+        days = session.exec(select(Attendance)).all()
+        before = len(session.exec(select(Report)).all()) + len(days)
+        # The made-up site has more of today's attendance in the evening.
+        has_today = any(one.worker_id == int(caller) and one.day == site_now().date() for one in days)
     call_id, page = call(client, caller)
     words = SAYINGS[key]["words"][language]
     assert words in page
@@ -336,7 +340,7 @@ def test_ready_sentences_work_from_start_to_finish_without_spending(site, servic
     with records(site, client) as session:
         after = len(session.exec(select(Report)).all()) + len(session.exec(select(Attendance)).all())
     expected = {"wages": 0, "todays_work": 0, "help": 0, "both": 2}.get(key, 1)
-    assert after == before + expected or caller == "1" and key in ("attendance", "both")
+    assert after == before + expected - (has_today and key in ("attendance", "both"))
 
 
 def test_a_caller_from_another_phone_can_give_a_ready_id(site, service):
