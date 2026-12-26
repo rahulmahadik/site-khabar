@@ -47,6 +47,10 @@ The code here, the live demo and my phone line all talk like this.
 | --- | --- |
 | ![A call in the browser, with what was noted beside it](docs/images/call-read-back.webp) | ![The Today page of a made-up site](docs/images/today.webp) |
 
+**Android app, in testing.** A small [app](docs/mobile.md) for the worker and the manager. I have tried it only on an emulator, with made-up people. Its code is in [`mobile`](mobile/README.md).
+
+![Five screens of the app in front of a building site at sunset: start, a talk, the worker's requests, Today and a request to answer](docs/images/app-wide.webp)
+
 ## How it works
 
 ```mermaid
@@ -138,6 +142,7 @@ uv run uvicorn app.main:app
 | [Setup](docs/setup.md) | Running it yourself, and changing the words |
 | [Phone agent](docs/phone-agent.md) | Connecting your own Sarvam Voice Agent |
 | [Emergency calls](docs/emergency-calls.md) | Setting them up, and trying them with only your own number |
+| [The Android app](docs/mobile.md) | What the small app does, and how to build it |
 | [Calling a worker back](docs/call-back.md) | Telling a worker the manager's answer by phone, and what it never does |
 | [Helper](docs/helper.md) | An agent in Sarvam Cowork that answers questions from the guides |
 | [Architecture](docs/architecture.md) | How a spoken sentence becomes a record |
@@ -157,7 +162,7 @@ It is not an emergency service. In an emergency call 112. Real calls were tried 
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The type is [Anek](https://github.com/EkType/Anek) and the icons are [Lucide](https://lucide.dev). Their licences are in `app/static`.
+The code is under the [MIT licence](LICENSE). The type is [Anek](https://github.com/EkType/Anek) and the icons are [Lucide](https://lucide.dev). Their licences are in `app/static`, and that of the type in the app is in `mobile/fonts`.
 
 [film]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@0fc1e89446180a76cb185928de70442b50091975/docs/film.mp4
 [clip]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@0fc1e89446180a76cb185928de70442b50091975/docs/danger-alert.mp4

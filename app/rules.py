@@ -18,6 +18,7 @@ CLOSED_IS_NEWS = timedelta(days=7)
 SOURCES = {
     "phone": "By phone",
     "browser": "By browser voice",
+    "app": "In the app",
     "console": "In the console",
     "page": "On the feedback page",
     "challan": "From a challan photo",

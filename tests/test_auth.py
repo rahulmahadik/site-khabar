@@ -144,6 +144,9 @@ def test_every_route_is_closed_to_strangers(visitor):
         if path.startswith(("/tools", "/hooks")):
             # A result of our own call is checked by its proof, so an empty one is only misread.
             assert response.status_code == (422 if path in ("/hooks/alert-call", "/hooks/call-back") else 401), (method, path)
+        elif path.startswith("/api/"):
+            is_open = path in ("/api/about", "/api/worker-session", "/api/session") and method != "DELETE" and (method, path) != ("GET", "/api/session")
+            assert response.status_code == (({"GET": 200}.get(method, 422)) if is_open else 401), (method, path)
         else:
             assert response.headers.get("location") == "/login", (method, path)
     assert checked > 50

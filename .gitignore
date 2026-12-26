@@ -21,3 +21,22 @@ __pycache__/
 uploads/
 node_modules/
 internal/
+
+# The Android app: keys, finished apps, build folders and what belongs to one computer
+key.properties
+local.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+*.apk
+*.aab
+*.apk.*
+*.iml
+build/
+.dart_tool/
+.gradle/
+.kotlin/
+.idea/
+.cxx/
+.flutter-plugins*

@@ -1347,6 +1347,11 @@ class Conversation(Notes, DangerTalk, FromOutside):
             self.answers.append(self.say("wages_other"))
         elif not self.worker.verified or not self.is_asked_for_pay(said):
             self.answers.append(self.say("wages_noted"))
+        elif self.call.source == "app" and pins.in_use(self.session, self.worker):
+            # Whoever holds the phone could ask. The screen for it wants the PIN first.
+            self.answers.append(self.say("wages_in_app"))
+            self.call.draft = None
+            return
         elif not self.worker.daily_wage_paise:
             self.answers.append(self.say("wages_unknown", pay_day=self.pay_day()).strip())
         else:

@@ -1,10 +1,11 @@
 """Advances, leave and material. A person decides, never the app."""
 
+from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlmodel import select, update
+from sqlmodel import Session, select, update
 
 from app import call_back, rules, undo
 from app.audit import Who, note
@@ -19,8 +20,16 @@ router = APIRouter(prefix="/requests", dependencies=[Depends(signed_in)])
 Show = Literal["open", "approved", "refused"]
 
 
+def note_seen(session: Session, now: datetime, reports: list[Report]) -> None:
+    """The worker's app shows that the manager has had the request on a screen."""
+    fresh = [report.id for report in reports if report.seen_at is None]
+    if fresh:
+        session.exec(update(Report).where(Report.id.in_(fresh), Report.seen_at.is_(None)).values(seen_at=now))
+        session.commit()
+
+
 @router.get("")
-def requests_page(request: Request, session: Db, show: Show = "open"):
+def requests_page(request: Request, session: Db, now: Now, show: Show = "open"):
     found = session.exec(
         select(Report, Worker)
         .join(Worker, Worker.id == Report.worker_id)
@@ -32,6 +41,8 @@ def requests_page(request: Request, session: Db, show: Show = "open"):
         for key, label in [("open", "Waiting"), ("approved", "Approved"), ("refused", "Refused")]
     ]
     shown = [pair for pair in found if pair[0].status == show]
+    if request.state.is_manager:
+        note_seen(session, now, [report for report, _ in shown])
     answers = {report.id: call_back.newest(session, report) for report, _ in shown} if request.state.is_manager else {}
     page = {"requests": shown, "chips": chips, "show": show, "answers": answers, "call_status": call_back.STATUS}
     return templates.TemplateResponse(request, "requests.html", page)

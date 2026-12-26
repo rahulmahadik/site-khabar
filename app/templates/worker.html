@@ -43,6 +43,16 @@
         {% endfor %}
       </dl>
     </section>
+    {% if may_add_phone or phones %}
+    <section class="panel p-5" aria-labelledby="phones">
+      <h2 id="phones" class="scroll-mt-6 font-semibold">Phones with the app</h2>
+      {% if phones %}<ul class="mt-2 divide-y divide-line text-sm">
+        {% for phone in phones %}<li class="flex items-center justify-between gap-3 py-2.5"><span class="min-w-0"><span class="block font-medium break-words" data-as-is>{{ phone.name or "Phone" }}</span><span class="block text-xs text-muted">Added {{ phone.created_at | when }}</span></span>
+          {% if phone.off_at %}<span class="tag {{ tone['off'] }}">Off</span>{% else %}<form method="post" action="/workers/{{ worker.id }}/phones/{{ phone.id }}/off" data-confirm="Switch this phone off? The app on it stops working for this worker at once."><button class="button-quiet">Switch off</button></form>{% endif %}</li>{% endfor %}
+      </ul>{% else %}<p class="mt-1 text-sm text-muted">No phone yet. The worker scans a code with the app, and needs no password.</p>{% endif %}
+      {% if may_add_phone %}<form method="post" action="/workers/{{ worker.id }}/phones" class="mt-3"><button class="button-quiet w-full">Add phone</button></form>{% endif %}
+    </section>
+    {% endif %}
     {% if manager %}
     <section class="panel p-5" aria-labelledby="leaving">
       <h2 id="leaving" class="font-semibold">Leaving the site</h2>

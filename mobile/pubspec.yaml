@@ -1,0 +1,60 @@
+name: site_khabar
+description: "Site Khabar on a phone, for a worker and for the manager."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  audioplayers: ^6.8.1
+  flutter:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  http: ^1.7.0
+  http_parser: ^4.1.0
+  material_ui: ^1.1.0
+  mobile_scanner: ^7.5.1
+  path_provider: ^2.1.7
+  record: ^7.2.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/words.json
+  fonts:
+    - family: AnekLatin
+      fonts:
+        - asset: fonts/AnekLatin.ttf
+    - family: AnekDevanagari
+      fonts:
+        - asset: fonts/AnekDevanagari.ttf
+    - family: AnekBangla
+      fonts:
+        - asset: fonts/AnekBangla.ttf
+    - family: AnekGujarati
+      fonts:
+        - asset: fonts/AnekGujarati.ttf
+    - family: AnekGurmukhi
+      fonts:
+        - asset: fonts/AnekGurmukhi.ttf
+    - family: AnekOdia
+      fonts:
+        - asset: fonts/AnekOdia.ttf
+    - family: AnekTamil
+      fonts:
+        - asset: fonts/AnekTamil.ttf
+    - family: AnekTelugu
+      fonts:
+        - asset: fonts/AnekTelugu.ttf
+    - family: AnekKannada
+      fonts:
+        - asset: fonts/AnekKannada.ttf
+    - family: AnekMalayalam
+      fonts:
+        - asset: fonts/AnekMalayalam.ttf

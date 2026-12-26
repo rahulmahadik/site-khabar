@@ -15,6 +15,7 @@ from app.deps import site_now
 from app.languages import LANGUAGES, NAMES, say
 from app.models import Alert, Answer, Attendance, Change, Emergency, Report, Review, Site, Worker
 from app.outbound import Outbound
+from app.phone_app import from_the_manager
 from app.pins import set_pin
 from app.samples import SAYINGS
 from app.watch import look
@@ -599,6 +600,35 @@ def test_every_step_is_in_the_change_log(desk):
     assert log.count("Called Asha") == 2 and ASHA not in log
 
 
+# In the app
+
+
+@pytest.fixture
+def boss(client):
+    app = TestClient(client.app)
+    token = app.post("/api/session", json={"password": PASSWORD}).json()["token"]
+    app.headers["Authorization"] = f"Bearer {token}"
+    return app
+
+
+def test_the_app_answers_and_calls_in_two_steps(desk, boss):
+    desk.asks()
+    path = f"/api/requests/{desk.report}"
+    assert boss.get(path).json()["answer"] is None
+    assert boss.post(path, json={"decision": "question", "words": ""}).status_code == 422
+    assert boss.post(path, json={"decision": "question", "words": QUESTION}).json() == {"ok": True, "changed": True}
+    answer = boss.get(path).json()["answer"]
+    assert answer["can_call"] and QUESTION in answer["will_hear"] and not answer["pretended"]
+    assert desk.phones.calls == []
+    assert boss.post(f"{path}/call").json() == {"ok": True, "play": ""}
+    assert desk.rung == [ASHA]
+    desk.says("2001")
+    desk.says("दो हज़ार")
+    boss.get(path)
+    answer = boss.get(path).json()["answer"]
+    assert answer["call"] == "Answered" and answer["said"]["original"] == "दो हज़ार" and not answer["can_call"]
+
+
 # The demo
 
 
@@ -651,3 +681,14 @@ def test_the_pretended_call_is_only_in_the_demo(desk):
     assert desk.client.get(f"/answers/{desk.answer.id}/play").status_code == 404
 
 
+def test_a_worker_sees_the_reason_in_the_app(desk, client, sarvam):
+    desk.asks("ta-IN")
+    report = desk.db.get(Report, desk.report)
+    assert from_the_manager(desk.db, report) == {"reason": "", "question": ""}
+    desk.decides("question", QUESTION)
+    desk.db.expire_all()
+    assert from_the_manager(desk.db, report) == {"reason": "", "question": f"[ta-IN] {QUESTION}"}
+    desk.decides("refused", WORDS)
+    desk.db.expire_all()
+    assert from_the_manager(desk.db, report) == {"reason": f"[ta-IN] {WORDS}", "question": ""}
+    assert WORDS in desk.rings_the_line("own")

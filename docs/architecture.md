@@ -122,6 +122,9 @@ If the app does not know the number, it asks for an employee ID before anything 
 | `app/search.py` | Search over everything the reader may see |
 | `app/hindi.py` | Puts a finished console page into Hindi |
 | `app/models.py`, `app/db.py` | The tables, and bringing an older database up to date |
+| `app/phone_app.py`, `app/manager_app.py` | What the [Android app](mobile.md) asks for, on a worker's phone and on the manager's |
+| `app/app_phones.py` | The phones with the app, added with a code that works once |
+| `mobile/` | The Android app itself |
 | `app/templates/`, `styles/` | The pages and their look |
 | `app/static/` | Small scripts for the menu, search, alerts and recording |
 

@@ -446,3 +446,29 @@ def test_what_fits_at_each_point_of_a_call():
     assert [label for label, _ in ready("confirming", "bn-IN")] == [label for label, _ in ready("listening", "bn-IN", danger={"id": "1"})]
     assert [label for label, _ in ready("confirming", "bn-IN")] == ["Yes", "No"]
     assert ready("ended", "hi-IN") == [] and ready("listening", "ta-IN") != ready("listening", "hi-IN")
+
+
+def test_the_app_tries_the_demo_without_a_sign_in(site):
+    phone = TestClient(site, client=("203.0.113.9", 50000), follow_redirects=False)
+    told = phone.get("/api/about").json()
+    assert told["demo"] and len(told["workers"]) > 5 and COOKIE not in phone.cookies
+    began = phone.post("/api/worker-session", json={"worker_id": told["workers"][0]["id"], "phone": "Pixel 8"})
+    assert began.status_code == 200 and COOKIE in phone.cookies
+    phone.headers["Authorization"] = f"Bearer {began.json()['token']}"
+    begun = phone.post("/api/calls").json()
+    assert told["workers"][0]["name"] in begun["reply"]
+    assert phone.get("/api/me/requests").status_code == 200
+    assert phone.post("/api/calls/00000000-0000-4000-8000-000000000000/turns", data={"turn_id": str(uuid4())}).status_code == 404
+    del phone.headers["Authorization"]
+    assert phone.get("/api/today").json()["numbers"]
+    assert phone.post("/api/session", json={"password": "x"}).status_code == 404
+    site.copies.pop(phone.cookies[COOKIE]).remove()
+    gone = phone.get("/api/me/days")
+    assert (gone.status_code, gone.headers["content-type"]) == (410, "application/json")
+    assert phone.post("/api/worker-session", json={"worker_id": told["workers"][0]["id"]}).status_code == 200
+
+
+def test_no_phone_is_added_to_the_demo_with_a_code(site):
+    client = stranger(site)
+    assert "Add phone" not in client.get("/workers/1").text
+    assert client.post("/workers/1/phones").status_code == 409

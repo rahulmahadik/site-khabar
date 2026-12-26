@@ -17,7 +17,7 @@ from app.topics import LABELS, NEED_ANSWER
 router = APIRouter(prefix="/calls", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
 LIST_LENGTH = 50
-Show = Literal["all", "phone", "browser"]
+Show = Literal["all", "phone", "app", "browser"]
 
 
 @router.get("")
@@ -31,9 +31,10 @@ def calls_page(request: Request, session: Db, show: Show = "all"):
     )
     if show != "all":
         query = query.where(Call.source == show)
+    from_app = session.exec(select(Call.id).where(Call.source == "app")).first()
     page = {
         "calls": session.exec(query).all(),
-        "chips": [("all", "All"), ("phone", "Phone"), ("browser", "Browser")],
+        "chips": [("all", "All"), ("phone", "Phone"), *([("app", "App")] if from_app else []), ("browser", "Browser")],
         "show": show,
     }
     return templates.TemplateResponse(request, "calls.html", page)

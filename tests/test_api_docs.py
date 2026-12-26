@@ -5,7 +5,7 @@ import json
 import pytest
 from fastapi.routing import APIRoute
 
-from app import api_docs, hooks, tools
+from app import api_docs, hooks, manager_app, phone_app, tools
 from app.agent_input import understand
 from app.main import ROUTED
 from tests.conftest import BEARER, SECRET
@@ -24,7 +24,10 @@ def test_no_other_endpoint_answers_without_a_page():
         route.path for module in ROUTED for route in module.router.routes
         if isinstance(route, APIRoute) and route.path.startswith(("/tools", "/hooks", "/health", "/api/"))
     }
-    assert open_to_machines <= set(READS)
+    # What only the app asks for is no offer to other programs.
+    of_the_app = {route.path for part in (phone_app.router, manager_app.router, manager_app.opening) for route in part.routes}
+    assert all(path.startswith("/api/") for path in of_the_app)
+    assert open_to_machines - of_the_app <= set(READS)
 
 
 @pytest.mark.parametrize("one", api_docs.ENDPOINTS, ids=lambda one: one["path"])

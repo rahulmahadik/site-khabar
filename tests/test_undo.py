@@ -14,7 +14,8 @@ HALF = {"day": TODAY.isoformat(), "half_days": 1, "overtime_minutes": 60}
 def everything(db):
     db.expire_all()
     tables = (Alert, Attendance, DayTimes, PlanLine, Report, Review, Ride)
-    return {table.__name__: [row.model_dump() for row in db.exec(select(table).order_by(table.id))] for table in tables}
+    # That the manager has had a request on the screen stays true.
+    return {table.__name__: [row.model_dump(exclude={"seen_at"}) for row in db.exec(select(table).order_by(table.id))] for table in tables}
 
 
 def add_review(db, topic, fields, worker_id=1):

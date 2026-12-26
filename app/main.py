@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import PlainTextResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
 from starlette.concurrency import run_in_threadpool
@@ -30,9 +30,11 @@ from app import (
     leaving,
     live,
     logins,
+    manager_app,
     morning,
     notices,
     own_voice,
+    phone_app,
     plan,
     printing,
     reports,
@@ -98,6 +100,8 @@ ROUTED = (
     emergency,
     audit,
     voice,
+    phone_app,
+    manager_app,
     tools,
     to_confirm,
     visits,
@@ -168,6 +172,8 @@ def add_error_pages(app: FastAPI) -> None:
 
     @app.exception_handler(LimitReached)
     def limit_reached(request: Request, _error: LimitReached):
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": "The free tries are used up"}, 429)
         if "HX-Request" in request.headers:
             return templates.TemplateResponse(request, "_limit.html", headers={"HX-Reswap": "beforeend"})
         page = {"title": "The free tries are used up", "advice": "The ready sentences and everything else still work."}
@@ -221,6 +227,7 @@ def create_app(
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     for module in ROUTED:
         app.include_router(module.router)
+    app.include_router(manager_app.opening)
     app.include_router(logins.own)
     app.include_router(feedback.public)
     app.include_router(hooks.results)

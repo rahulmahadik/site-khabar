@@ -25,7 +25,7 @@ from sqlalchemy.pool import NullPool
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders, State
 from starlette.requests import Request
-from starlette.responses import PlainTextResponse, RedirectResponse
+from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
 
 from app.budget import Budget, Metered, Replies
 from app.call_log import CallLog
@@ -57,6 +57,8 @@ MAX_RECORDS = 10 * MB
 SLOWEST_UPLOAD = 30
 # Choosing one of these gives a visitor their own copy. The others change no records.
 STARTS, AT_THE_DOOR = ("/today", "/try"), ("/language", "/logout", "/feedback/demo")
+# The app can ask for a new copy with these, also while it still has the name of an old one.
+APP_BEGINS = ("/api/about", "/api/worker-session")
 BUSY = "The demo is busy", "Many people are trying it right now. Please come back in a few minutes."
 
 
@@ -86,7 +88,7 @@ def most_bytes(path: str) -> int:
 def is_closed(request: Request) -> bool:
     """There is no phone agent here, and nobody signs in."""
     path = request.url.path
-    return path.startswith(("/tools", "/hooks")) or (path == "/login" and request.method == "POST")
+    return path.startswith(("/tools", "/hooks")) or (path in ("/login", "/api/session") and request.method == "POST")
 
 
 async def read_body(request: Request, most: int) -> bytes:
@@ -217,16 +219,21 @@ class PublicDemo:
             await send(message)
 
         async def to_the_start():
+            if is_app:
+                return await JSONResponse({"detail": "This copy of the demo is gone"}, 410)(scope, receive, send_marked)
             back = {"HX-Redirect": "/"} if "hx-request" in request.headers else {}
             await RedirectResponse("/", 200 if back else 303, back)(scope, receive, send_marked)
 
         async def refuse(title: str, advice: str, status: int):
+            if is_app:
+                return await JSONResponse({"detail": f"{title}. {advice}"}, status)(scope, receive, send_marked)
             scope["app"] = self.door.app
             page = {"title": title, "advice": advice}
             response = templates.TemplateResponse(request, "error.html", page, status_code=status)
             await response(scope, receive, send_marked)
 
         path, address = request.url.path, self.address_of(request)
+        is_app = path.startswith("/api/")
         if path.startswith("/static/"):
             return await self.door.app(scope, receive, send_marked)
         if is_closed(request):
@@ -239,7 +246,7 @@ class PublicDemo:
             return await refuse("That is too big", "The demo takes a recording of up to 2 minutes or a photo of up to 3 MB.", 413)
         except TimeoutError:
             return await refuse("That did not work", "The connection was too slow. Try again.", 408)
-        if is_gone and path != "/":
+        if is_gone and path not in ("/", *APP_BEGINS):
             return await to_the_start()
         starts = path in STARTS or (request.method == "POST" and path not in AT_THE_DOOR)
         if (starts and not visitor) or (visitor and path == "/logout"):
@@ -270,7 +277,7 @@ class PublicDemo:
             """A link to something that is not in this copy leads to the start page, not to an error."""
             nonlocal is_missing
             if message["type"] == "http.response.start":
-                is_missing = message["status"] == 404
+                is_missing = message["status"] == 404 and not is_app
             if not is_missing:
                 await send_marked(message)
 

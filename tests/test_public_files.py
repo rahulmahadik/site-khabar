@@ -21,12 +21,21 @@ PRIVATE = {
         r"\b(?:sk[-_](?:[a-z]+[-_])?[A-Za-z0-9]{20,}|gh[pousr]_\w{30,}|github_pat_\w{30,}|AKIA[A-Z0-9]{16}"
         r"|whsec_[A-Za-z0-9+/=]{20,})|Bearer [A-Za-z0-9_\-]{24,}"
     ),
-    "a home folder": re.compile(r"/(?:Users|home)/[a-z]\w+"),
+    "a home folder": re.compile(r"/(?:Users|home)/[A-Za-z]\w+|/var/folders/\w|[A-Z]:\\\\?Users\\"),
+    "a private address": re.compile(
+        # 10.0.2.2 is the computer seen from an emulator, and the same everywhere.
+        r"(?<![\d.])(?:10(?!\.0\.2\.2\b)(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}"
+        r"|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])(?:\.\d{1,3}){2})(?![\d./])"
+    ),
+    "a password of a key": re.compile(r"(?:store|key)Password=[^\s\"'`$]"),
 }
+IN_ANY_FILE = ("a tunnel address", "a private key", "a home folder")
 # The only tunnel address that may be public, and only in the README.
 DEMO = "https://protest-acre-aware-counsel" + ".trycloudflare.com\n"
 NEVER_TRACKED = re.compile(
     r"^(internal|uploads|\.(?!github/)[^/]+)/|(^|/)\.env(\.(?!example$)|$)"
+    r"|(^|/)(key|local)\.properties$|\.(jks|keystore|p12|pem|apk|aab|iml)$|\.apk\."
+    r"|(^|/)(build|\.dart_tool|\.gradle|\.kotlin|\.idea|\.cxx)/|(^|/)\.flutter-plugins"
     r"|\.(db|sqlite\d?|log|pid|csv|wav|webm|m4a|ogg|opus)$|\.db[-.]|^(?!app/static/(spoken|start/voice)/).*\.mp3$"
 )
 
@@ -48,9 +57,13 @@ def problems(text: str) -> set[str]:
 def test_no_tracked_file_holds_something_private():
     found = {}
     for name in tracked():
+        raw = (ROOT / name).read_bytes()
         try:
-            text = (ROOT / name).read_text("utf-8")
+            text = raw.decode("utf-8")
         except UnicodeDecodeError:
+            # A picture or a font. Only what cannot be there by chance is looked for.
+            if kinds := {kind for kind in IN_ANY_FILE if PRIVATE[kind].search(raw.decode("latin-1"))}:
+                found[name] = kinds
             continue
         if name == "README.md":
             text = text.replace(f"[demo]: {DEMO}", "", 1)
@@ -67,7 +80,9 @@ def test_private_files_are_not_tracked():
     "name",
     [
         "internal/notes.md", ".env", ".env.local", "site.db", "site.db-wal", "site.db.bak", "app.log", "app.pid", "call.wav",
-        "call.webm", "wages.csv", ".tool/settings.json", "call.mp3",
+        "call.webm", "wages.csv", ".tool/settings.json", "call.mp3", "mobile/android/key.properties", "mobile/android/local.properties",
+        "mobile/android/app/my.jks", "upload.keystore", "site.apk", "site.apk.sha256", "site.aab", "mobile/build/app/a.txt",
+        "mobile/.dart_tool/package_config.json", "mobile/android/.gradle/a", "mobile/.idea/workspace.xml", "mobile/.flutter-plugins-dependencies",
     ],
 )
 def test_private_names_are_noticed(name):
@@ -95,12 +110,16 @@ def test_the_settings_example_has_no_values():
         ("whsec_" + "a1B2" * 8, "a secret"),
         ("Bearer " + "a1B2" * 8, "a secret"),
         ("/Us" + "ers/someone/site", "a home folder"),
+        ("http://192.168" + ".1.20:8000", "a private address"),
+        ("http://10.0" + ".0.5", "a private address"),
+        ("100.101" + ".102.103", "a private address"),
+        ("keyPassword=" + "abc", "a password of a key"),
     ],
 )
 def test_private_things_are_found(text, kind):
     assert problems(text) == {kind}
 
 
-@pytest.mark.parametrize("text", ["+910000000001", "+15550109999", "+91 00000 00099", "+65 0000 0099", "2026-12-25", "₹12,500"])
+@pytest.mark.parametrize("text", ["+910000000001", "+15550109999", "+91 00000 00099", "+65 0000 0099", "2026-12-25", "₹12,500", "http://10.0.2.2:8000"])
 def test_made_up_numbers_are_fine(text):
     assert problems(text) == set()

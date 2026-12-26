@@ -1,22 +1,27 @@
 from datetime import datetime
 from typing import Annotated, Literal
+from urllib.parse import urlencode
 
+import segno
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
+from markupsafe import Markup
 from pydantic import Field, field_validator
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select, update
 
-from app import history, identity, pins, rules
+from app import app_phones, history, identity, pins, rules
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.callers import is_approved, waits_for_approval
 from app.deps import Db, Now
+from app.feedback import opens_elsewhere
 from app.forms import ConsoleForm, Given, check
 from app.languages import NAMES
 from app.models import (
     Alert,
     Answer,
+    AppPhone,
     Attendance,
     Call,
     DayTimes,
@@ -135,6 +140,8 @@ def show_one(
         "sharing": [other for other in identity.with_phone(session, worker.phone) if other.id != worker.id],
         "odd_wage": shows_money and rules.is_unusual_wage(worker.daily_wage_paise),
         "spoke": spoken_lately(session, worker),
+        "phones": app_phones.phones_of(session, worker) if request.state.is_manager else [],
+        "may_add_phone": request.state.is_manager and is_approved(worker) and not request.app.state.demo,
         "wages": rules.work_out_wages(session, worker, now.date()),
         "days": history.recent_days(session, worker, now.date()),
         "items": items[start : start + history.PAGE_SIZE],
@@ -281,6 +288,7 @@ def refuse(session: Db, now: Now, who: Who, worker: Found):
         worker.left_on = now.date()
         session.add(worker)
     else:
+        app_phones.forget_phones(session, worker)
         for column in NAMED_IN:
             session.exec(update(column.class_).where(column == worker.id).values({column.key: None}))
         session.delete(worker)
@@ -305,3 +313,29 @@ def add_payment(
     note(session, who, f"Recorded {rules.money(form.amount * 100)} paid to {worker.label}")
     session.commit()
     return RedirectResponse(f"/workers/{worker.id}", 303)
+
+
+@router.post("/{worker_id}/phones", dependencies=[Depends(manager_only)])
+def add_phone(request: Request, session: Db, now: Now, who: Who, worker: Found):
+    """The code is in the picture on this page and nowhere else. Only a hash of it is saved."""
+    if request.app.state.demo or not is_approved(worker):
+        raise HTTPException(409, "A phone can be added only for an approved worker")
+    code = app_phones.new_code(session, worker, now, who)
+    session.commit()
+    link = "sitekhabar://add?" + urlencode({"server": str(request.base_url).rstrip("/"), "code": code})
+    square = Markup(segno.make(link, error="m", micro=False).svg_inline(border=2, omitsize=True))
+    page = {"worker": worker, "square": square, "reachable": opens_elsewhere(request)}
+    return templates.TemplateResponse(request, "add_phone.html", page)
+
+
+@router.post("/{worker_id}/phones/{phone_id}/off", dependencies=[Depends(manager_only)])
+def switch_off_phone(session: Db, now: Now, who: Who, worker: Found, phone_id: int):
+    phone = session.get(AppPhone, phone_id)
+    if phone is None or phone.worker_id != worker.id:
+        raise HTTPException(404, "No such phone")
+    if phone.off_at is None:
+        phone.off_at = now
+        session.add(phone)
+        note(session, who, f"Switched off a phone of {worker.label}")
+        session.commit()
+    return RedirectResponse(f"/workers/{worker.id}#phones", 303)

@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, delete, func, or_, select, update
 
-from app import identity
+from app import app_phones, identity
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
@@ -28,6 +28,7 @@ def left(session: Db, now: Now, who: Who, worker: Found, back: Annotated[bool, F
     worker.left_on = None if back else today
     session.add(worker)
     if not back:
+        app_phones.forget_phones(session, worker)
         drop_plan(session, worker, today)
     note(session, who, f"{worker.label} {'came back to' if back else 'left'} the site")
     session.commit()
@@ -61,6 +62,7 @@ def erase(session: Db, who: Who, worker: Found):
     if worker.left_on is None:
         raise HTTPException(409, "Mark the worker as left first")
     remove_words(session, worker)
+    app_phones.forget_phones(session, worker)
     known_as, name = worker.label, worker.name
     worker.name, worker.phone = REMOVED, f"removed:{worker.id}"
     worker.home_state = worker.stated_site = ""

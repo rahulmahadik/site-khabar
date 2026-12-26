@@ -1,0 +1,490 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'api.dart';
+import 'ear.dart';
+import 'look.dart';
+import 'mic.dart';
+import 'scene.dart';
+import 'ticket.dart';
+import 'whole.dart';
+import 'words.dart';
+
+/// The server takes each number once, so sending again never saves twice.
+String newTurnId() {
+  final random = Random.secure();
+  final bytes = List.generate(16, (_) => random.nextInt(256));
+  bytes[6] = bytes[6] & 0x0f | 0x40;
+  bytes[8] = bytes[8] & 0x3f | 0x80;
+  final hex = bytes.map((byte) => byte.toRadixString(16).padLeft(2, '0')).join();
+  return [hex.substring(0, 8), hex.substring(8, 12), hex.substring(12, 16), hex.substring(16, 20), hex.substring(20)].join('-');
+}
+
+/// Something the worker said that has no answer yet.
+class Unsent {
+  Unsent(this.fields, this.sound) : id = newTurnId(), saidAt = DateTime.now();
+  final String id;
+  final Map<String, String> fields;
+  final Uint8List? sound;
+  final DateTime saidAt;
+
+  Map<String, String> get form => {'turn_id': id, 'waited': '${DateTime.now().difference(saidAt).inSeconds}', ...fields};
+}
+
+/// One talk with the line: what was said, what the line answered, and what is still open.
+class Talk extends ChangeNotifier {
+  Talk(this.api, {required this.switchedOff});
+  final Api api;
+  final VoidCallback switchedOff;
+
+  final player = AudioPlayer(), typed = TextEditingController(), ear = Ear();
+  Map<String, dynamic>? call;
+  Unsent? unsent;
+  String problem = '';
+  bool busy = false, listening = false, speaking = false, gone = false;
+
+  /// A danger is on the screen. It stays until something else is said.
+  bool danger = false;
+  int playing = 0;
+
+  bool get open => call != null && call!['ended'] != true;
+  String get question => open ? call!['question'] as String : '';
+
+  MicState get mic => busy
+      ? MicState.waiting
+      : listening
+      ? MicState.listening
+      : speaking
+      ? MicState.talking
+      : MicState.ready;
+
+  /// One place for every press on the button, on whatever page it is.
+  Future<void> press() async {
+    if (busy) return;
+    if (!open) return begin();
+    return record();
+  }
+
+  @override
+  void dispose() {
+    gone = true;
+    ear.dispose();
+    player.dispose();
+    typed.dispose();
+    super.dispose();
+  }
+
+  void show([VoidCallback? change]) {
+    change?.call();
+    if (!gone) notifyListeners();
+  }
+
+  Future<void> begin() => ask(() => api.post('/api/calls'));
+
+  Future<void> send(Unsent one) async {
+    unsent = one;
+    final to = call!['call_id'] as String;
+    await ask(() => api.turn(to, one.form, one.sound), sending: true);
+  }
+
+  Future<void> ask(Future<Map<String, dynamic>> Function() step, {bool sending = false}) async {
+    show(() {
+      busy = true;
+      problem = '';
+    });
+    try {
+      final answer = await step();
+      if (gone) return;
+      final wasDanger = unsent?.fields['answer'] == 'yes' && danger;
+      unsent = null;
+      typed.clear();
+      call = answer;
+      danger = question == 'danger' || answer['hurt'] == true || wasDanger;
+      unawaited(play(List<String>.from(answer['clips'] as List)));
+    } on NotReached {
+      problem = sending ? t('not_sent') : t('try_again');
+    } on Refused catch (refused) {
+      if (refused.status == 401) return switchedOff();
+      if (refused.status == 409 || refused.status == 404 || refused.status == 410) {
+        // This call is over, or the question is. What was said has to be said again.
+        unsent = null;
+        call = null;
+        danger = false;
+      }
+      problem = unsent == null ? t('try_again') : t('not_sent');
+    } finally {
+      show(() => busy = false);
+    }
+  }
+
+  Future<void> play(List<String> clips) async {
+    final mine = ++playing;
+    try {
+      for (final clip in clips) {
+        if (mine != playing || gone) return;
+        final done = player.onPlayerComplete.first;
+        await player.play(BytesSource(base64Decode(clip), mimeType: clip.startsWith('UklG') ? 'audio/wav' : 'audio/mpeg'));
+        show(() => speaking = true);
+        await done.timeout(const Duration(seconds: 60));
+      }
+    } catch (error) {
+      // The answer is on the screen too.
+      debugPrint('The answer could not be played: ${error.runtimeType}');
+    } finally {
+      if (mine == playing) show(() => speaking = false);
+    }
+  }
+
+  void quiet() {
+    playing++;
+    if (speaking) show(() => speaking = false);
+    player.stop();
+  }
+
+  Future<void> record() async {
+    if (listening) return finish();
+    quiet();
+    if (!await ear.start(finish)) return show(() => problem = t('allow_mic'));
+    show(() {
+      listening = true;
+      problem = '';
+    });
+  }
+
+  Future<void> finish() async {
+    if (!listening) return;
+    show(() => listening = false);
+    final sound = await ear.stop();
+    if (gone) return;
+    if (sound == null) return show(() => problem = t('not_heard'));
+    await send(Unsent(const {}, sound));
+  }
+
+  void type() {
+    final words = typed.text.trim();
+    if (words.isEmpty || busy) return;
+    quiet();
+    send(Unsent({'words': words}, null));
+  }
+
+  void answer(String word) {
+    quiet();
+    send(Unsent({'answer': word, 'to': question}, null));
+  }
+}
+
+class TalkScreen extends StatelessWidget {
+  const TalkScreen({super.key, required this.talk, this.name = '', this.corner});
+  final Talk talk;
+  final String name;
+
+  /// What stands in the upper right corner.
+  final Widget? corner;
+
+  static const mic = 124.0;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: talk,
+    builder: (context, _) {
+      final now = talk.call, part = DayPart.at(DateTime.now());
+      // The site stays in view until there are tickets to read.
+      final tickets = now != null && ((now['noted'] as List).isNotEmpty || (now['saved'] as List).isNotEmpty);
+      final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
+      final slow = Duration(milliseconds: calm(context) ? 0 : 500);
+      return Stack(
+        children: [
+          Positioned.fill(
+            child: AnimatedSwitcher(
+              duration: slow,
+              child: talk.danger
+                  ? const _Red()
+                  : SiteScene(
+                      key: ValueKey(tickets ? 'far' : 'near'),
+                      part: part,
+                      horizon: tickets ? .36 : .7,
+                      worker: tickets
+                          ? 0
+                          : now == null
+                          ? .56
+                          : .46,
+                    ),
+            ),
+          ),
+          if (tickets && !talk.danger)
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x000E1626), Color(0xCC0E1626)], stops: [.1, .45]),
+                ),
+              ),
+            ),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+                    children: [
+                      Padding(
+                        padding: EdgeInsets.only(left: 4, right: corner == null ? 0 : 62, bottom: 10),
+                        child: now == null ? _Hello(part, name) : _said(now['said'] as String),
+                      ),
+                      if (now != null) _Reply(now['reply'] as String, danger: talk.danger),
+                      if (now != null) ..._records(now),
+                      if (talk.problem.isNotEmpty) Message(talk.problem),
+                      if (talk.unsent != null && !talk.busy)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: FilledButton.icon(
+                            onPressed: () => talk.send(talk.unsent!),
+                            icon: const Icon(Icons.refresh_rounded, size: 28),
+                            label: Whole(child: Text(t('send_again'))),
+                          ),
+                        ),
+                      if (talk.open && !talk.listening && !talk.busy) _typing(context),
+                    ],
+                  ),
+                ),
+                if (talk.question.isNotEmpty && !talk.listening && !talk.busy && !typing) _Answer(talk),
+                if (!typing) ...[
+                  _label(context),
+                  SizedBox(height: Dock.room(context) - 24 + (mic - Dock.height) + 10),
+                ],
+              ],
+            ),
+          ),
+          if (corner != null) Positioned(top: MediaQuery.paddingOf(context).top + 10, right: 14, child: corner!),
+        ],
+      );
+    },
+  );
+
+  Widget _said(String said) => said.isEmpty
+      ? SizedBox(height: corner == null ? 0 : 54)
+      : Container(
+          alignment: Alignment.topRight,
+          constraints: BoxConstraints(minHeight: corner == null ? 0 : 54),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(20, 11, 20, 9),
+            decoration: const BoxDecoration(
+              color: amber,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(26),
+                topRight: Radius.circular(26),
+                bottomLeft: Radius.circular(26),
+                bottomRight: Radius.circular(6),
+              ),
+            ),
+            child: Whole(child: Text(said, maxLines: 4, overflow: TextOverflow.ellipsis, style: const TextStyle(color: ink, fontSize: 18, fontWeight: FontWeight.w600, height: 1.3))),
+          ),
+        );
+
+  List<Widget> _records(Map<String, dynamic> now) {
+    final noted = now['noted'] as List, saved = now['saved'] as List;
+    var turn = 0;
+    List<Widget> tickets(List<dynamic> records) => [
+      for (final one in records)
+        for (final shown in ticketsFor(one as Map<String, dynamic>))
+          DropIn(key: ValueKey('${shown.big} ${shown.small}'), turn: turn++, tilt: turn.isEven ? .05 : -.05, child: Ticket(shown)),
+    ];
+    return [
+      if (noted.isNotEmpty) ...[
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 4, 0, 8),
+          child: Whole(child: Text(t('noted'), style: heavy(22, Colors.white))),
+        ),
+        ...tickets(noted),
+      ],
+      if (saved.isNotEmpty) ...[
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 16),
+            child: Stamp(t('saved')),
+          ),
+        ),
+        ...tickets(saved),
+      ],
+    ];
+  }
+
+  Widget _label(BuildContext context) {
+    final words = talk.busy
+        ? t('wait')
+        : talk.listening
+        ? t('listening')
+        : talk.speaking && talk.open
+        ? t('speaking')
+        : talk.open
+        ? t('press')
+        : t(talk.call == null ? 'speak' : 'again');
+    final large = !talk.open && !talk.busy;
+    // A question that is open already has its own words and buttons above.
+    if (talk.question.isNotEmpty && talk.mic == MicState.ready) return const SizedBox(height: 14);
+    return GestureDetector(
+      onTap: talk.press,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
+        child: Whole(child: Text(words, textAlign: TextAlign.center, style: heavy(large ? 34 : 19, Colors.white))),
+      ),
+    );
+  }
+
+  Widget _typing(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 4, bottom: 4),
+    child: TextField(
+      controller: talk.typed,
+      maxLength: 300,
+      style: const TextStyle(fontSize: 18, color: Colors.white),
+      cursorColor: amber,
+      textInputAction: TextInputAction.send,
+      onSubmitted: (_) => talk.type(),
+      decoration: InputDecoration(
+        fillColor: const Color(0xFF2A3957),
+        hint: Whole(
+          child: Text(t('type_here'), style: const TextStyle(color: onNight, fontSize: 18)),
+        ),
+        counterText: '',
+        suffixIcon: IconButton(
+          constraints: const BoxConstraints(minWidth: 60, minHeight: 56),
+          onPressed: () {
+            FocusScope.of(context).unfocus();
+            talk.type();
+          },
+          icon: const Icon(Icons.send, color: amber),
+          tooltip: t('type_here'),
+        ),
+      ),
+    ),
+  );
+}
+
+class _Hello extends StatelessWidget {
+  const _Hello(this.part, this.name);
+  final DayPart part;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Whole(child: Text(t(part.greeting).replaceAll('{who}', name.isEmpty ? '' : ' ${name.split(' ').first}'), style: heavy(42, Colors.white))),
+        const SizedBox(height: 6),
+        Whole(child: Text(t('enough'), style: heavy(23, const Color(0xFFFFD27A)))),
+      ],
+    ),
+  );
+}
+
+/// What the line says. In a danger it is the only thing that counts.
+class _Reply extends StatelessWidget {
+  const _Reply(this.text, {required this.danger});
+  final String text;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: danger
+        ? Padding(
+            padding: const EdgeInsets.fromLTRB(6, 26, 6, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.warning_rounded, size: 104, color: Colors.white),
+                Whole(child: Text(t('danger'), style: heavy(52, Colors.white))),
+                const SizedBox(height: 10),
+                Whole(child: Text(text, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w700, height: 1.3, color: Colors.white))),
+              ],
+            ),
+          )
+        : Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.fromLTRB(22, 16, 20, 14),
+            decoration: const BoxDecoration(
+              color: paper,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(6),
+                topRight: Radius.circular(28),
+                bottomLeft: Radius.circular(28),
+                bottomRight: Radius.circular(28),
+              ),
+            ),
+            child: Whole(child: Text(text, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600, height: 1.32, color: ink))),
+          ),
+  );
+}
+
+class _Answer extends StatelessWidget {
+  const _Answer(this.talk);
+  final Talk talk;
+
+  void say(BuildContext context, String word) {
+    if (word == 'yes' && !calm(context)) HapticFeedback.mediumImpact();
+    talk.answer(word);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(18, 2, 18, 8),
+    child: Row(
+      children: [
+        Expanded(
+          flex: 2,
+          child: FilledButton(
+            style: _style(talk.danger ? const Color(0xFF8E1717) : const Color(0xFF2A3957), Colors.white),
+            onPressed: () => say(context, 'no'),
+            child: _fit(t('no')),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          flex: 5,
+          child: FilledButton(
+            style: talk.danger ? _style(Colors.white, alarm) : _style(good, Colors.white),
+            onPressed: () => say(context, 'yes'),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [const Icon(Icons.check_rounded, size: 42), const SizedBox(width: 8), Flexible(child: _fit(t('yes')))],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _fit(String text) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(text, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.15)),
+  );
+
+  ButtonStyle _style(Color back, Color front) => FilledButton.styleFrom(
+    minimumSize: const Size(64, 78),
+    backgroundColor: back,
+    foregroundColor: front,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(39)),
+  );
+}
+
+class _Red extends StatelessWidget {
+  const _Red() : super(key: const ValueKey('danger'));
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [alarm, Color(0xFFA31C1C), Color(0xFF4A0F14)], stops: [0, .55, 1]),
+    ),
+    child: SizedBox.expand(),
+  );
+}

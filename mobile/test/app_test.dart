@@ -1,0 +1,544 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:site_khabar/api.dart';
+import 'package:site_khabar/dictation.dart';
+import 'package:site_khabar/ear.dart';
+import 'package:site_khabar/look.dart';
+import 'package:site_khabar/manager.dart';
+import 'package:site_khabar/mic.dart';
+import 'package:site_khabar/roll_call.dart';
+import 'package:site_khabar/start.dart';
+import 'package:site_khabar/talk.dart';
+import 'package:site_khabar/words.dart';
+import 'package:site_khabar/worker.dart';
+
+http.Response json(Object body, [int status = 200]) => http.Response.bytes(utf8.encode(jsonEncode(body)), status);
+
+Map<String, dynamic> call({
+  String question = '',
+  bool ended = false,
+  String said = '',
+  List<Object> noted = const [],
+  List<Object> saved = const [],
+}) => {
+  'call_id': 'c',
+  'language': 'en-IN',
+  'ended': ended,
+  'question': question,
+  'hurt': false,
+  'noted': noted,
+  'saved': saved,
+  'to_confirm': false,
+  'said': said,
+  'reply': 'The line speaks',
+  'clips': <String>[],
+};
+
+void main() {
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await loadWords();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('xyz.luan/audioplayers'),
+      (_) async => null,
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('xyz.luan/audioplayers.global'),
+      (_) async => null,
+    );
+  });
+  setUp(() => language = 'en-IN');
+
+  Future<void> open(WidgetTester tester, Widget screen, {double width = 360, double letters = 1}) async {
+    tester.view.physicalSize = Size(width * 2, 760 * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: look(),
+        home: Builder(
+          builder: (context) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(letters), disableAnimations: true),
+            child: screen is WorkerHome ? screen : Scaffold(body: screen),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  test('only a code of the console with a safe address is read', () {
+    expect(readCode('sitekhabar://add?server=https%3A%2F%2Fsite.example&code=abc'), (server: 'https://site.example', code: 'abc'));
+    for (final wrong in [
+      'https://site.example',
+      'sitekhabar://add?code=abc',
+      'sitekhabar://add?server=https%3A%2F%2Fa.example',
+      'sitekhabar://other?server=https%3A%2F%2Fa.example&code=a',
+      'hello',
+    ]) {
+      expect(readCode(wrong), isNull, reason: wrong);
+    }
+    expect(serverFrom('http://site.example', allowHttp: false), isNull);
+    expect(serverFrom(' site.example/login ', allowHttp: false), 'https://site.example');
+  });
+
+  test('money is written as on the console', () {
+    expect([0, 90000, 1234500, 12345600, 1234567800, -200000].map(rupees), ['₹0', '₹900', '₹12,345', '₹1,23,456', '₹1,23,45,678', '-₹2,000']);
+  });
+
+  test('every number of a turn is new and one the server takes', () {
+    final made = {for (var i = 0; i < 200; i++) newTurnId()};
+    expect(made.length, 200);
+    expect(made.every(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$').hasMatch), isTrue);
+  });
+
+  test('a recording without a voice is not sent', () {
+    expect(wasHeard(double.negativeInfinity), isFalse);
+    expect(wasHeard(-60), isFalse);
+    expect(wasHeard(-35), isTrue);
+  });
+
+  test('the words for every language are there', () {
+    final all = jsonDecode(File('assets/words.json').readAsStringSync()) as Map;
+    expect(all.length, 11);
+    for (final words in all.values) {
+      expect((words as Map).keys.toSet(), (all['en-IN'] as Map).keys.toSet());
+    }
+  });
+
+  testWidgets('nothing of a list is seen behind the button', (tester) async {
+    const nobody = SizedBox();
+    for (final size in [92.0, 128.0]) {
+      final button = SizedBox(key: const Key('mic'), height: size, width: size);
+      await open(tester, Align(alignment: Alignment.bottomCenter, child: Dock(left: nobody, right: nobody, middle: button, size: size)));
+      final dark = find.byWidgetPredicate((one) => one is ColoredBox && one.color == night && one.child == null);
+      expect(tester.getTopLeft(dark).dy, lessThan(tester.getTopLeft(find.byKey(const Key('mic'))).dy));
+    }
+  });
+
+  testWidgets('in the demo one chooses who to be and stays in the same copy', (tester) async {
+    final sent = <http.Request>[];
+    final client = MockClient((request) async {
+      sent.add(request);
+      if (request.url.path == '/today') return http.Response('<html>', 200, headers: {'set-cookie': 'site_khabar_visitor=copy1; Path=/; HttpOnly, other=1'});
+      if (request.url.path == '/api/worker-session') {
+        return http.Response(jsonEncode({'token': 'k'}), 200, headers: {'set-cookie': 'site_khabar_visitor=copy2; Path=/'});
+      }
+      return json(request.url.path == '/api/calls' ? call() : {'requests': <Object>[]});
+    });
+    final workers = [
+      {'id': 1, 'name': 'Asha', 'language': 'hi-IN', 'language_name': 'Hindi'},
+    ];
+    await open(tester, DemoScreen(server: 'https://a.example', workers: workers, client: client));
+    await tester.tap(find.text('Asha'));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(language, 'hi-IN');
+    await tester.tap(find.byType(LivingMic));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(sent.last.headers, containsPair('Cookie', 'site_khabar_visitor=copy2'));
+    expect(sent.last.headers, containsPair('Authorization', 'Bearer k'));
+    final api = Api('https://a.example', client: client);
+    await api.openDemo();
+    await api.get('/api/requests');
+    expect(sent.last.headers, containsPair('Cookie', 'site_khabar_visitor=copy1'));
+  });
+
+  test('a real site is not taken for the demo', () async {
+    Api answering(http.Response answer) => Api('https://a.example', client: MockClient((_) async => answer));
+    expect(await demoWorkers(answering(json({'demo': false, 'workers': <Object>[]}))), isNull);
+    expect(await demoWorkers(answering(json({'detail': 'Not Found'}, 404))), isNull);
+    expect(await demoWorkers(answering(json({'demo': true, 'workers': <Object>[]}))), isEmpty);
+  });
+
+  testWidgets('a worker types, hears what was noted and says one yes', (tester) async {
+    final sent = <http.Request>[];
+    final api = Api(
+      'https://a.example',
+      token: 'k',
+      client: MockClient((request) async {
+        sent.add(request);
+        if (request.url.path == '/api/calls') return json(call());
+        final noted = [
+          {'topic': 'attendance', 'text': 'full day today'},
+        ];
+        if (request.body.contains('yes')) return json(call(ended: true, saved: noted));
+        return json(call(question: 'all', said: 'I worked a full day', noted: noted));
+      }),
+    );
+    await open(tester, WorkerHome(api: api, name: 'Asha'));
+    await tester.tap(find.text('Speak'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yes'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'I worked a full day');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+    expect(find.text('Noted'), findsOneWidget);
+    expect(find.text('Full day today'), findsOneWidget);
+    await tester.tap(find.text('Yes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved'), findsOneWidget);
+    expect(find.text('Speak again'), findsOneWidget);
+    expect(sent.every((one) => one.headers['Authorization'] == 'Bearer k'), isTrue);
+    expect(sent.last.body, allOf(contains('name="to"'), contains('all')));
+  });
+
+  testWidgets('what did not arrive is never shown as told, and goes again with the same number', (tester) async {
+    var broken = true;
+    final numbers = <String>[];
+    final api = Api(
+      'https://a.example',
+      client: MockClient((request) async {
+        if (request.url.path == '/api/calls') return json(call());
+        numbers.add(RegExp(r'name="turn_id"\r\n\r\n(\S+)').firstMatch(request.body)![1]!);
+        if (broken) throw const SocketException('no internet');
+        return json(call(said: 'The railing is loose'));
+      }),
+    );
+    await open(tester, WorkerHome(api: api, name: 'Asha'));
+    await tester.tap(find.text('Speak'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'The railing is loose');
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('NOT sent'), findsOneWidget);
+    broken = false;
+    await tester.tap(find.text('Send again'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('NOT sent'), findsNothing);
+    expect(numbers.length, 2);
+    expect(numbers.toSet().length, 1);
+  });
+
+  testWidgets('a worker sees the reason and the question of the manager', (tester) async {
+    final api = Api(
+      'https://a.example',
+      client: MockClient(
+        (_) async => json({
+          'requests': [
+            {'at': '2026-12-25', 'topic': 'advance', 'status': 'refused', 'text': '2000 rupees', 'reason': 'After pay day', 'question': ''},
+            {'at': '2026-12-25', 'topic': 'leave', 'status': 'open', 'text': 'two days', 'reason': '', 'question': 'From which day?'},
+          ],
+        }),
+      ),
+    );
+    await open(tester, RequestsScreen(api: api));
+    for (final text in ['Refused', 'The manager says', 'After pay day', 'Waiting', 'The manager asks', 'From which day?']) {
+      expect(find.text(text), findsOneWidget, reason: text);
+    }
+  });
+
+  testWidgets('the pay stays closed until the PIN is right', (tester) async {
+    final api = Api(
+      'https://a.example',
+      client: MockClient((request) async {
+        final pin = (jsonDecode(request.body) as Map)['pin'];
+        if (pin == '4729') {
+          return json({'known': true, 'month': '2026-12-01', 'pay_day': '2027-01-07', 'earned_paise': 1234500, 'balance_paise': 1034500});
+        }
+        return json({'detail': 'The PIN is needed'}, 403);
+      }),
+    );
+    await open(tester, PayScreen(api: api));
+    expect(find.textContaining('₹'), findsNothing);
+    await tester.enterText(find.byType(TextField), '1111');
+    await tester.tap(find.byIcon(Icons.lock_open));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('₹'), findsNothing);
+    await tester.enterText(find.byType(TextField), '4729');
+    await tester.tap(find.byIcon(Icons.lock_open));
+    await tester.pumpAndSettle();
+    expect(find.text('₹12,345'), findsOneWidget);
+    expect(find.text('7 January'), findsOneWidget);
+  });
+
+  testWidgets('the manager approves first, and only a second button calls', (tester) async {
+    final sent = <String>[];
+    Map<String, Object>? answer;
+    final api = Api(
+      'https://a.example',
+      client: MockClient((request) async {
+        if (request.method == 'POST') {
+          sent.add(request.url.path);
+          if (request.url.path.endsWith('/call')) {
+            answer = {...answer!, 'can_call': false, 'call': 'Calling'};
+          } else {
+            answer = {
+              'kind': 'approved',
+              'words': 'Come on Monday',
+              'will_hear': 'Approved',
+              'can_call': true,
+              'why_not': '',
+              'pretended': false,
+              'call': 'Not called',
+              'tries': 0,
+            };
+          }
+          return json({'ok': true});
+        }
+        return json({'id': 7, 'status': answer == null ? 'open' : 'approved', 'answer': answer});
+      }),
+    );
+    await open(tester, AnswerScreen(api: api, request: const {'id': 7, 'what': '₹2,000 advance', 'worker': 'Asha, ID 2001', 'words': null}));
+    expect(find.text('Call and tell the worker'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'Come on Monday');
+    await tester.tap(find.text('Approve'));
+    await tester.pumpAndSettle();
+    expect(sent, ['/api/requests/7']);
+    await tester.tap(find.text('Call and tell the worker'));
+    await tester.pumpAndSettle();
+    expect(sent, ['/api/requests/7', '/api/requests/7/call']);
+    expect(find.text('Call and tell the worker'), findsNothing);
+    expect(find.text('Calling'), findsOneWidget);
+  });
+
+  /// The longest word of every text has to fit into the width that the text got.
+  void noWordIsCut(WidgetTester tester, String where) {
+    for (final text in tester.renderObjectList<RenderParagraph>(find.byType(RichText))) {
+      expect(text.getMinIntrinsicWidth(double.infinity), lessThanOrEqualTo(text.size.width + 1), reason: '"${text.text.toPlainText()}" $where');
+    }
+  }
+
+  for (final code in ['en-IN', 'hi-IN', 'ta-IN', 'ml-IN']) {
+    testWidgets('large letters fit a small phone in $code', (tester) async {
+      language = code;
+      final api = Api(
+        'https://a.example',
+        client: MockClient(
+          (_) async => json(
+            call(
+              question: 'danger',
+              said: t('not_sent'),
+              noted: [
+                {'topic': 'x', 'text': t('scan')},
+              ],
+            ),
+          ),
+        ),
+      );
+      await open(tester, WorkerHome(api: api, name: 'Asha'), width: 320, letters: 1.5);
+      await tester.tap(find.text(t('speak')));
+      await tester.pumpAndSettle();
+      expect(find.text(t('yes')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      noWordIsCut(tester, 'in the talk in $code');
+    });
+  }
+
+  Map<String, dynamic> wish(int id, {String status = 'open', String question = '', int? amount, int? days}) => {
+    'id': id,
+    'topic': days == null ? 'advance' : 'leave',
+    'title': 'Advance',
+    'status': status,
+    'what': 'something',
+    'worker': 'Worker $id, ID 200$id',
+    'at': '2026-12-26T04:00:00',
+    'words': {'text': 'I need money for medicine, please give it today', 'original': 'दवाई के लिए पैसे चाहिए'},
+    'worker_id': id,
+    'name': 'Worker $id',
+    'language': 'hi-IN',
+    'trade': 'Mason',
+    'question': question,
+    'reason': '',
+    'amount_paise': ?amount,
+    'leave_days': ?days,
+  };
+
+  group('the requests of the manager', () {
+    late List<(String, Map<String, dynamic>)> sent;
+    late List<Map<String, dynamic>> asked;
+    late int status;
+    late Api api;
+    setUp(() {
+      sent = [];
+      status = 200;
+      asked = [wish(1, amount: 200000), wish(2, days: 3)];
+      api = Api(
+        'https://a.example',
+        client: MockClient((request) async {
+          if (request.method == 'POST') {
+            sent.add((request.url.path, jsonDecode(request.body) as Map<String, dynamic>));
+            if (status != 200) return json({'detail': 'Not now'}, status);
+            asked.removeWhere((one) => request.url.path.endsWith('/${one['id']}'));
+            return json({'ok': true});
+          }
+          return json({'requests': asked});
+        }),
+      );
+    });
+
+    Future<void> show(WidgetTester tester) => open(tester, AskedScreen(api: api, dictation: Dictation(api)));
+
+    testWidgets('a yes can be taken back, and is sent only after that', (tester) async {
+      await show(tester);
+      expect(find.text('₹2,000'), findsOneWidget);
+      await tester.ensureVisible(find.text('Approve'));
+      await tester.tap(find.text('Approve'));
+      await tester.pumpAndSettle();
+      expect(sent, isEmpty);
+      expect(find.text('₹2,000'), findsNothing);
+      await tester.tap(find.text('Undo'));
+      await tester.pumpAndSettle();
+      expect(find.text('₹2,000'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 10));
+      expect(sent, isEmpty);
+      await tester.ensureVisible(find.text('Approve'));
+      await tester.tap(find.text('Approve'));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(sent.single.$1, '/api/requests/1');
+      expect(sent.single.$2['decision'], 'approved');
+      expect(find.text('Call and tell the worker'), findsOneWidget);
+    });
+
+    testWidgets('to the right is yes, to the left is no, a short move is nothing', (tester) async {
+      await show(tester);
+      await tester.drag(find.text('₹2,000'), const Offset(60, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('₹2,000'), findsOneWidget);
+      expect(find.text('Undo'), findsNothing);
+      await tester.drag(find.text('₹2,000'), const Offset(200, 0));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.drag(find.text('3'), const Offset(-200, 0));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(sent.map((one) => one.$2['decision']), ['approved', 'refused']);
+      expect(find.text('Nothing is waiting for you.'), findsOneWidget);
+    });
+
+    testWidgets('leaving the page sends the decision once', (tester) async {
+      await show(tester);
+      await tester.ensureVisible(find.text('Approve'));
+      await tester.tap(find.text('Approve'));
+      await tester.pump();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 10));
+      expect(sent.length, 1);
+    });
+
+    testWidgets('what the server refuses comes back as a card', (tester) async {
+      status = 409;
+      await show(tester);
+      await tester.ensureVisible(find.text('Approve'));
+      await tester.tap(find.text('Approve'));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Not now'), findsOneWidget);
+      expect(find.text('₹2,000'), findsOneWidget);
+      expect(find.text('Call and tell the worker'), findsNothing);
+    });
+
+    testWidgets('a question needs words', (tester) async {
+      await show(tester);
+      await tester.ensureVisible(find.text('Ask'));
+      await tester.tap(find.text('Ask'));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(sent, isEmpty);
+      await tester.enterText(find.byType(TextField), 'For which day?');
+      await tester.ensureVisible(find.text('Ask'));
+      await tester.tap(find.text('Ask'));
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(sent.single.$2, {'decision': 'question', 'words': 'For which day?'});
+    });
+  });
+
+  testWidgets('nobody without a clear answer is shown as safe', (tester) async {
+    final states = ['needs_help', 'unclear', 'no_answer', 'busy', 'calling', 'waiting', 'failed', 'safe'];
+    final api = Api(
+      'https://a.example',
+      client: MockClient(
+        (_) async => json({
+          'alert': {'text': 'Fire on floor 2', 'on': false, 'at': '2026-12-26T04:00:00'},
+          'people': [for (final (i, state) in states.indexed) {'id': i + 1, 'name': 'Person$i', 'status': state, 'said': '', 'floor': null}],
+        }),
+      ),
+    );
+    await open(tester, RollCallScreen(api: api));
+    expect(find.text('6'), findsOneWidget);
+    expect(find.text('1'), findsNWidgets(2));
+    // Once above and once at the person.
+    expect(find.text('Safe'), findsNWidgets(2));
+  });
+
+  for (final code in ['en-IN', 'hi-IN', 'mr-IN', 'bn-IN', 'gu-IN', 'pa-IN', 'od-IN', 'ta-IN', 'te-IN', 'kn-IN', 'ml-IN']) {
+    testWidgets('every page fits a small phone with large letters in $code', (tester) async {
+      language = code;
+      final answer = {
+        'kind': 'approved', 'words': 'Come on Monday', 'will_hear': t('scan'), 'can_call': true, 'why_not': t('swipe'), 'pretended': false,
+        'call': 'Not called', 'call_key': '', 'tries': 0, 'said': {'text': 'All right', 'original': t('say_need')},
+      };
+      final api = Api(
+        'https://a.example',
+        client: MockClient(
+          (request) async => json(switch (request.url.path) {
+            '/api/me/requests' => {
+              'requests': [
+                {...wish(1, amount: 200000), 'text': 'x', 'seen': true, 'status': 'refused', 'reason': t('say_need')},
+                {...wish(2, days: 3), 'text': 'x', 'seen': false, 'question': t('scan')},
+              ],
+            },
+            '/api/me/pay' => {
+              'known': true, 'month': '2026-12-01', 'today': '2026-12-26', 'pay_day': '2027-01-07', 'earned_paise': 123456700, 'balance_paise': 103450000,
+              'days': [for (var day = 1; day < 25; day++) {'day': '2026-12-${'$day'.padLeft(2, '0')}', 'half_days': day % 7 == 0 ? 1 : 2, 'overtime_minutes': day.isEven ? 90 : 0}],
+              'leave': [{'from': '2026-12-25', 'to': '2026-12-25'}],
+              'advances': [{'day': '2026-12-12', 'amount_paise': 200000}],
+            },
+            '/api/requests' => {'requests': [wish(1, amount: 200000), wish(2, days: 3, question: t('scan')), wish(3, amount: 50000, status: 'approved')]},
+            '/api/requests/1' => {'id': 1, 'status': 'approved', 'answer': answer},
+            '/api/dangers' => {
+              'dangers': [{'id': 1, 'state': 'live', 'hurt': false, 'words': {'text': t('not_reached'), 'original': ''}, 'told_by': ['Venkateswaran, ID 2001']}],
+              'to_confirm': [1],
+            },
+            '/api/today' => {
+              'day': '2026-12-26', 'site': 'Site 1', 'workers': 8, 'here': [{'id': 1, 'name': 'A', 'half_days': 2}], 'roll_call_is_on': true,
+              'numbers': [for (final about in ['present', 'issues', 'requests', 'overtime']) {'about': about, 'values': [90, 630]}],
+            },
+            _ => {
+              'alert': {'text': t('scan'), 'on': false, 'at': '2026-12-26T04:00:00'},
+              'people': [for (final (i, state) in ['needs_help', 'unclear', 'no_answer', 'waiting', 'safe'].indexed) {'id': i + 1, 'name': 'Venkateswaran', 'status': state, 'said': t('say_need'), 'floor': '2'}],
+            },
+          }),
+        ),
+      );
+      final pages = {
+        'start': FirstScreen(message: t('switched_off')),
+        'sign in': const ManagerSignIn(),
+        'demo': DemoScreen(server: 'https://a.example', workers: [wish(1)..addAll({'name': 'Venkateswaran', 'language_name': 'Malayalam'})]),
+        'my requests': RequestsScreen(api: api, play: (_) async {}),
+        'my pay': PayScreen(api: api),
+        'requests': AskedScreen(api: api, dictation: Dictation(api)),
+        'answer': AnswerScreen(api: api, request: wish(1, amount: 200000)),
+        'roll call': RollCallScreen(api: api),
+        'today': TodayScreen(api: api, onEveryone: () {}),
+      };
+      for (final MapEntry(key: name, value: page) in pages.entries) {
+        await open(tester, page, width: 320, letters: 1.5);
+        expect(tester.takeException(), isNull, reason: '$name in $code');
+        noWordIsCut(tester, 'on $name in $code');
+        for (var i = 0; i < 6; i++) {
+          final list = find.byType(Scrollable).first;
+          await tester.drag(list, const Offset(0, -500), warnIfMissed: false);
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull, reason: '$name in $code, further down');
+          noWordIsCut(tester, 'on $name in $code');
+        }
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
+}

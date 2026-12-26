@@ -6,7 +6,7 @@ from datetime import datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from pydantic import SecretStr
 from sqlmodel import Session, delete, select
 
@@ -62,8 +62,15 @@ def full_name(settings: Settings, role: str, person: Supervisor | None) -> str:
     return f"{name}, {role}" if name else role.capitalize()
 
 
+def token_of(request: Request) -> str:
+    """A browser keeps it in a cookie. The app sends it with every request."""
+    kind, _, given = request.headers.get("authorization", "").partition(" ")
+    is_app = request.url.path.startswith("/api/") and kind.lower() == "bearer"
+    return given if is_app else request.cookies.get(COOKIE, "")
+
+
 def login_of(request: Request, session: Session, now: datetime) -> LoginSession | None:
-    token = request.cookies.get(COOKIE, "")
+    token = token_of(request)
     found = session.get(LoginSession, digest(token)) if token else None
     return found if found and found.expires_at > now.timestamp() else None
 
@@ -115,6 +122,8 @@ def not_for_guests(request: Request) -> None:
 
 
 def sign_in_needed(request: Request, _error: SignInNeeded):
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"detail": "Sign in first"}, 401)
     if "HX-Request" in request.headers:
         return RedirectResponse("/login", 401, {"HX-Redirect": "/login"})
     return RedirectResponse("/login", 303)
@@ -150,16 +159,24 @@ def login(
     name: Annotated[str, Form(max_length=200)] = "",
 ):
     """With a name it is one supervisor. Without one it is a password or PIN from the .env file."""
+    role, person, problem, status = prove(session, settings, now, name, password)
+    if problem:
+        return login_page(request, settings, problem, status, name)
+    return start_session(request, session, now, role, person)
+
+
+def prove(session: Session, settings: Settings, now: datetime, name: str, password: str) -> tuple[str, Supervisor | None, str, int]:
+    """Who it is, or what is wrong and its status. The browser and the app share the count of wrong tries."""
     key = same_name(name)
     if too_many_failures(session, now, key):
-        return login_page(request, settings, "Too many wrong tries. Wait ten minutes.", 429, name)
+        return "", None, "Too many wrong tries. Wait ten minutes.", 429
     person = supervisor_for(session, name, password) if key else None
     role = ("supervisor" if person else None) if key else role_for(settings, password)
     if role is None:
         session.add(LoginFailure(name=key, at=now.timestamp()))
         session.commit()
-        return login_page(request, settings, "That name, password or PIN is not right.", 401, name)
-    return start_session(request, session, now, role, person)
+        return "", None, "That name, password or PIN is not right.", 401
+    return role, person, "", 200
 
 
 def start_session(
@@ -173,14 +190,7 @@ def start_session(
 def begin_session(
     request: Request, session: Session, now: datetime, response: Response, role: str, person: Supervisor | None = None
 ) -> None:
-    token = secrets.token_urlsafe(32)
-    session.exec(delete(LoginSession).where(LoginSession.expires_at <= now.timestamp()))
-    expires_at = (now + SESSION_LENGTH).timestamp()
-    supervisor_id = person.id if person else None
-    session.add(
-        LoginSession(token_hash=digest(token), role=role, supervisor_id=supervisor_id, expires_at=expires_at)
-    )
-    session.commit()
+    token = new_session(session, now, role, person)
     response.set_cookie(
         COOKIE,
         token,
@@ -189,6 +199,18 @@ def begin_session(
         samesite="lax",
         secure=request.url.scheme == "https",
     )
+
+
+def new_session(session: Session, now: datetime, role: str, person: Supervisor | None = None) -> str:
+    token = secrets.token_urlsafe(32)
+    session.exec(delete(LoginSession).where(LoginSession.expires_at <= now.timestamp()))
+    expires_at = (now + SESSION_LENGTH).timestamp()
+    supervisor_id = person.id if person else None
+    session.add(
+        LoginSession(token_hash=digest(token), role=role, supervisor_id=supervisor_id, expires_at=expires_at)
+    )
+    session.commit()
+    return token
 
 
 @router.post("/site", dependencies=[Depends(signed_in)])
@@ -202,7 +224,7 @@ def change_site(request: Request, session: Db, site_id: Annotated[int, Form()]):
 
 def show_site(request: Request, session: Session, site_id: int) -> None:
     """The choice belongs to this sign in, so two people can look at two sites."""
-    found = session.get(LoginSession, digest(request.cookies.get(COOKIE, "")))
+    found = session.get(LoginSession, digest(token_of(request)))
     if found is None:
         return
     found.site_id = site_id

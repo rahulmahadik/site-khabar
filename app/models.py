@@ -71,6 +71,22 @@ class Worker(SQLModel, table=True):
         return f"{self.name}, ID {self.number}" if self.number else f"{self.name}, no ID yet"
 
 
+class AppPhone(SQLModel, table=True):
+    """A phone with the app on it. Of the code and of the key of the phone only a hash is kept."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    worker_id: int = Field(foreign_key="worker.id", index=True)
+    code_hash: str = Field(default="", index=True)
+    code_until: float = 0
+    # Empty until the code was used.
+    token_hash: str | None = Field(default=None, unique=True)
+    name: str = ""
+    added_by: str = ""
+    used_on: date | None = None
+    off_at: datetime | None = None
+    created_at: datetime = Field(default_factory=utc_now)
+
+
 class Visit(SQLModel, table=True):
     """What someone from outside told about a delivery or a visit. It changes no other record by itself."""
 
@@ -193,6 +209,8 @@ class Report(SQLModel, table=True):
     decided_by: str = ""
     told_in_call: str = ""
     paid_at: datetime | None = None
+    # When the manager first had it on a screen.
+    seen_at: datetime | None = None
     compared: bool = False
     same_as: int | None = Field(default=None, foreign_key="report.id", index=True)
     created_at: datetime = Field(default_factory=utc_now)
