@@ -8,6 +8,15 @@ from textwrap import shorten
 from sqlmodel import Session, select
 
 from app import identity, visitor_info, visits
+from app.about_line import (
+    LANGUAGE_QUESTION,
+    NEXT_QUESTION,
+    PRACTICE,
+    SAFETY_QUESTION,
+    TOUR_QUESTION,
+    Tour,
+    likely,
+)
 from app.amounts import brings_something, got_lost
 from app.languages import ENGLISH, say, ways
 from app.models import Call, Site, Worker
@@ -16,7 +25,6 @@ from app.site_words import has_grown, is_only_a_number, nothing_more, numbers_in
 from app.spoken_numbers import digit_runs, spoken_id
 from app.topics import LATER, TOPICS, IdentityShape, VisitShape, instructions
 
-SAFETY_QUESTION = {"type": "noul", "instructions": f"Is this true of the caller: {TOPICS['safety']}?"}
 HELP_QUESTION = {"type": "noul", "instructions": f"Is this true of the caller: {TOPICS['help']}?"}
 VISITOR_QUESTION = {
     "type": "noul",
@@ -40,7 +48,11 @@ STARTS_QUESTION = {
 VISIT_REPLY_QUESTION = REPLY_QUESTION | {
     "instructions": "A visitor's words were read back to them, or they were asked a question. What did they answer?",
 }
-NOBODY_YET = {"said": [], "name": "", "name_en": "", "is": "", "call_back": False, "saved": False}
+NOBODY_YET = {
+    "said": [], "name": "", "name_en": "", "is": "", "call_back": False, "saved": False,
+    # What a yes means in the tour, its last lines and their language, and whether they have told why they call.
+    "tour": "", "lines": [], "spoke": "", "why": False,
+}
 MARK = "visit_ask_rating"
 
 
@@ -70,7 +82,7 @@ def joined(before: list[str], said: str) -> list[str]:
     return [*(words for words in before if words != said and not has_grown(words, said)), said]
 
 
-class FromOutside:
+class FromOutside(Tour):
     """The part of a conversation before the caller is known."""
 
     settled = ""
@@ -94,7 +106,9 @@ class FromOutside:
         return answers
 
     def hear_unknown(self) -> str:
-        open_question = (self.call.draft or {}).get("read_back", "")
+        open_question, tour = (self.call.draft or {}).get("read_back", ""), self.guest["tour"]
+        if self.practises:
+            return self.hear_practice()
         if self.call.state == "message":
             return self.hear_message()
         if self.call.state == "confirming":
@@ -102,33 +116,45 @@ class FromOutside:
         said, visiting = self.turn.said, self.call.state == "visiting"
         if nothing_more(said):
             return self.finish()
+        if tour and (plain_yes(said) or plain_no(said)):
+            return self.say_yes_on_tour() if plain_yes(said) else self.say_no_on_tour()
         answers = self.sort(
-            {
+            ({"next": NEXT_QUESTION, "language": LANGUAGE_QUESTION} if tour else {})
+            | {
                 "safety": SAFETY_QUESTION, "help": HELP_QUESTION, "visitor": VISITOR_QUESTION, "worker": WORKER_QUESTION,
                 "starts": STARTS_QUESTION, "asks": visitor_info.ASKS, "wants": visitor_info.WANTS,
-                "finished": self.finished_question(self.guest["saved"]),
+                "tour": TOUR_QUESTION, "finished": self.finished_question(self.guest["saved"]),
             },
-            open_question,
+            open_question or (self.lines_of(self.guest["lines"]) if tour else ""),
         )
         if answers is None or self.turn.alerted or self.call.danger:
-            return open_question if visiting else ask_who(self.session, self.call)
+            self.stop_tour()
+            return open_question if visiting else self.ask_who_it_is()
         if self.names_a_worker(said):
             return self.find_worker()
         is_visitor = answers["visitor"] >= LIKELY and answers["visitor"] >= answers["starts"]
         is_visitor |= brings_something(said) and max(answers["worker"], answers["starts"]) < LIKELY
         works = max(answers["worker"], answers["starts"]) >= LIKELY and not is_visitor
         wants = [] if works else visitor_info.wanted(answers["asks"], answers["wants"])
+        if tour and not brings_something(said) and (text := self.go_on_with_tour(answers, wants, is_visitor, works)):
+            return text
+        # A friend is a visitor too. Only who has told why they call, such as a driver, gets no tour.
+        gives_an_id = any(len(run) > 2 for run in digit_runs(said))
+        about_it = self.asks_about_it(answers, wants) and not (works or visiting or brings_something(said) or gives_an_id)
+        if about_it and not (is_visitor and (self.guest["why"] or answers["tour"] < LIKELY)):
+            return self.give_tour()
         if answers["finished"] >= SURE and not (is_visitor or works or wants):
             return self.finish()
         if works:
-            self.remember(**{"is": "new" if answers["starts"] >= LIKELY else "worker"})
+            self.stop_tour()
+            self.remember(**{"is": "new" if answers["starts"] >= LIKELY else "worker", "why": True})
             return self.find_worker()
-        if answers["help"] >= LIKELY and not wants and not is_visitor and not digit_runs(said):
-            return self.tell_what_it_does()
         if wants:
             return self.answer_a_question(wants, is_visitor)
         if visiting or is_visitor:
             return self.fill_visit(self.so_far())
+        if tour and likely(answers["next"]) != "name" and (text := self.bring_back_to_tour()):
+            return text
         if self.guest["is"] == "visitor":
             return once(self.call, "visitor_can") or self.finish()
         return self.find_worker()
@@ -137,11 +163,8 @@ class FromOutside:
         number = spoken_id(said, "")
         return bool(number) and self.session.exec(select(Worker.id).where(Worker.number == int(number[:9]))).first() is not None
 
-    def tell_what_it_does(self) -> str:
-        if self.guest["is"] == "visitor":
-            return once(self.call, "visitor_can") or self.say("ask_topic")
-        what = once(self.call, "help_unknown") or once(self.call, "visitor_can")
-        return f"{what} {ask_who(self.session, self.call)}".strip()
+    def ask_who_it_is(self) -> str:
+        return ask_who(self.session, self.call)
 
     # Questions about the site
 
@@ -199,7 +222,8 @@ class FromOutside:
         name = shape.name_en if self.call.language == ENGLISH and not shape.name.isascii() else shape.name
         if name := name.strip(" .।,")[:80]:
             self.remember(name=name, name_en=shape.name_en.strip()[:80])
-        self.remember(said=said, **{"is": "visitor"})
+        self.stop_tour()
+        self.remember(said=said, why=True, **{"is": "visitor"})
         summary = shape.summary.strip()[:600]
         about = "other" if shape.about == "not_said" else shape.about
         rating = shape.rating if 1 <= shape.rating <= 5 else None
@@ -275,9 +299,12 @@ class FromOutside:
             return f"{told} {self.say('yes_or_no')}"
         if reply["no"] >= LIKELY:
             return self.drop()
-        return self.fill_visit([*self.call.draft["said"], f"{LATER}{said}"])
+        text = self.fill_visit([*self.call.draft["said"], f"{LATER}{said}"])
+        return self.say("yes_or_no") if text == asked else text
 
     def save_visit(self) -> str:
+        if self.practises:
+            return self.end_practice()
         if self.call.draft["topic"] == "question":
             return self.keep_question(True, self.say("call_back_yes"))
         visits.keep(self.session, self.call, self.call.draft, self.now)
@@ -290,6 +317,8 @@ class FromOutside:
         return f"{self.say('visit_saved')} {self.say('goodbye', who='')}"
 
     def drop_visit(self) -> str:
+        if self.practises:
+            return self.practise_again()
         if self.call.draft["topic"] == "question":
             text = self.keep_question(False, self.say("call_back_no"))
             self.settled = "done"
@@ -306,10 +335,12 @@ class FromOutside:
         if draft.get("fields") and draft["topic"] in ("visit", "question"):
             visits.keep(self.session, self.call, draft, self.now, follow_up=draft["topic"] == "visit")
             kept = self.say("noted")
+        elif draft.get("topic") == PRACTICE:
+            kept = self.lines_of([self.new_line("try_done") or "try_done 1"])
         elif guest["said"] and (guest["is"] or guest["name"]):
             self.hold_message(guest["said"])
             kept = self.say("noted")
-        self.remember(said=[], saved=True)
+        self.remember(said=[], saved=True, tour="")
         self.call.state, self.call.draft, self.call.misses = "identity" if self.call.source == "phone" else "ended", None, 0
         self.settled = "done"
         return f"{kept} {self.say('goodbye', who='')}".strip()
@@ -378,6 +409,6 @@ class FromOutside:
 
     def for_workers_only(self) -> str:
         """The answer to someone who is not known, when the agent asks for something that only workers get."""
-        if self.guest["is"] == "visitor":
+        if self.guest["is"] == "visitor" or self.guest["tour"]:
             return once(self.call, "visitor_private") or once(self.call, "visitor_can") or self.say("ask_topic")
         return ask_who(self.session, self.call)

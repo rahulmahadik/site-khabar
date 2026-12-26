@@ -10,8 +10,9 @@ from sqlmodel import Session, select
 
 from app import call_back, callers, hours, identity, own_records, pins, records, roll_call, rules
 from app import parts as parts_of
+from app.about_line import SAFETY_QUESTION, TOUR_QUESTION
 from app.danger_talk import DANGER_QUESTIONS, DangerTalk, is_danger, is_no_danger, sounds_hurt
-from app.from_outside import HELP_QUESTION, SAFETY_QUESTION, FromOutside, ask_who
+from app.from_outside import FromOutside, ask_who
 from app.languages import (
     DEFAULT,
     NAMES,
@@ -510,13 +511,11 @@ class Conversation(Notes, DangerTalk, FromOutside):
         if not self.turn.alerted and not self.told_before(self.turn.said):
             self.alert(hurt=sounds_hurt(answers, self.turn.said))
 
-    def hear_safety_first(self) -> str:
-        """A danger is taken from anyone. Returns what the line can do, if they ask that."""
-        answers = self.ask({"safety": SAFETY_QUESTION, "help": HELP_QUESTION})
+    def hear_safety_first(self) -> None:
+        """A danger is taken from anyone."""
+        answers = self.ask({"safety": SAFETY_QUESTION})
         if answers["safety"] >= LIKELY and not self.no_danger:
             self.hear_danger(answers)
-        asks = answers["help"] >= LIKELY and not self.turn.alerted and not digit_runs(self.turn.said)
-        return self.say("help_unknown") if asks else ""
 
     def now_talking_to(self, worker: Worker) -> str:
         self.worker, self.call.worker_id = worker, worker.id
@@ -605,7 +604,9 @@ class Conversation(Notes, DangerTalk, FromOutside):
         """The caller could not be made out, so the words are kept for a supervisor."""
         if nothing_more(self.turn.said):
             return self.finish()
-        self.sort({"safety": SAFETY_QUESTION}, self.say("ask_message"))
+        answers = self.sort({"safety": SAFETY_QUESTION, "tour": TOUR_QUESTION}, self.say("ask_message"))
+        if answers and answers["tour"] >= LIKELY and not self.turn.alerted and not self.guest["why"]:
+            return self.give_tour()
         return self.keep_message(self.so_far() or [self.turn.said])
 
     def keep_message(self, said: list[str], english: str = "") -> str:

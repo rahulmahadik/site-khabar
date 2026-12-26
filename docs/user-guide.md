@@ -147,6 +147,8 @@ A delivery driver, a supplier, a neighbour or a client can use the same line wit
 
 **What visitors may hear.** Under **Settings**, the manager writes up to six short texts: what the site is, the address or a landmark, the gate and timings, whom to ask for, how to deliver, and how to ask for work. The line reads out only these words, in the caller's language. Any other question is noted under **Visitors**, and the line offers that you call back. It never calls a visitor itself, so **Today** shows who is waiting for a call.
 
+**Someone who only wants to know what this is** hears it in three sentences, in their own language, and can hear a little more, try it once or leave a message. The try is a practice: the line reads back what it understood, asks for the yes and says that nothing was saved. It goes into no attendance, pay, report or **Today**. The words stay in the call log like those of every call. A real danger told during a practice still counts.
+
 **Someone new on their first day** only says so and gives their name. With one site they are not asked for it. The line tells them that they are waiting for approval and that the supervisor will tell them where to work, and **Today** shows that a new worker is waiting.
 
 **A poster for the gate.** Under **Settings**, type the number of your phone line if you have one, choose a third language and press **Make the poster**. The square code opens a short feedback page in the phone's browser, in ten Indian languages and English, without a sign in. What is sent there also lands under **Visitors**. Open the console with its public address before you print, because the code holds that address. **Close the feedback page** makes printed posters stop working, and the next poster gets a new code.

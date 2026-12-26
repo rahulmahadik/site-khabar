@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 from starlette.concurrency import run_in_threadpool
 
-from app import call_back, identity, noting, pins, roll_call, rules
+from app import about_line, call_back, identity, noting, pins, roll_call, rules
 from app.agent_input import (
     AgentBody,
     Choice,
@@ -450,6 +450,21 @@ def who_is_it(session: Session, call: Call, conversation: Conversation, words: s
     return answer("message" if call.state == "message" else "ask", say)
 
 
+def on_tour(session: Session, sarvam: Sarvam, call: Call, now: datetime, topic: str, body: CallBody, words: str) -> dict:
+    """Whoever only wants to try the line gets a practice from every tool, and nothing of it is noted."""
+    with within(ANSWER_WITHIN):
+        if words:
+            turn = hear(session, sarvam, call, words, now)
+            return answer(turn.status, turn.reply, waiting_for_yes(call))
+        conversation = talk(session, call, now, sarvam)
+        kind = SHAPES.get(topic) if topic not in LISTS and not body.question() else None
+        shape = kind(**{key: getattr(body, key) for key in kind.model_fields if hasattr(body, key)}) if topic in about_line.READ and kind else None
+        say = conversation.practise_shape(topic, shape)
+    session.add(call)
+    session.commit()
+    return answer(conversation.outcome, say, waiting_for_yes(call))
+
+
 def who_after(session: Session, call: Call, say: str) -> dict:
     """The advice about a danger, and then the question who is calling."""
     asked = ask_who(session, call)
@@ -465,7 +480,10 @@ def prepare(
     call = find_call(session, body, now)
     conversation = talk(session, call, now, sarvam if call.waiting else None)
     if call.worker_id is None:
-        return who_is_it(session, call, conversation, getattr(body, "words", "") or getattr(body, "summary", ""))
+        words = getattr(body, "words", "") or getattr(body, "summary", "")
+        if conversation.guest["tour"] and (words or conversation.practises):
+            return on_tour(session, sarvam, call, now, topic, body, words)
+        return who_is_it(session, call, conversation, words)
     call_back.ask_next_time(session, call)
     about = None
     if isinstance(body, TopicBody) and (body.for_another_worker or body.for_employee_id):
@@ -512,6 +530,7 @@ def settle_identity(body: Annotated[IdentityBody, sent(IdentityBody)], session: 
     if body.name:
         conversation.remember(name=body.name[:80], name_en=body.name_en[:80])
     words = body.words or (body.name if conversation.guest["is"] == "visitor" else "")
+    words = words or (body.name if conversation.guest["tour"] else "")
     if words and not body.employee_id:
         with within(ANSWER_WITHIN):
             turn = hear(session, sarvam, call, words, now)
@@ -564,13 +583,15 @@ def check_pin(body: Annotated[PinBody, sent(PinBody)], session: Db, sarvam: Voic
 
 
 @router.post("/message")
-def message(body: Annotated[NoteBody, sent(NoteBody)], session: Db, now: Now) -> dict:
+def message(body: Annotated[NoteBody, sent(NoteBody)], session: Db, sarvam: Voice, now: Now) -> dict:
     """Keeps the words of a caller nobody could place, for a supervisor to assign."""
     call = find_call(session, body, now)
     conversation = talk(session, call, now)
     if call.worker_id:
         return answer("not_saved", conversation.say("dropped"))
     said = body.summary or body.summary_en
+    if said and conversation.guest["tour"]:
+        return on_tour(session, sarvam, call, now, "message", body, said)
     if nothing_more(said) or (not said and conversation.guest["saved"]):
         return sum_up(session, call, now)
     if not said:
@@ -650,6 +671,7 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
     if told and call.worker_id:
         return answer("saved", conversation.say("already_saved"))
     if call.worker_id is None and not held_back(session, call):
+        conversation.stop_tour()
         return who_after(session, call, say)
     return answer("done", say)
 
@@ -706,7 +728,7 @@ def request(body: Annotated[RequestBody, sent(RequestBody)], session: Db, sarvam
             turn.status = conversation.outcome
             session.add_all([call, turn])
             session.commit()
-        if body.finished and call.worker_id is None and turn.status in ("ask", "message"):
+        if body.finished and call.worker_id is None and turn.status in ("ask", "message") and not (call.guest or {}).get("tour"):
             # Nothing more is asked of someone who has said that this was all.
             return sum_up(session, call, now)
     return answer(turn.status, reply, waiting_for_yes(call))
@@ -754,6 +776,12 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam
         call_back.answered_in(session, call, SITE_WORDS[body.answer][call.language][0])
         session.commit()
         return answer("done", f"{conversation.say('back_noted')} {conversation.say('ask_topic')}")
+    if call.worker_id is None and not waiting and body.answer and conversation.guest["tour"]:
+        practises = conversation.practises
+        reply = conversation.help_to_practise() if practises else conversation.say_yes_on_tour() if body.answer == "yes" else conversation.say_no_on_tour()
+        session.add(call)
+        session.commit()
+        return answer(conversation.outcome, reply)
     if call.worker_id is None and not waiting:
         # There is nothing to say yes to, so this answers "anything else?" or comes after the end.
         return answer("ask", conversation.say("ask_topic")) if body.answer == "yes" else sum_up(session, call, now)
@@ -789,7 +817,9 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam
             turn.record = {"topic": "all", "shown": {}}
             turn.reply = f"{conversation.save_all()} {conversation.say_goodbye()}"
         else:
+            practises = conversation.practises
             turn.reply = conversation.save()
+            turn.status = "ask" if practises else turn.status
     call.last_at = utc_now()
     session.add_all([call, turn])
     session.commit()

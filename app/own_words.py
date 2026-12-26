@@ -10,7 +10,7 @@ from app.conversation import Conversation, TurnInProgress, after_a_failure, clai
 from app.models import Call, Turn, utc_now
 from app.parts import words_of
 from app.sarvam import Sarvam, SarvamUnavailable, time_left
-from app.site_words import has_grown
+from app.site_words import has_grown, plain_no, plain_yes
 
 LOOK_AGAIN = 0.2
 # While a sentence is still being said, its next version comes within seconds.
@@ -30,7 +30,9 @@ def is_answered(call: Call, last: Turn | None, words: str) -> bool:
     if last is None or not last.status or words_of(last.said) != words_of(words):
         return False
     if last.status != "confirm":
-        return True
+        # In the tour one offer comes after the other, so a second yes is the answer to the next one.
+        offered = (call.guest or {}).get("tour") and (plain_yes(words) or plain_no(words))
+        return not offered or utc_now() - last.started_at < IN_ONE_BREATH
     before = call.before or {}
     if before.get("turn") == last.id and (before["danger"] or before["state"] == "confirming") and before["noted"] == call.noted:
         # The question was open already and these words did not settle it, so the same "no" is a new answer.

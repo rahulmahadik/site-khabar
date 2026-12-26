@@ -38,10 +38,10 @@ def test_the_example_fits_what_is_still_missing(tell, yes, db):
     assert "एक दिन की छुट्टी चाहिए" in tell("तुम क्या कर सकते हो", **HELP)["say"]
 
 
-def test_an_unknown_caller_hears_what_the_line_is_for_and_is_asked_who_they_are(tool, tell, db):
+def test_an_unknown_caller_hears_what_the_line_is_and_can_still_say_who_they_are(tool, tell, db):
     answer = tell("यह क्या है", phone=OTHER_PHONE, **HELP)
     assert answer["status"] == "ask"
-    assert say("hi-IN", "help_unknown") in answer["say"] and answer["say"].endswith(say("hi-IN", "ask_identity"))
+    assert answer["say"].startswith(say("hi-IN", "tour")) and say("hi-IN", "ask_identity") not in answer["say"]
     known(tool)
     after = tell("तुम क्या कर सकते हो", phone=OTHER_PHONE, **HELP)
     assert say("hi-IN", "help_other") in after["say"] and "मज़दूरी" not in after["say"]
@@ -51,13 +51,12 @@ def test_an_unknown_caller_hears_what_the_line_is_for_and_is_asked_who_they_are(
 
 def test_an_unknown_caller_can_ask_on_the_browser_line_too(stranger, sarvam):
     reply = stranger.speak("यह क्या है", help=0.95)
-    assert say("hi-IN", "help_unknown") in reply and say("hi-IN", "no_id") in reply
-    assert "extract" not in sarvam.calls
+    assert say("hi-IN", "tour") in reply and "extract" not in sarvam.calls
 
 
 def test_a_cry_for_help_is_a_danger_and_not_a_question(tell, tool, db):
     answer = tell("मदद करो, आग लगी है", phone=OTHER_PHONE, danger=0.95, **HELP)
-    assert answer["say"].startswith(say("hi-IN", "danger_to_check")) and say("hi-IN", "help_unknown") not in answer["say"]
+    assert answer["say"].startswith(say("hi-IN", "danger_to_check")) and say("hi-IN", "tour") not in answer["say"]
 
 
 def test_help_is_answered_and_the_notes_stay(tell, yes, db):
