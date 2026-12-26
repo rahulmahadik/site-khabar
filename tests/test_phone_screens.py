@@ -308,3 +308,31 @@ def test_the_console_can_be_put_on_the_home_screen(client):
     assert (app["name"], app["display"]) == ("Site Khabar", "standalone")
     assert all(client.get(icon["src"]).headers["content-type"] == "image/png" for icon in app["icons"])
     assert client.get("/static/sw.js").headers["service-worker-allowed"] == "/"
+
+
+def test_the_buttons_of_a_pretended_call_stay_while_the_voice_plays(open_at, site, monkeypatch):
+    with Session(site[1].state.engine) as session:
+        report = Report(draft_id=str(uuid4()), worker_id=1, topic="advance", amount_paise=200_000, routed_to="manager", said="x")
+        session.add(report)
+        session.flush()
+        given = Answer(worker_id=1, report_id=report.id, kind="approved", words="Yes", spoken="हाँ", language="hi-IN", status="waiting", mode="demo")
+        session.add(given)
+        session.commit()
+        address = f"/answers/{given.id}/play"
+    page = open_at(390)
+    monkeypatch.setitem(site[1].state._state, "demo", True)
+    page.goto(address)
+    page.click("[value=pick_up]")
+    page.locator("audio").wait_for()
+    page.locator("audio").evaluate("async (sound) => { while (!sound.currentTime) await new Promise((next) => setTimeout(next, 50)); }")
+    expect(page.locator("[name=words][required]")).to_be_visible()
+    expect(page.locator("[value=hang_up]")).to_be_visible()
+
+
+def test_the_made_up_challan_opens_with_a_real_tap(open_at, site, monkeypatch):
+    page = open_at(390)
+    monkeypatch.setitem(site[1].state._state, "demo", True)
+    page.goto("/stock")
+    page.click("[data-open=photo]")
+    page.click("[name=made_up]")
+    expect(page.locator("#challan [name=supplier]")).to_have_value("Made-up Traders")

@@ -18,7 +18,8 @@ document.addEventListener("submit", (event) => {
   const button = event.submitter ?? event.target.querySelector("button");
   if (!busy || !button) return;
   button.textContent = busy;
-  button.disabled = true;
+  // Only after the browser has read the form, because the value of a disabled button is not sent.
+  setTimeout(() => (button.disabled = true));
 });
 
 // The list of parts on a long page marks the one that was chosen.
@@ -137,5 +138,5 @@ document.addEventListener("playing", (event) => showSound(event, true), true);
 function showSound(event, works) {
   if (event.target.tagName !== "AUDIO") return;
   const problem = event.target.closest("div").nextElementSibling;
-  if (problem) problem.hidden = works;
+  if (problem?.matches("[role=alert]")) problem.hidden = works;
 }
