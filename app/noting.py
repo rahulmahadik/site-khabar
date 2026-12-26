@@ -1,5 +1,5 @@
 """What a caller has told in this call. Each thing is noted in the same breath, without a question, and can be changed at
-any time. One yes at the end saves all of it."""
+any time. One yes at the end saves what counts."""
 
 from concurrent.futures import ThreadPoolExecutor
 from contextvars import copy_context

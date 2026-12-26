@@ -274,3 +274,9 @@ def test_other_words_do_not_take_anything_back(words):
 
 def test_no_way_to_take_words_back_is_a_yes():
     assert not [words for _, words in BACK if plain_yes(words) or not takes_back(words)]
+
+
+def test_the_screen_asks_for_a_yes_only_where_one_is_needed(call):
+    phone, needs, goes = call(), "are saved after a yes.", "It goes to the manager when the worker says that this was all."
+    assert goes in (page := phone.speak("पगार बढ़वा दो", WISH, topic="wish")) and needs not in page
+    assert needs in (page := phone.speak("दो हज़ार एडवांस चाहिए", ADVANCE, topic="advance")) and goes not in page
