@@ -168,6 +168,7 @@ templates.env.filters.update(
     initials=initials,
     unconfirmed=unconfirmed,
     html_lang=lambda code: LANGUAGES[supported(code)]["html"],
+    not_heard=lambda code: LANGUAGES[supported(code)]["say"]["say_again"][0],
 )
 templates.env.globals.update(
     names_of=names_of,

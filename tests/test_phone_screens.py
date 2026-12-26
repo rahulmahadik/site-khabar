@@ -17,6 +17,7 @@ from sqlmodel import Session
 from app.config import Settings
 from app.db import make_engine
 from app.deps import site_now
+from app.languages import LANGUAGES
 from app.main import create_app
 from app.models import Answer, Report, Site
 from app.sample_week import fill
@@ -90,6 +91,16 @@ def site(tmp_path_factory):
     yield f"http://localhost:{listener.getsockname()[1]}", app
     server.should_exit = True
     thread.join(10)
+
+
+# A microphone that gives one even tone, or nothing at all.
+MICROPHONE = """(loud) => { navigator.mediaDevices.getUserMedia = async () => {
+  const context = new AudioContext(), tone = context.createOscillator(), level = context.createGain(), out = context.createMediaStreamDestination();
+  level.gain.value = loud;
+  tone.connect(level).connect(out);
+  tone.start();
+  return out.stream;
+} }"""
 
 
 @pytest.fixture
@@ -186,6 +197,7 @@ def test_a_call_fills_the_phone_and_shows_each_state(open_at, site, height):
     talk, button = page.locator("#talk"), page.get_by_role("button", name="Speak", exact=True)
     expect(talk).to_have_attribute("data-state", "speaking")
     expect(talk).to_have_attribute("data-state", "ready")
+    page.evaluate(MICROPHONE, 0.05)
     line, big = page.locator("#line").bounding_box(), button.bounding_box()
     assert (line["x"], line["y"], line["width"], line["height"]) == (0, 0, 360, height)
     assert big["width"] >= 100 and big["y"] + big["height"] < height
@@ -200,6 +212,30 @@ def test_a_call_fills_the_phone_and_shows_each_state(open_at, site, height):
     expect(talk).to_have_attribute("data-state", "speaking")
     page.get_by_role("link", name="Hang up").click()
     expect(page.get_by_text("Who is calling?")).to_be_visible()
+
+
+@pytest.mark.parametrize(("loud", "is_sent"), [(0, False), (0.002, False), (0.05, True)])
+def test_silence_is_never_sent_as_a_yes(open_at, site, loud, is_sent):
+    site[1].state.sarvam.script = {"said": "हाँ जी"}
+    page = open_at(390)
+    page.goto("/voice")
+    page.get_by_role("button", name="Start call").click()
+    talk, button = page.locator("#talk"), page.get_by_role("button", name="Speak", exact=True)
+    expect(talk).to_have_attribute("data-state", "ready")
+    turns = []
+    page.on("request", lambda request: turns.append(request.url) if request.url.endswith("/turns") else None)
+    page.evaluate(MICROPHONE, loud)
+    button.click()
+    expect(talk).to_have_attribute("data-state", "listening")
+    page.wait_for_timeout(700)
+    button.click()
+    if is_sent:
+        expect(page.locator("#log .bubble")).to_have_count(3)
+    else:
+        expect(talk).to_have_attribute("data-state", "unheard")
+        expect(page.locator("#talk [data-status]")).to_have_text(LANGUAGES["hi-IN"]["say"]["say_again"][0])
+        expect(button).to_be_enabled()
+    assert len(turns) == int(is_sent)
 
 
 def test_a_reply_that_cannot_be_played_does_not_hold_up_the_call(open_at, site, monkeypatch):
@@ -226,6 +262,7 @@ def test_without_internet_nothing_is_shown_as_saved(open_at):
     page.evaluate("navigator.serviceWorker.ready.then(() => true)")
     page.get_by_role("button", name="Start call").click()
     expect(page.locator("#talk")).to_have_attribute("data-state", "ready")
+    page.evaluate(MICROPHONE, 0.05)
     page.context.set_offline(True)
     expect(page.locator("#offline")).to_be_visible()
     button = page.get_by_role("button", name="Speak", exact=True)

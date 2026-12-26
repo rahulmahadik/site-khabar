@@ -5,6 +5,8 @@
   const MAX_SECONDS = 120;
   const QUIET_CHECKS = 3;
   const BITS_A_SECOND = 48000;
+  // The loudest moment has to reach this, 45 decibels below full. From silence a yes could be heard.
+  const SOFTEST = 10 ** (-45 / 20);
   let recording = null;
   let player = null;
   let sentAt = 0;
@@ -95,6 +97,7 @@
     part("blocked").hidden = true;
     const context = new AudioContext();
     const meter = context.createAnalyser();
+    meter.fftSize = 8192;
     context.createMediaStreamSource(stream).connect(meter);
     const sound = new Float32Array(meter.fftSize);
     const parts = [recordPart(stream)];
@@ -102,10 +105,15 @@
     let partBegan = began;
     let usual = 0;
     let quiet = 0;
+    let loudest = 0;
+    const listen = () => {
+      meter.getFloatTimeDomainData(sound);
+      loudest = sound.reduce((most, value) => Math.max(most, Math.abs(value)), loudest);
+    };
     const timer = setInterval(() => {
       const now = Date.now();
       if (now - began >= MAX_SECONDS * 1000) return finish();
-      meter.getFloatTimeDomainData(sound);
+      listen();
       const level = Math.sqrt(sound.reduce((sum, value) => sum + value * value, 0) / sound.length);
       usual = usual ? usual * 0.98 + level * 0.02 : level;
       quiet = level < usual / 3 ? quiet + 1 : 0;
@@ -120,6 +128,9 @@
     async function finish() {
       part("mic").disabled = true;
       clearInterval(timer);
+      listen();
+      // A meter that never ran says nothing about the voice.
+      const heardNobody = context.state === "running" && loudest < SOFTEST;
       parts.at(-1).stop();
       const files = new DataTransfer();
       for (const file of await Promise.all(parts.map((one) => one.file))) files.items.add(file);
@@ -127,6 +138,12 @@
       context.close();
       recording = null;
       if (talk !== form()) return;
+      if (heardNobody) {
+        part("mic").disabled = false;
+        status("unheard");
+        part("status").textContent = lastReply()?.dataset.unheard || part("status").textContent;
+        return;
+      }
       talk.elements.audio.files = files.files;
       if (talk.elements.words) talk.elements.words.value = "";
       start();
