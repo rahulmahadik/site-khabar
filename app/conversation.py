@@ -25,6 +25,7 @@ from app.languages import (
     say_time,
     spoken_now,
     supported,
+    with_day,
 )
 from app.models import (
     Alert,
@@ -162,6 +163,20 @@ def without_doubles(items: list[dict], amount: str) -> list[dict]:
         elif much and not same["fields"][amount]:
             kept[kept.index(same)] = item
     return kept
+
+
+def iso(day: date | None) -> str:
+    return day.isoformat() if day else ""
+
+
+def with_what_was_known(item: dict, old: Report) -> dict:
+    """"For tomorrow" adds a day to what was asked for before, and a new quantity keeps the day."""
+    fields = item["fields"]
+    if fields["needed_on"] and not fields["quantity"]:
+        return item | {"fields": fields | {"quantity": old.quantity, "spoken": old.spoken}, "shown": item["shown"] | {"How much": old.quantity or "Not said"}}
+    if old.needed_on and not fields["needed_on"]:
+        return item | {"fields": fields | {"needed_on": iso(old.needed_on)}, "shown": item["shown"] | {"Needed": f"{old.needed_on:%d %b %Y}"}}
+    return item
 
 
 def in_place_of(item: dict, old: Report) -> dict:
@@ -708,7 +723,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
         return self.hear_among_notes(answers, self.change_asked_for(answers))
 
     def hear_short_answer(self, answers: dict) -> str:
-        """Words that only answer what the line has just said, or hold the talk. Nothing in them is a report."""
+        """Words that only answer what the agent has just said, or hold the talk. Nothing in them is a report."""
         if self.turn.alerted or self.call.danger:
             return ""
         kind, sure = self.turn_is(answers), max(answers[topic] for topic in TOPICS)
@@ -748,8 +763,9 @@ class Conversation(Notes, DangerTalk, FromOutside):
                 return self.tell()
             self.separate = True
         does = "" if does == "changes" else does
-        if self.no_danger == "safe" and not does and set(self.topics_in(answers)) <= {"safety"} and not self.is_all(answers):
-            # "There is no danger, all is well" is good to hear, and nothing to note.
+        else_told = any(answers[topic] >= MAYBE for topic in TOPICS if topic != "safety")
+        if self.no_danger == "safe" and not does and not else_told and not self.is_all(answers):
+            # "There is no danger, all is well" is good to hear, and nothing to note. What may be a request is never dropped.
             self.answers.append(f"{self.okay()},")
             return self.tell().rstrip(",")
         self.take_found(answers)
@@ -822,6 +838,9 @@ class Conversation(Notes, DangerTalk, FromOutside):
         if "wish" in found and "wages" not in sure:
             # "This pay is not enough" asks nobody for the sum.
             parts = [part.model_copy(update={"topic": "wish"}) if part.topic == "wages" else part for part in parts]
+        if "wish" in found and "transport" not in found:
+            # A vehicle for tomorrow is for the manager to send. There is no ride to write down yet.
+            parts = [part.model_copy(update={"topic": "wish"}) if part.topic == "transport" else part for part in parts]
         missing = parts_of.missing_from(parts, sure)
         if missing:
             # Better noted from the whole sentence than passed over in silence.
@@ -1022,7 +1041,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
         return f"{own} {self.say('help_offer')}"
 
     def offered_more(self) -> str:
-        """The last reply, if it told what the line can do and offered to tell the rest."""
+        """The last reply, if it told what the agent can do and offered to tell the rest."""
         turns = select(Turn).where(Turn.call_id == self.call.id, Turn.done, Turn.id != self.turn.id)
         last = self.session.exec(turns.order_by(Turn.started_at.desc())).first()
         return last.reply if last and self.say("help_offer") in last.reply else ""
@@ -1059,11 +1078,11 @@ class Conversation(Notes, DangerTalk, FromOutside):
             raise self.already_saved(existing)
         self.read_attendance(day, half_days, minutes)
 
-    def noted_day(self, day: date) -> SimpleNamespace | None:
+    def noted_day(self, day: date, topic: str = "attendance") -> SimpleNamespace | None:
         """What this call has noted for that day. New words about it leave the rest as it was."""
         about = self.call.draft["about"]
         for note in [] if self.separate else self.call.noted:
-            if (note["topic"], note["about"], note["fields"].get("day")) == ("attendance", about, day.isoformat()):
+            if (note["topic"], note["about"], note["fields"].get("day")) == (topic, about, day.isoformat()):
                 return SimpleNamespace(**note["fields"])
         return None
 
@@ -1096,10 +1115,16 @@ class Conversation(Notes, DangerTalk, FromOutside):
             raise rules.Missing("bad_time")
         start, end = hours.site_hours(self.site) or (None, None)
         came = left = None
-        if shape.came:
-            came = hours.work_out_time(shape.came, shape.came_part, day, self.now, start)
+        noted = self.noted_day(day, "times")
+        # "Came at half past eight, left at seven" can arrive in two parts, and then the second time stands in both fields.
+        twice = noted and noted.came is not None and shape.came == shape.left and shape.came_part == "not_said"
+        if shape.came and not twice:
+            part = shape.came_part
+            if shape.left and part == "not_said":
+                part = hours.part_that_fits(shape.came, shape.left, shape.left_part, day, self.now, start, end)
+            came = hours.work_out_time(shape.came, part, day, self.now, start)
         if shape.left:
-            after = came if came is not None else old and old.came
+            after = came if came is not None else noted.came if twice else old and old.came
             left = hours.work_out_time(shape.left, shape.left_part, day, self.now, end, after)
         elif old and old.left is not None and old.left <= came:
             raise rules.Missing("bad_time")
@@ -1205,10 +1230,11 @@ class Conversation(Notes, DangerTalk, FromOutside):
             return self.say("about_advance", amount=rules.rupees(record.amount_paise))
         if record.topic == "leave":
             return self.about_leave(record.leave_from, record.leave_to)
+        if record.topic == "material":
+            what = record.spoken or rules.with_quantity(record.item, record.quantity)
+            return with_day(self.call.language, what, record.needed_on)
         if record.spoken:
             return record.spoken
-        if record.topic == "material":
-            return rules.describe_request(record)
         if record.item:
             return rules.with_quantity(record.item, str(record.item_count or ""))
         return shorten(record.summary, 120, placeholder="").strip(" .।,")
@@ -1275,7 +1301,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
     def fill_leave(self, shape) -> None:
         said = " ".join(self.call.draft["said"])
         only_the_first = shape.first_day != "not_said" and shape.last_day == "not_said" and not shape.number_of_days
-        # A phone tool can come without the words themselves. Then there is nothing to judge by, and the line asks.
+        # A phone tool can come without the words themselves. Then there is nothing to judge by, and the agent asks.
         if only_the_first and said not in ("", "leave") and not names_more_than_a_day(said):
             shape = shape.model_copy(update={"last_day": shape.first_day, "last_date": shape.first_date, "last_month": shape.first_month})
         start, end, days = rules.work_out_leave(shape, self.today)
@@ -1335,7 +1361,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
         return self.sarvam.decide({"worker_said": said}, {"wages": topic_questions()["wages"]})["wages"] >= SURE
 
     def fill_wages(self, _shape) -> None:
-        """A question is answered in full. Only what the line cannot know goes to the manager, and only once."""
+        """A question is answered in full. Only what the agent cannot know goes to the manager, and only once."""
         said = " / ".join(self.call.draft["said"])
         asked = {"Question": "Wages and dues"}
         if self.is_noted(said) and not (self.may_hear_private and self.worker.verified):
@@ -1373,7 +1399,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
         return True
 
     def fill_wish(self, shape) -> None:
-        """For the manager, in the words of the worker. The line only says shortly what it understood."""
+        """For the manager, in the words of the worker. The agent only says shortly what it understood."""
         said = in_order(self.call.draft["said"]).strip()
         spoken = shape.read_back.strip(" .।?")
         self.set_fields(
@@ -1446,12 +1472,13 @@ class Conversation(Notes, DangerTalk, FromOutside):
         name, spoken_amount = own_words(item, without_ending(asked.name_said), asked.summary), amount
         if amount and name != item:
             spoken_amount = f"{asked.quantity:.10g} {own_words('', asked.unit_said)}".strip()
+        needed_on = rules.needed_on(asked, self.today)
         return {
             "fields": {
-                "item": item, "quantity": amount, "spoken": rules.with_quantity(name, spoken_amount),
+                "item": item, "quantity": amount, "needed_on": needed_on.isoformat() if needed_on else "", "spoken": rules.with_quantity(name, spoken_amount),
                 "summary": said, "summary_en": f"{rules.with_quantity(item, amount)} needed",
             },
-            "shown": {"Material": item, "How much": amount or "Not said", "Status": "Request only"},
+            "shown": {"Material": item, "How much": amount or "Not said"} | ({"Needed": f"{needed_on:%d %b %Y}"} if needed_on else {}) | {"Status": "Request only"},
             "read": asked.model_dump(),
         }
 
@@ -1463,7 +1490,10 @@ class Conversation(Notes, DangerTalk, FromOutside):
         for item in without_doubles(items, amount):
             fields = item["fields"]
             old = self.earlier_today(topic, fields["item"], **{amount: fields[amount]}) if fields["item"] else None
-            if old and getattr(old, amount) == fields[amount]:
+            if old and topic == "material":
+                item = with_what_was_known(item, old)
+                fields = item["fields"]
+            if old and getattr(old, amount) == fields[amount] and (topic != "material" or fields["needed_on"] == iso(old.needed_on)):
                 known = old
                 continue
             kept.append(in_place_of(item, old) if old and (topic == "material" or fields[amount]) else item)

@@ -12,7 +12,7 @@ from tests.test_sites import PAGES
 
 # Names of files, settings and the hackathon stay as they are.
 KEPT = r"Ctrl|Cmd|Mac|Enter|CSV|GitHub|Sarvam key|PDF|MB|PIN|[A-Z]+(_[A-Z]+)+|\.env|Voice Agents|Sarvam Year-End Hackathon|English|[A-Z]{1,2}"
-MORE = ["/settings", "/workers/1", "/workers/1/edit", "/workers/new", "/wages/1", "/print/incident/1", "/reports/new", "/announcements/new", "/settings/supervisors"]
+MORE = ["/settings", "/workers/1", "/workers/1/edit", "/workers/new", "/wages/1", "/print/incident/1", "/reports/new", "/announcements/new", "/settings/supervisors", "/suppliers"]
 
 
 @pytest.fixture
@@ -28,21 +28,28 @@ def strings(value) -> set[str]:
     return {" ".join(value.split())} if isinstance(value, str) else set()
 
 
-def test_every_page_is_in_hindi_except_what_people_wrote(hindi, db):
-    fill(db, FRIDAY)
+def words_of_people(db) -> re.Pattern:
+    """Everything that stands in the records, which stays as it was written."""
     written = {"peepal", "Read in", MANAGER, SUPERVISOR, "Arun Das"}
     for table in SQLModel.metadata.sorted_tables:
         for row in db.connection().execute(select(table)):
             written |= strings([json.loads(json.dumps(value, default=str)) for value in row])
     written |= {f"{line} {unit}" for line in written for unit in ("bags", "bricks")} | {"Stuck:", "bags left"}
-    known = re.compile("|".join(re.escape(text) for text in sorted(written, key=len, reverse=True) if len(text) > 2))
+    return re.compile("|".join(re.escape(text) for text in sorted(written, key=len, reverse=True) if len(text) > 2))
+
+
+def left_in_english(page: str, known: re.Pattern) -> list[str]:
+    texts = [unescape(part["label"] or part["text"] or "") for part in PARTS.finditer(page)]
+    return [text.strip() for text in texts if re.search("[A-Za-z]{3}", re.sub(KEPT, "", known.sub("", text)))]
+
+
+def test_every_page_is_in_hindi_except_what_people_wrote(hindi, db):
+    fill(db, FRIDAY)
+    known = words_of_people(db)
     for page in [page for page in PAGES if ".csv" not in page] + MORE:
         response = hindi.get(page)
         assert response.status_code == 200 and '<html lang="hi"' in response.text or page == "/board", page
-        for part in PARTS.finditer(response.text):
-            text = unescape(part["label"] or part["text"] or "")
-            rest = re.sub(KEPT, "", known.sub("", text))
-            assert not re.search("[A-Za-z]{3}", rest), (page, text.strip())
+        assert left_in_english(response.text, known) == [], page
 
 
 @pytest.mark.parametrize(

@@ -88,7 +88,7 @@ MENU = [
     (
         "Records",
         [
-            ("/voice", "Worker line", "mic"),
+            ("/voice", "Talk to the agent", "mic"),
             ("/calls", "Call log", "phone"),
             ("/changes", "Changes", "history"),
             ("/print/week", "Weekly report", "printer"),

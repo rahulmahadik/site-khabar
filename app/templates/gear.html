@@ -4,7 +4,7 @@
 {% set can_edit = request.state.can_edit %}
 {% block title %}Safety gear, Site Khabar{% endblock %}
 {% block main %}
-{% call ui.header("Safety gear", "Who has what. Give gear here when a worker asks for it on the line.") %}<a href="/gear/export.csv" class="button-quiet">{{ icon("download") }}Download CSV</a>{% if can_edit %}<button type="button" data-open="give" class="button">{{ icon("plus") }}Give gear</button>{% endif %}{% endcall %}
+{% call ui.header("Safety gear", "Who has what. Give gear here when a worker asks for it in a call.") %}<a href="/gear/export.csv" class="button-quiet">{{ icon("download") }}Download CSV</a>{% if can_edit %}<button type="button" data-open="give" class="button">{{ icon("plus") }}Give gear</button>{% endif %}{% endcall %}
 {% if workers %}
 <ul class="mb-5 grid gap-3 sm:grid-cols-2 sm:gap-4">
   {% for item, people in missing %}
@@ -15,7 +15,7 @@
 {% endif %}
 {% if asked %}
 <section class="panel mb-5 overflow-hidden" aria-labelledby="asked">
-  <h2 id="asked" class="border-b border-line px-5 py-4 font-semibold">Asked for on the line</h2>
+  <h2 id="asked" class="border-b border-line px-5 py-4 font-semibold">Asked for in a call</h2>
   <ul class="divide-y divide-line">{% for report, worker in asked %}<li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"><span><span class="font-semibold">{{ report.item }}{% if report.item_count > 1 %}, {{ report.item_count }}{% endif %}</span><span class="block text-sm text-muted">{{ worker.label }}, {{ report.created_at | when }}</span></span>{% if can_edit %}<form method="post" action="/gear" data-busy="Saving"><input type="hidden" name="worker_id" value="{{ worker.id }}"><input type="hidden" name="item" value="{{ report.item }}"><input type="hidden" name="count" value="{{ report.item_count or 1 }}"><input type="hidden" name="report_id" value="{{ report.id }}"><button class="button-quiet py-2">Given</button></form>{% endif %}</li>{% endfor %}</ul>
 </section>
 {% endif %}

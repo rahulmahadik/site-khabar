@@ -308,7 +308,7 @@ def test_a_visitor_plays_one_worker(demo, key, answer):
     page = demo.post("/try", data={"call_id": call_id, "words": said}).text
     assert say("hi-IN", f"alert_{answer}") in page and 'href="/emergency"' in page
     assert f"Roll-call: {answer.replace('_', ' ')}" in page
-    # The made-up calls go on and leave the visitor's answer alone.
+    # The sample calls go on and leave the visitor's answer alone.
     call = board(demo, 60)["hi-IN"]
     assert (call.answer, call.said, call.rang_back) == (answer, said, call_id)
     assert call.floor == ("Second floor" if key == "friend_hurt" else "")

@@ -1,6 +1,6 @@
 # More checks, for docs/benchmarks.md. Written before the first run. The answers are not changed after seeing results.
 
-# The safety roll-call asks: are you safe? An empty answer means that the line must ask again.
+# The safety roll-call asks: are you safe? An empty answer means that the agent must ask again.
 [[safe]]
 language = "hi-IN"
 said = "हाँ जी, मैं नीचे मैदान में आ गया हूँ"
@@ -172,7 +172,7 @@ language = "en-IN"
 said = ["I worked the full day today", "Sorry, only half a day"]
 saved = { topic = "attendance", part = "half" }
 
-# Made-up delivery papers. look is how the picture is spoiled. For a name, any of the words counts.
+# Sample delivery papers. look is how the picture is spoiled. For a name, any of the words counts.
 [[challan]]
 look = "clear"
 supplier = "Shree Balaji Traders"

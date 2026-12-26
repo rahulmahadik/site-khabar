@@ -1,4 +1,4 @@
-// The start page: a made-up call that plays by itself, sound only when it is pressed, and nothing that moves for people who asked for calm.
+// The start page: a sample call that plays by itself, sound only when it is pressed, and nothing that moves for people who asked for calm.
 const play = document.getElementById("play");
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const STEPS = [400, 3300, 4000, 4700, 5900, 7300, 8100], AGAIN = 13500;

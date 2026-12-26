@@ -23,6 +23,8 @@ from app.models import (
     Review,
     Ride,
     Site,
+    SupplierCall,
+    SupplyAsk,
     Turn,
     Visit,
 )
@@ -69,7 +71,7 @@ def remove_from_site(session: Session, before: datetime, with_unknown: bool) -> 
     visits = ids(Visit, Visit.created_at < before, Visit.status == "closed", or_(Visit.site_id.is_not(None), with_unknown))
     calls = [call_id for call_id in calls if call_id not in set(open_visits(session))]
     reviews = ids(Review, Review.created_at < before, Review.status != "waiting", known(Review))
-    forget(session, words_of(session, calls, reports, alerts, visits) | words_of_answers(session, reports, reviews))
+    forget(session, words_of(session, calls, reports, alerts, visits) | words_of_answers(session, reports, reviews) | words_of_suppliers(session, reports))
 
     drop(Visit, Visit.id, visits)
     drop(Turn, Turn.call_id, calls)
@@ -77,6 +79,9 @@ def remove_from_site(session: Session, before: datetime, with_unknown: bool) -> 
     drop(Call, Call.id, calls)
     drop(Answer, Answer.report_id, reports)
     drop(Answer, Answer.review_id, reviews)
+    asks = ids(SupplyAsk, SupplyAsk.report_id.in_(reports))
+    drop(SupplierCall, SupplierCall.ask_id, asks)
+    drop(SupplyAsk, SupplyAsk.id, asks)
     drop(Report, Report.id, reports)
     drop(Alert, Alert.id, alerts)
     drop(Review, Review.id, reviews)
@@ -126,3 +131,9 @@ def words_of(session: Session, calls: list, reports: list, alerts: list, visits:
 def words_of_answers(session: Session, reports: list, reviews: list) -> set[str]:
     about = or_(Answer.report_id.in_(reports), Answer.review_id.in_(reviews))
     return {text for pair in session.exec(select(Answer.said, Answer.words).where(about)) for text in pair}
+
+
+def words_of_suppliers(session: Session, reports: list) -> set[str]:
+    asks = select(SupplyAsk.id).where(SupplyAsk.report_id.in_(reports))
+    found = session.exec(select(SupplierCall.heard).where(SupplierCall.ask_id.in_(asks))).all()
+    return {given["said"] for heard in found for given in heard.values()}

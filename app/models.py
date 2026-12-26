@@ -107,7 +107,7 @@ class Visit(SQLModel, table=True):
     call_id: str | None = Field(default=None, foreign_key="call.id", index=True)
     status: str = "open"
     follow_up: bool = False
-    # They want to be called back by a person. The line never calls them.
+    # They want to be called back by a person. The agent never calls them.
     call_back: bool = False
     delivery_noted_at: datetime | None = None
     report_id: int | None = Field(default=None, foreign_key="report.id")
@@ -201,6 +201,8 @@ class Report(SQLModel, table=True):
     amount_paise: int | None = None
     leave_from: date | None = None
     leave_to: date | None = None
+    # The day material is needed, if they named one.
+    needed_on: date | None = None
     source: str = "browser"
     call_id: str | None = Field(default=None, index=True)
     reported_by: int | None = Field(default=None, foreign_key="worker.id")
@@ -279,7 +281,7 @@ class Call(SQLModel, table=True):
     noted: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     # The lines that were used, so none is said twice in the same words.
     told: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
-    # What the line said last. A short answer such as "no" means nothing without it.
+    # What the agent said last. A short answer such as "no" means nothing without it.
     last_line: str = ""
     # The danger that the caller is being asked about. Everything else waits behind it.
     danger: dict | None = Field(default=None, sa_column=Column(JSON))
@@ -336,7 +338,7 @@ class EmergencyCall(SQLModel, table=True):
     floor: str = ""
     # How often it was not clear whether they are safe.
     unclear: int = 0
-    # The call in which they rang the line themselves and answered there.
+    # The call in which they rang the number themselves and answered there.
     rang_back: str = ""
     # On the site when the alert was written, so called first.
     here: bool = False
@@ -485,6 +487,68 @@ class Challan(SQLModel, table=True):
     supplier: str = ""
     number: str = ""
     day: date | None = None
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class Supplier(SQLModel, table=True):
+    """A shop or dealer the manager has saved. Its rules are in suppliers.py."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    name: str
+    phone: str
+    language: str = "hi-IN"
+    sells: str = ""
+    agreed_to_calls: bool = False
+    # They asked for no more calls. Only a new agreement ends that.
+    no_calls: bool = False
+    removed: bool = False
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class SupplyAsk(SQLModel, table=True):
+    """One question to up to three suppliers, for one request. It keeps what was asked, because the request can change."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    report_id: int = Field(foreign_key="report.id", index=True)
+    item: str
+    quantity: str = ""
+    needed_on: date | None = None
+    # asking, ordering, ordered, delivered or closed.
+    state: str = "asking"
+    asked_by: str
+    # The supplier's answer the manager picked, and who picked it.
+    picked: int | None = None
+    picked_by: str = ""
+    # The delivery that a person saved for it, and what was different.
+    challan_id: str | None = Field(default=None, foreign_key="challan.id")
+    differences: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    created_at: datetime = Field(default_factory=utc_now)
+    moved_at: datetime = Field(default_factory=utc_now)
+
+
+class SupplierCall(SQLModel, table=True):
+    """One call to a supplier: the question, or later the order."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    ask_id: int = Field(foreign_key="supplyask.id", index=True)
+    supplier_id: int = Field(foreign_key="supplier.id")
+    # ask or order.
+    kind: str = "ask"
+    language: str
+    # What the agent calls the material, in the supplier's language.
+    what: str
+    status: str = "waiting"
+    # How far the talk is: stock, price, day, charge, right or over.
+    step: str = ""
+    misses: int = 0
+    # What they answered, by step: their words, and what was understood.
+    heard: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    # They said yes to what was read back.
+    confirmed: bool = False
+    talk: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     created_at: datetime = Field(default_factory=utc_now)
 
 

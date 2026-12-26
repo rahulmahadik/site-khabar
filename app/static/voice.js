@@ -12,7 +12,7 @@
   let sentAt = 0;
   let sentAgain = false;
   let heard = null;
-  // Fetched while the line works, so they can still be played when it does not.
+  // Fetched while the agent works, so they can still be played when it does not.
   const ready = new Map();
 
   const form = () => document.getElementById("talk");
@@ -159,7 +159,7 @@
     send();
   }
 
-  // What was said is on the screen at once, with three dots until the line answers.
+  // What was said is on the screen at once, with three dots until the agent answers.
   function showWaiting(words) {
     const waiting = document.querySelector("template[data-waiting]");
     const log = document.getElementById("log");

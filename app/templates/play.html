@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
-{% block title %}Pretended call, Site Khabar{% endblock %}
+{% block title %}Demo call, Site Khabar{% endblock %}
 {% block main %}
 {% set lang = answer.language | html_lang %}
 {% macro act(name, label, style="rounded-full border border-white/25 px-4 min-h-11") %}<form method="post"><button name="act" value="{{ name }}" class="{{ style }} w-full cursor-pointer font-semibold">{{ label }}</button></form>{% endmacro %}
 <div class="mx-auto max-w-md">
-  <p class="notice-warn mb-4"><strong>This call is pretended.</strong> No phone rings. You play {{ worker.name }}, or whoever picks up.</p>
+  <p class="notice-warn mb-4"><strong>This is a demo call.</strong> No phone rings. You play {{ worker.name }}, or whoever picks up.</p>
   <section aria-label="Phone" class="flex flex-col overflow-hidden rounded-[2rem] bg-side text-white shadow-pop">
     <header class="flex flex-col items-center px-6 pt-7 pb-4 text-center">
       <span class="grid size-16 place-items-center rounded-full bg-amber text-2xl font-semibold text-slate-900" aria-hidden="true">{{ icon("phone") }}</span>

@@ -1,7 +1,7 @@
 {% import "_ui.html" as ui with context %}
 {% set can_edit = request.state.can_edit %}
 {% set badge = {"draft": ("Not sent yet", "wait"), "calling": ("Alert is on", "bad"), "ended": ("Ended", "off"), "cancelled": ("Cancelled", "off")}[emergency.state] %}
-{% if emergency.state in ("draft", "calling") %}{% include "_test_mode.html" %}{% elif emergency.mode == "demo" %}<p class="notice-warn mb-4">This was the demo. Nobody was called, and the results are made up.</p>{% elif emergency.mode == "test" %}<p class="notice-warn mb-4">This was a test. Only the numbers on the test list were called.</p>{% endif %}
+{% if emergency.state in ("draft", "calling") %}{% include "_test_mode.html" %}{% elif emergency.mode == "demo" %}<p class="notice-warn mb-4">This was the demo with sample data. Nobody was called.</p>{% elif emergency.mode == "test" %}<p class="notice-warn mb-4">This was a test. Only the numbers on the test list were called.</p>{% endif %}
 <div class="flex flex-wrap items-start justify-between gap-3">
   <div class="min-w-0">
     <span class="tag {{ tone[badge[1]] }}">{{ badge[0] }}</span>
@@ -33,7 +33,7 @@
 <div class="mt-5 flex flex-col gap-3 sm:flex-row">
   {% if ready and (to_call or demo) %}
   <form method="post" action="/emergency/{{ emergency.id }}/call" data-busy="Calling">
-    <button class="button-danger w-full">{% if demo %}Start the pretend calls{% else %}Call {{ to_call }} {{ "worker" if to_call == 1 else "workers" }} now{% endif %}</button>
+    <button class="button-danger w-full">{% if demo %}Start the demo calls{% else %}Call {{ to_call }} {{ "worker" if to_call == 1 else "workers" }} now{% endif %}</button>
   </form>
   {% endif %}
   <form method="post" action="/emergency/{{ emergency.id }}/end"><button class="button-quiet w-full">Cancel, call no one</button></form>

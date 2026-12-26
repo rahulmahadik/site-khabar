@@ -4,10 +4,11 @@
 {% set can_edit = request.state.can_edit %}
 {% block title %}Stock, Site Khabar{% endblock %}
 {% block main %}
-{% call ui.header("Stock", "What is left on site. A photo of the delivery challan can fill it in.") %}
-{% if can_edit %}<button type="button" data-open="add" class="button-quiet">{{ icon("plus") }}Add a material</button><button type="button" data-open="photo" class="button">{{ icon("camera") }}Read a challan</button>{% endif %}
+{% call ui.header("Stock", "What is left on site. A photo of the delivery note can fill it in.") %}
+{% if request.state.is_manager %}<a href="/suppliers" class="button-quiet">{{ icon("truck") }}Suppliers</a>{% endif %}
+{% if can_edit %}<button type="button" data-open="add" class="button-quiet">{{ icon("plus") }}Add a material</button><button type="button" data-open="photo" class="button">{{ icon("camera") }}Read a delivery note</button>{% endif %}
 {% endcall %}
-{% for challan in waiting %}<a href="/stock/challans/{{ challan.id }}" class="notice-warn mb-4 flex items-center justify-between gap-3 font-medium">A challan from {{ challan.created_at | when }} is waiting for you to check it{{ icon("chevron-right") }}</a>{% endfor %}
+{% for challan in waiting %}<a href="/stock/challans/{{ challan.id }}" class="notice-warn mb-4 flex items-center justify-between gap-3 font-medium">A delivery note from {{ challan.created_at | when }} is waiting for you to check it{{ icon("chevron-right") }}</a>{% endfor %}
 <div class="panel overflow-hidden">
   {% if levels %}
   <table class="data">
@@ -32,7 +33,7 @@
       {% endfor %}
     </tbody>
   </table>
-  {% else %}{{ ui.empty("package", "Nothing in stock yet", "Add a material, or read a delivery challan." if can_edit else "") }}{% endif %}
+  {% else %}{{ ui.empty("package", "Nothing in stock yet", "Add a material, or read a delivery note." if can_edit else "") }}{% endif %}
 </div>
 <section class="panel mt-5 overflow-hidden" aria-labelledby="recent">
   <h2 id="recent" class="border-b border-line px-5 py-4 font-semibold">Recent changes</h2>
@@ -45,17 +46,17 @@
 {% if deliveries and can_edit %}
 <section class="panel mt-5 overflow-hidden" aria-labelledby="told"><h2 id="told" class="border-b border-line px-5 py-4 font-semibold">Deliveries that visitors told about</h2>
   <ul class="divide-y divide-line">{% for visit in deliveries %}<li class="px-5 py-3">{{ ui.words(request.state.reader.read(visit.summary, visit.summary_en, visit.language), "font-medium") }}<p class="text-sm text-muted"><span>{{ visit.name_en or visit.name }}</span>, {{ visit.created_at | when }}</p></li>{% endfor %}</ul>
-  <p class="border-t border-line px-5 py-3 text-sm text-muted">Stock changes only when you add a delivery or read its challan.</p></section>
+  <p class="border-t border-line px-5 py-3 text-sm text-muted">Stock changes only when you add a delivery or read its delivery note.</p></section>
 {% endif %}
 {% if can_edit %}
 {% macro window(id, title) %}<dialog id="{{ id }}" aria-labelledby="{{ id }}-title" {% if (id == "photo" and photo_problem) or (id == "add" and problems) %}data-start-open{% endif %} class="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-line bg-surface p-5 text-ink shadow-pop backdrop:bg-slate-950/50 open:animate-enter @max-3xl:mb-4"><div class="mb-3 flex items-start justify-between"><h2 id="{{ id }}-title" class="text-lg font-semibold">{{ title }}</h2><button type="button" data-close aria-label="Close" class="cursor-pointer rounded-lg p-1.5 text-lg text-muted hover:bg-fill">{{ icon("x") }}</button></div>{{ caller() }}</dialog>{% endmacro %}
-{% call window("photo", "Read a delivery challan") %}
+{% call window("photo", "Read a photo of a delivery note") %}
 <form method="post" action="/stock/challans" enctype="multipart/form-data" data-busy="Sending the photo">
   <label class="block text-sm font-medium text-soft">{{ "Photo, up to 3 MB" if request.app.state.visitor else "Photo or PDF, up to 10 MB" }}<input type="file" name="photo" required accept="image/jpeg,image/png,application/pdf" class="field file:mr-3 file:rounded-md file:border-0 file:bg-fill file:px-3 file:py-1.5 file:font-medium file:text-ink"></label>
   {% if photo_problem %}<p role="alert" class="notice-bad mt-3">{{ photo_problem }}</p>{% endif %}
   <p class="mt-3 text-sm text-muted">You check every line before anything goes into stock.</p>
-  <button class="button mt-4 w-full">Read the challan</button>
-  {% if request.app.state.demo %}<button name="made_up" value="yes" formnovalidate class="button-quiet mt-3 w-full">Use a made-up challan</button>{% endif %}
+  <button class="button mt-4 w-full">Read the delivery note</button>
+  {% if request.app.state.demo %}<button name="made_up" value="yes" formnovalidate class="button-quiet mt-3 w-full">Use a sample delivery note</button>{% endif %}
 </form>
 {% endcall %}
 {% call window("add", "Add a material") %}

@@ -77,6 +77,10 @@ def say_date(language: str, day: date) -> str:
     return words.get("date", "{day} {month}").format(day=day.day, month=words["months"].split()[day.month - 1])
 
 
+def with_day(language: str, what: str, day: date | None) -> str:
+    return f"{what}, {say_date(language, day)}" if day else what
+
+
 def say_time(language: str, minutes: int) -> str:
     """With the part of the day, so eight in the morning never sounds like eight at night."""
     hour, minute = divmod(minutes % (24 * 60), 60)

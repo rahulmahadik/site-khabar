@@ -30,14 +30,14 @@ from app.topics import SHAPES
 from evals.ask import Meter, TooDear, Watched
 
 HERE = Path(__file__).parent
-FILES = {"seen": HERE / "talk.toml", "unseen": HERE / "talk_unseen.toml"}
+FILES = {"seen": HERE / "talk.toml", "unseen": HERE / "talk_unseen.toml", "new": HERE / "talk_new.toml"}
 PHONE = "+910000000001"
 TASK = "Tiles"
 ANSWERS = {"tell_wages": "pay", "my_records": "records", "todays_work": "work", "help": "help"}
 FOR_THE_MANAGER = ("message", "wish")
 NOTHING_KEPT = ("end", "wait", "go_on", "ask", "again", "yes")
 # More at once and Sarvam refuses some, and then the dearer backup model answers.
-AT_ONCE = 2
+AT_ONCE = 1
 TRIES = 4
 DAY = {"day": "today", "part": "full", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
 ADVANCE = {"wants_money_now": True, "amount_rupees": 2000, "summary": "2000", "summary_en": "2000 rupees in advance"}
@@ -65,7 +65,7 @@ def watch_the_answers() -> None:
 
 
 def set_the_scene(session: Session, call, after: str, now) -> str:
-    """Plays what happened before, without a model, and returns the last words of the line."""
+    """Plays what happened before, without a model, and returns the last words of the agent."""
     last = say(call.language, "ask_topic")
     for at, (topic, fields) in enumerate(BEFORE[after]):
         words = SITE_WORDS["pay"].get(call.language, "pay").split()[0] if topic == "wages" else topic
@@ -90,7 +90,8 @@ def set_the_scene(session: Session, call, after: str, now) -> str:
 
 def play(case: dict, meter: Meter, key: str) -> dict:
     """One turn, with its scene, on a database of its own."""
-    now = site_now()
+    # In the evening, because nobody can have left at six before it is six.
+    now = site_now().replace(hour=21, minute=0)
     seen_by.told = []
     with tempfile.TemporaryDirectory() as folder, Session(make_engine(f"sqlite:///{folder}/call.db")) as session:
         session.add(Site(id=1, name="Neem Tower"))
@@ -131,6 +132,11 @@ def play(case: dict, meter: Meter, key: str) -> dict:
 MENUS = {code: line for code, line in json.loads((HERE / "talk_menus.json").read_text("utf-8")).items()}
 
 
+def in_minutes(clock: str) -> int:
+    hours, minutes = clock.split(":")
+    return int(hours) * 60 + int(minutes)
+
+
 def fits(note: dict, case: dict) -> bool:
     fields = note["fields"]
     if note["topic"] == "advance":
@@ -138,6 +144,10 @@ def fits(note: dict, case: dict) -> bool:
     if note["topic"] == "attendance":
         part = "day_part" not in case or fields["half_days"] == {"full": 2, "half": 1}[case["day_part"]]
         return part and ("overtime_hours" not in case or fields["overtime_minutes"] == case["overtime_hours"] * 60)
+    if note["topic"] == "times":
+        return all(key not in case or fields[key] == in_minutes(case[key]) for key in ("came", "left"))
+    if note["topic"] == "material" and "days_until_needed" in case:
+        return fields["needed_on"] == (site_now().date() + timedelta(days=case["days_until_needed"])).isoformat()
     return True
 
 

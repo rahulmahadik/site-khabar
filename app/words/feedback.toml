@@ -13,7 +13,7 @@ send = "Send"
 missing = "Fill in your name and what you want to tell us."
 too_many = "That is enough for now. Please speak to the supervisor at the site."
 thanks = "Thank you. Your words are saved and the site will look at them."
-demo = "This is a demo with a made-up site. Nothing was sent to anyone."
+demo = "This is a demo with a sample site. Nothing was sent to anyone."
 call = "Call"
 scan = "Scan with your phone's camera"
 

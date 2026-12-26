@@ -84,7 +84,7 @@ def keep(session: Session, call: EmergencyCall, said: str, answer: str, floor: s
 
 
 def hear(session: Session, sarvam: Sarvam, call: EmergencyCall, said: str, agent_heard: str = "", rang_back: str = "") -> str:
-    """Keeps the answer and returns the line to say. The agent may call for help by itself, but its "safe" needs the words."""
+    """Keeps the answer and returns the sentence to say. The agent may call for help by itself, but its "safe" needs the words."""
     answer, floor = judge(sarvam, said)
     if agent_heard == NEEDS_HELP:
         answer = NEEDS_HELP
@@ -110,7 +110,7 @@ def after_a_call(engine, sarvam: Sarvam, call_id: str, said: str) -> None:
 
 
 def waiting_for(session: Session, worker: Worker | None, phone: str) -> EmergencyCall | None:
-    """Whoever missed the call can ring the line and answer there, from their own phone."""
+    """Whoever missed the call can ring the number and answer there, from their own phone."""
     if worker is None or worker.phone != phone:
         return None
     return session.exec(
@@ -138,7 +138,7 @@ def one_for_each_language(workers) -> dict[str, Worker]:
 
 
 def at_second(part: dict, seconds: float) -> dict:
-    """How a made-up call stands so many seconds after the start."""
+    """How a sample call stands so many seconds after the start."""
     now = {"status": "waiting", "sends": 0, "said": "", "answer": "", "floor": "", "unclear": 0}
     for number, (rings, over) in enumerate(part["calls"], 1):
         if seconds >= rings:

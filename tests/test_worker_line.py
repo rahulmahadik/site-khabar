@@ -13,7 +13,7 @@ FULL = {"day": "today", "part": "full", "overtime_said": True, "overtime_hours":
 HALF = {"day": "today", "part": "half", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
 ONLY_OVERTIME = {**FULL, "part": "not_said", "overtime_hours": 1, "overtime_minutes": 0}
 TOOLS = {"summary": "दो हेलमेट चाहिए", "summary_en": "Needs two helmets", "item": "Helmet", "name_said": "हेलमेट", "count": 2}
-ADVANCE = {"amount_rupees": 2000, "summary": "घर भेजना है", "summary_en": "To send home"}
+ADVANCE = {"amount_rupees": 2000, "summary": "घर भेजना है", "summary_en": "I want to send it home"}
 
 
 def rows(db, table):
@@ -175,7 +175,7 @@ def test_leave_dates_are_worked_out_in_code(call, db):
     leave = {
         "first_day": "tomorrow", "first_date": 0, "first_month": 0,
         "last_day": "not_said", "last_date": 0, "last_month": 0,
-        "number_of_days": 7, "summary": "घर जाना है", "summary_en": "Going home",
+        "number_of_days": 7, "summary": "घर जाना है", "summary_en": "I am going home",
     }
     phone = call()
     reply = phone.speak("कल से सात दिन छुट्टी", leave, topic="leave")

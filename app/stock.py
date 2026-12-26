@@ -1,4 +1,4 @@
-"""The stock register. Material comes in by hand or from a photo of the delivery challan."""
+"""The stock register. Material comes in by hand or from a photo of the delivery note."""
 
 import secrets
 from datetime import date
@@ -10,6 +10,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field, field_validator
 from sqlmodel import Session, func, select, update
 
+from app import suppliers
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.budget import LimitReached
@@ -130,7 +131,7 @@ def move(request: Request, session: Db, who: Who, item_id: int, given: Given):
 @router.post("/challans", dependencies=[Depends(staff_only)])
 def upload(request: Request, session: Db, sarvam: Voice, photo: UploadFile | None = None, made_up: Annotated[str, Form()] = ""):
     if made_up and request.app.state.demo:
-        return wait_for_check(session, "made-up", state="ready", read=tidy(CHALLAN | {"day": site_now().date().isoformat()}, {}))
+        return wait_for_check(session, "sample", state="ready", read=tidy(CHALLAN | {"day": site_now().date().isoformat()}, {}))
     content = photo.file.read(MAX_PHOTO_BYTES + 1) if photo else b""
     kind = next((kind for start, kind in KINDS.items() if content.startswith(start)), None)
     # A PDF can have many pages, and each one costs.
@@ -160,7 +161,7 @@ def wait_for_check(session: Session, job_id: str, **more) -> RedirectResponse:
 def find_challan(session: Db, challan_id: str) -> Challan:
     challan = session.get(Challan, challan_id)
     if challan is None:
-        raise HTTPException(404, "No such challan")
+        raise HTTPException(404, "No such delivery note")
     return challan
 
 
@@ -203,7 +204,7 @@ def challan_page(request: Request, session: Db, sarvam: Voice, challan: Found):
             session.commit()
     names = session.exec(select(StockItem.name).order_by(StockItem.name)).all()
     template = "_challan.html" if "HX-Request" in request.headers else "challan.html"
-    return templates.TemplateResponse(request, template, {"challan": challan, "names": names, "problems": {}})
+    return templates.TemplateResponse(request, template, {"challan": challan, "names": names, "problems": {}, "order": suppliers.on_challan(session, challan)})
 
 
 @router.post("/challans/{challan_id}/cancel", dependencies=[Depends(staff_only)])
@@ -260,9 +261,9 @@ def save_challan(request: Request, session: Db, now: Now, who: Who, challan: Fou
             known_as = item.name if item else name
             problems["all"] = f"{known_as} is counted in {counted_in}, not {unit}. Change the line to match."
     if already_saved(session, supplier, number):
-        problems["all"] = "This challan number from this supplier is already in stock."
+        problems["all"] = "This delivery note from this supplier is already in stock."
     if problems:
-        page = {"challan": challan, "names": [], "problems": problems, "given": given}
+        page = {"challan": challan, "names": [], "problems": problems, "given": given, "order": suppliers.on_challan(session, challan)}
         return templates.TemplateResponse(request, "challan.html", page, status_code=422)
 
     claimed = session.exec(
@@ -284,6 +285,7 @@ def save_challan(request: Request, session: Db, now: Now, who: Who, challan: Fou
                 StockUpdate(item_id=item.id, change=quantity, source="challan", challan_id=challan.id)
             )
         count = f"{len(lines)} {'line' if len(lines) == 1 else 'lines'}"
-        note(session, who, f"Added a delivery from {supplier or 'an unnamed supplier'} to stock, {count}")
+        differences = suppliers.delivered(session, challan.id, supplier, lines, now)
+        note(session, who, f"Added a delivery from {supplier or 'an unnamed supplier'} to stock, {count}" + (f". {'. '.join(differences)}" if differences else ""))
     session.commit()
     return RedirectResponse("/stock", 303)

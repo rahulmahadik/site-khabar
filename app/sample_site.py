@@ -1,6 +1,6 @@
-"""Six made-up weeks for the demo, ending today. The same day always gets the same records, and nothing is asked of a model.
+"""Six sample weeks for the demo, ending today. The same day always gets the same records, and nothing is asked of a model.
 
-The last week comes from sample_week.py. The calls of the last days are played through the real worker line.
+The last week comes from sample_week.py. The calls of the last days are played through the real agent.
 """
 
 import re
@@ -38,6 +38,7 @@ from app.models import (
     Site,
     StockItem,
     StockUpdate,
+    Supplier,
     Translation,
     Turn,
     Visit,
@@ -47,6 +48,7 @@ from app.sample_week import IN_HINDI, MANAGER, SUPERVISOR, TIMES
 from app.samples import ANNOUNCEMENT, CHALLAN, SAYINGS, WithSamples
 from app.sarvam import SarvamUnavailable
 from app.stock import tidy
+from app.suppliers import MADE_UP
 from app.topics import LABELS, NEED_ANSWER
 
 WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/sample_site.toml").read_text("utf-8"))
@@ -282,7 +284,7 @@ class Weeks:
             who, decided = self.workers[given["worker"]], given.get("decided")
             report = Report(
                 draft_id=f"request-{number}", worker_id=who.id, topic=given["topic"], routed_to="manager", status=given["status"], source="phone", compared=True,
-                item=given.get("item", ""), quantity=given.get("quantity", ""), created_at=self.at(given["ago"], 13), **self.words_of(given),
+                item=given.get("item", ""), quantity=given.get("quantity", ""), created_at=self.at(given["ago"], 13), spoken=given.get("spoken", ""), needed_on=self.day(-given["needed"]) if "needed" in given else None, **self.words_of(given),
             )
             if given["topic"] == "advance":
                 report.amount_paise = given["rupees"] * 100
@@ -296,6 +298,12 @@ class Weeks:
                 self.session.add(Payment(worker_id=who.id, day=self.day(decided), amount_paise=report.amount_paise))
                 self.noted(decided, 18, f"Paid {who.label}: {rules.describe_request(report)}")
             self.session.add(report)
+
+    def add_suppliers(self) -> None:
+        for given in WORDS["supplier"]:
+            part = MADE_UP[given["name"]]
+            self.session.add(Supplier(**given, language=part["language"], sells=part["sells"], agreed_to_calls=True, created_at=self.at(20, 12)))
+        self.translations["Cement, 50 bags", "mr-IN"] = "सिमेंट, 50 पोती"
 
     def add_visits(self) -> None:
         for number, given in enumerate(WORDS["visit"]):
@@ -424,7 +432,7 @@ class Weeks:
         tiles = StockItem(name="Floor tiles", unit="boxes", low_at=10_000)
         read = {"supplier": "Sample Tiles", "number": "ST-218", "day": self.day(10).isoformat(), "items": [{"name": "Floor tiles", "quantity": 60, "unit": "boxes"}]}
         challan = Challan(
-            id="tiles", job_id="made-up", state="saved", read=tidy(read, {}), supplier=read["supplier"], number=read["number"], day=self.day(10), created_at=self.at(10, 12),
+            id="tiles", job_id="sample", state="saved", read=tidy(read, {}), supplier=read["supplier"], number=read["number"], day=self.day(10), created_at=self.at(10, 12),
         )
         self.session.add_all([tiles, challan])
         self.session.flush()
@@ -432,7 +440,7 @@ class Weeks:
         self.session.add(StockUpdate(item_id=tiles.id, change=-22_000, source="console", at=self.at(3, 17)))
         self.noted(10, 12, "Added a delivery from Sample Tiles to stock, 1 line", "supervisor")
         waiting = tidy(CHALLAN | {"number": "DC-103", "day": self.day(1).isoformat()}, {})
-        self.session.add(Challan(id="waiting", job_id="made-up", state="ready", read=waiting, created_at=self.at(1, 16)))
+        self.session.add(Challan(id="waiting", job_id="sample", state="ready", read=waiting, created_at=self.at(1, 16)))
 
     def add_gear(self) -> None:
         """Nearly everyone has a helmet and shoes. One belt came back and one helmet broke."""
@@ -467,8 +475,8 @@ class Weeks:
         self.session.add(notice)
 
     def play_calls(self) -> None:
-        """What the workers say and what the line answers is real, only the workers are not."""
-        # The line does not know the site of a caller before they say who they are.
+        """What the workers say and what the agent answers is real, only the workers are not."""
+        # The agent does not know the site of a caller before they say who they are.
         sites.any_site(self.session)
         line = WithSamples(Nobody())
         for ago in range(PLAYED_DAYS - 1, -1, -1):
@@ -621,6 +629,7 @@ def fill(session: Session, now: datetime) -> None:
     weeks.add_requests(late=True)
     weeks.add_reviews(waiting=True)
     weeks.add_stock()
+    weeks.add_suppliers()
     weeks.add_gear()
     weeks.add_blocked()
     weeks.add_plan()

@@ -11,7 +11,7 @@ from tests.test_worker_line import ADVANCE, FULL, HALF, TOOLS
 LESS = {**ADVANCE, "amount_rupees": 1000}
 LEAVE = {
     "first_day": "tomorrow", "first_date": 0, "first_month": 0, "last_day": "not_said", "last_date": 0,
-    "last_month": 0, "number_of_days": 3, "summary": "घर जाना है", "summary_en": "Going home",
+    "last_month": 0, "number_of_days": 3, "summary": "घर जाना है", "summary_en": "I am going home",
 }
 CEMENT = {
     "material": "Cement", "name_said": "सीमेंट", "quantity": 5, "unit": "bags", "unit_said": "बोरी",

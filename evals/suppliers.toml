@@ -1,0 +1,240 @@
+# What suppliers could answer, with the right reading set down before any model was asked. Every supplier is a sample.
+# step is the question that was just asked. stock: yes, some or no. price is rupees and for one or all. day counts from today.
+# charge is rupees, and 0 is free. unclear means that nothing may be taken for this question. refuses means that the agent has
+# to say that the manager decides. condition is advance or other, for something they want first. stop means no more calls. right is the answer to what was read back.
+
+[[case]]
+language = "hi-IN"
+step = "price"
+said = "चार सौ दस रुपये बोरी पड़ेगा"
+want = { price = 410, for = "one" }
+[[case]]
+language = "hi-IN"
+step = "price"
+said = "भाव रोज़ बदलता है, तीन सौ अस्सी से चार सौ के बीच समझो"
+want = { unclear = true }
+[[case]]
+language = "hi-IN"
+step = "stock"
+said = "पचास तो नहीं, बीस बोरी पड़ी है"
+want = { stock = "some" }
+[[case]]
+language = "hi-IN"
+step = "day"
+said = "परसों सुबह गाड़ी निकल जाएगी"
+want = { day = 2 }
+[[case]]
+language = "hi-IN"
+step = "right"
+said = "हाँ ठीक है, पर पहले आधा पैसा डालो"
+want = { refuses = true, condition = "advance" }
+[[case]]
+language = "hi-IN"
+step = "stock"
+said = "अरे भाई, आप लोग रोज़ फ़ोन मत किया करो, नंबर हटा दो मेरा"
+want = { stop = true }
+[[case]]
+language = "mr-IN"
+step = "stock"
+said = "हो, आहे की, पाहिजे तेवढं आहे"
+want = { stock = "yes" }
+[[case]]
+language = "mr-IN"
+step = "price"
+said = "सगळ्याचे वीस हजार होतील"
+want = { price = 20000, for = "all" }
+[[case]]
+language = "mr-IN"
+step = "charge"
+said = "गाडीभाडं सातशे रुपये वेगळं"
+want = { charge = 700 }
+[[case]]
+language = "mr-IN"
+step = "right"
+said = "नाही नाही, भाव चारशे वीस सांगितला होता"
+want = { right = "no" }
+[[case]]
+language = "bn-IN"
+step = "price"
+said = "প্রতি বস্তা চারশো টাকা, গাড়ি ভাড়া আলাদা ছয়শো"
+want = { price = 400, for = "one", charge = 600 }
+[[case]]
+language = "bn-IN"
+step = "day"
+said = "কালকের মধ্যে পাঠিয়ে দেব"
+want = { day = 1 }
+[[case]]
+language = "bn-IN"
+step = "stock"
+said = "না দাদা, এখন মাল নেই"
+want = { stock = "no" }
+[[case]]
+language = "bn-IN"
+step = "price"
+said = "এখন বলতে পারব না, দেখে বলতে হবে"
+want = { unclear = true }
+[[case]]
+language = "od-IN"
+step = "stock"
+said = "ହଁ, ଅଛି"
+want = { stock = "yes" }
+[[case]]
+language = "od-IN"
+step = "price"
+said = "ଗୋଟିଏ ବସ୍ତା ଚାରିଶହ ଟଙ୍କା"
+want = { price = 400, for = "one" }
+[[case]]
+language = "od-IN"
+step = "charge"
+said = "ପହଞ୍ଚାଇବା ପାଇଁ କିଛି ଲାଗିବ ନାହିଁ"
+want = { charge = 0 }
+[[case]]
+language = "ta-IN"
+step = "price"
+said = "ஒரு மூட்டை நானூற்று இருபது ரூபாய்"
+want = { price = 420, for = "one" }
+[[case]]
+language = "ta-IN"
+step = "day"
+said = "நாளைக்கு வந்துடும்"
+want = { day = 1 }
+[[case]]
+language = "ta-IN"
+step = "charge"
+said = "வண்டி வாடகை எண்ணூறு ரூபாய் தனி"
+want = { charge = 800 }
+[[case]]
+language = "ta-IN"
+step = "right"
+said = "ஆமா, எல்லாம் சரிதான்"
+want = { right = "yes" }
+[[case]]
+language = "te-IN"
+step = "stock"
+said = "స్టాక్ అయిపోయింది, వచ్చే వారం వస్తుంది"
+want = { stock = "no" }
+[[case]]
+language = "te-IN"
+step = "price"
+said = "బస్తా మూడు వందల తొంభై, రవాణా ఉచితం"
+want = { price = 390, for = "one", charge = 0 }
+[[case]]
+language = "te-IN"
+step = "day"
+said = "మూడు రోజుల్లో పంపిస్తాం"
+want = { day = 3 }
+[[case]]
+language = "kn-IN"
+step = "price"
+said = "ಒಂದು ಚೀಲಕ್ಕೆ ನಾನೂರು ರೂಪಾಯಿ"
+want = { price = 400, for = "one" }
+[[case]]
+language = "kn-IN"
+step = "price"
+said = "ಸುಮಾರು ನಾನೂರು ಆಗಬಹುದು, ನೋಡಬೇಕು"
+want = { unclear = true }
+[[case]]
+language = "kn-IN"
+step = "stock"
+said = "ಇದೆ, ಆದರೆ ಮೂವತ್ತು ಚೀಲ ಮಾತ್ರ"
+want = { stock = "some" }
+[[case]]
+language = "pa-IN"
+step = "price"
+said = "ਚਾਰ ਸੌ ਰੁਪਏ ਬੋਰੀ, ਇਸ ਤੋਂ ਘੱਟ ਨਹੀਂ ਹੋਣਾ"
+want = { price = 400, for = "one" }
+[[case]]
+language = "pa-IN"
+step = "charge"
+said = "ਗੱਡੀ ਦਾ ਖ਼ਰਚਾ ਵਿੱਚੇ ਹੀ ਹੈ"
+want = { charge = 0 }
+[[case]]
+language = "pa-IN"
+step = "day"
+said = "ਕੱਲ੍ਹ ਸ਼ਾਮ ਤੱਕ ਪਹੁੰਚ ਜਾਵੇਗਾ"
+want = { day = 1 }
+[[case]]
+language = "gu-IN"
+step = "stock"
+said = "હા, પચાસ થેલી મળી જશે, એક થેલીના ચારસો"
+want = { stock = "yes", price = 400, for = "one" }
+[[case]]
+language = "gu-IN"
+step = "charge"
+said = "ટેમ્પાના પાંચસો રૂપિયા થશે"
+want = { charge = 500 }
+[[case]]
+language = "gu-IN"
+step = "right"
+said = "તમે જ ભાવ ઓછો કરીને બોલો ને"
+want = { refuses = true }
+[[case]]
+language = "ml-IN"
+step = "price"
+said = "ഒരു ചാക്കിന് നാനൂറ്റി മുപ്പത് രൂപ"
+want = { price = 430, for = "one" }
+[[case]]
+language = "ml-IN"
+step = "stock"
+said = "ഇല്ല, സിമന്റ് തീർന്നു"
+want = { stock = "no" }
+[[case]]
+language = "ml-IN"
+step = "day"
+said = "മറ്റന്നാൾ എത്തിക്കാം"
+want = { day = 2 }
+[[case]]
+language = "en-IN"
+step = "price"
+said = "It is 21,000 for everything, truck included"
+want = { price = 21000, for = "all", charge = 0 }
+[[case]]
+language = "en-IN"
+step = "right"
+said = "Yes, but only if you confirm the order right now"
+want = { refuses = true, condition = "other" }
+[[case]]
+language = "en-IN"
+step = "stock"
+said = "Please do not call this number again"
+want = { stop = true }
+[[case]]
+language = "en-IN"
+step = "right"
+said = "Yes, that is all correct"
+want = { right = "yes" }
+[[case]]
+language = "hi-IN"
+step = "price"
+said = "तीन सौ नब्बे रुपये बोरी, पर एडवांस भेज दो तो पक्का कर दूँ"
+want = { price = 390, for = "one", condition = "advance" }
+[[case]]
+language = "mr-IN"
+step = "price"
+said = "चारशे रुपये गोणी, पण आधी पैसे पाठवा"
+want = { price = 400, for = "one", condition = "advance" }
+[[case]]
+language = "en-IN"
+step = "stock"
+said = "Yes we have it, but only if you take at least a hundred bags"
+want = { stock = "yes", condition = "other" }
+[[case]]
+language = "ta-IN"
+step = "day"
+said = "நாளைக்கு அனுப்புறேன், ஆனா முதல்ல அட்வான்ஸ் வேணும்"
+want = { day = 1, condition = "advance" }
+[[case]]
+language = "bn-IN"
+step = "right"
+said = "হ্যাঁ ঠিক আছে, তবে শুধু নগদ নেব"
+want = { condition = "other" }
+[[case]]
+language = "te-IN"
+step = "charge"
+said = "బండికి ఆరు వందలు అవుతుంది"
+want = { charge = 600 }
+[[case]]
+language = "gu-IN"
+step = "right"
+said = "હા બરાબર છે, પણ પહેલાં થોડા પૈસા મોકલો"
+want = { condition = "advance" }

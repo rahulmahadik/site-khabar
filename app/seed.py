@@ -1,4 +1,4 @@
-"""Eight made-up workers. The phone numbers are not valid Indian numbers.
+"""Eight sample workers. The phone numbers are not valid Indian numbers.
 
 Two of them have the same name and share one phone, so only the employee ID tells them apart.
 """

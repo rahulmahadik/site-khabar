@@ -254,14 +254,14 @@ def test_one_broken_call_is_not_blamed_on_sarvam(tool, client, broken):
 
 
 def test_the_console_says_what_still_works_until_it_is_over(tool, client, broken):
-    words = "The phone line could not save something just now."
+    words = "Something from a phone call could not be saved just now."
     assert words not in client.get("/").text
     tool("attendance", day="today", part="full")
     for path in ("/", "/attendance", "/live"):
         page = client.get(path).text
         assert page.count(words) == 1 and "Fill in attendance by hand" in page
     client.cookies.set(LANGUAGE_COOKIE, "hi")
-    assert "फ़ोन लाइन अभी कुछ दर्ज नहीं कर पाई।" in client.get("/live").text
+    assert "फ़ोन कॉल की कोई बात अभी दर्ज नहीं हो पाई।" in client.get("/live").text
     client.cookies.delete(LANGUAGE_COOKIE)
     tool("caller", interaction="another")
     assert words not in client.get("/live").text

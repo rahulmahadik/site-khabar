@@ -27,6 +27,7 @@
           {% elif report.paid_at %}<span class="tag tag-good">Paid {{ report.paid_at | when }}</span>
           {% elif manager %}<form method="post" action="/requests/{{ report.id }}/paid" class="w-full @3xl:w-auto"><button class="button w-full py-2">Mark as paid</button></form>
           {% else %}<span class="tag tag-wait">Not paid yet</span>{% endif %}
+          {% if manager and report.topic == "material" %}{% set asked = asks.get(report.id) %}{% if asked or show == "open" %}<a href="/suppliers/ask/{{ report.id }}" class="link flex min-h-11 items-center gap-1 text-sm">{{ icon("truck") }}{{ {"asking": "See the answers", "ordering": "See the order", "ordered": "See the order", "delivered": "See the order"}.get(asked.state if asked else "", "Ask suppliers") }}</a>{% endif %}{% endif %}
           {% if show != "open" %}<div class="mt-1.5">{{ ui.by(show.capitalize(), report.decided_by) }}{% if manager and worker.verified and not worker.left_on %}{% set given = answers.get(report.id) %}<a href="/answers/report/{{ report.id }}" class="link inline-flex min-h-11 items-center text-sm">{% if given and given.status %}{{ call_status[given.status][0] }}{% elif report.told_in_call %}The worker has heard it{% else %}Call the worker{% endif %}</a>{% endif %}</div></div>{% endif %}
         </td>
       </tr>

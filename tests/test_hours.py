@@ -149,6 +149,17 @@ def test_times_are_noted_and_kept_apart_from_the_time_of_the_call(day_shift, cal
     assert "30 min late" in page and "8 h 30 min" in page and "Told 25 Dec, 18:00" in page
 
 
+def test_the_time_they_left_does_not_take_the_place_of_when_they_came(day_shift, call, db, clock):
+    """The model can write the second time in both fields when the sentence arrives in two parts."""
+    clock(at(23))
+    phone = call()
+    parts = [("times", "सवेरे साढ़े आठ पहुँचा था"), ("times", "शाम को सात बजे छूटा")]
+    phone.speak("सवेरे साढ़े आठ पहुँचा था, शाम को सात बजे छूटा", told("8:30", came_part="morning"), told("7", "7", left_part="evening"), topic="times", parts=parts)
+    phone.yes()
+    [row] = rows(db, DayTimes)
+    assert (row.came, row.left) == (510, 1140)
+
+
 def test_times_never_change_pay(day_shift, call, db):
     phone = call()
     phone.speak("पूरा दिन", FULL, topic="attendance")
@@ -355,3 +366,17 @@ def test_an_unfinished_time_waits_for_a_check(day_shift, call, db):
     call().speak("आठ बजे आया", told("8"), topic="times")
     call()
     assert rows(db, DayTimes) == [] and [review.topic for review in rows(db, Review)] == ["times"]
+
+
+@pytest.mark.parametrize(
+    ("came", "left", "left_part", "now", "expected"),
+    [
+        ("8:15", "6:30", "not_said", at(21), "morning"),
+        ("9", "5", "evening", at(21), "morning"),
+        ("2", "6", "not_said", at(21), "not_said"),
+        ("8", "9", "evening", at(21, 30), "not_said"),
+        ("9", "8", "morning", at(21), "not_said"),
+    ],
+)
+def test_the_time_they_left_can_tell_when_they_came(came, left, left_part, now, expected):
+    assert hours.part_that_fits(came, left, left_part, TODAY, now, None, None) == expected

@@ -1,4 +1,4 @@
-"""What can you do, and what have I told: questions a caller asks about the line and their own records."""
+"""What can you do, and what have I told: questions a caller asks about the agent and their own records."""
 
 from datetime import timedelta
 

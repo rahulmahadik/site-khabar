@@ -144,7 +144,7 @@ def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Stat
 
 @router.post("/{report_id}/mistake", dependencies=[Depends(staff_only)])
 def never_an_issue(request: Request, session: Db, now: Now, who: Who, report_id: int):
-    """Takes away what the line understood wrongly. The worker is not told that something was settled. A danger is
+    """Takes away what the agent understood wrongly. The worker is not told that something was settled. A danger is
     never taken away like this, it is closed."""
     report = session.get(Report, report_id)
     if report is None or report.topic not in TOPICS or report.danger or report.status != "open" or not report.worker_id:

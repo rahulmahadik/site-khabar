@@ -90,7 +90,7 @@ def test_how_long_ago(ago, text):
 
 def test_empty_site_has_a_first_step(client):
     page = client.get("/").text
-    assert "No activity yet" in page and "Try the worker line" in page and "Nothing is waiting" in page
+    assert "No activity yet" in page and "Talk to the agent" in page and "Nothing is waiting" in page
 
 
 def test_chart_has_a_table_for_every_day(client, db):

@@ -1,4 +1,4 @@
-"""The call that tells a worker what the manager answered. Every phone here is made up, and nothing is ever called."""
+"""The call that tells a worker what the manager answered. Every phone here is a sample, and nothing is ever called."""
 
 import re
 from datetime import date, datetime, timedelta
@@ -655,10 +655,10 @@ def test_a_visitor_plays_the_worker_in_the_demo(demo, language):
         session.add(Report(id=900, draft_id="p", worker_id=worker.id, topic="advance", amount_paise=200_000, routed_to="manager", said="x"))
         session.commit()
     page = unescape(demo.post("/answers/report/900", data={"decision": "approved"}).text)
-    assert "The call is pretended" in page
+    assert "This is a demo call. No phone rings" in page
     started = demo.post("/answers/report/900/call")
     path = started.url.path
-    assert "This call is pretended" in started.text and "No phone rings" in started.text
+    assert "This is a demo call." in started.text and "No phone rings" in started.text
     assert say(language, "back_hello", site=SITE, name="Asha") in play(demo, path, act="pick_up")
     assert "2000" in re.sub(r"<title>.*?</title>", "", play(demo, path, act="say", words="2001"))
     assert "Heard the answer" in unescape(demo.get("/answers/report/900").text)

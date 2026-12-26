@@ -1,18 +1,18 @@
-"""The walkthrough shown in the demo. Each step is a real page with made-up records."""
+"""The walkthrough shown in the demo. Each step is a real page with sample records."""
 
 STEPS = [
-    ("/today", "A worker saw a loose railing and told the line. It asked at once if you shall be alerted, and the yes put it here, before anything else."),
-    ("/voice", "This is the worker's side. Pick a worker and start the call. Speak, type or tap a ready sentence. The line notes each thing. Days, money, leave and material are saved after a yes."),
+    ("/today", "A worker saw a loose railing and told the agent. It asked at once if it should alert you, and the yes put it here, before anything else."),
+    ("/voice", "This is the worker's side. Pick a worker and start the call. Speak, type or tap a ready sentence. The agent notes each thing. Days, money, leave and material are saved after a yes."),
     ("/calls", "Every call keeps its words, and shows which records came out of it."),
     ("/issues", "Two workers reported the same railing. It became one issue. When it is closed, both hear so on their next call."),
     ("/review", "A name is not proof. Reports from another phone wait here and count only after a check. A danger from someone unknown is at the top, and starts the alarm only when a person confirms it."),
-    ("/visitors", "A driver, a neighbour and a client called the same line. They need no ID, and what they say changes no other record by itself."),
+    ("/visitors", "A driver, a neighbour and a client called Site Khabar too. They need no ID, and what they say changes no other record by itself."),
     ("/attendance", "Attendance fills itself as workers speak. Below it is who came late and who missed the vehicle. Tap any day to correct it."),
     ("/wages", "Wages are worked out by plain code from attendance. Each worker has a payslip to print."),
     ("/reports", "The supervisor spoke for half a minute. It became work done, people and what is stuck."),
     ("/announcements", "Say it once. Each worker hears it in their own language at the start of their next call, and this page shows who has heard it."),
     ("/settings/supervisors", "Each supervisor has their own login, so approvals and changes carry a name. Turning one off signs them out at once."),
-    ("/print/poster", "A poster for the gate. Visitors scan the code and write a few words in their own language, or call the line."),
+    ("/print/poster", "A poster for the gate. Visitors scan the code and write a few words in their own language, or call Site Khabar."),
     ("/emergency", "In an emergency every approved worker is asked one thing in their own language: are you safe? Write a message, start it and watch the board fill. Here nobody is called. You can answer as one of the workers yourself."),
     ("/summary", "Each morning the owner gets a short summary, in any of the workers' languages."),
     ("/print/week", "The whole week on one page, ready to print. That is the end of the walkthrough."),

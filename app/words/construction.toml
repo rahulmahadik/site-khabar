@@ -33,12 +33,12 @@ label = "Times"
 goes_to = "supervisor"
 
 [topics.transport]
-means = "tells about the vehicle that takes them to the site or home: picked up, waiting for it, missed it, it is late, or dropped, and does not only ask a question about it"
+means = "tells about the vehicle that takes them to the site or home: picked up, waiting for it, missed it, it is late, it did not come, or dropped, and does not ask for a vehicle for a coming day, and does not only ask a question about it"
 label = "Transport"
 goes_to = "supervisor"
 
 [topics.wages]
-means = "wants to know a sum or a day of their own pay: how much they earned or will get, what is due, when pay day is, or how much of an advance they took before will be cut, and does not want somebody to raise the pay or to do something about it"
+means = "wants to know a sum or a day of their own pay: how much they earned or will get, what is due, when pay day is, or how much of an advance they took before will be cut, and does not ask whether an advance they asked for was approved, and does not want somebody to raise the pay or to do something about it"
 label = "Wages"
 goes_to = "manager"
 
@@ -61,7 +61,7 @@ goes_to = "manager"
 needs_answer = true
 
 [topics.wish]
-means = "wants the manager to do, change, decide or look into something, or complains about it, such as a raise in pay, pay that comes late, food, water, toilets, the room, working hours, other work or how they are treated, or asks what is planned, such as whether the site is open on a day or a time will change, and it is not a request for leave, an advance, material or a tool, and not a danger"
+means = "wants the manager to do, change, decide or look into something, or complains about it, such as a raise in pay, pay that comes late, food, water, toilets, the room, working hours, other work, a vehicle that is needed for a coming day or how they are treated, or asks what is planned, such as whether the site is open on a day or a time will change, and it is not a request for leave, an advance, material or a tool, and not a danger"
 label = "Wish"
 goes_to = "manager"
 needs_answer = true
@@ -87,7 +87,7 @@ label = "Correction"
 goes_to = "supervisor"
 
 [topics.my_records]
-means = "asks whether something they told or asked for earlier was approved, recorded or settled, or what they have reported, without telling anything new"
+means = "asks whether something they told or asked for earlier, such as an advance or leave, was approved, passed, recorded or settled, or what they have reported, without telling anything new"
 label = "Own records"
 goes_to = "supervisor"
 

@@ -19,7 +19,7 @@ from app.db import make_engine
 from app.deps import site_now
 from app.languages import LANGUAGES
 from app.main import create_app
-from app.models import Answer, PlanLine, Report, Site, utc_now
+from app.models import Answer, PlanLine, Report, Site, Supplier, utc_now
 from app.sample_week import fill
 from app.seed import seed
 from tests.conftest import PASSWORD, FakeOutbound, FakeSarvam
@@ -28,7 +28,7 @@ PAGES = (
     "/", "/summary", "/attendance", "/review", "/plan", "/requests", "/visitors", "/workers", "/workers/1", "/workers/new",
     "/wages", "/wages/1", "/issues", "/reports", "/reports/new", "/stock", "/gear", "/announcements", "/announcements/new",
     "/voice", "/calls", "/changes", "/print/week", "/print/incident/1", "/settings", "/settings/supervisors", "/help",
-    "/emergency", "/search?q=railing",
+    "/emergency", "/search?q=railing", "/suppliers",
 )
 
 # What a finger could miss. A link inside a sentence is left out, and a tick box counts with its words.
@@ -349,4 +349,60 @@ def test_the_made_up_challan_opens_with_a_real_tap(open_at, site, monkeypatch):
     page.goto("/stock")
     page.click("[data-open=photo]")
     page.click("[name=made_up]")
-    expect(page.locator("#challan [name=supplier]")).to_have_value("Made-up Traders")
+    expect(page.locator("#challan [name=supplier]")).to_have_value("Sample Traders")
+
+
+@pytest.mark.parametrize(("width", "language", "theme"), [(320, "en", "dark"), (390, "hi", "light")])
+def test_every_step_with_the_suppliers_fits_and_can_be_tapped(open_at, site, monkeypatch, width, language, theme):
+    """From the request to the delivery, with real taps."""
+    with Session(site[1].state.engine) as session:
+        report = Report(draft_id=str(uuid4()), worker_id=1, topic="material", item="Cement", quantity="50 bags", routed_to="manager", said="x")
+        names = [("Sample Traders", "hi-IN"), ("Sample Cement Depot", "mr-IN"), ("Example Building Supplies", "hi-IN")]
+        if not session.exec(select(Supplier)).first():
+            session.add_all(Supplier(site_id=1, name=name, phone="+910000100071", language=spoken, agreed_to_calls=True) for name, spoken in names)
+        session.add(report)
+        session.commit()
+        address = f"/suppliers/ask/{report.id}"
+    page = open_at(width, language=language, theme=theme)
+    # The demo has no page to sign in, so it begins after that.
+    monkeypatch.setitem(site[1].state._state, "demo", True)
+    problems = []
+
+    def look(step):
+        if page.evaluate("document.documentElement.scrollWidth") > width:
+            problems.append(f"{step} scrolls sideways")
+        problems.extend(f"{step} {small}" for small in page.evaluate(SMALL))
+
+    page.goto("/suppliers")
+    look("list")
+    page.goto(address)
+    look("choose")
+    for box in page.locator("[name=supplier]").all():
+        box.check()
+    page.click(f"form[action='{address}'] button")
+    page.locator("a[href*='pick=']").first.wait_for()
+    look("answers")
+    page.click("form[action*='/play'] button >> nth=0")
+    look("ringing")
+    page.click("[value=pick_up]")
+    page.locator("[name=words]").wait_for()
+    look("talking")
+    page.goto(address)
+    page.locator("article, li, section, div").filter(has=page.get_by_role("heading", name="Sample Traders")).locator("a[href*='pick=']").last.click()
+    look("pick")
+    page.click("form[action$='/order'] button")
+    page.locator("#order").wait_for()
+    look("ordered")
+    page.goto("/stock")
+    page.click("[data-open=photo]")
+    page.click("[name=made_up]")
+    page.locator("#challan #order").wait_for()
+    look("challan")
+    # The same challan is not taken twice, and this site has more than one test.
+    page.fill("#challan [name=number]", f"DC-{width}")
+    page.click("#challan form button >> nth=0")
+    page.wait_for_url("**/stock")
+    page.goto(address)
+    look("delivered")
+    assert page.locator(".notice-warn li").count() == 1
+    assert not problems, "\n".join(problems)

@@ -3,7 +3,7 @@
 {% set can_edit, manager = request.state.can_edit, request.state.is_manager %}
 {% block title %}Visitors, Site Khabar{% endblock %}
 {% block main %}
-{{ ui.header("Visitors", "What drivers, suppliers, neighbours and clients told on the line. It changes no attendance, wages, stock or issue by itself.") }}
+{{ ui.header("Visitors", "What drivers, suppliers, neighbours and clients told the agent. It changes no attendance, wages, stock or issue by itself.") }}
 <dl class="mb-5 grid grid-cols-2 gap-3 sm:max-w-md sm:gap-4">
   <div class="panel p-4"><dt class="text-sm text-muted">Told so far</dt><dd class="mt-1 text-2xl font-semibold">{{ total }}</dd></div>
   <div class="panel p-4"><dt class="text-sm text-muted">Average mark</dt><dd class="mt-1 text-2xl font-semibold">{% if rated %}{{ "%.1f" | format(average) }} <span class="text-sm font-normal text-muted">of 5, from {{ rated }}</span>{% else %}<span class="text-base">None yet</span>{% endif %}</dd></div>

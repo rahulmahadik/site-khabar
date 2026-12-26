@@ -23,7 +23,7 @@
     <p class="mt-2 text-sm text-muted">Used to show who came late or left early, and how long they were on site without the break. It never changes pay. If work ends after midnight, the whole shift counts for the day it began.</p></div>
     <div>{{ form.tick("worker_pins", "Ask for a PIN when a worker calls from another phone", given) }}<p class="text-sm text-muted">Set each worker's 4 digit PIN on their page. Attendance and money still wait for a check.</p></div>
     <div>{{ form.choose("keep_months", "Old records", keep_choices, given, problems) }}<p class="mt-2 text-sm text-muted">Removes old calls, checked reports, closed issues, closed visitor entries and summaries for good. Attendance, wages, payments, stock and anything still open always stay.</p></div>
-    <div>{{ form.text("unknown_calls", "Calls a day from one unknown number", given, problems, type="number", required=true) }}<p class="mt-2 text-sm text-muted">After that the line asks them to speak to the supervisor. It never stops a danger, and never counts for a worker on their own phone.</p></div>
+    <div>{{ form.text("unknown_calls", "Calls a day from one unknown number", given, problems, type="number", required=true) }}<p class="mt-2 text-sm text-muted">After that the agent asks them to speak to the supervisor. It never stops a danger, and never counts for a worker on their own phone.</p></div>
     <div class="save-bar"><button class="button max-sm:w-full">Save</button></div>
   </form>
   {% else %}
@@ -47,7 +47,7 @@
   <div>
   {% if not request.app.state.visitor %}{{ people() }}{% endif %}
   {% if request.state.is_manager %}<form method="post" action="/settings/visitors" id="visitors" class="panel grid gap-4 p-5" data-busy="Saving">
-    <div><h2 class="font-semibold">What visitors may hear</h2><p class="mt-1 text-sm text-muted">The line reads this out to anyone who asks, in their language, and nothing else about the site. What is empty here is noted as a question for you.</p></div>
+    <div><h2 class="font-semibold">What visitors may hear</h2><p class="mt-1 text-sm text-muted">The agent reads this out to anyone who asks, in their language, and nothing else about the site. What is empty here is noted as a question for you.</p></div>
     {% for name, (label, hint) in visitor_parts.items() %}{{ form.words(name, label, for_visitors, problems, hint=hint, maxlength=longest) }}{% endfor %}
     <div class="save-bar"><button class="button max-sm:w-full">Save what visitors may hear</button></div>
   </form>{% endif %}

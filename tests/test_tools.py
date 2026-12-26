@@ -105,7 +105,7 @@ def test_late_retry_does_not_confirm_the_next_request(tool, db):
 def test_no_or_an_unknown_draft_saves_nothing(tool, db):
     tool("advance", amount_rupees=2000)
     end = tool("request", finished=True)
-    assert tool("confirm", draft_id="made-up", answer="yes")["status"] == "not_saved"
+    assert tool("confirm", draft_id="unknown", answer="yes")["status"] == "not_saved"
     asked = tool("confirm", draft_id=end["draft_id"], answer="no")
     assert asked["status"] == "confirm" and asked["say"] == "क्या बदलना है?"
     assert rows(db, Report) == []
@@ -130,7 +130,7 @@ def test_missing_details_are_asked_for(tool, name, question):
 
 
 def test_leave_days_are_worked_out_here(tool, db, yes):
-    draft = tool("leave", first_day="tomorrow", number_of_days="3", summary_en="Going home")
+    draft = tool("leave", first_day="tomorrow", number_of_days="3", summary_en="I am going home")
     assert "26 दिसंबर से 28 दिसंबर तक की छुट्टी" in draft["say"]
     yes(draft)
     [report] = rows(db, Report)

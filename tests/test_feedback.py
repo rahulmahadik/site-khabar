@@ -12,7 +12,7 @@ from tests.conftest import FRIDAY, SUPERVISOR, sign_in_as
 from tests.test_public_demo import clock, records, service, site, stranger  # noqa: F401
 from tests.test_tools import rows
 
-# From the range kept for made-up numbers.
+# From the range kept for sample numbers.
 LINE = "+15550107000"
 
 

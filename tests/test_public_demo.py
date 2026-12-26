@@ -303,7 +303,7 @@ def test_every_page_says_that_it_is_a_demo(site):
     client = stranger(site)
     for path in ("/today", "/voice", "/settings", "/help"):
         text = client.get(path).text
-        assert "made-up people and data" in text and "given to the judges in the submission" in text
+        assert "This demo has sample data" in text and "The judges have the real phone number" in text
 
 
 def test_the_visitor_cookie_is_private(site):
@@ -322,7 +322,7 @@ def test_ready_sentences_work_from_start_to_finish_without_spending(site, servic
         language = session.get(Worker, int(caller)).language
         days = session.exec(select(Attendance)).all()
         before = len(session.exec(select(Report)).all()) + len(days)
-        # The made-up site has more of today's attendance in the evening.
+        # The sample site has more of today's attendance in the evening.
         has_today = any(one.worker_id == int(caller) and one.day == site_now().date() for one in days)
     call_id, page = call(client, caller)
     words = SAYINGS[key]["words"][language]
@@ -420,7 +420,7 @@ def test_ready_report_announcement_and_challan(site, service):
     words = re.search(r'data-say="([^"]+)"', client.get("/announcements/new").text)[1]
     draft = client.post("/announcements/check", data={"words": words}, headers=HTMX).text
     assert "নিরাপত্তার" in draft and "Not translated" not in draft
-    assert "Made-up Traders" in client.post("/stock/challans", data={"made_up": "yes"}).text
+    assert "Sample Traders" in client.post("/stock/challans", data={"made_up": "yes"}).text
     assert service.calls == []
 
 

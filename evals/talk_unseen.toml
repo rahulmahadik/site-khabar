@@ -322,8 +322,9 @@ english = "How much money have I made till now?"
 language = "od-IN"
 after = "start"
 said = "କାଲି ସକାଳେ ସାଇଟକୁ ଯିବା ପାଇଁ ଗାଡ଼ି ଦରକାର"
-want = ["note"]
-topics = ["transport"]
+# A vehicle for tomorrow is a request to the manager, not a ride.
+want = ["manager"]
+topics = []
 kind = "request"
 english = "I need a vehicle to go to the site tomorrow morning."
 

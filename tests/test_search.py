@@ -23,7 +23,7 @@ def test_reports_calls_stock_and_gear(client, db, call):
     db.add(StockItem(name="Cement", unit="bags"))
     db.add(GearIssue(worker_id=2, item="Helmet", given_on=FRIDAY.date()))
     db.commit()
-    assert "₹2,000 advance" in client.get("/search?q=send home").text
+    assert "₹2,000 advance" in client.get("/search?q=send it home").text
     assert f"/calls/{phone.path.split('/')[3]}" in client.get("/search", params={"q": "एडवांस"}).text
     assert "In stock" in client.get("/search?q=cem").text
     assert "With Sunita Devi, ID 1002" in client.get("/search?q=helm").text

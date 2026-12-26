@@ -54,7 +54,7 @@
         // Some phones only show the message on the page.
       }
     }
-    // Nobody can hear the worker line and an alarm together.
+    // Nobody can hear the agent and an alarm together.
     if (!document.getElementById("talk")) tell(detail);
   });
   document.addEventListener("danger-seen", () => (owed = null));

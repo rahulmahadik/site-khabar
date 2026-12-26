@@ -37,7 +37,7 @@ class Unsent {
   Map<String, String> get form => {'turn_id': id, 'waited': '${DateTime.now().difference(saidAt).inSeconds}', ...fields};
 }
 
-/// One talk with the line: what was said, what the line answered, and what is still open.
+/// One talk with the agent: what was said, what the agent answered, and what is still open.
 class Talk extends ChangeNotifier {
   Talk(this.api, {required this.switchedOff});
   final Api api;
@@ -386,7 +386,7 @@ class _Hello extends StatelessWidget {
   );
 }
 
-/// What the line says. In a danger it is the only thing that counts.
+/// What the agent says. In a danger it is the only thing that counts.
 class _Reply extends StatelessWidget {
   const _Reply(this.text, {required this.danger});
   final String text;

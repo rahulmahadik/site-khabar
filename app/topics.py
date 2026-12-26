@@ -101,6 +101,9 @@ class Material(NoteShape):
     quantity: float
     unit: str
     unit_said: str
+    needed_day: DayWord = "not_said"
+    needed_date: int = 0
+    needed_month: int = 0
 
 
 class MaterialShape(Shape):
@@ -213,7 +216,8 @@ SUMMARY = (
 CLOCK = (
     "A time is written as they said it on a 12 hour clock, such as 8:30, and is an empty string if not said. "
     "साढ़े means half past, सवा a quarter past and पौने a quarter before the hour they name: साढ़े नौ is 9:30, "
-    "सवा नौ is 9:15, पौने नौ is 8:45 and पौने आठ is 7:45, and the same in other languages. Its part is the part "
+    "सवा नौ is 9:15, पौने नौ is 8:45 and पौने आठ is 7:45, and the same in other languages. In Tamil, Telugu, Kannada and Malayalam "
+    "the half is the end of the hour's own word: எட்டரை, ఎనిమిదిన్నర, ಎಂಟೂವರೆ and എട്ടര are all 8:30. Its part is the part "
     "of the day they said, or not_said. Never work a time out from another one. "
 )
 
@@ -278,7 +282,9 @@ HINTS = {
     + SAME_THING + ". material is the name in English, such as Cement. name_said is the same name as they said it, in "
     "{language} script, without the quantity. quantity is how much they ask for, or "
     "0 if not said. unit is in English, such as bags, and unit_said is the same unit as they said it, in "
-    "{language} script. Both are empty strings if not said. " + SUMMARY,
+    "{language} script. Both are empty strings if not said. needed_day is the day they need it, as spoken, and not_said if they name "
+    "no day. The Hindi word कल means tomorrow here. The day it ran out is not the day they need it. For a calendar date use date and "
+    "fill needed_date and needed_month, with month 0 if not said, else both are 0. Never work out a day yourself. " + SUMMARY,
     "work_update": "blocked is true only if something is stopping or slowing the work, or something is "
     "missing that the work needs. Work that is finished or going well is not blocked. finished_task is "
     "true if they say a whole task is finished. " + SUMMARY,
@@ -332,7 +338,7 @@ CHANGES = {
     "advance": (AdvanceChange, [("amount_rupees",)]),
     "leave": (LeaveShape, [("first_day", "first_date", "first_month"), ("last_day", "last_date", "last_month", "number_of_days")]),
     "tools": (Tool, [("item", "name_said"), ("count",)]),
-    "material": (Material, [("material", "name_said"), ("quantity",), ("unit", "unit_said")]),
+    "material": (Material, [("material", "name_said"), ("quantity",), ("unit", "unit_said"), ("needed_day", "needed_date", "needed_month")]),
 }
 # They have asked for the money already, so only the sum counts.
 NEW_AMOUNT = (

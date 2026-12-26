@@ -68,6 +68,17 @@ def seconds_of(sound: bytes) -> float:
         return (len(sound) - 44) / (file.getframerate() * file.getsampwidth() * file.getnchannels())
 
 
+ONE_AT_A_TIME, LAST = threading.Lock(), [0.0]
+# The demo that people try uses the same key.
+EVERY = 1.0
+
+
+def wait_for_a_turn() -> None:
+    with ONE_AT_A_TIME:
+        time.sleep(max(0, LAST[0] + EVERY - time.monotonic()))
+        LAST[0] = time.monotonic()
+
+
 class Watched(Sarvam):
     """The app's own calls to Sarvam, with the time and the cost of each."""
 
@@ -76,6 +87,7 @@ class Watched(Sarvam):
         self.meter, self.model, self.calls, self.refused = meter, model, [], 0
 
     def _call(self, name, method, *args, **arguments):
+        wait_for_a_turn()
         began = time.monotonic()
         try:
             answer = super()._call(name, method, *args, **arguments)

@@ -51,7 +51,8 @@ def describe_new(review: Review) -> str:
         start, end = (date.fromisoformat(fields[key]) for key in ("leave_from", "leave_to"))
         return f"Leave, {start:%d %b} to {end:%d %b}"
     if review.topic == "material":
-        return rules.with_quantity(fields["item"], fields["quantity"])
+        day = fields.get("needed_on")
+        return rules.with_need(rules.with_quantity(fields["item"], fields["quantity"]), date.fromisoformat(day) if day else None)
     return fields.get("summary_en") or fields.get("summary") or LABELS[review.topic]
 
 
@@ -122,7 +123,7 @@ def flags_for(session: Session, review: Review, worker: Worker | None) -> list[s
     if worker.left_on:
         flags.append("Has left the site")
     if review.topic == "message" and not missed:
-        flags.append("The line could not tell what it is about")
+        flags.append("The agent could not tell what it is about")
     if waits_for_approval(worker):
         flags.append("Waiting for approval as a worker")
     settled = records.already_settled(session, records.target(session, worker, review.topic, review.draft["fields"]))

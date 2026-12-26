@@ -180,6 +180,7 @@ def save_record(
     only_progress = topic == "work_update" and not fields["blocked"]
     amount = fields.get("amount_rupees")
     leave_from, leave_to = fields.get("leave_from"), fields.get("leave_to")
+    needed_on = fields.get("needed_on")
     said = {
         "draft_id": draft["id"],
         "said": " / ".join(draft["said"]),
@@ -192,6 +193,7 @@ def save_record(
         "amount_paise": amount * 100 if amount else None,
         "leave_from": date.fromisoformat(leave_from) if leave_from else None,
         "leave_to": date.fromisoformat(leave_to) if leave_to else None,
+        "needed_on": date.fromisoformat(needed_on) if needed_on else None,
         "call_id": origin.call_id,
         "told_in_call": "",
         "compared": False,

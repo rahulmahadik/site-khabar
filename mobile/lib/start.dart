@@ -98,9 +98,9 @@ class _FirstScreenState extends State<FirstScreen> {
         duration: Duration(milliseconds: calm(context) ? 0 : 380),
         layoutBuilder: (now, before) => Stack(alignment: Alignment.topLeft, children: [...before, ?now]),
         child: Whole(child: Text(
-          '${t('hello').replaceAll('{who}', '')}\n${t('enough')}',
+          t('what'),
           key: ValueKey(language),
-          style: heavy(29, const Color(0xFFFFD27A)).copyWith(height: 1.3),
+          style: heavy(27, const Color(0xFFFFD27A)).copyWith(height: 1.3),
         )),
       ),
     ],

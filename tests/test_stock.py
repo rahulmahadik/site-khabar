@@ -47,7 +47,7 @@ def challan(client, sarvam):
     def upload(answer=READ):
         response = client.post("/stock/challans", files={"photo": ("a.jpg", JPEG)})
         path = response.url.path
-        assert "Reading the challan" in response.text
+        assert "Reading the delivery note" in response.text
         sarvam.challan = answer
         return path
 

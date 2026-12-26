@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'whole.dart';
-/// The colours of the film: a site at night, the lamps on it, and the sky behind it. Red is only for danger, green only for a yes.
+/// The colours of the demo video: a site at night, the lamps on it, and the sky behind it. Red is only for danger, green only for a yes.
 const night = Color(0xFF0E1626), navy = Color(0xFF1D2A45), ink = Color(0xFF131C29);
 const amber = Color(0xFFF5A300), sunset = Color(0xFFEE8238), dusk = Color(0xFF4B3D63), brick = Color(0xFFA54A35);
 const cream = Color(0xFFF7EAD0), paper = Color(0xFFFFF8E9), sky = Color(0xFF9CCBE8);

@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'whole.dart';
 import 'look.dart';
 
-/// Reads the drawings of the film, which are written as SVG paths.
+/// Reads the drawings of the demo video, which are written as SVG paths.
 Path svg(String drawing) {
   final path = Path(), parts = RegExp(r'[a-zA-Z]|-?(?:\d*\.\d+|\d+)').allMatches(drawing).map((one) => one[0]!).toList();
   var x = 0.0, y = 0.0, startX = 0.0, startY = 0.0, bendX = 0.0, bendY = 0.0, at = 0;
@@ -65,7 +65,7 @@ enum DayPart {
   };
 }
 
-/// The building site of the film, drawn live: the sky, clouds that drift, a crane that turns, the frame of the house
+/// The building site of the demo video, drawn live: the sky, clouds that drift, a crane that turns, the frame of the house
 /// and, close by, the worker with the phone.
 class SiteScene extends StatefulWidget {
   const SiteScene({super.key, required this.part, this.horizon = .7, this.worker = 0, this.workerAt = .74, this.houseAt = -.34, this.rise = 1});
@@ -424,7 +424,7 @@ class RoundButton extends StatelessWidget {
   );
 }
 
-/// A round picture of one person, drawn like the worker of the film. The same person always gets the same one.
+/// A round picture of one person, drawn like the worker of the demo video. The same person always gets the same one.
 class Face extends StatelessWidget {
   const Face({super.key, required this.id, this.size = 64, this.back});
   final int id;

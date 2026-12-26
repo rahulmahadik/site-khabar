@@ -3,5 +3,5 @@
 <div class="mb-4 flex flex-wrap items-center gap-2 print:hidden">
   <a href="/" class="inline-flex {{ line_button }}">{{ icon("chevron-left") }}Start page</a>
   <a href="/today" data-tour="open" class="{{ line_button }} {{ "hidden tour-closed:inline-flex" if tour_step(request.url.path) else "inline-flex" }}">Show the tour</a>
-  {% if visitor %}<p class="min-w-0 flex-1 basis-72 text-xs text-muted">Demo with made-up people and data, in a private copy that is deleted after two quiet hours. The real phone line's number is given to the judges in the submission.{% if visitor.used_up %} <span class="font-semibold text-accent">{{ "Today's free tries are used up for everyone." if visitor.used_up == "everyone" else "You have used your free tries with your own words." }} The ready sentences still work.</span>{% endif %}</p>{% endif %}
+  {% if visitor %}<p class="min-w-0 flex-1 basis-72 text-xs text-muted">This demo has sample data. The copy is only yours, and it is deleted after two quiet hours. The judges have the real phone number.{% if visitor.used_up %} <span class="font-semibold text-accent">{{ "Today's free tries are used up for everyone." if visitor.used_up == "everyone" else "You have used your free tries with your own words." }} The ready sentences still work.</span>{% endif %}</p>{% endif %}
 </div>

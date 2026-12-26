@@ -1,4 +1,4 @@
-"""Money for medicine is no danger, and a danger beside it is still heard. In every language of the line."""
+"""Money for medicine is no danger, and a danger beside it is still heard. In every language of the agent."""
 
 import json
 import tomllib

@@ -1,4 +1,4 @@
-"""The demo for strangers. Every visitor gets a private copy of the made-up site, which is thrown away later.
+"""The demo for strangers. Every visitor gets a private copy of the sample site, which is thrown away later.
 
 Run it with: uv run python -m app.public_demo
 It has no phone line, no passwords and no way to call out. See docs/setup.md.
@@ -49,7 +49,7 @@ IDLE_SECONDS = 2 * 60 * 60
 # A copy left alone this long may make room for someone new.
 SPARE_AFTER = 10 * 60
 CLEAN_EVERY = 60
-# The made-up weeks end today, so they are made again before they look old.
+# The sample weeks end today, so they are made again before they look old.
 NEW_WEEKS_EVERY = 60 * 60
 COOKIE_SECONDS = 24 * 60 * 60
 COPIES_AN_HOUR, REQUESTS_A_MINUTE = 30, 600

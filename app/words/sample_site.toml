@@ -1,4 +1,4 @@
-# The made-up site of the demo: people, and what they told in the last six weeks. Every "ago" is in days before today.
+# The sample site of the demo: people, and what they told in the last six weeks. Every "ago" is in days before today.
 
 # They come after the eight workers of seed.py.
 [[worker]]
@@ -90,7 +90,7 @@ decided = 27
 status = "closed"
 topic = "wages"
 said = "पिछले हफ़्ते का दो घंटे का ओवरटाइम नहीं जुड़ा"
-english = "Two hours of overtime from last week were not added"
+english = "My two hours of overtime from last week were not added"
 [[issue]]
 worker = 6
 ago = 24
@@ -130,7 +130,7 @@ decided = 10
 status = "in_progress"
 topic = "wages"
 said = "போன மாதம் ஒரு நாள் குறைவாக உள்ளது"
-english = "One day is missing from last month"
+english = "One day of mine is missing from last month"
 hindi = "पिछले महीने का एक दिन कम है"
 [[issue]]
 worker = 5
@@ -157,7 +157,7 @@ decided = 6
 status = "in_progress"
 topic = "tools"
 said = "ਹੋਇਸਟ ਦੀ ਹੁੱਕ ਘਸ ਗਈ ਹੈ, ਨਵੀਂ ਚਾਹੀਦੀ ਹੈ"
-english = "The hook of the hoist is worn out, a new one is needed"
+english = "The hook of the hoist is worn out, we need a new one"
 hindi = "होइस्ट का हुक घिस गया है, नया चाहिए"
 item = "Hoist hook"
 count = 1
@@ -175,8 +175,8 @@ worker = 13
 ago = 4
 status = "open"
 topic = "wages"
-said = "One hour of overtime from last week was not added"
-english = "One hour of overtime from last week was not added"
+said = "My one hour of overtime from last week was not added"
+english = "My one hour of overtime from last week was not added"
 hindi = "पिछले हफ़्ते का एक घंटे का ओवरटाइम नहीं जुड़ा"
 
 # How a danger can end when it does not stay an alarm.
@@ -218,7 +218,7 @@ paid = true
 topic = "advance"
 rupees = 2000
 said = "घर भेजना है"
-english = "To send home"
+english = "I want to send it home"
 [[request]]
 worker = 5
 ago = 22
@@ -237,7 +237,7 @@ status = "refused"
 topic = "advance"
 rupees = 10000
 said = "ਮੋਟਰਸਾਈਕਲ ਲੈਣੀ ਹੈ"
-english = "To buy a motorcycle"
+english = "I want to buy a motorcycle"
 hindi = "मोटरसाइकिल लेनी है"
 [[request]]
 worker = 5
@@ -248,7 +248,7 @@ topic = "material"
 item = "Paint brushes"
 quantity = "20 pieces"
 said = "पेंट के ब्रश चाहिए"
-english = "Paint brushes are needed"
+english = "I need paint brushes"
 [[request]]
 worker = 4
 ago = 16
@@ -258,7 +258,7 @@ paid = true
 topic = "advance"
 rupees = 1500
 said = "ছেলের স্কুলের ফি দিতে হবে"
-english = "To pay my son's school fees"
+english = "I have to pay my son's school fees"
 hindi = "बेटे की स्कूल की फ़ीस देनी है"
 [[request]]
 worker = 8
@@ -269,7 +269,7 @@ topic = "material"
 item = "PVC pipes"
 quantity = "10 pieces"
 said = "पीव्हीसी पाइप हवे आहेत"
-english = "PVC pipes are needed"
+english = "I need PVC pipes"
 hindi = "पीवीसी पाइप चाहिए"
 [[request]]
 worker = 3
@@ -290,7 +290,7 @@ topic = "leave"
 from = 2
 to = -1
 said = "ਘਰ ਜਾਣਾ ਹੈ"
-english = "Going home"
+english = "I am going home"
 hindi = "घर जाना है"
 # After the requests of the last week.
 [[request]]
@@ -302,7 +302,7 @@ status = "approved"
 topic = "advance"
 rupees = 1000
 said = "For a train ticket"
-english = "For a train ticket"
+english = "I need it for a train ticket"
 hindi = "ट्रेन के टिकट के लिए"
 [[request]]
 late = true
@@ -313,7 +313,7 @@ topic = "material"
 item = "Welding rods"
 quantity = "2 boxes"
 said = "వెల్డింగ్ రాడ్లు కావాలి"
-english = "Welding rods are needed"
+english = "I need welding rods"
 hindi = "वेल्डिंग रॉड चाहिए"
 [[request]]
 late = true
@@ -324,8 +324,20 @@ topic = "leave"
 from = -6
 to = -8
 said = "ஊருக்குப் போக வேண்டும்"
-english = "Going to my home town"
+english = "I am going to my home town"
 hindi = "गाँव जाना है"
+[[request]]
+late = true
+worker = 1
+ago = 0
+status = "open"
+topic = "material"
+item = "Cement"
+quantity = "50 bags"
+spoken = "सीमेंट, 50 बोरी"
+needed = 1
+said = "कल तक 50 बोरी सीमेंट चाहिए"
+english = "I need 50 bags of cement by tomorrow"
 
 [[visit]]
 ago = 27
@@ -336,7 +348,7 @@ about = "feedback"
 rating = 5
 status = "closed"
 said = "फ़्लैट देखा, काम साफ़ है"
-english = "Saw the flat, the work is neat"
+english = "I saw the flat, the work is neat"
 [[visit]]
 ago = 10
 language = "kn-IN"
@@ -347,7 +359,7 @@ rating = 4
 status = "closed"
 delivered = true
 said = "ಟೈಲ್ಸ್ 60 ಬಾಕ್ಸ್ ಇಳಿಸಿದ್ದೇವೆ"
-english = "Unloaded 60 boxes of tiles"
+english = "We unloaded 60 boxes of tiles"
 hindi = "टाइल्स के 60 डिब्बे उतारे"
 [[visit]]
 ago = 8
@@ -394,6 +406,17 @@ status = "waiting"
 topic = "attendance"
 worker = 11
 fields = { half_days = 2, overtime_minutes = 0, late = true }
+
+# Suppliers of the demo. Their answers are in suppliers.toml, and nobody is ever called.
+[[supplier]]
+name = "Sample Traders"
+phone = "+910000100071"
+[[supplier]]
+name = "Sample Cement Depot"
+phone = "+910000100072"
+[[supplier]]
+name = "Example Building Supplies"
+phone = "+910000100073"
 
 # The two announcements that play now are in sample_week.py. These are the other languages they are heard in.
 [playing]

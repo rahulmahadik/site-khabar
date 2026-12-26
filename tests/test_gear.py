@@ -29,13 +29,13 @@ def test_giving_what_was_asked_closes_the_request(client, db):
     asked = {"worker_id": 1, "routed_to": "supervisor", "said": "x", "topic": "tools", "item": "Helmet"}
     db.add(Report(**asked, draft_id="1", item_count=2))
     db.commit()
-    assert "Asked for on the line" in client.get("/gear").text
+    assert "Asked for in a call" in client.get("/gear").text
     client.post("/gear", data=HELMET | {"worker_id": "2", "report_id": "1"})
     assert db.get(Report, 1).status == "open"
     client.post("/gear", data=HELMET | {"count": "2", "report_id": "1"})
     db.expire_all()
     assert db.get(Report, 1).status == "closed"
-    assert "Asked for on the line" not in client.get("/gear").text
+    assert "Asked for in a call" not in client.get("/gear").text
 
 
 @pytest.mark.parametrize("change", [{"worker_id": "999"}, {"worker_id": ""}, {"item": " "}, {"count": "0"}])

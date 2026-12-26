@@ -41,7 +41,7 @@ def is_blocked(session: Session, phone: str) -> bool:
 
 
 def held_back(session: Session, call: Call) -> str:
-    """The line for a caller nothing but a danger is taken from, or nothing for everyone else."""
+    """The sentence for a caller nothing but a danger is taken from, or nothing for everyone else."""
     if is_blocked(session, call.phone):
         return "blocked"
     if call.source != "phone" or any(is_approved(owner) for owner in with_phone(session, call.phone)):

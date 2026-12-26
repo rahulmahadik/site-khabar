@@ -1,4 +1,4 @@
-"""A made-up call: a day of work, an advance that is put right while it is still being said, everything told once more,
+"""A sample call: a day of work, an advance that is put right while it is still being said, everything told once more,
 and the end in two pieces."""
 
 import pytest

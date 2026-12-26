@@ -1,5 +1,5 @@
 name: site_khabar
-description: "Site Khabar on a phone, for a worker and for the manager."
+description: "The voice AI agent for construction sites, as an Android app."
 publish_to: 'none'
 version: 0.1.0+1
 

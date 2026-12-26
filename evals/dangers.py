@@ -17,8 +17,8 @@ from evals.ask import Meter, Watched
 from evals.sentences import SENTENCES
 from evals.talk import FILES, HERE
 
-# Sarvam refuses more than about one a second, and a refused one is asked again after a while.
-EVERY, WAIT, TRIES = 1.0, 8, 6
+# A request that is refused is asked again after a while.
+WAIT, TRIES = 8, 6
 ASKED = ("danger", "safety", "hurt", "now")
 
 
@@ -37,12 +37,9 @@ def heard(answers: dict) -> bool:
 
 
 def ask(key: str, meter: Meter, said: str) -> dict:
-    began = time.monotonic()
     for tries in range(1, TRIES + 1):
         try:
-            answer = Watched(key, meter).decide({"worker_said": said}, DANGER_QUESTIONS | topic_questions())
-            time.sleep(max(0, EVERY - (time.monotonic() - began)))
-            return answer
+            return Watched(key, meter).decide({"worker_said": said}, DANGER_QUESTIONS | topic_questions())
         except SarvamUnavailable:
             if tries == TRIES:
                 raise

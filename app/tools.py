@@ -242,6 +242,9 @@ class MaterialBody(NoteBody):
     quantity: Number = 0
     unit: short(20) = ""
     unit_said: short(20) = ""
+    needed_day: Annotated[DayWord, Choice] = "not_said"
+    needed_date: WholeNumber = 0
+    needed_month: WholeNumber = 0
 
 
 class WorkUpdateBody(NoteBody):
@@ -332,7 +335,7 @@ def follow_language(call: Call, body: CallBody) -> bool:
 
 
 class HeldBack(Exception):
-    """A blocked number, or one that calls too often. Holds what the line says to it."""
+    """A blocked number, or one that calls too often. Holds what the agent says to it."""
 
 
 def find_call(session: Session, body: CallBody, now: datetime) -> Call:
@@ -451,7 +454,7 @@ def who_is_it(session: Session, call: Call, conversation: Conversation, words: s
 
 
 def on_tour(session: Session, sarvam: Sarvam, call: Call, now: datetime, topic: str, body: CallBody, words: str) -> dict:
-    """Whoever only wants to try the line gets a practice from every tool, and nothing of it is noted."""
+    """Whoever only wants to try the agent gets a practice from every tool, and nothing of it is noted."""
     with within(ANSWER_WITHIN):
         if words:
             turn = hear(session, sarvam, call, words, now)

@@ -137,6 +137,8 @@ def put_together(new: dict, old: dict) -> dict:
         fields = fields | {key: before[key] for key in ("came", "left") if fields[key] is None}
     if new["topic"] == "material" and not fields["quantity"]:
         fields = fields | {key: before[key] for key in ("quantity", "spoken", "summary_en")}
+    if new["topic"] == "material" and not fields.get("needed_on"):
+        fields = fields | {"needed_on": before.get("needed_on", "")}
     if new["topic"] == "tools" and not fields["item_count"]:
         fields = fields | {"item_count": before["item_count"]}
     if new["topic"] == "work_update":
@@ -278,12 +280,10 @@ class Notes:
             text = self.say("about_cancel", old=self.aloud(old) if old else fields["old"])
         elif topic == "attendance":
             text = self.day_worked(fields)
-        elif topic == "material":
-            text = fields["spoken"]
         elif topic == "times":
             text = self.aloud(as_record(item))
             text = text if fields["day"] == self.shift_day.isoformat() else f"{self.day_name(fields['day'])}: {text}"
-        elif topic in ("transport", "advance", "leave"):
+        elif topic in ("transport", "advance", "leave", "material"):
             text = self.aloud(as_record(item))
         else:
             text = shorten(fields["summary"], 120, placeholder="").strip(" .।,")
@@ -377,7 +377,7 @@ class Notes:
         return f"{LABELS.get(note['topic'], 'Message')}, {self.phrase(note)}"
 
     def turn_question(self) -> dict:
-        """What the words are, seen together with the last thing the line said. That is only in this question, so that
+        """What the words are, seen together with the last thing the agent said. That is only in this question, so that
         its words can not make the answer sound like a topic."""
         last = shorten(self.call.last_line, 400, placeholder="") or self.say("ask_topic")
         asked = f"The phone line has just said to the worker: \"{last}\" What do the words of the worker do?"
@@ -387,7 +387,7 @@ class Notes:
         """Nothing if the words tell something of their own, or if it is not clear enough."""
         kinds = answers.get("turn") or {}
         best = max(kinds, key=kinds.get, default="tells")
-        # "Hold on, I am coming" is a little of both, and both ask the line to wait for them.
+        # "Hold on, I am coming" is a little of both, and both ask the agent to wait for them.
         holds = kinds.get("wait", 0) + kinds.get("will_tell", 0) if best in ("wait", "will_tell") else 0
         return best if best != "tells" and max(kinds[best], holds) >= LIKELY else ""
 
@@ -548,7 +548,7 @@ class Notes:
         return text
 
     def maybe_taken_back(self) -> bool:
-        """In doubt, the line asks before anybody is told."""
+        """In doubt, the agent asks before anybody is told."""
         return ((self.heard or {}).get("does") or {}).get("removes", 0) >= MAYBE_BACK
 
     def take_back(self) -> str:

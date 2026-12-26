@@ -115,7 +115,7 @@ def products(found: Kept) -> list[str]:
         ("Document AI", "Reads a whole delivery paper right", of(challans), *timed([one["answer"]["seconds"] for one in found.step("challan")]), paise(found.price("document reading"))),
         ("Voice cloning", "Says a line that is heard back right", of(voices), *timed(found.times("own voice", False)), paise(found.price("own voice"))),
     ]
-    return table(("Product", "Its job here", "Right", "Middle", "Slow", "Price of one use"), rows)
+    return table(("Product", "Its job here", "Right", "Typical", "Slow", "Price of one use"), rows)
 
 
 def in_order(found: Kept, step: str) -> list[tuple[dict, dict]]:
@@ -194,7 +194,7 @@ def itself(found: Kept) -> list[str]:
         ("A page is ready, later visits", len(again), *(f"{one} ms" for one in opened(again, "ready"))),
         ("Sent for a page, first visit", len(first), *(f"{one} kB" for one in opened(first, "sent", 1000))),
     ]
-    return table(("What", "Samples", "Right, or middle", "Slow end"), rows)
+    return table(("What", "Samples", "Right, or typical", "Slow end"), rows)
 
 
 def misses(found: Kept) -> list[str]:
@@ -224,7 +224,7 @@ def under_load(which: str) -> list[str]:
             scene["name"], scene["calls"], scene["a_second"], f"{tools['middle']:.2f} s", f"{tools['slow']:.1f} s", tools["late"],
             f"{pages['slow'] * 1000:.0f} ms", sum(scene["errors"].values()), f"{max(scene['memory'])} MB",
         ))
-    heads = ("Scene", "Whole calls", "Requests a second", "Phone tool, middle", "Slow", "Later than 10 s", "Console, slow", "Errors", "Most memory")
+    heads = ("Scene", "Whole calls", "Requests a second", "Phone tool, typical", "Slow", "Later than 10 s", "Console, slow", "Errors", "Most memory")
     records = found["records"]
     return [*table(heads, rows), f"Records that got a yes: {records['told']}. Lost: {records['lost']}. Double: {records['double']}. Without a yes: {records['extra']}.", ""]
 

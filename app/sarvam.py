@@ -134,7 +134,7 @@ CHALLAN_FIELDS = {
 
 
 def plain_schema(shape: type[BaseModel]) -> dict:
-    """The schema with every nested shape written in place."""
+    """The schema with every nested shape written in place. Each field is asked for, because a model leaves out what it may."""
     schema = shape.model_json_schema()
     parts = schema.pop("$defs", {})
 
@@ -142,6 +142,9 @@ def plain_schema(shape: type[BaseModel]) -> dict:
         if isinstance(node, dict):
             if "$ref" in node:
                 return fill(parts[node["$ref"].rsplit("/", 1)[-1]])
+            if isinstance(node.get("properties"), dict):
+                fields = {name: {key: value for key, value in one.items() if key != "default"} for name, one in node["properties"].items()}
+                node = node | {"properties": fields, "required": list(fields)}
             return {key: fill(value) for key, value in node.items()}
         return [fill(value) for value in node] if isinstance(node, list) else node
 

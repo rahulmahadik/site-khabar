@@ -23,7 +23,7 @@
     <div class="mt-3 rounded-lg border border-line p-4">
       <p class="text-sm font-semibold">Spoken in the voice of {{ row.voices[0][1] }}</p>
       {% for code, _who in row.voices %}<div class="mt-3 text-xs text-muted"><p>{{ code | language }}</p><audio controls preload="none" src="/announcements/{{ notice.id }}/voice/{{ code }}.mp3" class="mt-1 h-10 w-full"></audio></div>{% endfor %}
-      <p class="mt-3 text-sm text-muted">Workers hear it on the browser line. The phone line and any other language use the usual voice.</p>
+      <p class="mt-3 text-sm text-muted">Workers hear it when they talk in the browser. Phone calls and any other language use the usual voice.</p>
       <form method="post" action="/announcements/{{ notice.id }}/voice/delete" class="mt-3"><button class="button-quiet py-2">Delete this voice</button></form>
     </div>{% endif %}
     {% if live and can_edit %}<div class="mt-3 flex flex-wrap gap-3">

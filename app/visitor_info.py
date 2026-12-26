@@ -1,4 +1,4 @@
-"""What the manager lets people from outside hear about the site. The line reads out only these words and never makes up
+"""What the manager lets people from outside hear about the site. The agent reads out only these words and never makes up
 an answer, so nothing about workers, pay, plans or dangers can get into it."""
 
 from concurrent.futures import ThreadPoolExecutor
@@ -18,7 +18,7 @@ FIELDS = {
     "place": ("Address or landmark", "Behind the water tank on the main road"),
     "hours": ("Gate and timings", "Gate 2 is open from 8 in the morning to 6 in the evening"),
     "ask_for": ("Whom to ask for", "Ask for the supervisor at the gate"),
-    "deliver": ("How to deliver", "Stop at gate 2 and show the challan to the store keeper"),
+    "deliver": ("How to deliver", "Stop at gate 2 and show the delivery note to the store keeper"),
     "work": ("How to ask for work", "Come to the gate at 9 in the morning with an ID card"),
 }
 # Asked on its own, because a choice always picks something, also when nobody asked.

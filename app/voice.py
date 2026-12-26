@@ -1,4 +1,4 @@
-"""The worker line in the browser."""
+"""The agent in the browser."""
 
 import secrets
 from collections import Counter
@@ -80,7 +80,7 @@ def voice_page(request: Request, session: Db, sarvam: Voice):
 
 
 def like_a_phone(session: Db) -> None:
-    """The line does not know the site of a caller before they say who they are."""
+    """The agent does not know the site of a caller before they say who they are."""
     any_site(session)
 
 

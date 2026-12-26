@@ -5,7 +5,7 @@
 <div class="mx-auto max-w-2xl">
   <a href="{{ back }}" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to the list</a>
   {{ ui.header("Answer the worker") }}
-  {% if demo %}<p class="notice-warn mb-4">This is the demo. The call is pretended, and you play the worker yourself.</p>
+  {% if demo %}<p class="notice-warn mb-4">This is a demo call. No phone rings, and you play the worker.</p>
   {% elif test_numbers is not none %}<p class="notice-warn mb-4 font-semibold">Test mode, calls only {{ test_numbers }} {{ "number" if test_numbers == 1 else "numbers" }}.</p>{% endif %}
   <section class="panel p-5">
     <div class="flex flex-wrap items-start justify-between gap-3">{{ ui.person(worker, worker.trade) }}<span class="text-sm text-muted">{{ worker.language | language }}</span></div>
@@ -29,7 +29,7 @@
     {% if night %}<p class="mt-2 text-sm text-muted">It is night now, so the call goes out after 7 in the morning.</p>{% endif %}
     {% elif why_not %}<p class="mt-4 text-sm text-muted">{{ why_not }}</p>
     {% elif demo and answer.status in ("waiting", "calling") %}<a href="/answers/{{ answer.id }}/play" class="button mt-5">Go to the call{{ icon("chevron-right") }}</a>{% endif %}
-    {% if next_call or why_not %}<p class="mt-2 text-sm text-muted">The worker hears it on their next call to the line.</p>{% endif %}
+    {% if next_call or why_not %}<p class="mt-2 text-sm text-muted">The worker hears it on their next call.</p>{% endif %}
     {% if tries %}<ul class="mt-4 border-t border-line pt-3 text-sm text-muted">{% for one in answer.tries %}<li class="py-1"><span>Call {{ loop.index }}</span>: <span>{{ one.at | moment | when }}</span></li>{% endfor %}</ul>{% endif %}
   </section>
   {% endif %}

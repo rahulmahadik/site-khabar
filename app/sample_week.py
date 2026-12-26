@@ -1,4 +1,4 @@
-"""Fills an empty database with a made-up week, to look around the console with.
+"""Fills an empty database with a sample week, to look around the console with.
 
 Run it with: uv run python -m app.sample_week
 """
@@ -219,7 +219,7 @@ def add_issues(session: Session, today: date, workers: dict[int, Worker]) -> Non
 def add_requests(session: Session, today: date) -> None:
     advance = {"topic": "advance", "routed_to": "manager", "said": "घर भेजना है", "summary": "घर भेजना है", "compared": True}
     advance["created_at"] = at(today, 1, 13)
-    session.add(Report(**advance, draft_id="week-1", worker_id=2, amount_paise=200_000, summary_en="To send home"))
+    session.add(Report(**advance, draft_id="week-1", worker_id=2, amount_paise=200_000, summary_en="I want to send it home"))
     session.add(
         Report(
             draft_id="week-2",
@@ -388,7 +388,7 @@ def main() -> None:
         if session.exec(select(Attendance.id)).first():
             sys.exit("There are records already, so nothing was added.")
         fill(session, now)
-    print("Added a made-up week.")
+    print("Added a sample week.")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ ASKING, LIVE, UNCONFIRMED, TAKEN_BACK, FALSE = "asking", "live", "unconfirmed", 
 # From someone who is not an approved worker.
 TO_CONFIRM = "to_confirm"
 OPEN = (LIVE, UNCONFIRMED, ASKING)
-# A worker who is still on the line answers within seconds.
+# A worker who is still in the call answers within seconds.
 ANSWER_WITHIN = timedelta(minutes=1)
 # Two workers who tell of one danger do so within a short time.
 SAME_WITHIN = timedelta(hours=3)

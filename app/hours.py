@@ -98,6 +98,22 @@ def work_out_time(
     return fits[0]
 
 
+def part_that_fits(
+    came: str, left: str, left_part: str, day: date, now: datetime, start: int | None, end: int | None
+) -> str:
+    """When they came, if only one part of the day goes with the time they left."""
+    fits = []
+    for part in ("morning", "evening"):
+        try:
+            work_out_time(left, left_part, day, now, end, work_out_time(came, part, day, now, start))
+        except Missing as missing:
+            if missing.question == "ask_part_of_day":
+                return "not_said"
+        else:
+            fits.append(part)
+    return fits[0] if len(fits) == 1 else "not_said"
+
+
 def from_console(said: str) -> int | None:
     """A time from a form, such as 08:30, or nothing if it was left empty."""
     return int(said[:2]) * 60 + int(said[3:]) if said else None

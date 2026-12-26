@@ -4,7 +4,7 @@
 {% for wanted, title, note, frame, head in [
   ("unconfirmed", "Could not be confirmed, please check now", "The worker gave no clear answer or the call ended. Ring them or look at the place, then decide.", "border-amber/60", "bg-accent-soft text-accent"),
   ("live", "Danger reports", "", "border-danger/40", "bg-danger-soft text-danger"),
-  ("asking", "Being checked with the worker", "The line is asking the worker right now. No alert was sent yet.", "border-line", "bg-accent-soft text-accent"),
+  ("asking", "Being checked with the worker", "The agent is asking the worker right now. No alert was sent yet.", "border-line", "bg-accent-soft text-accent"),
 ] %}
 {% set groups = dangers | selectattr("0.state", "equalto", wanted) | list %}
 {% if groups %}
@@ -133,7 +133,7 @@
         <div class="min-w-0 flex-1 text-sm"><p class="flex justify-between gap-3"><span class="font-semibold">{% if item.path %}<a href="{{ item.path }}" class="hover:underline">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}</span><time class="shrink-0 text-xs text-muted" datetime="{{ item.at.isoformat() }}">{{ ago(item.at, now) }}</time></p>{% if item.words %}<div class="mt-0.5 text-soft">{{ ui.words(item.words) }}</div>{% else %}<p class="mt-0.5 break-words text-soft">{{ item.text }}</p>{% endif %}</div>
       </li>
       {% else %}
-      <li>{% call ui.empty("phone", "No activity yet", "Calls and changes will be listed here as they happen.") %}<a href="/voice" class="button">Try the worker line</a>{% endcall %}</li>
+      <li>{% call ui.empty("phone", "No activity yet", "Calls and changes will be listed here as they happen.") %}<a href="/voice" class="button">Talk to the agent</a>{% endcall %}</li>
       {% endfor %}
     </ol>
   </section>

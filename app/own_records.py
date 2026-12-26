@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from sqlmodel import select
 
 from app import records, rules
-from app.languages import say, say_date
+from app.languages import say, say_date, with_day
 from app.models import Attendance, DayTimes, Report, Review, Ride
 from app.topics import NEED_ANSWER
 
@@ -20,7 +20,8 @@ def decision(language: str, report: Report, status: str = "") -> str:
     if report.topic == "advance":
         values = {"amount": rules.rupees(report.amount_paise)}
     elif report.topic == "material":
-        values = {"item": report.spoken or rules.describe_request(report)}
+        item = report.spoken or rules.with_quantity(report.item, report.quantity)
+        values = {"item": with_day(language, item, report.needed_on)}
     elif report.topic == "wish":
         return say(language, f"tools_{status or report.status}", item=report.spoken or rules.describe_request(report))
     else:
@@ -65,6 +66,7 @@ def as_record(draft: dict) -> records.Record:
         amount_paise=fields.get("amount_rupees", 0) * 100,
         leave_from=date.fromisoformat(fields["leave_from"]) if "leave_from" in fields else None,
         leave_to=date.fromisoformat(fields["leave_to"]) if "leave_to" in fields else None,
+        needed_on=date.fromisoformat(fields["needed_on"]) if fields.get("needed_on") else None,
     )
 
 

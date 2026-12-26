@@ -1,4 +1,4 @@
-"""Attacks on a local copy with made-up data: foreign IDs, script code in words, forged and oversized requests."""
+"""Attacks on a local copy with sample data: foreign IDs, script code in words, forged and oversized requests."""
 
 import re
 

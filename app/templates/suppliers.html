@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_form.html" as form %}
+{% block title %}Suppliers, Site Khabar{% endblock %}
+{% block main %}
+{% set for_request = request.query_params.get("for_request", "") or given.get("for_request", "") %}
+<a href="{{ '/suppliers/ask/' ~ for_request if for_request.isdecimal() else '/stock' }}" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}{{ "Back to the request" if for_request.isdecimal() else "Back to stock" }}</a>
+{{ ui.header("Suppliers", "The shops and dealers the agent may ask when material is needed.") }}
+{% if demo %}<p class="notice-warn mb-4">This is the demo with sample suppliers. No phone rings.</p>{% endif %}
+<div class="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+  <section class="panel overflow-hidden" aria-label="Saved suppliers">
+    <ul class="divide-y divide-line">
+      {% for supplier in suppliers %}
+      <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <div class="min-w-0"><p class="font-semibold">{{ supplier.name }}</p>
+          <p class="text-sm text-muted">{% if supplier.sells %}<span>{{ supplier.sells }}</span>, {% endif %}<span>{{ supplier.language | language }}</span>, <span>{{ supplier.phone | mask }}</span></p>
+          <p class="mt-1.5">{% if supplier.no_calls %}<span class="tag {{ tone['bad'] }}">Asked for no more calls</span>{% elif supplier.agreed_to_calls %}<span class="tag {{ tone['good'] }}">Agreed to calls</span>{% else %}<span class="tag {{ tone['wait'] }}">Has not agreed to calls</span>{% endif %}</p></div>
+        <div class="flex gap-2"><a href="/suppliers/{{ supplier.id }}" class="button-quiet">Change</a><form method="post" action="/suppliers/{{ supplier.id }}/remove"><button class="button-quiet">Take out</button></form></div>
+      </li>
+      {% else %}<li>{{ ui.empty("truck", "No supplier is saved yet") }}</li>{% endfor %}
+    </ul>
+  </section>
+  <form method="post" action="/suppliers{{ '/' ~ changing if changing else '' }}" class="panel grid gap-4 p-5" data-busy="Saving">
+    <h2 class="font-semibold">{{ "Change this supplier" if changing else "Add a supplier" }}</h2>
+    <input type="hidden" name="for_request" value="{{ for_request }}">
+    {{ form.text("name", "Name", given, problems, required=true, maxlength=60) }}
+    {{ form.text("phone", "Phone number", given, problems, type="tel", required=true, maxlength=20) }}
+    {{ form.choose("language", "Language", languages.items(), given if given else {"language": "hi-IN"}, problems) }}
+    {{ form.text("sells", "What they sell", given, problems, maxlength=120) }}
+    {{ form.tick("agreed_to_calls", "They agreed to automated calls", given) }}
+    <button class="button">Save</button>
+    {% if changing %}<a href="/suppliers" class="button-quiet">Go back</a>{% endif %}
+  </form>
+</div>
+{% endblock %}

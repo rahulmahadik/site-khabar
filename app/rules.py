@@ -8,7 +8,7 @@ from sqlmodel import Session, func, select
 
 from app.config import SITE_TIMEZONE
 from app.models import Attendance, Payment, Report, Worker
-from app.topics import NEED_ANSWER, AttendanceShape, LeaveShape
+from app.topics import NEED_ANSWER, AttendanceShape, LeaveShape, Material
 
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 MAX_OVERTIME_MINUTES = 16 * 60
@@ -21,7 +21,7 @@ SOURCES = {
     "app": "In the app",
     "console": "In the console",
     "page": "On the feedback page",
-    "challan": "From a challan photo",
+    "challan": "From a delivery note",
 }
 
 
@@ -66,6 +66,12 @@ def resolve_day(word: str, day: int, month: int, today: date, after: date) -> da
         if found >= after:
             return found
     return None
+
+
+def needed_on(shape: Material, today: date) -> date | None:
+    """The day material is needed. A weekday is never today, as with leave."""
+    after = today + timedelta(days=1) if shape.needed_day in WEEKDAYS else today
+    return resolve_day(shape.needed_day, shape.needed_date, shape.needed_month, today, after)
 
 
 def work_out_leave(shape: LeaveShape, today: date) -> tuple[date, date, int]:
@@ -235,7 +241,11 @@ def describe_request(report: Report) -> str:
         return f"{money(report.amount_paise)} advance"
     if report.topic == "leave":
         return f"Leave, {report.leave_from:%d %b} to {report.leave_to:%d %b}"
-    return with_quantity(report.item, report.quantity)
+    return with_need(with_quantity(report.item, report.quantity), report.needed_on)
+
+
+def with_need(what: str, day: date | None) -> str:
+    return f"{what}, needed {day:%d %b}" if day else what
 
 
 def with_quantity(item: str, quantity: str) -> str:

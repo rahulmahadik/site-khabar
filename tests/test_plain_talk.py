@@ -1,4 +1,4 @@
-"""Plain talk: every turn is heard together with what the line has just said. The scores are what the real models gave."""
+"""Plain talk: every turn is heard together with what the agent has just said. The scores are what the real models gave."""
 
 import pytest
 from sqlmodel import select
@@ -52,6 +52,28 @@ def test_a_real_call_from_the_first_word_to_the_last(tool, tell, yes, client, db
     after = tell("नाही, काही चाललंय अजून.", turn={"no_meaning": 0.6})
     assert after["status"] == "done" and say(MR, "goodbye", who=say(MR, "to_name", name="Ramesh Yadav")) in after["say"]
     assert last_call(db).noted == [] and rows(db, Review) == [] and len(rows(db, Report)) == 1
+
+
+def test_a_vehicle_for_tomorrow_goes_to_the_manager(tool, tell, client, db):
+    """The model that splits the sentence calls it a ride, but nobody has been picked up yet."""
+    speaks(db, MR)
+    tool("caller")
+    wish = {"title_en": "Vehicle tomorrow", "summary_en": "You want a vehicle tomorrow", "read_back": "तुम्हाला उद्या गाडी हवी आहे"}
+    noted = tell("उद्या गाडी पाठवा", wish, wish=0.95, transport=0.1, parts=[("transport", "उद्या गाडी पाठवा")])
+    assert noted["status"] == "done" and say(MR, "wrote_for_the_manager", about=wish["read_back"]) in noted["say"]
+    tell("नाही.")
+    assert [(report.topic, report.item) for report in rows(db, Report)] == [("wish", "Vehicle tomorrow")]
+
+
+def test_what_may_be_a_request_is_not_dropped_because_all_is_safe(tool, tell, db):
+    """A busy site is no danger. A request the model is only half sure of is kept."""
+    speaks(db, "en-IN")
+    tool("caller")
+    wish = {"title_en": "More helpers", "summary_en": "You want two more helpers", "read_back": "You want two more helpers"}
+    words = "Site is on fire with work today sir, please send two more helpers"
+    tell(words, wish, wish=0.55, work_update=0.55, now={"safe": 0.95}, parts=[("wish", words)])
+    tell("No.")
+    assert [report.topic for report in rows(db, Report)] == ["wish"]
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

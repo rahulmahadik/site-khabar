@@ -299,9 +299,9 @@ def test_the_demo_calls_nobody_and_says_so(engine, sarvam, phones):
     with TestClient(create_app(blank_settings(), engine=engine, sarvam=sarvam, outbound=phones, demo=True)) as visitor:
         visitor.post("/demo")
         page = visitor.post("/emergency", data={"text": "Leave", "language": "en-IN"}).text
-        assert "Start the pretend calls" in page and "Nobody is called" in page
+        assert "Start the demo calls" in page and "Nobody is called" in page
         page = visitor.post(re.search(r'action="(/emergency/[^"]+/call)"', page)[1]).text
-        assert "the results are made up" in page and "Calling" not in page.split("Workers</h2>")[1] and "Will be called" in page
+        assert "This is the demo with sample data. Nobody is called." in page and "Calling" not in page.split("Workers</h2>")[1] and "Will be called" in page
     assert phones.calls == []
 
 

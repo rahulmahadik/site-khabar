@@ -57,7 +57,7 @@ MARK = "visit_ask_rating"
 
 
 def once(call: Call, key: str) -> str:
-    """The line, if it was not said in this call yet."""
+    """The sentence, if it was not said in this call yet."""
     if f"{key} 0" in call.told:
         return ""
     call.told = [*call.told, f"{key} 0"]

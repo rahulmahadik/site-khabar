@@ -1,4 +1,4 @@
-"""A demo with six made-up weeks and no password. It has its own database, which is thrown away at the end.
+"""A demo with six sample weeks and no password. It has its own database, which is thrown away at the end.
 
 Run it with: uv run python -m app.demo
 """

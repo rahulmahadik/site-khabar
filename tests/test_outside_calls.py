@@ -1,4 +1,4 @@
-"""Two calls from people without an ID, played again with made-up names, and what else someone from outside can say."""
+"""Two calls from people without an ID, played again with sample names, and what else someone from outside can say."""
 
 import sqlite3
 
@@ -175,7 +175,7 @@ def test_words_that_ask_nothing_never_get_an_answer(line, db):
 def test_a_question_nobody_answered_is_noted_and_a_call_back_offered(line, client, db, code):
     call = line(code)
     asked = call.says(ASKED[code][0], wants={"other": 0.9})
-    # Without any words from the manager the line still says what it can do.
+    # Without any words from the manager the agent still says what it can do.
     assert asked["status"] == "confirm" and asked["say"] == f"{call.line('visitor_can')} {call.line('site_not_known')}"
     assert call.yes(asked)["say"] == call.line("call_back_yes")
     [told] = rows(db, Visit)

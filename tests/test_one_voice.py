@@ -1,4 +1,4 @@
-"""The line sounds like one person, a woman, in every language. Bengali, Odia, English and the southern languages say "I" the same way for everyone."""
+"""The agent sounds like one person, a woman, in every language. Bengali, Odia, English and the southern languages say "I" the same way for everyone."""
 
 import re
 

@@ -8,7 +8,7 @@
 <form method="post" action="/workers{% if worker %}/{{ worker.id }}{% endif %}" data-busy="Saving">
   <div class="cards">
   {% macro part(title, about) %}<fieldset class="panel grid min-w-0 gap-4 p-5 sm:p-6"><legend class="sr-only">{{ title }}</legend><div aria-hidden="true"><p class="font-semibold">{{ title }}</p><p class="mt-1 text-sm text-muted">{{ about }}</p></div><div class="grid gap-4 sm:grid-cols-2">{{ caller() }}</div></fieldset>{% endmacro %}
-  {% call part("Who they are", "The phone is how the line knows them. If several people share one, they are asked for their ID.") %}
+  {% call part("Who they are", "The agent knows them by their phone. If several people share one, they are asked for their ID.") %}
   {{ form.text("name", "Name", given, problems, required=true, maxlength=80) }}
   {{ form.text("number", "Employee ID", given, problems, type="number", hint="Next free number") }}
   {{ form.text("phone", "Phone number", given, problems, type="tel", hint="Keep " ~ (worker.phone | mask) if worker else "Start with +91 or +65", required=not worker) }}

@@ -1,4 +1,4 @@
 {# The logo with its name. It leads home: to the start page in the demo, to Today in a real installation. A visitor there has no home, so for them it is plain. #}
-{% set inside %}<span aria-hidden="true" class="grid size-8 shrink-0 place-items-center rounded-lg bg-amber text-lg text-slate-900">{{ icon("hard-hat") }}</span><span class="brand-name">{{ brand_name | default("Site Khabar") }}</span>{% endset %}
+{% set inside %}<img src="{{ asset("logo.svg") }}" alt="" width="32" height="32" class="size-8 shrink-0"><span class="brand-name">{{ brand_name | default("Site Khabar") }}</span>{% endset %}
 {% if brand_is_plain | default(false) %}<p class="inline-flex min-h-11 items-center gap-3 text-lg font-semibold tracking-tight">{{ inside }}</p>
 {% else %}<a href="/" aria-label="{{ (brand_name | default("Site Khabar")) ~ ", home page" }}" {% if brand_tip is defined %}data-tip="Site Khabar"{% endif %} class="brand {{ brand_classes | default("") }}">{{ inside }}</a>{% endif %}

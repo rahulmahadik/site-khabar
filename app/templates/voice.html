@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
-{% block title %}Worker line, Site Khabar{% endblock %}
+{% block title %}Talk to the agent, Site Khabar{% endblock %}
 {% block scripts %}<script src="{{ asset('voice.js') }}" defer></script>{% endblock %}
 {% block main %}
-{{ ui.header("Worker line", "Try the line in the browser. Pick a worker, start the call and speak.") }}
+{{ ui.header("Talk to the agent", "Pick a worker, start the call and speak.") }}
 {% if not ready %}<p class="notice-warn mb-4">Set SARVAM_API_KEY in .env and restart. Calls cannot be understood until then. <a href="/calls" class="link">See a finished call</a></p>{% endif %}
 {% if number %}<a href="tel:{{ number }}" class="button mb-4 w-full py-3.5 text-base md:hidden">{{ icon("phone") }}<span>Call from this phone</span></a>{% endif %}
 <div class="grid items-start gap-6 lg:grid-cols-[25rem_1fr] xl:gap-10">

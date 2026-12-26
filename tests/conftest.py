@@ -272,7 +272,7 @@ class Phone:
         )
 
     def speak(self, said, *records, topic=None, turn_id=None, **answers):
-        """The line hangs up after the last yes, so whoever speaks after that has rung again."""
+        """The agent hangs up after the last yes, so whoever speaks after that has rung again."""
         if self.state == "ended":
             self.ring()
         if topic:

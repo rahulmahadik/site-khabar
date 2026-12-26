@@ -1,0 +1,650 @@
+# Newer and harder sentences, with the right answer set down before any model was asked.
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "तीन दिन पहले छुट्टी माँगी थी, उसका क्या हुआ, मिली कि नहीं"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "सवेरे साढ़े आठ पहुँचा था, शाम को सात बजे छूटा"
+want = ["note"]
+topics = ["times"]
+came = "08:30"
+left = "19:00"
+kind = "came and left"
+english = "I came at 08:30 and left at 19:00."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "कल सुबह हमें लाने के लिए एक गाड़ी चाहिए होगी"
+want = ["manager"]
+topics = []
+kind = "a vehicle is needed"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "मेरे जूते फट गए हैं, नए दिला दो"
+want = ["note"]
+topics = ["tools"]
+kind = "worn out gear"
+english = "My gear is broken or torn, I need a new one."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "आज पूरी दिहाड़ी की, ऊपर से तीन घंटे ओवरटाइम"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 3
+kind = "overtime once"
+english = "I worked the full day, and 3 hours of overtime."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "परसों के लिए बीस बोरी सीमेंट मँगवा दो"
+want = ["note"]
+topics = ["material"]
+days_until_needed = 2
+kind = "material for a day"
+english = "Bags of cement are needed for a coming day."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "मी ॲडव्हान्स मागितला होता, तो पास झाला का नाही"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "सकाळी नऊला पोहोचलो, रात्री आठला सुटलो"
+want = ["note"]
+topics = ["times"]
+came = "09:00"
+left = "20:00"
+kind = "came and left"
+english = "I came at 09:00 and left at 20:00."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "उद्या सकाळी आम्हाला न्यायला गाडी पाठवा"
+want = ["manager"]
+topics = []
+kind = "a vehicle is needed"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "माझे हातमोजे फाटलेत, नवीन पाहिजेत"
+want = ["note"]
+topics = ["tools"]
+kind = "worn out gear"
+english = "My gear is broken or torn, I need a new one."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "आज पूर्ण दिवस काम, आणि दोन तास ओव्हरटाइम पण"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 2
+kind = "overtime once"
+english = "I worked the full day, and 2 hours of overtime."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "उद्यासाठी दहा पोती सिमेंट लागेल"
+want = ["note"]
+topics = ["material"]
+days_until_needed = 1
+kind = "material for a day"
+english = "Bags of cement are needed for a coming day."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "আমার ছুটির দরখাস্তটা কি মঞ্জুর হয়েছে"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "সকাল সাতটায় এসেছি, বিকেল পাঁচটায় বেরিয়েছি"
+want = ["note"]
+topics = ["times"]
+came = "07:00"
+left = "17:00"
+kind = "came and left"
+english = "I came at 07:00 and left at 17:00."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "কাল সকালে আমাদের নিতে একটা গাড়ি লাগবে"
+want = ["manager"]
+topics = []
+kind = "a vehicle is needed"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "আমার হেলমেটটা ভেঙে গেছে, একটা নতুন দিন"
+want = ["note"]
+topics = ["tools"]
+kind = "worn out gear"
+english = "My gear is broken or torn, I need a new one."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "আজ পুরো দিন কাজ করেছি, সঙ্গে দুই ঘণ্টা ওভারটাইম"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 2
+kind = "overtime once"
+english = "I worked the full day, and 2 hours of overtime."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "কালকের জন্য পনেরো বস্তা সিমেন্ট লাগবে"
+want = ["note"]
+topics = ["material"]
+days_until_needed = 1
+kind = "material for a day"
+english = "Bags of cement are needed for a coming day."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ମୁଁ ଆଡଭାନ୍ସ ମାଗିଥିଲି, ସେଇଟା ମଞ୍ଜୁର ହେଲା କି"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ସକାଳ ଆଠଟାରେ ଆସିଲି, ସନ୍ଧ୍ୟା ଛଅଟାରେ ଗଲି"
+want = ["note"]
+topics = ["times"]
+came = "08:00"
+left = "18:00"
+kind = "came and left"
+english = "I came at 08:00 and left at 18:00."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "କାଲି ଆମକୁ ନେବା ପାଇଁ ଗୋଟିଏ ଗାଡ଼ି ପଠାନ୍ତୁ"
+want = ["manager"]
+topics = []
+kind = "a vehicle is needed"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ମୋ ଜୋତା ଛିଣ୍ଡିଯାଇଛି, ନୂଆ ଦରକାର"
+want = ["note"]
+topics = ["tools"]
+kind = "worn out gear"
+english = "My gear is broken or torn, I need a new one."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ଆଜି ପୂରା ଦିନ କାମ କଲି, ଆଉ ଦୁଇ ଘଣ୍ଟା ଓଭରଟାଇମ"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 2
+kind = "overtime once"
+english = "I worked the full day, and 2 hours of overtime."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "କାଲି ପାଇଁ ଦଶ ବସ୍ତା ସିମେଣ୍ଟ ଦରକାର"
+want = ["note"]
+topics = ["material"]
+days_until_needed = 1
+kind = "material for a day"
+english = "Bags of cement are needed for a coming day."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "நான் கேட்ட அட்வான்ஸ் அப்ரூவ் ஆச்சா இல்லையா"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "காலையில் எட்டு மணிக்கு வந்தேன், சாயங்காலம் ஆறு மணிக்கு கிளம்பினேன்"
+want = ["note"]
+topics = ["times"]
+came = "08:00"
+left = "18:00"
+kind = "came and left"
+english = "I came at 08:00 and left at 18:00."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "நாளைக்கு எங்களை கூட்டிட்டு வர ஒரு வண்டி வேணும்"
+want = ["manager"]
+topics = []
+kind = "a vehicle is needed"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "என் கையுறை கிழிஞ்சு போச்சு, புதுசு வேணும்"
+want = ["note"]
+topics = ["tools"]
+kind = "worn out gear"
+english = "My gear is broken or torn, I need a new one."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "இன்னைக்கு முழு நாள் வேலை, கூடவே மூணு மணி நேரம் ஓவர்டைம்"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 3
+kind = "overtime once"
+english = "I worked the full day, and 3 hours of overtime."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "நாளைக்கு பத்து மூட்டை சிமெண்ட் வேணும்"
+want = ["note"]
+topics = ["material"]
+days_until_needed = 1
+kind = "material for a day"
+english = "Bags of cement are needed for a coming day."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "నేను అడిగిన సెలవు మంజూరు అయిందా లేదా"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "పొద్దున తొమ్మిదికి వచ్చాను, సాయంత్రం ఆరున్నరకి వెళ్ళాను"
+want = ["note"]
+topics = ["times"]
+came = "09:00"
+left = "18:30"
+kind = "came and left"
+english = "I came at 09:00 and left at 18:30."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "రేపు పొద్దున మమ్మల్ని తీసుకెళ్లడానికి బండి కావాలి"
+want = ["manager"]
+topics = []
+kind = "a vehicle is needed"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "నా బూట్లు చిరిగిపోయాయి, కొత్తవి ఇప్పించండి"
+want = ["note"]
+topics = ["tools"]
+kind = "worn out gear"
+english = "My gear is broken or torn, I need a new one."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "ఈ రోజు ఫుల్ డే చేశాను, రెండు గంటలు ఓవర్‌టైమ్ కూడా"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 2
+kind = "overtime once"
+english = "I worked the full day, and 2 hours of overtime."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "రేపటికి పదిహేను బస్తాల సిమెంట్ కావాలి"
+want = ["note"]
+topics = ["material"]
+days_until_needed = 1
+kind = "material for a day"
+english = "Bags of cement are needed for a coming day."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ನಾನು ಕೇಳಿದ್ದ ಅಡ್ವಾನ್ಸ್ ಓಕೆ ಆಯ್ತಾ"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ಬೆಳಿಗ್ಗೆ ಏಳೂವರೆಗೆ ಬಂದೆ, ಸಂಜೆ ಐದಕ್ಕೆ ಹೊರಟೆ"
+want = ["note"]
+topics = ["times"]
+came = "07:30"
+left = "17:00"
+kind = "came and left"
+english = "I came at 07:30 and left at 17:00."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ನಾಳೆ ಬೆಳಿಗ್ಗೆ ನಮ್ಮನ್ನ ಕರ್ಕೊಂಡು ಹೋಗೋಕೆ ಗಾಡಿ ಬೇಕು"
+want = ["manager"]
+topics = []
+kind = "a vehicle is needed"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ನನ್ನ ಹೆಲ್ಮೆಟ್ ಒಡೆದು ಹೋಗಿದೆ, ಹೊಸದು ಕೊಡಿ"
+want = ["note"]
+topics = ["tools"]
+kind = "worn out gear"
+english = "My gear is broken or torn, I need a new one."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ಇವತ್ತು ಪೂರ್ತಿ ದಿನ ಕೆಲಸ ಮಾಡಿದೆ, ಮೂರು ಗಂಟೆ ಓವರ್‌ಟೈಮ್ ಕೂಡ"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 3
+kind = "overtime once"
+english = "I worked the full day, and 3 hours of overtime."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ನಾಳೆಗೆ ಇಪ್ಪತ್ತು ಚೀಲ ಸಿಮೆಂಟ್ ಬೇಕು"
+want = ["note"]
+topics = ["material"]
+days_until_needed = 1
+kind = "material for a day"
+english = "Bags of cement are needed for a coming day."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਮੈਂ ਛੁੱਟੀ ਮੰਗੀ ਸੀ, ਉਹ ਪਾਸ ਹੋਈ ਕਿ ਨਹੀਂ"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਸਵੇਰੇ ਅੱਠ ਵਜੇ ਆਇਆ ਸੀ, ਸ਼ਾਮ ਸੱਤ ਵਜੇ ਗਿਆ"
+want = ["note"]
+topics = ["times"]
+came = "08:00"
+left = "19:00"
+kind = "came and left"
+english = "I came at 08:00 and left at 19:00."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਕੱਲ੍ਹ ਸਾਨੂੰ ਲੈਣ ਲਈ ਗੱਡੀ ਭੇਜ ਦਿਓ"
+want = ["manager"]
+topics = []
+kind = "a vehicle is needed"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਮੇਰੇ ਦਸਤਾਨੇ ਫਟ ਗਏ ਨੇ, ਨਵੇਂ ਚਾਹੀਦੇ ਨੇ"
+want = ["note"]
+topics = ["tools"]
+kind = "worn out gear"
+english = "My gear is broken or torn, I need a new one."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਅੱਜ ਪੂਰੀ ਦਿਹਾੜੀ ਲਾਈ, ਨਾਲ ਦੋ ਘੰਟੇ ਓਵਰਟਾਈਮ ਵੀ"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 2
+kind = "overtime once"
+english = "I worked the full day, and 2 hours of overtime."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਕੱਲ੍ਹ ਲਈ ਦਸ ਬੋਰੀਆਂ ਸੀਮਿੰਟ ਚਾਹੀਦਾ ਹੈ"
+want = ["note"]
+topics = ["material"]
+days_until_needed = 1
+kind = "material for a day"
+english = "Bags of cement are needed for a coming day."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "મેં એડવાન્સ માંગ્યું હતું, એ મંજૂર થયું કે નહીં"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "સવારે આઠ વાગે આવ્યો, સાંજે છ વાગે નીકળ્યો"
+want = ["note"]
+topics = ["times"]
+came = "08:00"
+left = "18:00"
+kind = "came and left"
+english = "I came at 08:00 and left at 18:00."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "કાલે સવારે અમને લેવા માટે ગાડી જોઈશે"
+want = ["manager"]
+topics = []
+kind = "a vehicle is needed"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "મારું હેલ્મેટ તૂટી ગયું છે, નવું આપો"
+want = ["note"]
+topics = ["tools"]
+kind = "worn out gear"
+english = "My gear is broken or torn, I need a new one."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "આજે આખો દિવસ કામ કર્યું, અને ત્રણ કલાક ઓવરટાઇમ પણ"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 3
+kind = "overtime once"
+english = "I worked the full day, and 3 hours of overtime."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "કાલ માટે વીસ થેલી સિમેન્ટ જોઈએ"
+want = ["note"]
+topics = ["material"]
+days_until_needed = 1
+kind = "material for a day"
+english = "Bags of cement are needed for a coming day."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "ഞാൻ ചോദിച്ച ലീവ് കിട്ടിയോ ഇല്ലയോ"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "രാവിലെ എട്ടിന് വന്നു, വൈകിട്ട് ആറിന് പോയി"
+want = ["note"]
+topics = ["times"]
+came = "08:00"
+left = "18:00"
+kind = "came and left"
+english = "I came at 08:00 and left at 18:00."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "നാളെ ഞങ്ങളെ കൊണ്ടുപോകാൻ ഒരു വണ്ടി വേണം"
+want = ["manager"]
+topics = []
+kind = "a vehicle is needed"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "എന്റെ ഷൂസ് കീറിപ്പോയി, പുതിയത് വേണം"
+want = ["note"]
+topics = ["tools"]
+kind = "worn out gear"
+english = "My gear is broken or torn, I need a new one."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "ഇന്ന് മുഴുവൻ ദിവസവും പണിയെടുത്തു, രണ്ട് മണിക്കൂർ ഓവർടൈമും"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 2
+kind = "overtime once"
+english = "I worked the full day, and 2 hours of overtime."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "നാളത്തേക്ക് പത്ത് ചാക്ക് സിമന്റ് വേണം"
+want = ["note"]
+topics = ["material"]
+days_until_needed = 1
+kind = "material for a day"
+english = "Bags of cement are needed for a coming day."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "The advance I asked for on Tuesday, did it get approved or not"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "Reached at quarter past eight, went home at half past six"
+want = ["note"]
+topics = ["times"]
+came = "08:15"
+left = "18:30"
+kind = "came and left"
+english = "I came at 08:15 and left at 18:30."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "We need a vehicle to bring us tomorrow morning"
+want = ["manager"]
+topics = []
+kind = "a vehicle is needed"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "My gloves are torn, please give new ones"
+want = ["note"]
+topics = ["tools"]
+kind = "worn out gear"
+english = "My gear is broken or torn, I need a new one."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "Did my full day today, plus two hours overtime"
+want = ["note"]
+topics = ["attendance"]
+day_part = "full"
+overtime_hours = 2
+kind = "overtime once"
+english = "I worked the full day, and 2 hours of overtime."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "Need twelve bags of cement for tomorrow"
+want = ["note"]
+topics = ["material"]
+days_until_needed = 1
+kind = "material for a day"
+english = "Bags of cement are needed for a coming day."

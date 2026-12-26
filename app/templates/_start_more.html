@@ -1,7 +1,7 @@
 {# Everything below the first screen of the start page: one idea on each part. #}
 <section class="jobs" aria-labelledby="jobs">
   <h2 id="jobs">Put off all day. Done in one call.</h2>
-  <p class="lead">Press one. It is said for you, and the line answers.</p>
+  <p class="lead">Tap a card to hear a call.</p>
   <ul>
     {% for key, title, picture in [
       ("attendance", "Attendance", '<circle cx="232" cy="118" r="54" fill="#ffd894"/><path d="M0 168h320v32H0z" fill="#8a4d00"/><path d="M22 168V52M94 168V52M166 168V52M12 52h166M12 110h166" stroke="#131c29" stroke-width="12" fill="none"/><path d="M34 122h48v40H34z" fill="#ffe9a8"/><path d="M218 168l-8-52 22-16 22 16-8 52z" fill="#e8772e"/><path d="M212 134h40v8h-40z" fill="#f7ead0"/><circle cx="232" cy="84" r="17" fill="#96603c"/><path d="M225 87h1M238 87h1" stroke="#131c29" stroke-width="4.5" stroke-linecap="round"/><path d="M210 82a22 22 0 0 1 44 0z" fill="#131c29"/>'),
@@ -20,7 +20,7 @@
 
 <section class="tongues" aria-labelledby="tongues">
   <h2 id="tongues">Speak the way you speak at home.</h2>
-  <p class="lead">Ten Indian languages and English. Press one to hear it.</p>
+  <p class="lead">Ten Indian languages and English. Tap one to hear it.</p>
   <ul>
     {% for code, own in [("hi", "हिन्दी"), ("bn", "বাংলা"), ("ta", "தமிழ்"), ("te", "తెలుగు"), ("mr", "मराठी"), ("gu", "ગુજરાતી"), ("kn", "ಕನ್ನಡ"), ("ml", "മലയാളം"), ("pa", "ਪੰਜਾਬੀ"), ("od", "ଓଡ଼ିଆ"), ("en", "En<wbr>glish" | safe)] %}
     {% set full = code ~ "-IN" %}<li><a href="{{ asset("start/voice/" ~ code ~ ".mp3") }}" data-hear lang="{{ full | html_lang }}" title="{{ full | language }}">{{ own }}</a><p lang="{{ full | html_lang }}">{{ line(full, "help_own") }}</p></li>{% endfor %}
@@ -32,20 +32,20 @@
   <div>
     <p class="sign">{{ icon("triangle-alert") }}</p>
     <h2 id="alarm">A danger does not wait.</h2>
-    <p class="lead">The line asks at once. One yes, and the manager’s screen turns red.</p>
+    <p class="lead">The agent asks at once. One yes, and the manager gets the alert.</p>
     <a class="pill" href="/try?say=danger" data-opening="Opening"><span data-label>Report a danger</span></a>
   </div>
-  <a class="clip" href="{{ asset("start/danger.mp4") }}" data-clip><img src="{{ asset("start/danger.webp") }}" width="960" height="540" loading="lazy" alt="A worker reports an open wire in Bengali, and the manager’s screen shows it in red"><span>Watch, 15 seconds</span></a>
+  <a class="clip" href="{{ asset("start/danger.mp4") }}" data-clip><img src="{{ asset("start/danger.webp") }}" width="960" height="540" loading="lazy" alt="A worker reports an open wire in Bengali, and the manager gets the alert"><span>Watch, 15 seconds</span></a>
 </section>
 
 <section class="wall" aria-labelledby="wall" data-wall>
   <h2 id="wall">Are you safe?</h2>
-  <p class="lead">In an emergency every worker is asked by phone. Who needs help is on top.</p>
+  <p class="lead">In an emergency every worker is asked by phone. Whoever needs help comes first.</p>
   <ul class="counts"><li class="hurt"><b>1</b> <span>needs help</span></li><li class="quietly"><b>2</b> <span>no answer yet</span></li><li class="fine"><b>21</b> <span>safe</span></li></ul>
   <div class="faces" role="img" aria-label="24 faces: 21 are safe, 1 needs help, 2 have not answered">
-    {% for n in range(24) %}<span class="{{ "hurt" if n == 0 else "quietly" if n in (1, 2) else "fine" }}" style="--n:{{ (n * 7) % 24 }}">{% with id = n + 11 %}{% include "_face.html" %}{% endwith %}<i>{{ "!" if n == 0 else "?" if n in (1, 2) else icon("check") }}</i></span>{% endfor %}
+    {% for n in range(24) %}<span class="{{ "hurt" if n == 0 else "quietly" if n in (1, 2) else "fine" }}" style="--n:{{ (n * 7) % 24 }}">{% with id = n + 11, worried = n == 0 %}{% include "_face.html" %}{% endwith %}<i>{{ "!" if n == 0 else "?" if n in (1, 2) else icon("check") }}</i></span>{% endfor %}
   </div>
-  <p class="small">Played with made-up people.</p>
+  <p class="small">Sample data.</p>
 </section>
 
 <section class="app" aria-labelledby="app">
@@ -61,20 +61,20 @@
   <ol>
     {% for name, title, products in [
       ("phone", "The worker speaks", [("Voice Agents", "Answers the phone"), ("Saaras", "Hears in the browser")]),
-      ("clipboard-list", "It becomes a record", [("Prism", "What is it, is it a danger, is it a yes"), ("Sarvam 105B", "Finds the day, the amount, the place"), ("Token Factory", "A second model, if the first one fails")]),
-      ("volume-2", "The line answers", [("Bulbul", "Speaks in the worker’s language")]),
+      ("clipboard-list", "It becomes a record", [("Prism", "Sorts the request, spots danger, confirms the yes"), ("Sarvam 105B", "Finds the day, the amount, the place"), ("Token Factory", "A second model, if the first one fails")]),
+      ("volume-2", "The agent answers", [("Bulbul", "Speaks in the worker’s language")]),
       ("house", "The manager decides", [("Mayura", "Translates plans and alerts"), ("Dictate", "Writes down the daily report"), ("Document AI", "Reads the photo of a delivery note"), ("Content Studio", "Speaks in the manager’s own voice, beta"), ("Cowork", "Answers questions about the app")])] %}
     <li><i>{{ icon(name) }}</i><h3>{{ title }}</h3><dl>{% for product, job in products %}<div><dt>{{ product }}</dt><dd>{{ job }}</dd></div>{% endfor %}</dl></li>{% endfor %}
   </ol>
-  <p class="rule"><b>Models listen and write. My code checks and saves.</b> Days, money, leave and material are saved after a yes.</p>
+  <p class="rule"><b>Models listen and write. Site Khabar checks and saves.</b> Days, money, leave and material are saved after a yes.</p>
 </section>
 
 <section class="numbers" aria-labelledby="numbers">
-  <h2 id="numbers">Tested, and here are the misses.</h2>
+  <h2 id="numbers">How well it works</h2>
   <ul>
     <li><b>69 <small>of 70</small></b><p>Spoken test sentences became the right record.</p><p class="limit">The one miss went to the manager as a message.</p></li>
-    <li><b>66 <small>of 73</small></b><p>Everyday sentences the app had never seen.</p><p class="limit">The version before got 37.</p></li>
-    <li><b>1.3 <small>seconds</small></b><p>Middle time to understand one sentence.</p><p class="limit">Before the answer is spoken.</p></li>
+    <li><b>66 <small>of 73</small></b><p>Everyday sentences the app had never seen.</p><p class="limit">They were typed, so nothing could be misheard.</p></li>
+    <li><b>1.3 <small>seconds</small></b><p>Typical time to understand one sentence.</p><p class="limit">Before the answer is spoken.</p></li>
   </ul>
   <p class="small">My own small tests of 26 December, with computer voices and typed words. No native speaker has checked them, and a loud site will do worse. <a href="https://github.com/rahulmahadik/site-khabar/blob/main/docs/how-well-it-works.md" target="_blank" rel="noopener">How it was checked</a></p>
 </section>
@@ -83,9 +83,9 @@
   <h2 id="last">Try it now.</h2>
   <div class="go"><a class="big" href="/try" data-opening="Opening">{{ icon("mic") }}<span data-label>Talk as a worker</span></a></div>
   <ul class="notes">
-    <li>Everything here is made up, and nobody is called.</li>
+    <li>Everything here is sample data, and nobody is called.</li>
     {% if request.app.state.visitor %}<li>You get your own private copy. It is deleted after two quiet hours.</li>
-    <li>The number of the real phone line is given to the judges in the submission.</li>{% endif %}
+    <li>The judges have the real phone number.</li>{% endif %}
   </ul>
   <p class="links">{% for path, name in [("/attendance", "Attendance"), ("/wages", "Wages"), ("/issues", "Issues"), ("/visitors", "Visitors"), ("/help", "Help")] %}<a href="{{ path }}">{{ name }}</a>{% endfor %}<a href="https://github.com/rahulmahadik/site-khabar" target="_blank" rel="noopener">The code on GitHub</a></p>
   {% include "_footer.html" %}

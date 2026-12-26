@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Site Khabar",
   "short_name": "Site Khabar",
-  "description": "A voice AI agent for construction sites",
+  "description": "The voice AI agent for construction sites",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

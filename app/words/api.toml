@@ -3,7 +3,7 @@
 about = "What a phone agent calls while a worker is speaking, the results that Sarvam sends back, and one check if the app is running. The pages of the console are not part of it."
 rules = [
     "Every field may be missing, empty or sent as text, such as \"true\" or \"2.0\". An empty one counts as not said, and anything unclear is asked about again.",
-    "No day, sum, leave or material counts before the caller's yes. What has no yes, or comes from someone the line does not know, waits for a person to check it.",
+    "No day, sum, leave or material counts before the caller's yes. What has no yes, or comes from someone the agent does not know, waits for a person to check it.",
     "The same request sent twice does not make two records.",
     "If the app itself fails during a call, the answer is still 200, with the status failed and a line to say. It never claims that something was saved.",
 ]
@@ -14,9 +14,9 @@ confirm = "say ends with a question that needs a yes or no. Send the answer to /
 done = "Noted or answered. Nothing is open"
 saved = "Saved"
 not_saved = "Nothing was saved"
-identified = "The line knows now who is calling"
+identified = "The agent knows now who is calling"
 pin = "say asks for the PIN"
-message = "The line cannot tell who is calling, and asks for a message. Send it to /tools/message"
+message = "The agent cannot tell who is calling, and asks for a message. Send it to /tools/message"
 failed = "The app could not do it. say tells the caller so"
 
 [answer]
@@ -62,6 +62,9 @@ material = "The material, in English"
 quantity = "How much"
 unit = "The unit in English, such as bags"
 unit_said = "The unit in the caller's word"
+needed_day = "The day it is needed"
+needed_date = "Its day of the month, if they said a date"
+needed_month = "Its month as a number"
 blocked = "The work cannot go on. Taken as yes unless it is a clear no"
 finished_task = "The task they were given for today is finished"
 what = "What to take back"
@@ -119,7 +122,7 @@ gives = { status = "identified", say = "बताइए, क्या लिख�
 path = "/tools/message"
 group = "A call begins"
 name = "Keep a message"
-does = "Keeps the caller's words when the line cannot tell who they are. A supervisor finds out later."
+does = "Keeps the caller's words when the agent cannot tell who they are. A supervisor finds out later."
 example = { interaction_id = "call-2", phone = "+910000000099", summary = "गेट के पास पानी भरा है", summary_en = "Water near the gate" }
 gives = { status = "saved", say = "आपका संदेश रख लिया है।", draft_id = "", next_draft_id = "" }
 
@@ -238,7 +241,7 @@ errors = ["404"]
 path = "/tools/call-back-answer"
 group = "Calling back"
 name = "What they said on a call back"
-does = "Everything the person says on a call that tells the manager's answer. The app first checks the employee ID, and the PIN if the worker has one. Only then the answer is in the line to say."
+does = "Everything the person says on a call that tells the manager's answer. The app first checks the employee ID, and the PIN if the worker has one. Only then the answer is in the reply to say."
 example = { call_back_id = "17", language_name = "Hindi", words = "1001" }
 gives = { status = "done", say = "आपका 2000 रुपये का एडवांस मंज़ूर हो गया है।", draft_id = "", next_draft_id = "" }
 errors = ["404"]

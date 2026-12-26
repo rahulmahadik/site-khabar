@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% set steps = [("stock", "In stock"), ("price", "Price"), ("day", "Delivery"), ("charge", "Delivery charge")] %}
+{% macro row(label, shown, said=None) %}
+<div class="border-t border-line py-2.5"><div class="flex items-baseline justify-between gap-3"><dt class="text-sm text-muted">{{ label }}</dt><dd class="text-right font-semibold">{% if shown[1] %}<span class="tag {{ tone[shown[1]] }}">{{ shown[0] }}</span>{% else %}{{ shown[0] }}{% endif %}</dd></div>
+{% if said %}<dd class="mt-1 text-sm text-soft">{{ ui.words(said, original="text-xs text-muted") }}</dd>{% endif %}</div>
+{% endmacro %}
+{% macro talk(call) %}<ol class="mt-1 flex flex-col gap-2 text-sm">{% for said in call.talk %}<li class="rounded-xl px-3 py-2 {{ 'bg-fill' if said.who == 'line' else 'bg-info-soft' }}"><span class="block text-xs text-muted">{{ "The agent" if said.who == "line" else "Supplier" }}</span><span lang="{{ call.language | html_lang }}">{{ said.text }}</span></li>{% endfor %}</ol>{% endmacro %}
+{% macro differences(found) %}{% if found %}<div class="notice-warn mt-3"><p class="font-semibold">Not as ordered</p><ul>{% for one in found %}<li>{{ one }}</li>{% endfor %}</ul></div>{% else %}<p class="mt-3"><span class="tag tag-good">As ordered</span></p>{% endif %}{% endmacro %}
+{% macro condition(one) %}<div class="notice-warn mt-3"><p class="font-semibold"><span>Condition</span>: <span>{{ one.condition }}</span></p>{% if one.words.get("condition") %}<div class="mt-1 text-sm">{{ ui.words(one.words["condition"], original="text-xs") }}</div>{% endif %}{{ caller() if caller }}</div>{% endmacro %}
+{% block title %}Ask suppliers, Site Khabar{% endblock %}
+{% block main %}
+<a href="/requests{{ '?show=' ~ report.status if report.status != 'open' }}" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to the list</a>
+{{ ui.header("Ask suppliers", "The agent asks for stock, price, day and delivery charge. It never bargains, agrees a price, orders or pays by itself.") }}
+{% if demo %}<p class="notice-warn mb-4">This is the demo with sample suppliers and demo calls. No phone rings.</p>
+{% else %}<p class="notice-warn mb-4">Calling suppliers is not set up.</p>{% endif %}
+
+<section class="panel p-5" aria-label="Request">
+  <div class="flex flex-wrap items-start justify-between gap-3">{{ ui.person(worker, worker.trade) }}<span class="text-sm text-muted">{{ report.created_at | when }}</span></div>
+  <p class="mt-4 text-lg font-semibold">{{ report | request }}</p>
+  {% if report.summary or report.summary_en %}<div class="mt-1 text-soft">{{ ui.words(request.state.reader.report(report, worker)) }}</div>{% endif %}
+</section>
+
+{% if changed %}<p role="alert" class="notice-bad mt-5">The request has changed since the suppliers were asked. Pick nobody and ask again.</p>{% endif %}
+
+{% if order %}
+<section class="panel mt-5 p-5" aria-labelledby="order">
+  <div class="flex flex-wrap items-center justify-between gap-2"><h2 id="order" class="font-semibold">The order</h2>
+    <span class="tag {{ tone[order_state[1]] }}">{{ order_state[0] }}</span></div>
+  <p class="mt-2 text-lg font-semibold">{{ asked }}</p>
+  <p class="text-sm text-muted"><span>{{ by.name }}</span>{% if ask.picked_by %}, <span>picked by {{ ask.picked_by }}</span>{% endif %}</p>
+  {% if still_open %}<p class="mt-3">{{ still_open }}{% if ask.state == "asking" %} <span>Pick them again to call once more, or pick someone else.</span>{% endif %}</p>{% endif %}
+  {% if order.talk %}
+  <details class="mt-3" {% if ask.state == "asking" %}open{% endif %}><summary class="link inline-flex min-h-11 cursor-pointer items-center text-sm">What was said in the call</summary>{{ talk(order) }}</details>
+  {% elif order.status == "waiting" %}<a href="/suppliers/calls/{{ order.id }}/play" class="button mt-4">Play this call yourself{{ icon("chevron-right") }}</a>{% endif %}
+  {% if ask.state == "ordered" and had_condition %}<p class="notice-warn mt-3"><span class="font-semibold"><span>Condition</span>: <span>{{ had_condition }}</span>.</span> <span>The agent has not promised or paid it. Settle it with them yourself.</span></p>{% endif %}
+  {% if ask.state == "ordered" %}<p class="mt-3 text-sm text-muted">The worker hears on the next call that it is ordered. When it comes, read its delivery note under Stock. It is checked against this order.</p>{% endif %}
+  {% if ask.state == "delivered" %}{{ differences(ask.differences) }}{% endif %}
+</section>
+{% endif %}
+
+{% if chosen and not changed %}
+<section id="confirm" class="panel mt-5 border-accent p-5" aria-labelledby="confirm-title">
+  <h2 id="confirm-title" class="text-lg font-semibold">Order from {{ chosen.supplier.name }}?</h2>
+  <p class="mt-1">{{ asked }}</p>
+  {% if chosen.condition %}{% call condition(chosen) %}<p class="mt-2 text-sm">The agent does not promise or pay this. It says so in the call. Settle it with them yourself.</p>{% endcall %}{% endif %}
+  <dl class="mt-3">{% for step, label in steps[1:] %}{{ row(label, chosen.facts[step]) }}{% endfor %}{% if chosen.sum is not none %}{{ row("Together, worked out here", (chosen.sum | money, "")) }}{% endif %}</dl>
+  {% if not chosen.call.confirmed %}<p class="notice-warn mt-3">They did not say yes when this was read back.</p>{% endif %}
+  <p class="mt-3 text-sm text-muted">The agent calls again, reads this out and asks if it is still right. Without a clear yes nothing is ordered. The request is approved with the order.</p>
+  <div class="mt-4 flex flex-col gap-3 sm:flex-row"><form method="post" action="/suppliers/asks/{{ ask.id }}/order" data-busy="Ordering"><input type="hidden" name="call_id" value="{{ chosen.call.id }}"><button class="button w-full">Yes, order it</button></form><a href="/suppliers/ask/{{ report.id }}" class="button-quiet">Go back</a></div>
+</section>
+{% endif %}
+
+{% if cards and ask.state != "closed" %}
+<section class="mt-6" aria-labelledby="answers">
+  <h2 id="answers" class="mb-3 font-semibold">What they answered about {{ asked }}</h2>
+  {% if compared %}<ul class="mb-4 flex flex-col gap-1.5">{% for best in compared %}<li><span class="font-semibold">{{ best.label }}</span>: {% for name in best.names %}<span>{{ name }}</span>, {% endfor %}<span class="font-semibold">{{ best.value }}</span>{% if best.late %} <span class="tag {{ tone['wait'] }}">Later than needed</span>{% endif %}{% if best.condition %} <span class="tag {{ tone['wait'] }}">{{ best.condition }}</span>{% endif %}{% if best.left_out %} <span class="text-muted">Not compared</span>: {% for name in best.left_out %}<span>{{ name }}</span>{{ ", " if not loop.last }}{% endfor %}{% endif %}</li>{% endfor %}</ul>{% endif %}
+  <div class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+    {% for one in cards %}
+    <article class="panel p-5" aria-label="{{ one.supplier.name }}">
+      <div class="flex items-start justify-between gap-3"><h3 class="font-semibold">{{ one.supplier.name }}</h3><span class="tag {{ tone[one.status[1]] }}">{{ one.status[0] }}</span></div>
+      {% if one.condition %}{{ condition(one) }}{% endif %}
+      {% if one.call.heard %}<dl class="mt-3">{% for step, label in steps %}{% if step == "stock" or one.can_pick or one.call.heard.get(step) %}{{ row(label, one.facts[step], one.words.get(step)) }}{% endif %}{% endfor %}
+        {% if one.sum is not none %}{{ row("Together, worked out here", (one.sum | money, "")) }}{% endif %}</dl>{% endif %}
+      {% if one.can_pick and not one.call.confirmed %}<p class="mt-2 text-sm text-accent">They did not say yes when this was read back.</p>{% endif %}
+      {% if one.call.talk %}<details><summary class="link inline-flex min-h-11 cursor-pointer items-center text-sm">What was said in the call</summary>{{ talk(one.call) }}</details>{% endif %}
+      {% if ask.state == "asking" %}
+      <div class="mt-3 flex flex-col gap-2">
+        {% if one.can_pick and not changed %}<a href="/suppliers/ask/{{ report.id }}?pick={{ one.call.id }}#confirm" class="button">{{ "Pick with this condition" if one.condition else "Pick this one" }}</a>{% endif %}
+        {% if demo and one.call.status in ("waiting", "calling") %}<a href="/suppliers/calls/{{ one.call.id }}/play" class="button-quiet">Play this call yourself</a>
+        {% elif demo and one.call.status != "no_calls" %}<form method="post" action="/suppliers/calls/{{ one.call.id }}/play"><button name="act" value="again" class="button-quiet w-full">Play this supplier yourself</button></form>{% endif %}
+      </div>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% if ask.state == "asking" %}<form method="post" action="/suppliers/asks/{{ ask.id }}/nobody" class="mt-4"><button class="button-quiet w-full sm:w-auto">Pick nobody</button></form>{% endif %}
+</section>
+{% endif %}
+
+{% if can_ask %}
+<form method="post" action="/suppliers/ask/{{ report.id }}" class="panel mt-5 p-5" data-busy="Calling">
+  <h2 class="font-semibold">Whom should the agent ask?</h2>
+  <p class="mt-1 text-sm text-muted">Choose one to three.{% if ask %} Nobody was picked the last time, and nothing was ordered.{% endif %}</p>
+  <ul class="mt-3 divide-y divide-line">
+    {% for supplier, reason in suppliers %}
+    <li><label class="flex min-h-14 items-center gap-3 py-2 {{ 'cursor-pointer' if not reason else 'text-muted' }}"><input type="checkbox" name="supplier" value="{{ supplier.id }}" class="size-5 shrink-0 accent-full" {% if reason %}disabled{% endif %}>
+      <span class="min-w-0"><span class="block font-semibold">{{ supplier.name }}</span><span class="block text-sm text-muted">{% if supplier.sells %}<span>{{ supplier.sells }}</span>, {% endif %}<span>{{ supplier.language | language }}</span></span>{% if reason %}<span class="block text-sm text-accent">{{ reason }}</span>{% endif %}</span></label></li>
+    {% else %}<li class="py-3 text-muted">No supplier is saved yet</li>{% endfor %}
+  </ul>
+  <div class="mt-4 flex flex-col gap-3 sm:flex-row">{% if demo and suppliers %}<button class="button">{{ icon("phone") }}Ask them now</button>{% endif %}<a href="/suppliers?for_request={{ report.id }}" class="button-quiet">Add or change a supplier</a></div>
+</form>
+{% elif not ask %}<p class="mt-5 text-muted">This request is closed, so nobody is asked.</p>{% endif %}
+{% endblock %}

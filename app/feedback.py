@@ -35,7 +35,7 @@ OWN_NAMES = {code: words["own_name"] for code, words in WORDS.items()}
 AN_HOUR, FROM_ONE_ADDRESS, A_DAY = 3600, 5, 100
 # In the demo every copy has the same address, because a poster is scanned with another phone.
 DEMO = "demo"
-# These come from questions that only the line asks.
+# These come from questions that only the agent asks.
 ONLY_ON_THE_LINE = ("work", "question")
 
 

@@ -137,7 +137,7 @@ def tables() -> str:
             language = NAMES[about.removeprefix("separate ").split()[0]]
             lines.append(f"| {label}, {model} | {len(misses)} | {language}, {said(name, about)}: {'; '.join(wrong)} |")
     lines += ["", "### Time", "", "Seconds for one request, from this computer. Slow means that 19 of 20 were faster.", ""]
-    lines += ["| Step | Middle | Slow |", "| --- | --- | --- |"]
+    lines += ["| Step | Typical | Slow |", "| --- | --- | --- |"]
     for label, times in timed([answer for found in kept.values() for answer in found["answers"]]).items():
         cuts = quantiles(times, n=20)
         lines.append(f"| {label} | {cuts[9]:.1f} | {cuts[18]:.1f} |")

@@ -5,11 +5,12 @@ def test_call_shows_what_was_said_and_saved(client, call):
     phone = call()
     phone.speak("आधा दिन काम किया", HALF, topic="attendance")
     call_id = phone.path.split("/")[3]
-    assert "Nothing was confirmed" in client.get(f"/calls/{call_id}").text
+    before = client.get(f"/calls/{call_id}").text
+    assert "Nothing was confirmed" in before and "Understood from the words" not in before
     phone.yes()
     page = client.get(f"/calls/{call_id}").text
     assert "आधा दिन काम किया" in page and "सही है?" in page
-    assert "Half day, overtime none" in page
+    assert "Half day, overtime none" in page and "Understood from the words in this call" in page
     assert f'href="/calls/{call_id}"' in client.get("/attendance/1/edit").text
 
 

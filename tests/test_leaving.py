@@ -60,7 +60,7 @@ def test_removing_details_leaves_no_trace_of_the_person(client, call, db):
     for trace in ("Ramesh", "+910000000001", "बुखार", "fever"):
         assert trace not in everything, trace
     assert db.get(Worker, 1).number == 1001 and db.exec(select(Attendance).where(Attendance.worker_id == 1)).all()
-    assert db.exec(select(Report).where(Report.worker_id == 2)).first().summary_en == "To send home"
+    assert db.exec(select(Report).where(Report.worker_id == 2)).first().summary_en == "I want to send it home"
     for path in ("/", "/issues", "/calls", "/changes", "/print/week", "/workers?show=left", "/search?q=Removed"):
         assert client.get(path).status_code == 200
 

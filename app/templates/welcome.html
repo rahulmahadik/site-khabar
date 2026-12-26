@@ -5,15 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e1626">
   <title>Site Khabar, live demo</title>
-  <meta name="description" content="One call, and the day's small jobs on a building site are done. A voice AI agent for workers in ten Indian languages and English.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23131c29'/><path d='M7 20a9 9 0 0 1 18 0zM5 22h22v3H5z' fill='%23f5a300'/></svg>">
+  <meta name="description" content="The voice AI agent for construction sites. Workers, supervisors, managers and suppliers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.">
+  <link rel="icon" href="{{ asset('logo.svg') }}" type="image/svg+xml">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Site Khabar">
-  <meta property="og:description" content="One call, and the day's small jobs on a building site are done.">
+  <meta property="og:description" content="The voice AI agent for construction sites. Workers, supervisors, managers and suppliers just talk.">
   <meta property="og:image" content="{{ request.base_url }}{{ asset('start/share.jpg')[1:] }}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="A worker with a phone on a building site at sunset, and the words of a call beside them">
+  <meta property="og:image:alt" content="A worker asks for an advance in Hindi, and the manager’s screen shows it approved">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="{{ asset('start/latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <style>@font-face { font-family: Anek; src: url({{ asset('start/latin.woff2') }}) format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0000-02FF, U+2000-20CF, U+2100-22FF; }</style>
@@ -25,18 +25,19 @@
 <section class="first">
   {% include "_scene.html" %}
   <header>
-    <a class="name" href="#top" aria-label="Site Khabar, to the top"><span aria-hidden="true">{{ icon("hard-hat") }}</span><b>Site Khabar</b></a>
+    <a class="name" href="#top" aria-label="Site Khabar, to the top"><img src="{{ asset('logo.svg') }}" alt="" width="40" height="40"><b>Site Khabar</b></a>
     {% with language_button = "language", language_label = "" %}{% include "_language.html" %}{% endwith %}
   </header>
   <div class="say">
     <h1>One call, and
 the day’s small
 jobs are done.</h1>
-    <p class="short"><span>A voice AI agent for building sites.</span> <span>Workers speak, and the work gets done.</span></p>
+    <p class="short"><span>The voice AI agent for construction sites.</span></p>
     <div class="go">
       <a class="big" href="/try" data-opening="Opening">{{ icon("mic") }}<span data-label>Talk as a worker</span></a>
       <a class="quiet" href="/today" data-opening="Opening"><span data-label>See the manager’s screen</span></a>
     </div>
+    <p class="long"><span>Workers, supervisors, managers and suppliers just talk.</span> <span>Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.</span></p>
     {% if request.app.state.last_page %}<div class="back"><a href="{{ request.app.state.last_page }}" data-opening="Opening"><span data-label>Continue where you were</span></a>{% if request.app.state.visitor %}<form method="post" action="/logout"><button>Start fresh</button></form>{% endif %}</div>
     {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{{ "Your earlier copy is gone. A new one starts with your choice." if request.state.copy_is_gone else "No sign up. No microphone needed." }}</p>{% endif %}
     <p class="built"><a href="#how"><span>Built with Sarvam</span>{% for product in ["Voice Agents", "Saaras", "Sarvam 105B", "Prism", "Bulbul"] %}<b>{{ product }}</b>{% endfor %}<b>and 6 more</b></a></p>
@@ -51,7 +52,7 @@ jobs are done.</h1>
       <div class="ask" data-at="7"><small>Request, Ramesh Yadav</small><b>₹2,000</b><small>Advance</small><p><span>Approve</span><span>Refuse</span></p></div>
     </div>
     <div class="phone"><div class="screen">
-      <p class="mine" data-at="1"><span lang="hi" data-words>आज पूरा दिन काम किया, और दो घंटे ओवरटाइम। दो हज़ार एडवांस चाहिए।</span><small>Full day today, and two hours overtime. I need an advance of two thousand.</small></p>
+      <p class="mine" data-at="1"><span lang="hi" data-words>आज पूरा दिन काम किया, और दो घंटे ओवरटाइम। दो हज़ार एडवांस चाहिए।</span><small>I worked the full day, and two hours of overtime. I need an advance of two thousand.</small></p>
       <ul>
         <li class="ticket day" data-at="2"><i>{{ icon("sun") }}</i><p><b>Full day</b><small>Today</small></p></li>
         <li class="ticket over" data-at="3"><i>{{ icon("clock") }}</i><p><b>2 h</b><small>Overtime</small></p></li>

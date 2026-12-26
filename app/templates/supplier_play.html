@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Demo call, Site Khabar{% endblock %}
+{% block main %}
+{% set lang = call.language | html_lang %}
+{% macro act(name, label, style="rounded-full border border-white/25 px-4 min-h-11") %}<form method="post"><button name="act" value="{{ name }}" class="{{ style }} w-full cursor-pointer font-semibold">{{ label }}</button></form>{% endmacro %}
+<div class="mx-auto max-w-md">
+  <p class="notice-warn mb-4"><strong>This is a demo call.</strong> No phone rings. You play the supplier, in your own words.</p>
+  <section aria-label="Phone" class="flex flex-col overflow-hidden rounded-[2rem] bg-side text-white shadow-pop">
+    <header class="flex flex-col items-center px-6 pt-7 pb-4 text-center">
+      <span class="grid size-16 place-items-center rounded-full bg-amber text-2xl font-semibold text-slate-900" aria-hidden="true">{{ icon("phone") }}</span>
+      <p class="mt-3 text-xl font-semibold">{{ site.name }}</p>
+      <p class="text-sm text-slate-400">{% if ringing %}Calls {{ supplier.name }}{% elif talking %}In the call{% else %}The call has ended{% endif %}</p>
+    </header>
+    {% if ringing %}
+    <div class="flex flex-col gap-3 px-6 pb-7">
+      {{ act("pick_up", "Pick up", "rounded-full bg-amber text-slate-900 min-h-12") }}
+      <div class="grid grid-cols-2 gap-3">{{ act("no_answer", "Let it ring") }}{{ act("busy", "Be busy") }}</div>
+    </div>
+    {% else %}
+    <div class="flex flex-col gap-2.5 px-4 pb-4" aria-live="polite">
+      {% for said in call.talk %}<p class="bubble {{ 'self-start bg-white/10' if said.who == 'line' else 'self-end bg-amber font-medium text-slate-900' }}" lang="{{ lang }}">{{ said.text }}</p>{% endfor %}
+      {% for clip in clips %}<audio controls {% if loop.first %}autoplay{% endif %} class="h-10 w-full" src="data:audio/{{ 'wav' if clip.startswith('UklG') else 'mpeg' }};base64,{{ clip }}"></audio>{% endfor %}
+    </div>
+    {% if talking %}
+    <div class="flex flex-col gap-3 bg-black/20 p-4">
+      <form method="post" class="flex gap-2"><input name="words" maxlength="300" required aria-label="Your answer as the supplier" placeholder="Type your answer" class="min-h-11 min-w-0 flex-1 rounded-full border border-white/25 bg-transparent px-4 text-base"><button class="min-h-11 cursor-pointer rounded-full border border-white/25 px-4">Send</button></form>
+      {{ act("hang_up", "Hang up", "rounded-full bg-danger min-h-11") }}
+    </div>
+    {% endif %}
+    {% endif %}
+  </section>
+  {% if not ringing %}<p class="mt-4 text-center text-sm"><span class="tag {{ tone[status[1]] }}">{{ status[0] }}</span></p>{% endif %}
+  <a href="{{ back }}" class="button-quiet mt-4 w-full">See it on the request</a>
+</div>
+{% endblock %}

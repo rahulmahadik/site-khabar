@@ -216,7 +216,7 @@ def press(session: Session, answer: Answer, now: datetime, who: str, mode: str) 
     )
     if pressed.rowcount:
         worker = session.get(Worker, answer.worker_id)
-        note(session, answer, who, f"Asked the {'made-up ' if mode == 'demo' else ''}voice agent to call {worker.label} back")
+        note(session, answer, who, f"Asked the {'demo ' if mode == 'demo' else ''}voice agent to call {worker.label} back")
     session.commit()
     session.refresh(answer)
     return bool(pressed.rowcount)
@@ -242,7 +242,7 @@ def tries_today(session: Session, now: datetime) -> int:
 
 
 def place_calls(engine, outbound: Outbound, now: datetime) -> None:
-    """One call at a time, and none while an emergency alert needs the line. Runs after a press, a result and every half minute."""
+    """One call at a time, and none while an emergency alert needs the phone line. Runs after a press, a result and every half minute."""
     if not outbound.calls_back:
         return
     with alerting.one_at_a_time, Session(engine) as session:
@@ -280,7 +280,7 @@ def stopped_by(session: Session, answer: Answer, worker: Worker, outbound: Outbo
 
 
 def place(session: Session, answer: Answer, outbound: Outbound, now: datetime) -> bool:
-    """True if the line is used now, or cannot be."""
+    """True if the phone line is used now, or cannot be."""
     worker = session.get(Worker, answer.worker_id)
     if reason := stopped_by(session, answer, worker, outbound, now):
         answer.status, answer.not_before = reason, None
@@ -399,7 +399,7 @@ def only_digits(said: str) -> bool:
 
 
 def hear_who(session: Session, sarvam: Sarvam, answer: Answer, worker: Worker, said: str, now: datetime) -> tuple[str, str]:
-    """The name was said by the line. The employee ID has to come from them."""
+    """The name was said by the agent. The employee ID has to come from them."""
     if said and not only_digits(said) and is_someone_else(sarvam, said):
         finish(session, answer, "other_person")
         return "done", say(answer.language, "back_other", name=worker.name)

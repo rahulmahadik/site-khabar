@@ -167,7 +167,7 @@ def test_a_press_on_the_start_page_shows_the_words_and_that_it_is_working(chrome
     page.goto("/")
     LINE.wait = 0.5
     page.locator("a.job.advance").click()
-    # At once: what was said, and three dots until the line answers.
+    # At once: what was said, and three dots until the agent answers.
     expect(page.locator("#log [data-pending]").first).to_have_text(SAYINGS["advance"]["words"]["hi-IN"])
     expect(page.locator("[data-status]")).to_have_text("Working on it")
     LINE.wait = 0
@@ -178,5 +178,5 @@ def test_a_press_on_the_start_page_shows_the_words_and_that_it_is_working(chrome
     assert page.url.endswith("/try")
     page.get_by_role("button", name="Nothing more", exact=True).click()
     page.get_by_role("button", name="Yes", exact=True).click()
-    expect(page.locator("#record")).to_contain_text("An advance of 2,000 rupees is needed for medicine")
+    expect(page.locator("#record")).to_contain_text("I need an advance of 2,000 rupees for medicine")
     context.close()

@@ -3,7 +3,7 @@
 {% set can_edit = request.state.can_edit %}
 {% block title %}To check, Site Khabar{% endblock %}
 {% block main %}
-{{ ui.header("To check", "Reports from a phone that is not the worker's own, from someone new, about yesterday, about something already approved or paid, or that the line could not sort. They do not count until you approve them. A danger from someone who is not an approved worker is at the top.") }}
+{{ ui.header("To check", "Reports from a phone that is not the worker's own, from someone new, about yesterday, about something already approved or paid, or that the agent could not sort. They do not count until you approve them. A danger from someone who is not an approved worker comes first.") }}
 <p id="reviews-problem" role="alert" hidden class="notice-bad mb-4">Not connected. What you see may be old. Trying again every few seconds.</p>
 <div id="reviews" data-refreshes hx-get="/review?show={{ show }}" hx-select="#reviews > *" hx-trigger="every 5s">
 <div class="mb-4 flex flex-wrap gap-2">{% for key, label, count in chips %}<a href="/review?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip">{{ label }} {{ count }}</a>{% endfor %}</div>
