@@ -1,0 +1,258 @@
+# The words of the API pages. app/api_docs.py makes the schema, the console page and docs/api.md from this file.
+
+about = "What a phone agent calls while a worker is speaking, the results that Sarvam sends back, and one check if the app is running. The pages of the console are not part of it."
+rules = [
+    "Every field may be missing, empty or sent as text, such as \"true\" or \"2.0\". An empty one counts as not said, and anything unclear is asked about again.",
+    "Nothing counts before the caller's yes. What has no yes, or comes from someone the line does not know, waits for a person to check it.",
+    "The same request sent twice does not make two records.",
+    "If the app itself fails during a call, the answer is still 200, with the status failed and a line to say. It never claims that something was saved.",
+]
+
+[statuses]
+ask = "say asks for something that is missing or unclear"
+confirm = "say ends with a question that needs a yes or no. Send the answer to /tools/confirm with this draft_id"
+done = "Noted or answered. Nothing is open"
+saved = "Saved"
+not_saved = "Nothing was saved"
+identified = "The line knows now who is calling"
+pin = "say asks for the PIN"
+message = "The line cannot tell who is calling, and asks for a message. Send it to /tools/message"
+failed = "The app could not do it. say tells the caller so"
+
+[answer]
+status = "What happened"
+say = "What the agent reads to the caller, in the caller's language"
+draft_id = "The open question, if there is one"
+next_draft_id = "The next open question, if the same reply asks one more thing"
+
+[fields]
+interaction_id = "The id of the call. The same id always means the same call"
+phone = "The caller's number, with country code. A worker is found by it"
+language_name = "The language that the caller speaks now, in English, such as Hindi"
+words = "What the caller said, complete and in their own language"
+finished = "The caller says that this was all"
+name = "The caller's name, as they said it"
+name_en = "The same name in English letters"
+site = "The site they work at"
+employee_id = "The number on their worker card"
+for_employee_id = "Only if the caller speaks for another worker: that worker's ID"
+for_another_worker = "The caller speaks for someone else"
+pin = "The digits of the PIN"
+summary = "What it is about, in the caller's language"
+summary_en = "The same in English"
+danger = "Someone could get hurt. Taken as yes unless it is a clear no"
+hurt = "Someone is hurt or trapped now, or there is a fire"
+day = "Which day it is about"
+part = "A full or a half day"
+overtime_said = "The caller spoke about overtime"
+overtime_hours = "Hours of overtime. 2.5 is two and a half hours"
+overtime_minutes = "Minutes of overtime, beside the hours"
+came = "When they came, as they said it"
+came_part = "The part of the day for that"
+left = "When they left, as they said it"
+left_part = "The part of the day for that"
+way = "To the site or back from it"
+status = "What happened with the ride"
+at = "The time, as they said it"
+at_part = "The part of the day for that"
+item = "The tool or gear, in English"
+name_said = "The same thing in the caller's word"
+count = "How many"
+material = "The material, in English"
+quantity = "How much"
+unit = "The unit in English, such as bags"
+unit_said = "The unit in the caller's word"
+blocked = "The work cannot go on. Taken as yes unless it is a clear no"
+finished_task = "The task they were given for today is finished"
+what = "What to take back"
+wants_money_now = "They ask for money. No means that they only speak of an earlier advance"
+amount_rupees = "The amount in whole rupees"
+first_day = "The first day of leave"
+first_date = "Its day of the month, if they said a date"
+first_month = "Its month as a number"
+last_day = "The last day of leave"
+last_date = "Its day of the month, if they said a date"
+last_month = "Its month as a number"
+number_of_days = "How many days of leave"
+draft_id = "The question that is answered, from the last reply"
+answer = "The answer, or empty if it was not clear"
+emergency_call_id = "The id that came with the emergency call"
+user_phone_number = "The caller's number"
+duration = "How long the call took, in seconds"
+end_datetime = "When it ended, with the time zone"
+interaction_transcript = "What was said, line by line"
+attempt_id = "The id of this try to call"
+webhook_config = "Sent back as it was given with the call. Its metadata holds emergency_call_id and the random key of that call, proof"
+
+[errors]
+401 = "The secret is wrong or missing"
+404 = "There is no such emergency call"
+422 = "The result cannot be read"
+503 = "The secret is not set in .env, so the endpoint is off"
+
+[[endpoint]]
+path = "/tools/caller"
+group = "A call begins"
+name = "Start the call"
+does = "Says who is calling, what to greet them with, and their language. Call it before the first word."
+example = { interaction_id = "call-1", phone = "+910000000001", language_name = "Hindi" }
+gives = { known = true, verified = true, employee_id = "1001", name = "Ramesh Yadav", site = "Neem Tower", language = "hi-IN", language_name = "Hindi", first_language = "Hindi", attendance_today = false, draft_id = "", greeting = "नमस्ते Ramesh Yadav जी" }
+
+[[endpoint]]
+path = "/tools/identity"
+group = "A call begins"
+name = "Find out who is calling"
+does = "For a phone that is not known. Takes a name and site, or an employee ID, and reads the name back."
+example = { interaction_id = "call-2", phone = "+910000000099", language_name = "Hindi", employee_id = "1001" }
+gives = { status = "confirm", say = "Ramesh Yadav, सही है?", draft_id = "5f0c", next_draft_id = "" }
+
+[[endpoint]]
+path = "/tools/pin"
+group = "A call begins"
+name = "Check a PIN"
+does = "Checks a worker's PIN on another phone, if the site uses PINs. After a wrong one it asks again, and stops after a few."
+example = { interaction_id = "call-2", phone = "+910000000099", pin = "0000" }
+gives = { status = "identified", say = "बताइए, क्या लिखूँ?", draft_id = "", next_draft_id = "" }
+
+[[endpoint]]
+path = "/tools/message"
+group = "A call begins"
+name = "Keep a message"
+does = "Keeps the caller's words when the line cannot tell who they are. A supervisor finds out later."
+example = { interaction_id = "call-2", phone = "+910000000099", summary = "गेट के पास पानी भरा है", summary_en = "Water near the gate" }
+gives = { status = "saved", say = "आपका संदेश रख लिया है।", draft_id = "", next_draft_id = "" }
+
+[[endpoint]]
+path = "/tools/request"
+group = "What a worker tells"
+name = "Anything, in the caller's own words"
+does = "The main one. The app sorts the words itself, also when they hold several things or change something noted before. With finished it reads everything back and asks for the one yes."
+example = { interaction_id = "call-1", phone = "+910000000001", language_name = "Hindi", words = "आज पूरा दिन काम किया और दो हेलमेट चाहिए" }
+gives = { status = "done", say = "ठीक है, लिख लिया: आज पूरा दिन; दो हेलमेट। और कुछ?", draft_id = "", next_draft_id = "" }
+
+[[endpoint]]
+path = "/tools/attendance"
+group = "What a worker tells"
+name = "Attendance and overtime"
+does = "Notes a full or half day, with overtime."
+example = { interaction_id = "call-1", phone = "+910000000001", day = "today", part = "full", overtime_said = true, overtime_hours = 2 }
+gives = { status = "done", say = "ठीक है, लिख लिया: आज पूरा दिन, ओवरटाइम 2 घंटे। और कुछ?", draft_id = "", next_draft_id = "" }
+
+[[endpoint]]
+path = "/tools/times"
+group = "What a worker tells"
+name = "When they came and left"
+does = "Notes the times as the worker says them. The app works out late, early and the hours."
+example = { interaction_id = "call-1", phone = "+910000000001", day = "today", came = "8:30", came_part = "morning" }
+
+[[endpoint]]
+path = "/tools/transport"
+group = "What a worker tells"
+name = "The ride"
+does = "Notes the ride to or from the site: picked up, waiting, missed, late or dropped."
+example = { interaction_id = "call-1", phone = "+910000000001", way = "to_site", status = "missed" }
+
+[[endpoint]]
+path = "/tools/safety"
+group = "What a worker tells"
+name = "A safety report"
+does = "For a danger, an approved worker is asked at once, and the yes starts the alarm on the console. From anyone else a person at the site has to confirm it."
+example = { interaction_id = "call-1", phone = "+910000000001", summary = "चौथी मंज़िल की रेलिंग टूटी है", summary_en = "The railing on the fourth floor is broken", danger = true }
+gives = { status = "confirm", say = "चौथी मंज़िल की रेलिंग टूटी है। अभी मैनेजर को अलर्ट भेज दूँ?", draft_id = "9a41", next_draft_id = "" }
+
+[[endpoint]]
+path = "/tools/equipment"
+group = "What a worker tells"
+name = "Tools and gear"
+does = "Notes a tool that is broken or missing, or gear that is needed."
+example = { interaction_id = "call-1", phone = "+910000000001", item = "helmet", name_said = "हेलमेट", count = 2, summary = "दो हेलमेट चाहिए", summary_en = "Needs two helmets" }
+
+[[endpoint]]
+path = "/tools/work-update"
+group = "What a worker tells"
+name = "How the work goes"
+does = "Notes progress, or what holds the work up."
+example = { interaction_id = "call-1", phone = "+910000000001", summary = "तीसरी मंज़िल का प्लास्टर पूरा हुआ", summary_en = "Plaster on the third floor is done", blocked = false }
+
+[[endpoint]]
+path = "/tools/advance"
+group = "What a worker asks for"
+name = "Ask for an advance"
+does = "Notes a request for money. The manager decides, and the worker hears the answer at their next call."
+example = { interaction_id = "call-1", phone = "+910000000001", amount_rupees = 3000, summary = "तीन हज़ार एडवांस चाहिए", summary_en = "Needs an advance of 3000" }
+
+[[endpoint]]
+path = "/tools/leave"
+group = "What a worker asks for"
+name = "Ask for leave"
+does = "Notes a request for leave. One named day counts as one day."
+example = { interaction_id = "call-1", phone = "+910000000001", first_day = "tomorrow", number_of_days = 1, summary = "कल छुट्टी चाहिए", summary_en = "Leave tomorrow" }
+
+[[endpoint]]
+path = "/tools/material"
+group = "What a worker asks for"
+name = "Ask for material"
+does = "Notes material that is needed on the site."
+example = { interaction_id = "call-1", phone = "+910000000001", material = "Cement", name_said = "सीमेंट", quantity = 10, unit = "bags", unit_said = "बोरी", summary = "दस बोरी सीमेंट चाहिए", summary_en = "Needs ten bags of cement" }
+
+[[endpoint]]
+path = "/tools/wages"
+group = "What a worker asks for"
+name = "Ask about wages"
+does = "Tells what is earned and still to pay. Only to the worker's own phone."
+example = { interaction_id = "call-1", phone = "+910000000001" }
+
+[[endpoint]]
+path = "/tools/todays-work"
+group = "What a worker asks for"
+name = "Today's task"
+does = "Tells the worker's task for today from the plan."
+example = { interaction_id = "call-1", phone = "+910000000001" }
+
+[[endpoint]]
+path = "/tools/cancel"
+group = "Yes, no and take back"
+name = "Take something back"
+does = "Takes back something the caller reported today. What is settled already goes to a supervisor."
+example = { interaction_id = "call-1", phone = "+910000000001", what = "advance" }
+
+[[endpoint]]
+path = "/tools/confirm"
+group = "Yes, no and take back"
+name = "The yes or no"
+does = "Answers the question that is open: a danger, everything that was noted, or whether the caller speaks for someone else. Sent again, it gives the first answer again."
+example = { interaction_id = "call-1", phone = "+910000000001", draft_id = "9a41", answer = "yes" }
+gives = { status = "saved", say = "अलर्ट मैनेजर की स्क्रीन पर पहुँच गया।", draft_id = "9a41", next_draft_id = "" }
+
+[[endpoint]]
+path = "/tools/alert-answer"
+group = "Emergency calls"
+name = "Are you safe?"
+does = "What the worker answered on an emergency call. The app judges the words itself. Nobody counts as safe without a clear yes."
+example = { emergency_call_id = "e-17", language_name = "Hindi", words = "हाँ, मैं बाहर हूँ" }
+gives = { status = "saved", say = "ठीक है। सुरक्षित जगह पर रहिए।", draft_id = "", next_draft_id = "" }
+errors = ["404"]
+
+[[endpoint]]
+path = "/hooks/call-end"
+group = "Results from Sarvam"
+name = "A call has ended"
+does = "The transcript and length of a finished call. Needs the signature of Sarvam beside the secret, and it may not be older than five minutes."
+example = { interaction_id = "call-1", user_phone_number = "+910000000001", duration = 64, end_datetime = "2026-12-26T09:30:00+05:30", interaction_transcript = [{ role = "user", indic_text = "बस, इतना ही", en_text = "That is all" }] }
+errors = ["422"]
+
+[[endpoint]]
+path = "/hooks/alert-call"
+group = "Results from Sarvam"
+name = "An emergency call has ended"
+does = "Whether the call was answered, and what was said if it broke off. It needs no secret, but the random key of that one call."
+example = { attempt_id = "a-3", status = "completed", webhook_config = { metadata = { emergency_call_id = "e-17", proof = "the random key of this call" } } }
+fields = { status = "How the call ended" }
+errors = ["422"]
+
+[[endpoint]]
+path = "/health"
+group = "Is it running?"
+name = "Health"
+does = "200 if records can be saved, and 503 if not. It says nothing about the site, so it needs no secret."
+gives = { records = "ok", sarvam = "ok" }

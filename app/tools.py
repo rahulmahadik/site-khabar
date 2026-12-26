@@ -13,8 +13,9 @@ from pydantic import BeforeValidator, model_validator
 from sqlalchemy import text as sql
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
+from starlette.concurrency import run_in_threadpool
 
-from app import alerting, identity, noting, pins, rules
+from app import identity, noting, pins, roll_call, rules
 from app.agent_input import (
     AgentBody,
     Choice,
@@ -94,6 +95,11 @@ def after_failure(request: Request, fields: dict, again: bool) -> dict:
     return answer("failed", say(language, line)) | start
 
 
+async def sorry(request: Request, again: bool) -> JSONResponse:
+    # Reads the database, so it must not hold up everyone else.
+    return JSONResponse(await run_in_threadpool(after_failure, request, await fields_of(request), again))
+
+
 class AlwaysAnswers(APIRoute):
     """If the app itself fails, the agent still gets a line to say, and it never claims anything was saved."""
 
@@ -111,11 +117,11 @@ class AlwaysAnswers(APIRoute):
                 return JSONResponse(answer("done", str(held)))
             except SarvamUnavailable:
                 # The app itself is fine, so the phone tools are not counted as broken.
-                return JSONResponse(after_failure(request, await fields_of(request), health.failed(this_call) > 1))
+                return await sorry(request, health.failed(this_call) > 1)
             except Exception:
                 log.exception("%s failed", request.url.path)
                 health.failed(PHONE)
-                return JSONResponse(after_failure(request, await fields_of(request), health.failed(this_call) > 1))
+                return await sorry(request, health.failed(this_call) > 1)
             health.worked(PHONE)
             health.worked(this_call)
             return response
@@ -277,6 +283,8 @@ class AlertAnswerBody(AgentBody):
     emergency_call_id: Text = ""
     language_name: Text = ""
     answer: Annotated[Literal["", "safe", "needs_help"], Choice] = ""
+    # Complete, as the worker said them. The app then judges them itself.
+    words: short(600) = ""
 
 
 def language_code(name: Any) -> str:
@@ -586,6 +594,9 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
             return prepare(session, sarvam, now, "safety", body)
     call = any_call(session, body, now)
     said = body.summary or body.summary_en or "Danger, no details given"
+    if call.roll_call:
+        roll_call.keep(session, session.get(EmergencyCall, call.roll_call), said, roll_call.NEEDS_HELP, rang_back=call.id)
+        call.roll_call = None
     turn = Turn(id=draft_id_for(call, "danger", {"said": said}), call_id=call.id, said=said)
     conversation = Conversation(session, sarvam, call, turn, now)
     call.speaks_for = spoken_for(session, call, body)
@@ -645,6 +656,8 @@ def todays_work(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now
 def request(body: Annotated[RequestBody, sent(RequestBody)], session: Db, sarvam: Voice, now: Now) -> dict:
     """Takes anything a caller says in their own words and sorts it like the browser line does."""
     call = any_call(session, body, now)
+    if call.roll_call and not body.words and not body.finished:
+        return answer("ask", say(call.language, "alert_again"))
     if not body.words:
         return sum_up(session, call, now) if body.finished else answer("ask", say(call.language, "say_again"), waiting_for_yes(call))
     if call.state == "ended":
@@ -692,6 +705,8 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam
     turn = Turn(id=body.draft_id, call_id=call.id, done=True)
     conversation = Conversation(session, sarvam, call, turn, now)
     waiting = waiting_for_yes(call)
+    if call.roll_call and not waiting:
+        return answer("ask", conversation.say("alert_again"))
     if not waiting or (body.draft_id and body.draft_id != waiting):
         return answer("not_saved", conversation.say("dropped"))
     if not body.answer or not body.draft_id:
@@ -749,13 +764,19 @@ def unclear_answer(session: Session, call: Call, conversation: Conversation) -> 
 
 
 @router.post("/alert-answer")
-def alert_answer(body: Annotated[AlertAnswerBody, sent(AlertAnswerBody)], session: Db) -> dict:
+def alert_answer(body: Annotated[AlertAnswerBody, sent(AlertAnswerBody)], session: Db, sarvam: Voice) -> dict:
+    """One question, are you safe? Nobody counts as safe without a clear yes."""
     if not body.emergency_call_id:
         return answer("failed", say(language_code(body.language_name), "try_again"))
     call = session.get(EmergencyCall, body.emergency_call_id)
     if call is None:
         raise HTTPException(404, "No such emergency call")
+    if body.words:
+        language = language_in(body.words, call.language)
+        with within(ANSWER_WITHIN):
+            line = roll_call.hear(session, sarvam, call, body.words, body.answer)
+        return answer("ask" if line == "alert_again" else "saved", say(language, line))
     if not body.answer:
-        return answer("ask", say(call.language, "say_again"))
-    alerting.record_answer(session, call, body.answer)
+        return answer("ask", say(call.language, "alert_again"))
+    roll_call.keep(session, call, "", body.answer)
     return answer("saved", say(call.language, f"alert_{call.answer}"))

@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}API, Site Khabar{% endblock %}
+{% block main %}
+{{ ui.header("API", words.about) }}
+<section class="panel p-5" lang="en">
+  <ul class="list-disc space-y-2 pl-5 text-sm">{% for rule in words.rules %}<li>{{ rule }}</li>{% endfor %}</ul>
+  <p class="mt-3 text-sm"><a href="/api-docs/openapi.json" class="link inline-flex min-h-11 items-center">openapi.json</a></p>
+</section>
+{% for group, endpoints in groups.items() %}
+<h2 class="mt-7 font-semibold" lang="en">{{ group }}</h2>
+{% for one in endpoints %}
+<details class="panel mt-3" lang="en">
+  <summary class="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 p-4"><code class="text-sm break-all">{{ one.method }} {{ one.path }}</code><span class="font-medium">{{ one.name }}</span></summary>
+  <div class="border-t border-line p-4 text-sm">
+    <p>{{ one.does }}</p>
+    {% if one.fields %}
+    <dl class="mt-4 divide-y divide-line">{% for field in one.fields %}<div class="py-2 sm:grid sm:grid-cols-[14rem_1fr] sm:gap-4"><dt><code class="break-all">{{ field.name }}</code> <span class="text-muted">{{ field.kind }}{% if field.needed %}, needed{% endif %}</span></dt><dd>{{ field.means }}{% if field.choices %}<span class="block text-muted break-words">{{ field.choices | select | join(", ") }}</span>{% endif %}</dd></div>{% endfor %}</dl>
+    <h3 class="mt-4 font-medium">Example</h3>
+    <pre class="mt-1 overflow-x-auto rounded-lg border border-line p-3" tabindex="0">{{ as_json(one.example) }}</pre>
+    {% endif %}
+    <h3 class="mt-4 font-medium">Answer</h3>
+    <pre class="mt-1 overflow-x-auto rounded-lg border border-line p-3" tabindex="0">{{ as_json(one.gives) }}</pre>
+    {% if one.errors %}<ul class="mt-3 space-y-1">{% for code, why in one.errors.items() %}<li><strong>{{ code }}</strong> {{ why }}</li>{% endfor %}</ul>{% endif %}
+    {% if one.path == safe %}<button type="button" class="button mt-4" hx-get="{{ safe }}" hx-target="next output" hx-swap="textContent">Try it</button><output class="mt-3 block break-all"></output>{% endif %}
+  </div>
+</details>
+{% endfor %}
+{% endfor %}
+{% endblock %}

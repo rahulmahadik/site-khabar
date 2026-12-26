@@ -15,7 +15,7 @@ from app.site_words import has_grown
 LOOK_AGAIN = 0.2
 # While a sentence is still being said, its next version comes within seconds.
 STILL_SPEAKING = timedelta(seconds=20)
-STANDING = ("state", "draft", "waiting", "noted", "told", "danger", "misses")
+STANDING = ("state", "draft", "waiting", "noted", "told", "danger", "roll_call", "misses")
 
 
 def last_turn(session: Session, call: Call) -> Turn | None:
@@ -43,7 +43,7 @@ def as_it_stood(call: Call, last: Turn | None, words: str) -> dict:
     before = call.before or {}
     goes_on = last is not None and before.get("turn") == last.id and utc_now() - last.started_at < STILL_SPEAKING
     if goes_on and has_grown(last.said, words):
-        return {key: before[key] for key in STANDING}
+        return {key: before.get(key) for key in STANDING}
     return {key: getattr(call, key) for key in STANDING}
 
 

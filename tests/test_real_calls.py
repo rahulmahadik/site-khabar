@@ -384,3 +384,21 @@ def test_the_names_on_the_list():
     assert {item_named(word) for word in ("खिळे", "मोळे", "कील", "खेळले")} == {"Nails"}
     assert item_named("सळई") == item_named("सलाई") == item_named("सरिया") == "Steel bars"
     assert item_named("पाइप") == ""
+
+
+@pytest.mark.parametrize("said", ["हाँ जी, बिल्कुल सही है", "হ্যাঁ, ঠিক আছে, লিখে নিন", "Yes, all of that is correct"])
+def test_a_long_yes_is_only_a_yes(call, said):
+    """The scores that the real model gave: a long yes sounds a little like news about the day."""
+    phone = call()
+    phone.speak("आज पूरा दिन काम किया", FULL, attendance=0.97)
+    phone.that_is_all()
+    phone.speak(said, answer={"yes": 0.97}, attendance=0.8, beside_yes=0.16)
+    assert phone.state == "ended"
+
+
+def test_a_yes_with_one_more_thing_is_heard_out(call):
+    phone = call()
+    phone.speak("आज पूरा दिन काम किया", FULL, attendance=0.97)
+    phone.that_is_all()
+    phone.speak("हाँ सही है, और कल की छुट्टी भी लिख दो", LEAVE, answer={"yes": 0.92}, leave=0.92, beside_yes=0.92)
+    assert phone.state != "ended"

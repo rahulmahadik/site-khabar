@@ -110,7 +110,7 @@ class DangerTalk:
     def ask_about_danger(self) -> str:
         """The danger is in the question, so the worker hears whether it was understood."""
         danger = self.call.danger
-        said = shorten(danger["said"], 200, placeholder="").strip(" .।,")
+        said = shorten(danger["said"], 200, placeholder="").strip(" .।,?")
         again = danger["tries"] > 0
         text = self.say("ask_danger_again" if again else "ask_danger", said=said)
         if danger["hurt"] and not again:

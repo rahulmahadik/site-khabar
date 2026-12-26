@@ -1,6 +1,7 @@
 from contextlib import contextmanager
 
 from sqlalchemy import UniqueConstraint, event, inspect, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.schema import CreateTable
 from sqlmodel import SQLModel, create_engine
 
@@ -8,9 +9,13 @@ from app import models  # noqa: F401
 
 # A caller is waiting, and the phone agent gives up after ten seconds.
 WAIT_FOR_LOCK = 2
+KEPT_OPEN = 10
 
 
 def make_engine(url: str, **options):
+    if "poolclass" not in options and make_url(url).database not in (None, "", ":memory:"):
+        # A call keeps its connection while it waits for Sarvam. The server's threads are the limit, not the connections.
+        options = {"pool_size": KEPT_OPEN, "max_overflow": -1} | options
     engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": WAIT_FOR_LOCK}, **options)
 
     @event.listens_for(engine, "connect")

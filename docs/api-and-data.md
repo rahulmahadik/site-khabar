@@ -6,24 +6,7 @@
 
 Every field may arrive as text, such as `"true"` or `"2.0"`, or be empty or missing. A clear value is understood in any letter case. An empty one counts as not said. For anything unclear, and for an amount or a day that is missing, the status is `ask` and `say` asks for it again. A danger that is not a clear `false` or `no` counts as danger. Without an `interaction_id`, the newest open call from the same phone in the last hour is used.
 
-| Path | What it does |
-| --- | --- |
-| `/tools/caller` | Starts the call. Says who is calling, what to greet them with, and their language by name in `first_language` |
-| `/tools/identity` | For a phone that is not known. Takes a name and site, or an employee ID, and reads the name back |
-| `/tools/pin` | Checks a worker's PIN on another phone, if the site uses PINs |
-| `/tools/message` | Keeps the caller's words when it cannot tell who they are |
-| `/tools/request` | Anything in the caller's own words, in one field called `words`. The app sorts it, also when it holds several things or changes something noted before. `finished` says that the caller is done, and the reply asks for the one yes |
-| `/tools/attendance` | Today's attendance and overtime |
-| `/tools/times` | When the worker came and left, as they say it |
-| `/tools/transport` | The ride to or from the site: picked up, waiting, missed, late or dropped |
-| `/tools/wages` | What is earned and still to pay, only for the worker's own phone |
-| `/tools/advance`, `/tools/leave`, `/tools/material` | Requests for the manager |
-| `/tools/safety` | A safety report. For a danger an approved worker is asked at once, and the yes starts the alarm. If the caller is not an approved worker, a person has to confirm it |
-| `/tools/equipment`, `/tools/work-update` | Tools and gear, and how the work is going |
-| `/tools/todays-work` | The worker's task for today |
-| `/tools/cancel` | Takes back something the caller reported today |
-| `/tools/confirm` | The yes or no to the question that is open: a danger, everything that was noted, or whether the caller speaks for someone else |
-| `/tools/alert-answer` | Safe, or needs help, on an emergency call |
+Every one of them, with its fields, an example and the errors, is in [API](api.md).
 
 Each topic answers with a `status` and a `say` text in the caller's language. `done` means that it is noted, and `confirm` that `say` ends with a question that needs a yes or no. That is the language on their worker page, until `language_name` changes during the call. A caller who is not known gets the language the call starts in, and then the one they switch to. The agent speaks `say` as it is. The status `identified` means the caller is now known, and the agent goes on with what they already said. If the app fails, the status is `failed` and `say` asks the caller to say it again. If it fails again in the same call, `say` tells them that nothing is saved and to call later. For a danger, `say` always tells them to move away and tell the supervisor.
 
@@ -33,12 +16,7 @@ A worker is found by their phone number, with or without the plus sign. If an ex
 
 `/tools/confirm` sends the next thing to answer as `next_draft_id` if the reply asks one more thing.
 
-The first webhook also needs the bearer secret, and a signature no older than five minutes in `Sarvam-Timestamp` and `Sarvam-Signature`:
-
-| Path | What it does |
-| --- | --- |
-| `/hooks/call-end` | The transcript and length of a finished call |
-| `/hooks/alert-call` | Whether an emergency call was answered. Needs the random key of that call instead of the secret |
+Sarvam sends two results, also described there: when a call has ended, and when an emergency call has ended. The first needs the bearer secret and a signature no older than five minutes in `Sarvam-Timestamp` and `Sarvam-Signature`. The second needs the random key of that one call.
 
 A call the app did not hear, or one from a time when it was failing, also puts the worker's words under To check.
 
@@ -76,7 +54,7 @@ Everything is in one SQLite file.
 | `stockitem`, `stockupdate`, `challan` | Materials, every change, and deliveries read from photos |
 | `gearissue`, `notice`, `noticeheard` | Gear given out, announcements with their translations, who they are for and who heard them |
 | `ownvoice` | Announcements in someone's own voice, with who agreed and when. Only while the announcement plays |
-| `emergency`, `emergencycall`, `emergencyattempt` | Alerts and the result of each call |
+| `emergency`, `emergencycall`, `emergencyattempt` | Alerts, and for each worker the result of the call, their words and the floor they named |
 | `translation` | A worker's words in the reader's language, so each is translated once |
 | `change` | Who changed what |
 | `alive`, `outage` | When the app was last running, and the times it was off or failing |

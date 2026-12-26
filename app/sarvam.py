@@ -130,6 +130,9 @@ def plain_schema(shape: type[BaseModel]) -> dict:
 
 
 class Sarvam:
+    # Several things told in one breath are read at the same time, because a caller is waiting.
+    at_once = 4
+
     def __init__(self, api_key: str, httpx_client: httpx.Client | None = None, health: Health | None = None):
         self.ready = bool(api_key)
         self._health = health or Health()

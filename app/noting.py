@@ -34,6 +34,7 @@ from app.topics import (
 
 LIKELY = 0.6
 SURE = 0.9
+MAYBE_MORE = 0.5
 # Asked once and then once more in other words. After that it is noted in the caller's own words.
 MAX_MISSES = 3
 UNCLEAR_TWICE = 2
@@ -50,6 +51,12 @@ REPLY_QUESTION = {
         "change": "Says what is wrong or gives another detail, also after a no, such as: no, half day",
         "unclear": "Only a filler sound such as hmm or uh, a question, or no clear answer",
     },
+}
+# A long yes such as "yes, it is all right" sounds a little like news about the day, so this is asked by itself.
+BESIDE_YES_QUESTION = {
+    "type": "noul",
+    "instructions": "Beside saying yes or that it is right, does the worker also tell a new fact or ask for a new thing, such as: "
+    "yes, and I also need a helmet?",
 }
 DOES = {
     "adds": "Tell something new, ask something, say yes or no, or say that it was all",
@@ -518,12 +525,14 @@ class Notes:
             return f"{self.save_all()} {self.say_goodbye()}"
         if plain_no(said):
             return self.not_right_yet(is_no=True)
-        questions = {**self.topic_questions(), **self.questions_about_notes(), "answer": REPLY_QUESTION}
+        questions = {**self.topic_questions(), **self.questions_about_notes(), "answer": REPLY_QUESTION, "beside_yes": BESIDE_YES_QUESTION}
         answers = self.ask(questions)
         answer = answers["answer"]
         does = self.change_asked_for(answers)
         if answer["yes"] >= SURE and does not in ("changes", "removes"):
-            more = [topic for topic in self.topics_in(answers) if len(parts_of.words_of(said)) > parts_of.WORTH_ASKING]
+            found = self.topics_in(answers)
+            # Better one question too many than something told and lost.
+            more = found and (answers["beside_yes"] >= MAYBE_MORE or answers[found[0]] >= SURE)
             text = self.save_all()
             if not (more or self.turn.alerted):
                 return f"{text} {self.say_goodbye()}"

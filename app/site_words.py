@@ -16,6 +16,7 @@ ONE = tuple(word for words in SITE_WORDS["one"].values() for word in words.split
 PAY = [word for words in SITE_WORDS["pay"].values() for word in words.split()]
 PAY_IN_ENGLISH = ("wage", "salary", "money", "earned", "my pay", "be paid", "will i get", "do i get")
 ITEMS = [(item["name"], item["said"].split(), item["heard"].split()) for item in SITE_WORDS["item"]]
+LONGER_LEAVE = [word for words in SITE_WORDS["longer_leave"].values() for word in words.split()]
 # A shorter one is an answer such as ok, and says nothing about the language.
 A_SENTENCE = 3
 # Two spellings of one word, as the same sound is written differently a moment later.
@@ -47,11 +48,11 @@ def language_in(text: str, before: str) -> str:
     return written
 
 
-def whole_answers(kind: str) -> set[str]:
-    return {" ".join(plain_words(line)) for lines in SITE_WORDS[kind].values() for line in lines}
+def whole_answers(by_language: dict[str, list[str]]) -> set[str]:
+    return {" ".join(plain_words(line)) for lines in by_language.values() for line in lines}
 
 
-YES, NO, ALL, FILLER = (whole_answers(kind) for kind in ("yes", "no", "all", "filler"))
+YES, NO, ALL, FILLER = (whole_answers(SITE_WORDS[kind]) for kind in ("yes", "no", "all", "filler"))
 
 
 def is_one_of(words: str, answers: set[str]) -> bool:
@@ -90,6 +91,12 @@ def item_named(words: str) -> str:
 def without_ending(name: str) -> str:
     """A name on the list without what the sentence added to it."""
     return min((word for item in ITEMS for word in item[1] if name.startswith(word)), key=len, default=name)
+
+
+def names_more_than_a_day(words: str) -> bool:
+    """From a day on, or for several days. In many of the languages these words hang on to the one before."""
+    said = plain_words(words)
+    return any(word == part if part.isascii() else word.endswith(part) for word in said for part in LONGER_LEAVE)
 
 
 def asks_for_an_item(words: str) -> bool:

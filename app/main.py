@@ -7,9 +7,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
 from app import (
+    api_docs,
     attendance,
     audit,
     auth,
@@ -47,6 +49,7 @@ from app import (
     watch,
     workers,
 )
+from app.body_limit import BodyLimit
 from app.budget import LimitReached
 from app.call_log import CallLog
 from app.config import Settings
@@ -85,6 +88,7 @@ ROUTED = (
     settings_page,
     logins,
     help,
+    api_docs,
     workers,
     leaving,
     wages,
@@ -113,12 +117,24 @@ HEADERS = {
 }
 
 
+def comes_from_another_site(request: Request) -> bool:
+    """A form on a foreign page. The phone agent and the webhooks are no browsers and prove themselves in other ways."""
+    machine = request.url.path.startswith(("/tools/", "/hooks/"))
+    return request.method not in ("GET", "HEAD") and not machine and request.headers.get("sec-fetch-site") == "cross-site"
+
+
 async def add_safety_headers(request: Request, call_next):
-    response = await call_next(request)
+    refused = comes_from_another_site(request)
+    response = PlainTextResponse("This came from another site", 403) if refused else await call_next(request)
     response.headers.update(HEADERS)
     if "static" not in request.url.path:
         response.headers.setdefault("Cache-Control", "no-store")
     return response
+
+
+async def error_page(request: Request, page: dict, status: int):
+    # The menu counts what is open, and that must not hold up everyone else.
+    return await run_in_threadpool(templates.TemplateResponse, request, "error.html", page, status)
 
 
 def add_error_pages(app: FastAPI) -> None:
@@ -134,14 +150,14 @@ def add_error_pages(app: FastAPI) -> None:
             page = {"title": "Page not found", "advice": "The link may be old or mistyped."}
         if error.status_code == 403:
             page = {"title": "Not allowed", "advice": f"{error.detail}. Sign in with the right password."}
-        return templates.TemplateResponse(request, "error.html", page, error.status_code)
+        return await error_page(request, page, error.status_code)
 
     @app.exception_handler(RequestValidationError)
     async def misread(request: Request, error: RequestValidationError):
         if "text/html" not in request.headers.get("accept", ""):
             return await request_validation_exception_handler(request, error)
         page = {"title": "That did not work", "advice": "Something in the link or the form is not right."}
-        return templates.TemplateResponse(request, "error.html", page, 422)
+        return await error_page(request, page, 422)
 
     @app.exception_handler(500)
     def broken(request: Request, _error: Exception):
@@ -199,6 +215,7 @@ def create_app(
     app.state.feedback_from = Counts(feedback.AN_HOUR, feedback.FROM_ONE_ADDRESS)
     templates.env.globals["undo_offer"] = undo.on_offer
     app.middleware("http")(add_safety_headers)
+    app.add_middleware(BodyLimit)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     for module in ROUTED:
         app.include_router(module.router)

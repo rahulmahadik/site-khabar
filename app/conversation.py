@@ -7,7 +7,7 @@ from textwrap import shorten
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import callers, hours, identity, own_records, pins, records, rules, visits
+from app import callers, hours, identity, own_records, pins, records, roll_call, rules, visits
 from app import parts as parts_of
 from app.danger_talk import DANGER_QUESTIONS, DangerTalk, is_danger, is_no_danger, sounds_hurt
 from app.languages import (
@@ -28,6 +28,8 @@ from app.models import (
     Attendance,
     Call,
     DayTimes,
+    Emergency,
+    EmergencyCall,
     PlanLine,
     Report,
     Review,
@@ -61,6 +63,7 @@ from app.site_words import (
     is_only_a_number,
     item_named,
     language_in,
+    names_more_than_a_day,
     only_a_filler,
     plain_no,
     plain_yes,
@@ -209,6 +212,17 @@ def ask_who(session: Session, call: Call) -> str:
     return f"{say(call.language, 'not_registered')} {say(call.language, 'ask_identity')}"
 
 
+def ask_if_safe(session: Session, call: Call, worker: Worker | None) -> str:
+    """While an emergency alert is on, this comes before anything else for a worker who has not answered it."""
+    missed = roll_call.waiting_for(session, worker, call.phone)
+    if missed is None:
+        return ""
+    call.roll_call = missed.id
+    session.add(call)
+    text = session.get(Emergency, missed.emergency_id).texts[missed.language].strip(" .।")
+    return say(call.language, "alert_on_site", alert=text)
+
+
 def greet(session: Session, call: Call, worker: Worker | None, now: datetime) -> str:
     """The hello and the welcome come once, before any news."""
     end_quiet_calls(session, now, call.phone, but=call.id)
@@ -218,6 +232,8 @@ def greet(session: Session, call: Call, worker: Worker | None, now: datetime) ->
     if worker is None:
         outside = "" if identity.with_phone(session, call.phone) else f" {say(call.language, 'ask_visitor')}"
         return f"{hello(call.language, now)} {ask_who(session, call)}{outside}"
+    if asked := ask_if_safe(session, call, worker):
+        return asked
     today = now.date()
     news = decisions_text(session, call, today) if worker.phone == call.phone else ""
     news += news_for(session, call, worker, today)
@@ -388,6 +404,8 @@ class Conversation(Notes, DangerTalk):
         self.call.silences = 0
         if self.call.danger:
             return self.hear_danger_answer()
+        if self.call.roll_call:
+            return self.hear_if_safe()
         if self.held:
             return self.hear_held_back()
         handler = {
@@ -441,13 +459,26 @@ class Conversation(Notes, DangerTalk):
         self.turn.said = ""
         return self.say(self.held)
 
+    def alert(self, words: str = "", hurt: bool = False) -> None:
+        super().alert(words, hurt)
+        if hurt and self.call.worker_id:
+            roll_call.someone_is_hurt(self.session, self.call, words or self.turn.said)
+
+    def hear_if_safe(self) -> str:
+        """The answer of a worker who rang back. Only a clear yes makes them safe."""
+        asked = self.session.get(EmergencyCall, self.call.roll_call)
+        line = roll_call.hear(self.session, self.sarvam, asked, self.turn.said, rang_back=self.call.id)
+        if line != "alert_again":
+            self.call.roll_call = None
+        return f"{self.say(line)} {self.say('ask_topic')}" if line == "alert_safe" else self.say(line)
+
     def hear_silence(self) -> str:
         """One gentle reminder, then the summary. If nobody answers that, a person looks at what was noted."""
         if self.call.danger:
             return self.no_clear_answer()
         self.call.silences += 1
         if self.call.silences == 1:
-            return self.say("not_heard")
+            return self.say("alert_again" if self.call.roll_call else "not_heard")
         if self.call.silences == 2 and self.call.noted and self.call.state == "listening":
             return self.sum_up()
         kept = f"{self.say('kept')} " if left_open(self.call) else ""
@@ -543,7 +574,7 @@ class Conversation(Notes, DangerTalk):
         if told:
             self.ask_about(told)
         if worker.phone == self.call.phone:
-            return self.welcome("")
+            return ("" if told else ask_if_safe(self.session, self.call, worker)) or self.welcome("")
         if not pins.in_use(self.session, worker):
             return self.welcome(self.say("other_phone") + " ")
         if pins.is_locked(worker, self.now):
@@ -1259,6 +1290,11 @@ class Conversation(Notes, DangerTalk):
             self.in_place_of_old(old, old.amount_paise == amount * 100)
 
     def fill_leave(self, shape) -> None:
+        said = " ".join(self.call.draft["said"])
+        only_the_first = shape.first_day != "not_said" and shape.last_day == "not_said" and not shape.number_of_days
+        # A phone tool can come without the words themselves. Then there is nothing to judge by, and the line asks.
+        if only_the_first and said not in ("", "leave") and not names_more_than_a_day(said):
+            shape = shape.model_copy(update={"last_day": shape.first_day, "last_date": shape.first_date, "last_month": shape.first_month})
         start, end, days = rules.work_out_leave(shape, self.today)
         self.set_fields(
             {
@@ -1502,6 +1538,8 @@ class Conversation(Notes, DangerTalk):
         self.call.silences = 0
         if self.call.danger:
             return self.hear_danger_answer()
+        if self.call.roll_call:
+            return self.hear_if_safe()
         if self.held:
             return self.hear_held_back()
         if self.worker is None or self.call.state == "ended":
@@ -1547,6 +1585,8 @@ class Conversation(Notes, DangerTalk):
         """What the phone agent does after the reply."""
         if self.call.danger:
             return "confirm"
+        if self.call.roll_call:
+            return "ask"
         if self.held:
             return "done"
         waiting_for = {

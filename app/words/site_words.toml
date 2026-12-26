@@ -165,3 +165,17 @@ pa-IN = ["ਹਮਮ", "ਹੂੰ", "ਉਮ"]
 gu-IN = ["હમ્મ", "હં", "ઉમ"]
 ml-IN = ["ഉം", "ഹ്മ്", "മ്"]
 en-IN = ["hmm", "hm", "mm", "uh", "um", "umm", "er"]
+
+# In a request for leave: from a day on, or for some days. Without any of these, one named day is one day.
+[longer_leave]
+hi-IN = "से दिन दिनों हफ़्ता हफ्ता हफ़्ते हफ्ते महीना महीने तक"
+mr-IN = "पासून दिवस आठवडा आठवडे महिना महिने पर्यंत"
+bn-IN = "থেকে দিন দিনের সপ্তাহ মাস পর্যন্ত"
+od-IN = "ରୁ ଠାରୁ ଦିନ ସପ୍ତାହ ମାସ ପର୍ଯ୍ୟନ୍ତ"
+ta-IN = "இருந்து லிருந்து முதல் நாள் நாட்கள் வாரம் மாதம் வரை"
+te-IN = "నుంచి నుండి రోజు రోజులు వారం నెల వరకు"
+kn-IN = "ಇಂದ ನಿಂದ ಯಿಂದ ದಿನ ದಿನಗಳು ವಾರ ತಿಂಗಳು ವರೆಗೆ"
+pa-IN = "ਤੋਂ ਦਿਨ ਦਿਨਾਂ ਹਫ਼ਤਾ ਹਫ਼ਤੇ ਮਹੀਨਾ ਤੱਕ"
+gu-IN = "થી દિવસ અઠવાડિયું મહિનો સુધી"
+ml-IN = "മുതൽ ദിവസം ആഴ്ച മാസം വരെ"
+en-IN = "from since onwards starting days week weeks month till until"
