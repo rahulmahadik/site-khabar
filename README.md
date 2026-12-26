@@ -146,5 +146,5 @@ It is not an emergency service: in an emergency call 112. It can mishear, so it 
 
 [MIT](LICENSE). Type: [Anek](https://github.com/EkType/Anek). Icons: [Lucide](https://lucide.dev). Their licenses are in `app/static` and `mobile/fonts`.
 
-[video]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@0fc1e89446180a76cb185928de70442b50091975/docs/film.mp4
+[video]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@5b134fe798d7359b8cde72c839038345e4f13cc7/docs/demo-video.mp4
 [demo]: https://protest-acre-aware-counsel.trycloudflare.com
