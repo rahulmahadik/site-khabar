@@ -11,7 +11,7 @@ from app.budget import ONE_TURN, Budget, LimitReached
 from app.models import Attendance, Call, Report, Worker
 from app.public_demo import COOKIE, PublicDemo
 from app.samples import NEWS, SAYINGS, to_say
-from tests.conftest import FakeSarvam
+from tests.conftest import TapSarvam
 
 HTMX = {"HX-Request": "true"}
 
@@ -30,7 +30,7 @@ def clock():
 
 @pytest.fixture
 def service():
-    return FakeSarvam()
+    return TapSarvam()
 
 
 @pytest.fixture
@@ -345,7 +345,6 @@ def test_a_caller_from_another_phone_can_give_a_ready_id(site, service):
     assert SAYINGS["identity"]["words"]["hi-IN"] in page
     page = tell(client, call_id, SAYINGS["identity"]["words"]["hi-IN"]).text
     assert "Kamla Sahu" in page
-    assert set(service.calls) <= {"speak"}
 
 
 def test_own_words_stop_with_a_friendly_message_and_the_call_goes_on(site, service):
@@ -375,12 +374,10 @@ def test_typed_and_spoken_words_reach_sarvam_and_are_counted(site, service):
     assert "transcribe" in service.calls and site.budget._spent["everyone"] > typed > 0
 
 
-def test_the_same_reply_is_paid_for_once(site, service):
-    one, two = stranger(site), stranger(site)
-    call(one)
-    spent = site.budget._spent["everyone"]
-    call(two)
-    assert service.calls == ["speak"] and site.budget._spent["everyone"] == spent
+def test_a_voice_heard_before_helps_out_when_bulbul_fails(site, service):
+    call(stranger(site))
+    service.fail_on = {"speak"}
+    assert "data-clips='[&#34;" in call(stranger(site))[1] or "data-clips='[\"" in call(stranger(site))[1]
 
 
 def test_the_daily_limit_survives_a_restart_and_ends_at_midnight(tmp_path):

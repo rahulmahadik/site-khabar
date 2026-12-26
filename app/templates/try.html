@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
 {% block title %}Speak or type as a worker, Site Khabar{% endblock %}
-{% block scripts %}<script src="{{ asset('voice.js') }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ asset('voice.js') }}" defer></script>{% if say_first %}<noscript><meta http-equiv="refresh" content="0;url={{ without_script }}"></noscript>{% endif %}{% endblock %}
 {% block main %}
 <div class="relative isolate mb-6 overflow-hidden rounded-3xl bg-dusk px-5 py-5 text-white max-sm:mb-4 max-sm:rounded-2xl max-sm:py-4 sm:px-8 sm:py-8">
   <svg aria-hidden="true" viewBox="140 0 420 150" class="absolute right-0 bottom-0 -z-10 h-full max-h-44 text-[#241f38] max-sm:hidden">
@@ -18,7 +18,7 @@
 </div>
 {% if not ready %}<p class="notice-warn mb-4">Only the ready sentences are understood here, because this demo has no Sarvam key.</p>{% endif %}
 <div class="grid items-start gap-6 lg:grid-cols-[25rem_1fr] xl:gap-10">
-  <section id="line" aria-label="Phone" class="mx-auto flex h-[40rem] w-full max-w-[25rem] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-night-line text-white shadow-pop max-md:h-[36rem] max-md:rounded-2xl max-md:border-0 dark:border-slate-700">
+  <section id="line" aria-label="Phone" {% if say_first %}data-say-first="{{ say_first }}"{% endif %} class="mx-auto flex h-[40rem] w-full max-w-[25rem] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-night-line text-white shadow-pop max-md:h-[36rem] max-md:rounded-2xl max-md:border-0 dark:border-slate-700">
     {% with clips = [] %}{% include "_call.html" %}{% endwith %}
   </section>
   {% with turn = said_so_far %}{% include "_record.html" %}{% endwith %}

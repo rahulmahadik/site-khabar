@@ -59,7 +59,7 @@ class Budget:
 
 
 class Replies:
-    """Spoken replies kept in memory for a while, so the same words are paid for once."""
+    """Spoken replies kept in memory for a while. They are heard when Bulbul fails or a limit is reached."""
 
     def __init__(self):
         self._kept: OrderedDict = OrderedDict()
@@ -132,9 +132,12 @@ class Metered:
 
     def speak(self, text: str, language: str, codec: str = "wav") -> list[str]:
         key = text, language, codec
-        clips = self._replies.get(key)
-        if clips is None:
+        try:
             self._pay(len(text) * FOR_A_LETTER)
             clips = self._sarvam.speak(text, language, codec)
-            self._replies.keep(key, clips)
+        except SarvamUnavailable:
+            if kept := self._replies.get(key):
+                return kept
+            raise
+        self._replies.keep(key, clips)
         return clips

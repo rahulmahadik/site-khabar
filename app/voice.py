@@ -17,7 +17,8 @@ from app.languages import DEFAULT, LANGUAGES
 from app.models import Call, Turn, Worker
 from app.own_voice import speak_with_own_voice
 from app.records import waits_to_be_confirmed
-from app.sarvam import BACKUP, Sarvam, SarvamUnavailable, noticed
+from app.samples import in_time_for
+from app.sarvam import BACKUP, STORED, Sarvam, SarvamUnavailable, noticed, within
 from app.sites import any_site, this_site
 from app.templating import templates
 
@@ -43,11 +44,15 @@ def notes(call: Call) -> list[tuple[str, dict]]:
     return [(note["topic"], note.get("shown", {})) for note in call.noted if call.state != "ended"]
 
 
+# Seconds until an answer in the demo stays without a voice.
+FOR_THE_VOICE = 8
 THINKS = [("decisions", "Prism"), ("chat", "Sarvam 105B"), (BACKUP, "Token Factory"), ("translate", "Mayura")]
 
 
 def who_did_what(answered: set[str]) -> list[str]:
     """In the demo a line under the answer says which Sarvam product did what in this very turn, and nothing if none did."""
+    if STORED in answered:
+        return []
     minds = ", ".join(name for key, name in THINKS if key in answered)
     did = {"Heard by Saaras": "speech to text" in answered, f"Understood by {minds}": minds, "Spoken by Bulbul": "text to speech" in answered}
     return [words for words, is_true in did.items() if is_true]
@@ -129,18 +134,22 @@ def add_turn(
     stay_on_their_sites(request, session, call.phone)
     recording = [] if typed else read_parts(audio)
     try:
-        with noticed() as answered:
+        with noticed() as answered, in_time_for(typed):
             turn: Turn = take_turn(session, sarvam, call, str(turn_id), recording, now, typed)
-            clips = speak_on_the_line(session, sarvam, turn.reply, call.language)
     except TurnInProgress:
         raise HTTPException(409, "This recording is already being handled") from None
     except CallEnded:
         raise HTTPException(409, "This call has ended") from None
+    # In the demo the words are on the screen first, and the page asks for the voice after them.
+    demo = request.app.state.demo
+    clips = [] if demo else speak_on_the_line(session, sarvam, turn.reply, call.language)
     return templates.TemplateResponse(
         request,
         "_turn.html",
         {
-            "did": who_did_what(answered) if request.app.state.demo else [],
+            "did": who_did_what(answered) if demo else None,
+            "voice_at": f"/voice/calls/{call.id}/turns/{turn.id}/voice" if demo else "",
+            "stored": STORED in answered,
             "call": call,
             "turn": turn,
             "to_confirm": waits_to_be_confirmed(session, call.id),
@@ -149,3 +158,15 @@ def add_turn(
             "saved": saved_records(session, request.state.reader, call.id, call.language),
         },
     )
+
+
+@router.post("/calls/{call_id}/turns/{turn_id}/voice", dependencies=[Depends(staff_only), Depends(like_a_phone)])
+def say_the_answer(request: Request, session: Db, sarvam: Voice, call_id: UUID, turn_id: UUID, stored: Annotated[bool, Form()] = False):
+    """The voice for an answer that is already on the screen. Only the demo asks for it by itself."""
+    turn = session.get(Turn, str(turn_id))
+    if not request.app.state.demo or turn is None or turn.call_id != str(call_id) or not turn.done:
+        raise HTTPException(404, "No such answer")
+    call = session.get(Call, turn.call_id)
+    with noticed() as answered, within(FOR_THE_VOICE):
+        clips = speak_on_the_line(session, sarvam, turn.reply, call.language)
+    return templates.TemplateResponse(request, "_voice.html", {"clips": clips, "did": [] if stored else who_did_what(answered)})

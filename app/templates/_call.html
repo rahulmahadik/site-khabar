@@ -8,6 +8,7 @@
   {% if greeting %}<p class="bubble self-start bg-[#fff8e9] font-medium text-slate-900 max-md:text-xl" lang="{{ lang }}" data-clips='{{ clips | tojson }}' data-try-again="{{ clip_address(call.language, 'try_again') }}" data-no-voice="{{ clip_address(call.language, 'no_voice') }}" data-unheard="{{ call.language | not_heard }}">{{ greeting }}</p>{% endif %}
   {% for turn in turns | default([]) %}{% with did = did if loop.last else none %}{% include "_said.html" %}{% endwith %}{% endfor %}
 </div>
+{% if request.app.state.demo %}<template data-waiting><p data-pending aria-hidden="true" class="bubble self-end bg-amber font-medium text-slate-900 max-md:text-lg" lang="{{ lang }}"></p><p data-pending aria-hidden="true" class="bubble self-start bg-[#fff8e9]"><span class="thinking"><i></i><i></i><i></i></span></p></template>{% endif %}
 {% set action, swap, longest_wait = "/voice/calls/" ~ call.id ~ "/turns", "beforeend", 25000 %}{% set typing = true %}
 <div class="bg-black/20">
   {% include "_samples.html" %}

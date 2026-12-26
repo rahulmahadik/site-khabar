@@ -43,9 +43,9 @@ def today(request: Request, session: Db, now: Now):
     return show(request, session, now, "console.html", board(request, session, now))
 
 
-def show_call(request: Request, session: Db, now: Now, sarvam: Voice, call: Call, greeting: str = "", did: list[str] | None = None):
+def show_call(request: Request, session: Db, now: Now, sarvam: Voice, call: Call, greeting: str = "", did: list[str] | None = None, **more):
     turns = session.exec(select(Turn).where(Turn.call_id == call.id).order_by(Turn.started_at)).all()
-    more = {
+    more |= {
         "call": call, "worker": session.get(Worker, call.worker_id), "greeting": greeting, "turns": turns, "ready": sarvam.ready,
         "to_confirm": waits_to_be_confirmed(session, call.id), "said_so_far": turns[-1] if turns else None,
         "alert": alerting.latest(session),
@@ -61,22 +61,22 @@ def first_speakers(session: Session) -> dict[str, Worker]:
 
 
 @router.get("/try", dependencies=[Depends(like_a_phone)])
-def speak_as_a_worker(request: Request, session: Db, now: Now, sarvam: Voice, language: str = "", say: str = ""):
+def speak_as_a_worker(request: Request, session: Db, now: Now, sarvam: Voice, language: str = "", say: str = "", now_said: bool = False):
     everyone = first_speakers(session)
     if not everyone:
         raise HTTPException(404, "There is no worker to speak as")
     worker = everyone.get(language) or next(iter(everyone.values()))
     call, greeting = start_call(session, worker.phone, now)
-    if say in ON_THE_CARDS and call.state == "listening":
-        words = samples.SAYINGS[say]["words"]
-        did = say_typed(session, sarvam, call, now, words.get(call.language, words[DEFAULT]))
-    else:
-        did = None
-    return show_call(request, session, now, sarvam, call, greeting, did)
+    words = samples.SAYINGS[say]["words"] if say in ON_THE_CARDS and call.state == "listening" else {}
+    words = words.get(call.language, words.get(DEFAULT, ""))
+    if words and now_said:
+        return show_call(request, session, now, sarvam, call, greeting, say_typed(session, sarvam, call, now, words))
+    # The page opens at once and its script says the words. Without a script the page asks for itself again.
+    return show_call(request, session, now, sarvam, call, greeting, say_first=words, without_script=f"/try?say={say}&language={call.language}&now_said=1")
 
 
 def say_typed(session: Session, sarvam: Voice, call: Call, now: Now, words: str) -> list[str]:
-    with noticed() as answered:
+    with noticed() as answered, samples.in_time_for(words):
         take_turn(session, sarvam, call, str(uuid4()), [], now, words)
     return who_did_what(answered)
 

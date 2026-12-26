@@ -1,11 +1,13 @@
-"""Ready sentences for the demo. They take the same way through the app as spoken ones, but no model is asked."""
+"""Ready sentences for the demo. The models are asked as for any other words. What is stored here only helps out when they cannot answer."""
 
 import tomllib
+from contextlib import nullcontext
 from pathlib import Path
 
 from app.languages import DEFAULT
 from app.models import Call
 from app.parts import SMALL_TALK, PartsShape
+from app.sarvam import STORED, SarvamUnavailable, note_answer, within
 from app.topics import LATER, LISTS, SHAPES, TOPICS
 
 WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/samples.toml").read_text("utf-8"))
@@ -13,6 +15,10 @@ SAYINGS = {saying["key"]: saying | {"words": saying["words"] | {"en-IN": saying[
 REPORT, ANNOUNCEMENT, CHALLAN = WORDS["report"], WORDS["announcement"], WORDS["challan"]
 REPLIES = ("yes", "no", "done", "identity", "safe", "need_help", "friend_hurt", "other_person", "thanks")
 NEWS = [key for key, saying in SAYINGS.items() if key not in REPLIES and "label" in saying]
+
+
+# Seconds that the models have for a ready sentence.
+FOR_A_TAP = 4
 
 
 def plain(text: str) -> str:
@@ -61,8 +67,13 @@ def to_say(call: Call) -> list[tuple[str, str]]:
     return [(SAYINGS[key]["label"], SAYINGS[key]["words"].get(language, SAYINGS[key]["words"][DEFAULT])) for key in keys]
 
 
+def in_time_for(words: str):
+    """Someone who taps a ready sentence does not wait long for the models, because its answer is known."""
+    return within(FOR_A_TAP) if plain(words) in BY_WORDS else nullcontext()
+
+
 class WithSamples:
-    """Answers for the ready sentences. Everything else goes on to Sarvam."""
+    """Sarvam, with stored answers for the ready sentences when it is slow, failing or used up for today."""
 
     def __init__(self, sarvam):
         self._sarvam = sarvam
@@ -70,16 +81,28 @@ class WithSamples:
     def __getattr__(self, name):
         return getattr(self._sarvam, name)
 
+    def _or_stored(self, ask, stored):
+        """The real answer where there is one."""
+        if getattr(self._sarvam, "ready", False):
+            try:
+                return ask()
+            except SarvamUnavailable:
+                pass
+        note_answer(STORED)
+        return stored()
+
     def decide(self, state, questions: dict) -> dict:
         saying = BY_WORDS.get(plain(state.get("worker_said", "")))
         if saying:
-            return {key: self._choice(question, saying["finds"]) if question["type"] == "choice" else saying["finds"].get(key, 0.0)
-                    for key, question in questions.items()}
+            return self._or_stored(lambda: self._sarvam.decide(state, questions), lambda: self._decided(saying["finds"], questions))
         new = plain(state.get("new_report", ""))
         if new in READY and "same" in questions:
             earlier = questions["same"]["criteria"]
             return {"same": {next((key for key, text in earlier.items() if plain(text) == new), "none"): 1.0}}
         return self._sarvam.decide(state, questions)
+
+    def _decided(self, finds: dict, questions: dict) -> dict:
+        return {key: self._choice(question, finds) if question["type"] == "choice" else finds.get(key, 0.0) for key, question in questions.items()}
 
     @staticmethod
     def _choice(question: dict, finds: dict) -> dict:
@@ -89,6 +112,13 @@ class WithSamples:
         return chosen if any(chosen.values()) else chosen | {otherwise: 1.0}
 
     def extract(self, instructions: str, said: str, shape, **more):
+        stored = self._filled(said, shape)
+        if stored is None:
+            return self._sarvam.extract(instructions, said, shape, **more)
+        return self._or_stored(lambda: self._sarvam.extract(instructions, said, shape, **more), lambda: stored)
+
+    @staticmethod
+    def _filled(said: str, shape):
         if shape is PartsShape and plain(said) in BY_WORDS:
             return shape(**split(said))
         if plain(said) == plain(REPORT["said"]):
@@ -101,7 +131,7 @@ class WithSamples:
             return shape(items=[{name: given[name] for name in one.model_fields}])
         if given and shape.model_fields.keys() <= given.keys():
             return shape(**{name: given[name] for name in shape.model_fields})
-        return self._sarvam.extract(instructions, said, shape, **more)
+        return None
 
     def translate(self, text: str, source: str, target: str) -> str:
         ready = READY.get(plain(text), {})

@@ -1,4 +1,4 @@
-# Ready sentences for the demo, with what the models would have found in them. No model is asked about these.
+# Ready sentences for the demo, with what the models find in them. This is used when the models cannot answer in time.
 
 [[say]]
 key = "attendance"

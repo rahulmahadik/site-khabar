@@ -16,7 +16,7 @@ from app.models import EmergencyCall
 from app.roll_call import NEEDS_HELP, PLAY, SAFE, WORDS, at_second, judge
 from app.samples import SAYINGS, WithSamples
 from app.site_words import is_one_of
-from tests.conftest import BEARER, FRIDAY, FakeSarvam, Phone
+from tests.conftest import BEARER, FRIDAY, FakeSarvam, Phone, TapSarvam
 from tests.test_emergency import ASHA, alert, call_of, crew, later, press, result  # noqa: F401
 
 CLEAR = {"safe": {"safe": 0.95}}
@@ -264,7 +264,7 @@ def test_the_browser_line_asks_too_and_silence_changes_nothing(client, db, ringi
 
 @pytest.fixture
 def demo(engine, phones):
-    app = create_app(blank_settings(), engine=engine, sarvam=WithSamples(FakeSarvam()), outbound=phones, demo=True)
+    app = create_app(blank_settings(), engine=engine, sarvam=WithSamples(TapSarvam()), outbound=phones, demo=True)
     app.dependency_overrides[site_now] = lambda: FRIDAY
     with TestClient(app) as visitor:
         yield visitor

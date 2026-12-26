@@ -1,4 +1,5 @@
 import re
+import time
 from datetime import datetime
 from shutil import copy
 from uuid import uuid4
@@ -15,7 +16,8 @@ from app.models import Call, Supervisor, Worker
 from app.outbound import CallsNotSent
 from app.parts import SORTED, PartsShape
 from app.passwords import hash_password
-from app.sarvam import Heard, SarvamUnavailable
+from app.samples import BY_WORDS, WithSamples, plain
+from app.sarvam import Heard, SarvamUnavailable, note_answer, time_left
 from app.sites import work_in
 from app.topics import TOPICS, IdentityShape, VisitShape
 
@@ -130,6 +132,41 @@ class FakeSarvam:
         if language in self.cannot_copy:
             raise SarvamUnavailable("own voice")
         return b"ID3" + text.encode()
+
+
+class TapSarvam(FakeSarvam):
+    """Understands the ready sentences as the models do. The rest follows the script."""
+
+    def __init__(self):
+        super().__init__()
+        self._known = WithSamples(None)
+        self.wait = 0
+
+    def decide(self, state, questions):
+        saying = BY_WORDS.get(plain(state.get("worker_said", "")))
+        if not saying:
+            return super().decide(state, questions)
+        self._answer("decide", "decisions")
+        return self._known._decided(saying["finds"], questions)
+
+    def extract(self, instructions, said, shape, seconds=12):
+        filled = self._known._filled(said, shape)
+        if filled is None:
+            return super().extract(instructions, said, shape, seconds)
+        self._answer("split" if shape is PartsShape else "extract", "chat")
+        return filled
+
+    def speak(self, *given):
+        clips = super().speak(*given)
+        note_answer("text to speech")
+        return clips
+
+    def _answer(self, step, name):
+        self._step(step)
+        time.sleep(self.wait)
+        if (left := time_left()) is not None and left < 0:
+            raise SarvamUnavailable(name)
+        note_answer(name)
 
 
 class FakeOutbound:

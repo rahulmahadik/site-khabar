@@ -26,7 +26,7 @@ It runs on http://localhost:8030 and can be put behind an HTTPS address.
 - Every visitor gets a private copy of the made-up site. It is deleted after two quiet hours.
 - The main address always shows the start page. Someone who comes back can continue where they were or start fresh.
 - There is no phone line, no password sign in and no way to call out. Uploads are small, and search engines are asked not to list it.
-- Own words use Sarvam up to an estimated ₹5 for a visitor and ₹100 a day for everyone. After that a message points to the ready sentences, which ask no model. The limits are at the top of `app/budget.py`.
+- Ready sentences and own words both use Sarvam, up to an estimated ₹5 for a visitor and ₹100 a day for everyone. After that a message points to the ready sentences, which then get a stored answer. That answer also helps out when the models are slow or down, and no Sarvam product is named under it. The limits are at the top of `app/budget.py`.
 
 ## Your own site
 

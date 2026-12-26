@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 from app.front import ON_THE_CARDS
 from app.models import Call
 from app.samples import SAYINGS, to_say
+from app.sarvam import STORED
 from app.templating import STATIC
 from app.voice import who_did_what
 from tests.test_demo import demo  # noqa: F401
@@ -38,10 +39,15 @@ def test_a_shared_link_has_words_and_a_picture(demo):  # noqa: F811
 
 
 @pytest.mark.parametrize("key", ON_THE_CARDS)
-def test_a_card_says_its_sentence_at_once(demo, key):  # noqa: F811
+def test_a_card_opens_the_talk_at_once_and_its_words_follow(demo, key):  # noqa: F811
+    words = SAYINGS[key]["words"]["hi-IN"]
     page = unescape(demo.get(f"/try?say={key}").text)
-    log = page.partition('id="log"')[2]
-    assert SAYINGS[key]["words"]["hi-IN"] in log and "Understood by" not in log
+    assert f'data-say-first="{words}"' in page and words not in page.partition('id="log"')[2].partition('id="samples"')[0]
+    # Without scripts the page goes on by itself.
+    page = unescape(demo.get(re.search(r'<noscript><meta http-equiv="refresh" content="0;url=([^"]+)"', page)[1]).text)
+    log = page.partition('id="log"')[2].partition('id="samples"')[0]
+    # No model has a key here, so the stored answer helps out and no product is named.
+    assert words in log and "Understood by" not in log and "data-say-first" not in page
     if key != "danger":
         assert "Nothing is waiting." not in page and "What the worker says is noted here." not in page
         assert page.index('data-say="' + SAYINGS["done"]["words"]["hi-IN"]) < page.index('data-say="' + SAYINGS["danger"]["words"]["hi-IN"])
@@ -61,6 +67,7 @@ def test_the_line_under_an_answer_names_only_what_answered():
     everything = {"speech to text", "decisions", "chat", "text to speech"}
     assert who_did_what(everything) == ["Heard by Saaras", "Understood by Prism, Sarvam 105B", "Spoken by Bulbul"]
     assert who_did_what({"decisions"}) == ["Understood by Prism"] and who_did_what(set()) == []
+    assert who_did_what(everything | {STORED}) == []
 
 
 def test_nothing_more_comes_last_until_something_is_noted():

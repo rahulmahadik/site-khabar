@@ -159,11 +159,25 @@
     send();
   }
 
+  // What was said is on the screen at once, with three dots until the line answers.
+  function showWaiting(words) {
+    const waiting = document.querySelector("template[data-waiting]");
+    const log = document.getElementById("log");
+    if (!waiting || !log) return;
+    const both = waiting.content.cloneNode(true);
+    both.firstElementChild.textContent = words;
+    log.append(both);
+    log.scrollTop = log.scrollHeight;
+  }
+
+  const stopWaiting = () => document.querySelectorAll("[data-pending]").forEach((one) => one.remove());
+
   function sendWords(words) {
     if (recording || part("mic").disabled || !words.trim()) return;
     stopPlaying();
     form().elements.audio.value = "";
     form().elements.words.value = words;
+    showWaiting(words);
     start();
   }
 
@@ -219,11 +233,20 @@
     keepReady(heard);
   }
 
+  // A card on the start page was pressed. Opened again, the page does not say it a second time.
+  document.addEventListener("DOMContentLoaded", () => {
+    const first = document.querySelector("[data-say-first]")?.dataset.sayFirst;
+    if (!first) return;
+    history.replaceState(null, "", "/try");
+    sendWords(first);
+  });
+
   document.addEventListener("htmx:afterSwap", () => {
     const log = document.getElementById("log");
     if (!log) return;
     log.scrollTop = log.scrollHeight;
     const reply = lastReply();
+    if (reply !== heard) stopWaiting();
     if (!reply) {
       part("mic").disabled = false;
       return status("ready");
@@ -236,6 +259,13 @@
     part("mic").disabled = ended;
     const clock = document.querySelector("[data-timer]");
     if (ended && clock) clock.dataset.stopped = "yes";
+    if (reply.dataset.voiceAt) {
+      status(ended ? "ended" : "ready");
+      if (form().elements.words) form().elements.words.value = "";
+      part("replay").hidden = true;
+      keepReady(reply);
+      return fetchVoice(reply, ended);
+    }
     const rest = ended ? "ended" : "limit" in reply.dataset ? "limit" : clips.length ? "ready" : "silent";
     status(rest);
     if (form().elements.words) form().elements.words.value = "";
@@ -244,6 +274,32 @@
     else playReady(reply.dataset.noVoice);
     keepReady(reply);
   });
+
+  // The words are there already. Whoever answers before the voice comes is not interrupted by it.
+  async function fetchVoice(reply, ended) {
+    const given = new FormData();
+    if ("stored" in reply.dataset) given.set("stored", "true");
+    let spoken = null;
+    try {
+      const response = await fetch(reply.dataset.voiceAt, { method: "POST", body: given });
+      if (response.ok) spoken = new DOMParser().parseFromString(await response.text(), "text/html").querySelector("[data-clips]");
+    } catch {
+      // Then it stays with the words on the screen.
+    }
+    if (!reply.isConnected) return;
+    reply.dataset.clips = spoken?.dataset.clips ?? "[]";
+    const line = reply.nextElementSibling;
+    if (spoken?.childElementCount && line?.matches("[data-did]")) line.append(line.childElementCount ? ". " : "", ...spoken.children);
+    const log = document.getElementById("log");
+    if (reply === lastReply()) log.scrollTop = log.scrollHeight;
+    const isQuiet = ["ready", "ended"].includes(form()?.dataset.state);
+    if (reply !== lastReply() || !isQuiet) return;
+    const has = reply.dataset.clips !== "[]";
+    part("replay").hidden = !has;
+    if (has) return speak(reply, ended ? "ended" : "ready");
+    if (!ended) status("silent");
+    playReady(reply.dataset.noVoice);
+  }
 
   function failed(reason) {
     const talk = form();
@@ -254,6 +310,7 @@
       setTimeout(() => talk === form() && send(), 1500);
       return;
     }
+    stopWaiting();
     const reply = lastReply();
     if (reply) playReady(reply.dataset.tryAgain);
     status(reason);

@@ -9,16 +9,22 @@ import pytest
 import uvicorn
 from playwright.sync_api import expect
 
+from app.limits import Counts
 from app.public_demo import PublicDemo
-from tests.conftest import FakeSarvam
+from app.samples import SAYINGS
+from tests.conftest import TapSarvam
 from tests.test_phone_screens import SMALL, chrome  # noqa: F401
+
+LINE = TapSarvam()
 
 
 @pytest.fixture(scope="module")
 def address(tmp_path_factory):
     folder = tmp_path_factory.mktemp("demo")
     (folder / "copies").mkdir()
-    app = PublicDemo(folder / "copies", folder / "spent.json", FakeSarvam())
+    app = PublicDemo(folder / "copies", folder / "spent.json", LINE)
+    # Every test is a visitor from the same address.
+    app.new_copies = Counts(3600, 1000)
     with socket.socket() as free:
         free.bind(("127.0.0.1", 0))
         port = free.getsockname()[1]
@@ -153,3 +159,24 @@ def test_the_walkthrough_can_be_closed_and_shown_again(page):
     expect(tour).to_contain_text("Step 1")
     page.locator("main").get_by_role("link", name="Start page").click()
     expect(page).to_have_title("Site Khabar, live demo")
+
+
+def test_a_press_on_the_start_page_shows_the_words_and_that_it_is_working(chrome, address):  # noqa: F811
+    context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block")
+    page = context.new_page()
+    page.goto("/")
+    LINE.wait = 0.5
+    page.locator("a.job.advance").click()
+    # At once: what was said, and three dots until the line answers.
+    expect(page.locator("#log [data-pending]").first).to_have_text(SAYINGS["advance"]["words"]["hi-IN"])
+    expect(page.locator("[data-status]")).to_have_text("Working on it")
+    LINE.wait = 0
+    line = page.locator("#log [data-did]").last
+    expect(line).to_contain_text("Understood by Prism, Sarvam 105B")
+    expect(line).to_contain_text("Spoken by Bulbul")
+    expect(page.locator("[data-pending]")).to_have_count(0)
+    assert page.url.endswith("/try")
+    page.get_by_role("button", name="Nothing more", exact=True).click()
+    page.get_by_role("button", name="Yes", exact=True).click()
+    expect(page.locator("#record")).to_contain_text("An advance of 2,000 rupees is needed for medicine")
+    context.close()
