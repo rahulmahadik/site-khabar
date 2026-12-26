@@ -413,6 +413,23 @@ def test_the_end_can_be_typed_in_latin_letters(typed):
     assert nothing_more(typed)
 
 
+@pytest.mark.parametrize("typed", ["ho", "Haan", "ha", "ji", "yes", "OK", "Ok.", "okay", "haan ji", "ho barobar"])
+def test_a_yes_in_latin_letters_counts(typed):
+    assert plain_yes(typed) and not plain_no(typed)
+
+
+@pytest.mark.parametrize("typed", ["nahi", "Nako", "no", "No.", "na", "ji nahi"])
+def test_a_no_in_latin_letters_counts(typed):
+    assert plain_no(typed) and not plain_yes(typed)
+
+
+@pytest.mark.parametrize(
+    "typed", ["ho pan 3000", "haan lekin aadha din", "yes but tomorrow", "ok not today", "ji 2 bori", "no 3000", "nahi 3 hazaar", "nako cement, waalu", "haan nahi", "yes no"]
+)
+def test_a_yes_or_no_with_more_in_it_is_not_a_plain_one(typed):
+    assert not plain_yes(typed) and not plain_no(typed)
+
+
 def test_no_answer_means_two_things():
     assert not (YES & NO or YES & ALL or NO & ALL)
     assert plain_yes("haan ji") and plain_no("nahin") and not nothing_more("bas chahiye")
