@@ -28,7 +28,7 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 - **Requests, issues, stock, safety gear and plans.** Repeat reports of one problem become one issue. A photo of a delivery challan fills the stock list.
 - **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.
 - **Weekly and incident reports** to print.
-- **Emergency alert**, written once, checked in every language, then called out to approved workers, those on site first. A test list can limit who is ever called. No real emergency call has been made yet.
+- **Emergency alert**, written once, checked in every language, then called out to approved workers, those on site first. Each one is asked "are you safe?", and only a clear yes counts. A test list can limit who is ever called. No real emergency call has been made yet.
 - **Workers who leave** are no longer counted or called, and their personal details can be removed.
 - **A login for each supervisor**, added, limited to a site or turned off by the manager. Every change shows who made it.
 - **Search as you type** from any page with `/` or Ctrl+K, and a menu that folds away and counts what waits.

@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Re
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, select
 
-from app import alerting
+from app import alerting, roll_call
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Phones, Voice
@@ -19,6 +19,7 @@ router = APIRouter(prefix="/emergency", dependencies=[Depends(signed_in)])
 # Most urgent first. The second word picks the colour.
 STATUS = {
     "needs_help": ("Needs help", "bad"),
+    "unclear": ("Answer not clear", "bad"),
     "not_sent": ("Call not sent", "bad"),
     "failed": ("Call failed", "bad"),
     "no_answer": ("No answer", "bad"),
@@ -55,15 +56,17 @@ def shown_status(call: EmergencyCall, emergency: Emergency, full: bool, now: dat
     if call.status == "waiting" and full:
         return "over_limit"
     if call.status in ("sending", "calling") and call.sent_at < now - alerting.NO_RESULT_AFTER:
-        return "no_result"
-    return call.status
+        return "unclear" if call.unclear else "no_result"
+    return "unclear" if call.unclear and call.status not in ("sending", "calling") else call.status
 
 
 def details(request: Request, session: Session, emergency: Emergency, outbound: Outbound, now: datetime) -> dict:
+    if emergency.mode == "demo" and emergency.state == "calling":
+        roll_call.play(session, emergency, now)
     calls = alerting.calls_of(session, emergency)
     full = emergency.state == "calling" and emergency.mode != "demo" and alerting.placed(session, emergency) >= outbound.most_for_an_alert
     rows = [
-        {"worker": worker, "key": shown_status(call, emergency, full, now), "tries": call.sends, "here": call.here}
+        {"worker": worker, "call": call, "key": shown_status(call, emergency, full, now), "tries": call.sends, "here": call.here}
         for call, worker in calls
     ]
     rows.sort(key=lambda row: list(STATUS).index(row["key"]))
@@ -116,6 +119,7 @@ def back_to(emergency: Emergency) -> RedirectResponse:
 
 @router.post("", dependencies=[Depends(staff_only)])
 def write(
+    request: Request,
     session: Db,
     sarvam: Voice,
     outbound: Phones,
@@ -125,7 +129,9 @@ def write(
 ):
     if language not in VOICES:
         raise HTTPException(422, "Choose a language from the list")
-    emergency = alerting.latest(session) or alerting.write_draft(session, sarvam, outbound, text, language, now)
+    emergency = alerting.latest(session)
+    if emergency is None:
+        emergency = alerting.write_draft(session, sarvam, outbound, text, language, now, request.app.state.demo)
     return back_to(emergency)
 
 
@@ -135,11 +141,8 @@ def call(request: Request, session: Db, outbound: Phones, now: Now, who: Who, em
     if not outbound.ready and not demo:
         raise HTTPException(409, "Calling is not set up")
     mode = "demo" if demo else "test" if outbound.test_numbers is not None else ""
-    if alerting.start(session, emergency, now, who, mode):
-        if demo:
-            alerting.make_up_results(session, emergency, now)
-        else:
-            background.add_task(alerting.place_calls, request.app.state.engine, outbound, now)
+    if alerting.start(session, emergency, now, who, mode) and not demo:
+        background.add_task(alerting.place_calls, request.app.state.engine, outbound, now)
     return back_to(emergency)
 
 
@@ -155,5 +158,7 @@ def call_again(request: Request, session: Db, outbound: Phones, now: Now, who: W
 
 @router.post("/{emergency_id}/end", dependencies=[Depends(staff_only)])
 def end(session: Db, now: Now, who: Who, emergency: Found):
+    if emergency.mode == "demo" and emergency.state == "calling":
+        roll_call.play(session, emergency, now)
     alerting.close(session, emergency, now, who)
     return RedirectResponse("/emergency", 303)

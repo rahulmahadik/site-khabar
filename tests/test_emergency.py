@@ -299,9 +299,9 @@ def test_the_demo_calls_nobody_and_says_so(engine, sarvam, phones):
     with TestClient(create_app(blank_settings(), engine=engine, sarvam=sarvam, outbound=phones, demo=True)) as visitor:
         visitor.post("/demo")
         page = visitor.post("/emergency", data={"text": "Leave", "language": "en-IN"}).text
-        assert "Show made-up results" in page and "Nobody is called" in page
+        assert "Start the pretend calls" in page and "Nobody is called" in page
         page = visitor.post(re.search(r'action="(/emergency/[^"]+/call)"', page)[1]).text
-        assert "the results are made up" in page and "Needs help" in page
+        assert "the results are made up" in page and "Calling" not in page.split("Workers</h2>")[1] and "Will be called" in page
     assert phones.calls == []
 
 
@@ -333,7 +333,7 @@ def test_an_unclear_answer_is_asked_again_and_never_safe(client, alert, phones, 
     call = call_of(db, "Ramesh Yadav")
     body = {"emergency_call_id": call.id}
     asked = client.post("/tools/alert-answer", json=body | unclear, headers=BEARER).json()
-    assert (asked["status"], asked["say"]) == ("ask", say("hi-IN", "say_again"))
+    assert (asked["status"], asked["say"]) == ("ask", say("hi-IN", "alert_again"))
     assert not call_of(db, "Ramesh Yadav").answer
     assert says(client, call, " Needs Help ").json()["status"] == "saved"
     assert call_of(db, "Ramesh Yadav").answer == "needs_help"

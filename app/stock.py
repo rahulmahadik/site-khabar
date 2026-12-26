@@ -80,7 +80,7 @@ def show(request: Request, session: Session, status: int = 200, **more):
     recent = session.exec(
         select(StockUpdate, StockItem)
         .join(StockItem, StockItem.id == StockUpdate.item_id)
-        .order_by(StockUpdate.id.desc())
+        .order_by(StockUpdate.at.desc(), StockUpdate.id.desc())
         .limit(15)
     ).all()
     waiting = session.exec(

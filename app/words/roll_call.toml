@@ -1,0 +1,123 @@
+# The safety roll-call: the one question is "are you safe?".
+
+# Whole answers that plain code understands, so they count even when no model can be reached. Anything longer is judged by Prism.
+[safe]
+hi-IN = ["हाँ", "हां", "हाँ जी", "हां जी", "जी हाँ", "जी हां", "हाँ हाँ", "मैं सुरक्षित हूँ", "मैं सुरक्षित हूं", "हाँ मैं सुरक्षित हूँ", "हां मैं सुरक्षित हूं", "हाँ सुरक्षित हूँ"]
+bn-IN = ["হ্যাঁ", "হ্যা", "আমি নিরাপদ", "হ্যাঁ আমি নিরাপদ", "আমি নিরাপদ আছি", "হ্যাঁ আমি নিরাপদ আছি"]
+od-IN = ["ହଁ", "ମୁଁ ସୁରକ୍ଷିତ", "ହଁ ମୁଁ ସୁରକ୍ଷିତ", "ମୁଁ ସୁରକ୍ଷିତ ଅଛି", "ହଁ ମୁଁ ସୁରକ୍ଷିତ ଅଛି"]
+mr-IN = ["हो", "होय", "हो हो", "मी सुरक्षित आहे", "हो मी सुरक्षित आहे", "होय मी सुरक्षित आहे"]
+ta-IN = ["ஆம்", "ஆமாம்", "ஆமா", "நான் பாதுகாப்பாக இருக்கிறேன்", "ஆம் நான் பாதுகாப்பாக இருக்கிறேன்", "ஆமாம் நான் பாதுகாப்பாக இருக்கிறேன்"]
+te-IN = ["అవును", "నేను సురక్షితం", "నేను సురక్షితంగా ఉన్నాను", "అవును నేను సురక్షితంగా ఉన్నాను"]
+kn-IN = ["ಹೌದು", "ನಾನು ಸುರಕ್ಷಿತ", "ನಾನು ಸುರಕ್ಷಿತವಾಗಿದ್ದೇನೆ", "ಹೌದು ನಾನು ಸುರಕ್ಷಿತವಾಗಿದ್ದೇನೆ"]
+pa-IN = ["ਹਾਂ", "ਹਾਂਜੀ", "ਹਾਂ ਜੀ", "ਮੈਂ ਸੁਰੱਖਿਅਤ ਹਾਂ", "ਹਾਂ ਮੈਂ ਸੁਰੱਖਿਅਤ ਹਾਂ"]
+gu-IN = ["હા", "હા જી", "હું સલામત છું", "હા હું સલામત છું"]
+ml-IN = ["അതെ", "ഞാൻ സുരക്ഷിതനാണ്", "ഞാൻ സുരക്ഷിതയാണ്", "അതെ ഞാൻ സുരക്ഷിതനാണ്", "അതെ ഞാൻ സുരക്ഷിതയാണ്"]
+en-IN = ["yes", "yes yes", "i am safe", "yes i am safe", "i'm safe", "yes i'm safe"]
+
+[needs_help]
+hi-IN = ["नहीं", "नही", "जी नहीं", "नहीं नहीं", "मदद", "मदद करो", "मदद चाहिए", "मुझे मदद चाहिए", "नहीं मदद चाहिए", "बचाओ", "बचाओ बचाओ"]
+bn-IN = ["না", "না না", "সাহায্য", "সাহায্য করুন", "সাহায্য লাগবে", "বাঁচাও", "বাঁচান"]
+od-IN = ["ନା", "ନାହିଁ", "ସାହାଯ୍ୟ", "ସାହାଯ୍ୟ କରନ୍ତୁ", "ସାହାଯ୍ୟ ଦରକାର", "ବଞ୍ଚାଅ"]
+mr-IN = ["नाही", "नाही नाही", "मदत", "मदत करा", "मदत हवी", "मला मदत हवी आहे", "वाचवा"]
+ta-IN = ["இல்லை", "உதவி", "உதவி வேண்டும்", "உதவி செய்யுங்கள்", "காப்பாற்றுங்கள்"]
+te-IN = ["కాదు", "లేదు", "సహాయం", "సహాయం కావాలి", "సహాయం చేయండి", "కాపాడండి"]
+kn-IN = ["ಇಲ್ಲ", "ಸಹಾಯ", "ಸಹಾಯ ಬೇಕು", "ಸಹಾಯ ಮಾಡಿ", "ಕಾಪಾಡಿ"]
+pa-IN = ["ਨਹੀਂ", "ਨਾ", "ਮਦਦ", "ਮਦਦ ਕਰੋ", "ਮਦਦ ਚਾਹੀਦੀ ਹੈ", "ਬਚਾਓ"]
+gu-IN = ["ના", "નહીં", "મદદ", "મદદ કરો", "મદદ જોઈએ", "બચાવો"]
+ml-IN = ["അല്ല", "ഇല്ല", "സഹായം", "സഹായം വേണം", "സഹായിക്കൂ", "രക്ഷിക്കൂ"]
+en-IN = ["no", "no no", "help", "help me", "help help", "i need help", "no i need help", "no help"]
+
+# If no model can be reached, one of these anywhere in the words counts as a call for help.
+[cries]
+words = ["मदद", "बचाओ", "फँस", "फंस", "मदत", "वाचवा", "अडक", "সাহায্য", "বাঁচা", "আটকে", "ସାହାଯ୍ୟ", "ବଞ୍ଚା", "ଫସି", "உதவி", "காப்பாற்று", "சிக்கி", "సహాయం", "కాపాడ", "చిక్కు", "ಸಹಾಯ", "ಕಾಪಾಡ", "ಸಿಕ್ಕಿ", "ਮਦਦ", "ਬਚਾਓ", "ਫਸ", "મદદ", "બચાવો", "ફસા", "സഹായ", "രക്ഷിക്ക", "കുടുങ്ങി", "help", "stuck", "trapped"]
+
+# What the demo plays instead of calling anyone. The first number is when the phone rings, in seconds after the start, the second when
+# the call is over. A second pair is the second try. Ramesh is left to the visitor and never picks up by himself.
+[[play]]
+language = "hi-IN"
+calls = [[2, 14], [28, 42]]
+
+[[play]]
+language = "bn-IN"
+calls = [[2, 7]]
+answer = "safe"
+said = "হ্যাঁ, আমি গেটের কাছে আছি"
+english = "Yes, I am near the gate"
+hindi = "हाँ, मैं गेट के पास हूँ"
+
+[[play]]
+language = "ta-IN"
+calls = [[3, 11]]
+answer = "needs_help"
+said = "இல்லை, என் கால் கம்பிகளுக்கு இடையில் சிக்கியுள்ளது, இரண்டாவது மாடி"
+english = "No, my leg is stuck between the bars, second floor"
+hindi = "नहीं, मेरा पैर सरियों के बीच फँसा है, दूसरी मंज़िल"
+floor = "Second floor"
+
+[[play]]
+language = "od-IN"
+calls = [[3, 9]]
+answer = "safe"
+said = "ହଁ, ମୁଁ ସୁରକ୍ଷିତ ଅଛି"
+english = "Yes, I am safe"
+hindi = "हाँ, मैं सुरक्षित हूँ"
+
+[[play]]
+language = "te-IN"
+calls = [[8, 16]]
+answer = "safe"
+said = "అవును, మేము ముగ్గురం బయటకు వచ్చాం"
+english = "Yes, the three of us have come out"
+hindi = "हाँ, हम तीनों बाहर आ गए हैं"
+
+[[play]]
+language = "kn-IN"
+calls = [[10, 20]]
+answer = "needs_help"
+said = "ನಾನು ಚೆನ್ನಾಗಿದ್ದೇನೆ, ಆದರೆ ನನ್ನ ಗೆಳೆಯನಿಗೆ ಪೆಟ್ಟಾಗಿದೆ, ಮೂರನೇ ಮಹಡಿ"
+english = "I am fine, but my friend is hurt, third floor"
+hindi = "मैं ठीक हूँ, पर मेरे साथी को चोट लगी है, तीसरी मंज़िल"
+floor = "Third floor"
+
+[[play]]
+language = "mr-IN"
+calls = [[12, 19], [31, 38]]
+unclear = "काय झालं? इथे खूप आवाज आहे"
+unclear_english = "What happened? It is very loud here"
+unclear_hindi = "क्या हुआ? यहाँ बहुत शोर है"
+answer = "safe"
+said = "हो, मी सुरक्षित आहे, खाली आलो"
+english = "Yes, I am safe, I came down"
+hindi = "हाँ, मैं सुरक्षित हूँ, नीचे आ गया"
+
+[[play]]
+language = "pa-IN"
+calls = [[15, 24], [33, 40]]
+answer = "safe"
+said = "ਹਾਂ, ਮੈਂ ਠੀਕ ਹਾਂ, ਫ਼ੋਨ ਬੈਗ ਵਿੱਚ ਸੀ"
+english = "Yes, I am all right, the phone was in my bag"
+hindi = "हाँ, मैं ठीक हूँ, फ़ोन बैग में था"
+
+[[play]]
+language = "en-IN"
+calls = [[18, 25]]
+answer = "safe"
+said = "Yes, I am safe, at the main gate"
+english = "Yes, I am safe, at the main gate"
+hindi = "हाँ, मैं सुरक्षित हूँ, मुख्य गेट पर"
+
+[[play]]
+language = "gu-IN"
+calls = [[20, 27]]
+answer = "safe"
+said = "હા, હું સલામત છું"
+english = "Yes, I am safe"
+hindi = "हाँ, मैं सुरक्षित हूँ"
+
+[[play]]
+language = "ml-IN"
+calls = [[21, 29]]
+answer = "safe"
+said = "അതെ, ഞാൻ പുറത്തെത്തി"
+english = "Yes, I have reached outside"
+hindi = "हाँ, मैं बाहर पहुँच गया"

@@ -10,7 +10,7 @@
 {% macro person(worker, more="") %}<a href="/workers/{{ worker.id }}" class="flex min-w-0 items-center gap-3 text-ink">{{ avatar(worker.name) }}<span class="min-w-0"><span class="block font-semibold hover:underline">{{ worker.name }}</span><span class="block text-xs text-muted">{{ "ID " ~ worker.number if worker.number else "No ID yet" }}{% if more %}, {{ more }}{% endif %}</span></span></a>{% endmacro %}
 
 {% macro empty(icon_name, title, about="") %}
-<div class="flex flex-col items-center px-6 py-12 text-center">
+<div data-empty class="flex flex-col items-center px-6 py-12 text-center">
   <span class="grid size-12 place-items-center rounded-full bg-fill text-xl text-muted">{{ icon(icon_name) }}</span>
   <p class="mt-3 font-semibold">{{ title }}</p>{% if about %}<p class="mt-1 max-w-sm text-sm text-muted">{{ about }}</p>{% endif %}
   {% if caller %}<div class="mt-4">{{ caller() }}</div>{% endif %}

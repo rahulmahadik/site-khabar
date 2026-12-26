@@ -9,7 +9,7 @@ from app import records, rules
 from app.auth import not_for_guests, signed_in
 from app.callers import is_blocked
 from app.deps import Db
-from app.models import Attendance, Call, CallEnd, DayTimes, Report, Ride, Turn, Worker
+from app.models import Attendance, Call, CallEnd, DayTimes, EmergencyCall, Report, Ride, Turn, Worker
 from app.reading import Reader, Words
 from app.templating import templates
 from app.topics import LABELS, NEED_ANSWER
@@ -39,13 +39,18 @@ def calls_page(request: Request, session: Db, show: Show = "all"):
     return templates.TemplateResponse(request, "calls.html", page)
 
 
+ROLL_CALL = {"safe": "Roll-call: safe", "needs_help": "Roll-call: needs help", "": "Roll-call: answer not clear"}
+
+
 def saved_records(session: Session, reader: Reader, call_id: str, language: str) -> list[tuple[str, str, Words | None]]:
     attendance = session.exec(select(Attendance).where(Attendance.call_id == call_id)).all()
     reports = session.exec(select(Report).where(Report.call_id == call_id, Report.status != "cancelled")).all()
     told = or_(DayTimes.came_call_id == call_id, DayTimes.left_call_id == call_id)
     times = session.exec(select(DayTimes).where(told)).all()
     rides = session.exec(select(Ride).where(Ride.call_id == call_id).order_by(Ride.id)).all()
+    answers = session.exec(select(EmergencyCall).where(EmergencyCall.rang_back == call_id)).all()
     return [
+        *((ROLL_CALL[row.answer], "", reader.read(row.said, spoken=language)) for row in answers),
         *(("Attendance", records.describe(row).capitalize(), None) for row in attendance),
         *((LABELS["times"], records.describe(row), None) for row in times),
         *((LABELS["transport"], records.describe(ride), None) for ride in rides),

@@ -13,7 +13,7 @@ STEPS = [
     ("/announcements", "Say it once. Each worker hears it in their own language at the start of their next call, and this page shows who has heard it."),
     ("/settings/supervisors", "Each supervisor has their own login, so approvals and changes carry a name. Turning one off signs them out at once."),
     ("/print/poster", "A poster for the gate. Visitors scan the code and write a few words in their own language, or call the line."),
-    ("/emergency", "In an emergency the manager checks one message, and the app calls the approved workers. Here nobody is called, and the results are made up."),
+    ("/emergency", "In an emergency every approved worker is asked one thing in their own language: are you safe? Write a message, start it and watch the board fill. Here nobody is called. You can answer as one of the workers yourself."),
     ("/summary", "Each morning the owner gets a short summary, in any of the workers' languages."),
     ("/print/week", "The whole week on one page, ready to print. That is the end of the walkthrough."),
 ]

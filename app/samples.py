@@ -11,7 +11,7 @@ from app.topics import LATER, LISTS, SHAPES, TOPICS
 WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/samples.toml").read_text("utf-8"))
 SAYINGS = {saying["key"]: saying | {"words": saying["words"] | {"en-IN": saying["english"]}} for saying in WORDS["say"]}
 REPORT, ANNOUNCEMENT, CHALLAN = WORDS["report"], WORDS["announcement"], WORDS["challan"]
-REPLIES = ("yes", "no", "done", "identity")
+REPLIES = ("yes", "no", "done", "identity", "safe", "need_help", "friend_hurt")
 NEWS = [key for key, saying in SAYINGS.items() if key not in REPLIES and "label" in saying]
 
 
@@ -49,9 +49,10 @@ def split(words: str) -> dict:
 
 def to_say(call: Call) -> list[tuple[str, str]]:
     """What fits at this point of a call: a label, and the words in the language of the call."""
-    state, language = "confirming" if call.danger else call.state, call.language
+    state, language = "confirming" if call.danger else "roll_call" if call.roll_call else call.state, call.language
     keys = {
         "identity": ["identity"],
+        "roll_call": ["safe", "friend_hurt", "need_help"],
         "listening": [*NEWS, "done"],
         "confirming": ["yes", "no"],
         "clarifying": ["no"],

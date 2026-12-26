@@ -4,13 +4,15 @@ from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
-from sqlmodel import select
+from sqlmodel import Session, select
 
+from app import alerting, roll_call, rules
 from app.auth import begin_session, login_of, signed_in
 from app.calls import saved_records
 from app.console import board
 from app.conversation import CallEnded, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
+from app.languages import NAMES
 from app.models import Call, Turn, Worker
 from app.records import waits_to_be_confirmed
 from app.templating import templates
@@ -42,16 +44,23 @@ def show_call(request: Request, session: Db, now: Now, sarvam: Voice, call: Call
     more = {
         "call": call, "worker": session.get(Worker, call.worker_id), "greeting": greeting, "turns": turns, "ready": sarvam.ready,
         "to_confirm": waits_to_be_confirmed(session, call.id), "said_so_far": turns[-1] if turns else None,
+        "alert": alerting.latest(session),
+        "spoken": sorted(first_speakers(session), key=NAMES.get),
         "saved": saved_records(session, request.state.reader, call.id, call.language),
     }
     return show(request, session, now, "try.html", more)
 
 
+def first_speakers(session: Session) -> dict[str, Worker]:
+    return roll_call.one_for_each_language(session.exec(rules.working()))
+
+
 @router.get("/try", dependencies=[Depends(like_a_phone)])
-def speak_as_a_worker(request: Request, session: Db, now: Now, sarvam: Voice):
-    worker = session.exec(select(Worker).where(Worker.left_on.is_(None)).order_by(Worker.id)).first()
-    if worker is None:
+def speak_as_a_worker(request: Request, session: Db, now: Now, sarvam: Voice, language: str = ""):
+    everyone = first_speakers(session)
+    if not everyone:
         raise HTTPException(404, "There is no worker to speak as")
+    worker = everyone.get(language) or next(iter(everyone.values()))
     call, greeting = start_call(session, worker.phone, now)
     return show_call(request, session, now, sarvam, call, greeting)
 

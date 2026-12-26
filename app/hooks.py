@@ -3,13 +3,13 @@
 import hashlib
 import hmac
 from datetime import datetime, timedelta
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
 from sqlmodel import Session
 
-from app import alerting, identity, missed, noting, pins
+from app import alerting, identity, missed, noting, pins, roll_call
 from app.callers import held_back
 from app.deps import Config, Db, Now, require_secret
 from app.health import Health
@@ -51,6 +51,13 @@ class AlertCallResult(BaseModel):
     attempt_id: str = Field(min_length=1, max_length=200)
     status: str | None = None
     webhook_config: SentBack
+    # Read with care, so that a line in another shape never costs the result of the call.
+    interaction_transcript: Any = None
+
+    @property
+    def words(self) -> str:
+        lines = [line for line in self.interaction_transcript or [] if isinstance(line, dict) and line.get("role") == "user"]
+        return " ".join(str(line.get("indic_text") or line.get("en_text") or "").strip() for line in lines).strip()[:roll_call.MOST_WORDS]
 
 
 def spoke_for(session: Session, call: Call, lines: list[SpokenLine]) -> list[Worker]:
@@ -159,5 +166,8 @@ def alert_call(result: AlertCallResult, request: Request, session: Db, now: Now,
     if call is None or not hmac.compare_digest(given.proof.encode(), call.proof.encode()):
         raise HTTPException(401, "Not a result of our call")
     alerting.record_attempt(session, result.attempt_id, call, result.status)
-    background.add_task(alerting.place_calls, request.app.state.engine, request.app.state.outbound, now)
+    state = request.app.state
+    if result.words:
+        background.add_task(roll_call.after_a_call, state.engine, state.sarvam, call.id, result.words)
+    background.add_task(alerting.place_calls, state.engine, state.outbound, now)
     return {"ok": True}

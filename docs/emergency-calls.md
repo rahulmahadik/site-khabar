@@ -1,6 +1,6 @@
 # Emergency calls
 
-The manager or a supervisor writes one message, checks it in every language, and starts the alert. The app then calls the approved workers of that site one after another and asks each one: safe, or need help?
+The manager or a supervisor writes one message, checks it in every language, and starts the alert. The app then calls the approved workers of that site one after another and asks each one a single question: are you safe?
 
 **This is built and tested with faked calls only. No real call has been made.** It does not replace the emergency services. In an emergency call 112.
 
@@ -9,7 +9,12 @@ The manager or a supervisor writes one message, checks it in every language, and
 - A person starts it. A danger report never starts it by itself.
 - It calls only approved workers of the open site who have agreed to be called. Tick this on the worker's page.
 - Those marked present today are called first, then the rest.
-- Each worker hears the checked message in their own language. The voice agent then asks whether they are safe or need help.
+- Each worker hears the checked message in their own language. The voice agent then asks: are you safe?
+- Nobody counts as safe without a clear yes. Silence, "who is this?" and "perhaps" do not count.
+- A no, a call for help or "yes, but my friend is hurt" puts the worker at the top as needing help, and it stays there even if a yes comes later.
+- The page fills by itself. It shows the worker's own words, and the floor if they named one.
+- A worker who missed the call can ring the normal line from their own phone while the alert is on. They are asked the same question before anything else.
+- If a call breaks off, what the worker said until then can still count as a call for help, but never as safe.
 - Whoever has not said that they are safe is called once more, after at least a minute. Nobody is called a third time.
 - **Stop the alert** stops everyone who is still waiting. A call that is already ringing goes on.
 - A double click changes nothing, and a second alert cannot start while one is on.
@@ -35,9 +40,8 @@ Instructions:
 ```text
 You are the automatic safety call of a construction site. The first message has already told the worker what happened and asked if they are safe.
 - If emergency_call_id is empty, this call only told the manager about a danger. Say goodbye and end the call.
-- Listen. If they clearly say they are safe, call alert_answer with answer safe. If they need help, are hurt or are trapped, call alert_answer with answer needs_help.
-- If you are not sure, ask once: are you safe, or do you need help? Never guess that someone is safe.
-- Speak the text in say exactly as it is, then end the call.
+- Listen until they have finished. Then call alert_answer with their complete words, exactly as they said them, in their language. Set answer to safe or needs_help only if it was clear. Never guess that someone is safe.
+- Speak the text in say exactly as it is. If the status is ask, listen again and call alert_answer with the new words. If the status is saved, end the call, unless they go on speaking. Then call alert_answer once more.
 - If they ask who is calling, say that you are an automatic voice for the site.
 - If they ask not to be called, say that you understand, ask them to tell the supervisor, and end the call.
 - Never say that help is coming. Never give medical advice. If someone is in danger, tell them to move away, tell the people near them and call 112.
@@ -48,7 +52,7 @@ One tool, `alert_answer`:
 
 | Setting | Value |
 | --- | --- |
-| Description | Use when the worker has clearly said that they are safe or need help |
+| Description | Use for everything the worker answers to: are you safe? |
 | Type | API tool, `POST` to `<YOUR_ADDRESS>/tools/alert-answer` |
 | Header | `Content-Type: application/json` |
 | Auth | Bearer token, secret `AGENT_SECRET` |
@@ -57,7 +61,12 @@ One tool, `alert_answer`:
 | Response template | `status: {{status}}, say: {{say}}` |
 | `emergency_call_id` | text, the variable `@emergency_call_id` |
 | `language_name` | text, `@language_name` |
-| `answer` | text, one of: `safe`, `needs_help`. What the worker clearly said |
+| `words` | text. The worker's complete words, as they said them |
+| `answer` | text, one of: `safe`, `needs_help`. Empty if it was not clear |
+
+The app judges the words itself with Sarvam Prism. If the agent sends `safe` and the words do not say so clearly, the worker is asked again. Without `words` the app has to trust `answer`.
+
+For workers who ring back, the agent of the phone line needs the sentence about "are you safe?" in its instructions. It is in [Connect a phone agent](phone-agent.md#5-instructions).
 
 Save a version and note its number.
 
@@ -90,4 +99,4 @@ Sarvam does not sign the results of single calls. The app gives each call a rand
 4. Start it, answer, and say that you are safe. The page should show **Safe**. Try once without answering too: one more call comes after a minute.
 5. Empty the test list only when the workers have agreed and you are ready to use it for real.
 
-The demo never calls anyone. It shows made-up results and says so.
+The demo never calls anyone, and says so. Its board fills with made-up calls, one worker for each language, and you can answer as one of them by speaking or typing.

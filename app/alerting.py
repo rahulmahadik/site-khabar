@@ -10,7 +10,7 @@ from threading import Lock
 from sqlalchemy import and_, or_, update
 from sqlmodel import Session, func, select
 
-from app import rules
+from app import roll_call, rules
 from app.languages import NAMES, say
 from app.models import (
     Attendance,
@@ -30,8 +30,6 @@ CALL_AGAIN_AFTER = timedelta(minutes=1)
 MOST_CALLS_EACH = 2
 NEVER_CALLED = ("sample", "no_consent", "not_on_test_list")
 RESULTS = {"connected": "answered", "busy": "busy", "no_answer": "no_answer"}
-# What the demo shows instead of calling anyone.
-MADE_UP = ["safe", "safe", "no_answer", "safe", "needs_help", "safe", "answered", "safe"]
 # Two taps, or a result and the clock, can arrive in the same moment.
 one_at_a_time = Lock()
 
@@ -71,10 +69,12 @@ def who_is_here(session: Session, now: datetime) -> set[int]:
 
 
 def write_draft(
-    session: Session, sarvam: Sarvam, outbound: Outbound, text: str, language: str, now: datetime
+    session: Session, sarvam: Sarvam, outbound: Outbound, text: str, language: str, now: datetime, demo: bool = False
 ) -> Emergency:
-    """Puts the alert into every worker's language. Nobody is called yet."""
+    """Puts the alert into every worker's language. Nobody is called yet. The demo shows one worker for each language."""
     workers = session.exec(rules.working()).all()
+    if demo:
+        workers = list(roll_call.one_for_each_language(workers).values())
     here = who_is_here(session, now)
     texts, untranslated = {}, []
     for target in sorted({worker.language for worker in workers}):
@@ -95,7 +95,7 @@ def write_draft(
                     emergency_id=emergency.id,
                     worker_id=worker.id,
                     language=worker.language,
-                    status=first_status(worker, outbound),
+                    status="waiting" if demo else first_status(worker, outbound),
                     here=worker.id in here,
                     proof=secrets.token_urlsafe(24),
                 )
@@ -194,17 +194,6 @@ def start(session: Session, emergency: Emergency, now: datetime, who: str, mode:
     return bool(started.rowcount)
 
 
-def make_up_results(session: Session, emergency: Emergency, now: datetime) -> None:
-    """For the demo, which never calls anyone."""
-    for number, (call, _worker) in enumerate(calls_of(session, emergency)):
-        result = MADE_UP[number % len(MADE_UP)]
-        call.sent_at, call.sends = now, 2 if result == "no_answer" else 1
-        call.status = "answered" if result in ("safe", "needs_help") else result
-        call.answer = result if result in ("safe", "needs_help") else ""
-        session.add(call)
-    session.commit()
-
-
 def send_again(session: Session, emergency: Emergency) -> int:
     """Those whose phone never rang go back in the queue."""
     again = update(EmergencyCall).where(EmergencyCall.emergency_id == emergency.id, EmergencyCall.status == "not_sent")
@@ -230,14 +219,6 @@ def record_attempt(session: Session, attempt_id: str, call: EmergencyCall, resul
     session.add(EmergencyAttempt(id=attempt_id, call_id=call.id))
     if call.status != "answered":
         call.status = RESULTS.get(result, "failed")
-    session.add(call)
-    session.commit()
-
-
-def record_answer(session: Session, call: EmergencyCall, answer: str) -> None:
-    """A call for help stays until the alert ends, even if "safe" arrives later."""
-    if call.answer != "needs_help":
-        call.answer = answer
     session.add(call)
     session.commit()
 

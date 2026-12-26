@@ -1,0 +1,485 @@
+# The made-up site of the demo: people, and what they told in the last six weeks. Every "ago" is in days before today.
+
+# They come after the eight workers of seed.py.
+[[worker]]
+name = "Murugan Selvam"
+language = "ta-IN"
+home = "Tamil Nadu"
+trade = "Tile layer"
+wage = 900
+overtime = 140
+work = "Fix floor tiles, first floor"
+spoken = "முதல் மாடியில் தரை ஓடு பதிப்பது"
+[[worker]]
+name = "Venkat Reddy"
+language = "te-IN"
+home = "Telangana"
+trade = "Welder"
+wage = 950
+overtime = 150
+work = "Weld the stair railing, third floor"
+spoken = "మూడో అంతస్తులో మెట్ల రెయిలింగ్ వెల్డింగ్"
+[[worker]]
+name = "Shivanna Gowda"
+language = "kn-IN"
+home = "Karnataka"
+trade = "Mason"
+wage = 800
+overtime = 120
+work = "Plaster the outer wall, second floor"
+spoken = "ಎರಡನೇ ಮಹಡಿಯ ಹೊರ ಗೋಡೆಗೆ ಪ್ಲಾಸ್ಟರ್"
+[[worker]]
+name = "Gurpreet Singh"
+language = "pa-IN"
+home = "Punjab"
+trade = "Hoist operator"
+wage = 1000
+overtime = 160
+[[worker]]
+name = "Daniel Lyngdoh"
+language = "en-IN"
+home = "Meghalaya"
+trade = "Store keeper"
+wage = 750
+overtime = 110
+work = "Check deliveries at the gate"
+spoken = "Check deliveries at the gate"
+[[worker]]
+name = "Dinesh Parmar"
+language = "gu-IN"
+home = "Gujarat"
+trade = "Painter"
+wage = 700
+overtime = 110
+
+[other_site]
+name = "Banyan Court"
+[[other_site.worker]]
+name = "Biju Thomas"
+language = "ml-IN"
+home = "Kerala"
+trade = "Mason"
+wage = 850
+overtime = 130
+work = "Brick work, ground floor"
+spoken = "താഴത്തെ നിലയിൽ ഇഷ്ടികപ്പണി"
+[[other_site.worker]]
+name = "Salma Khatun"
+language = "bn-IN"
+home = "West Bengal"
+trade = "Helper"
+wage = 500
+overtime = 80
+work = "Carry bricks, ground floor"
+spoken = "একতলায় ইট পৌঁছে দেওয়া"
+[[other_site.worker]]
+name = "Mahesh Kumar"
+language = "hi-IN"
+home = "Bihar"
+trade = "Helper"
+wage = 500
+overtime = 80
+work = "Mix mortar, ground floor"
+spoken = "भूतल पर मसाला तैयार करना"
+
+# "decided" is when someone answered it or moved it last.
+[[issue]]
+worker = 3
+ago = 28
+decided = 27
+status = "closed"
+topic = "wages"
+said = "पिछले हफ़्ते का दो घंटे का ओवरटाइम नहीं जुड़ा"
+english = "Two hours of overtime from last week were not added"
+[[issue]]
+worker = 6
+ago = 24
+decided = 22
+status = "closed"
+topic = "tools"
+sample = "tools"
+item = "Drill machine"
+count = 1
+[[issue]]
+worker = 4
+ago = 20
+decided = 18
+status = "closed"
+topic = "safety"
+sample = "danger"
+danger = true
+[[issue]]
+worker = 2
+ago = 19
+decided = 17
+status = "closed"
+topic = "work_update"
+said = "पानी की मोटर नहीं चल रही, तराई रुकी है"
+english = "The water motor is not running, so curing has stopped"
+[[issue]]
+worker = 9
+ago = 15
+decided = 13
+status = "closed"
+topic = "safety"
+sample = "ladder"
+[[issue]]
+worker = 9
+ago = 12
+decided = 10
+status = "in_progress"
+topic = "wages"
+said = "போன மாதம் ஒரு நாள் குறைவாக உள்ளது"
+english = "One day is missing from last month"
+hindi = "पिछले महीने का एक दिन कम है"
+[[issue]]
+worker = 5
+ago = 11
+decided = 7
+status = "open"
+reopened = true
+topic = "work_update"
+said = "पहली मंज़िल के बाथरूम की दीवार में फिर सीलन है"
+english = "The bathroom wall on the first floor is damp again"
+[[issue]]
+worker = 10
+ago = 8
+decided = 6
+status = "in_progress"
+topic = "safety"
+said = "బేస్‌మెంట్ మెట్ల దగ్గర లైటు లేదు"
+english = "There is no light on the basement stairs"
+hindi = "बेसमेंट की सीढ़ी पर लाइट नहीं है"
+[[issue]]
+worker = 12
+ago = 7
+decided = 6
+status = "in_progress"
+topic = "tools"
+said = "ਹੋਇਸਟ ਦੀ ਹੁੱਕ ਘਸ ਗਈ ਹੈ, ਨਵੀਂ ਚਾਹੀਦੀ ਹੈ"
+english = "The hook of the hoist is worn out, a new one is needed"
+hindi = "होइस्ट का हुक घिस गया है, नया चाहिए"
+item = "Hoist hook"
+count = 1
+[[issue]]
+worker = 11
+ago = 6
+decided = 5
+status = "in_progress"
+topic = "work_update"
+said = "ಮರಳು ಬಂದಿಲ್ಲ, ಪ್ಲಾಸ್ಟರ್ ಕೆಲಸ ನಿಂತಿದೆ"
+english = "The sand has not come, so the plaster work has stopped"
+hindi = "रेत नहीं आई, प्लास्टर का काम रुका है"
+[[issue]]
+worker = 13
+ago = 4
+status = "open"
+topic = "wages"
+said = "One hour of overtime from last week was not added"
+english = "One hour of overtime from last week was not added"
+hindi = "पिछले हफ़्ते का एक घंटे का ओवरटाइम नहीं जुड़ा"
+
+# How a danger can end when it does not stay an alarm.
+[[danger]]
+phone = "+910000100061"
+ago = 23
+state = "not_real"
+said = "गेट के पास नाले में कोई गिर गया"
+english = "Someone fell into the drain near the gate"
+reason = "Looked at the drain with the watchman, nobody was there"
+[[danger]]
+worker = 10
+ago = 17
+state = "false_alarm"
+said = "మూడో అంతస్తులో పొగ వస్తోంది"
+english = "Smoke is coming from the third floor"
+hindi = "तीसरी मंज़िल से धुआँ आ रहा है"
+[[danger]]
+worker = 2
+ago = 14
+state = "taken_back"
+said = "पाइप से गैस निकल रही है"
+english = "Gas is leaking from a pipe"
+[[danger]]
+worker = 12
+ago = 9
+state = "unconfirmed"
+said = "ਪਾੜ ਤੋਂ ਪਾਈਪ ਡਿੱਗੀ ਹੈ"
+english = "A pipe has fallen from the scaffolding"
+hindi = "मचान से पाइप गिरा है"
+
+# "from" and "to" are days before today too, so a leave that is still to come has numbers below zero.
+[[request]]
+worker = 1
+ago = 25
+decided = 24
+status = "approved"
+paid = true
+topic = "advance"
+rupees = 2000
+said = "घर भेजना है"
+english = "To send home"
+[[request]]
+worker = 5
+ago = 22
+decided = 21
+status = "approved"
+topic = "leave"
+from = 20
+to = 18
+said = "बहन की शादी है"
+english = "It is my sister's wedding"
+[[request]]
+worker = 12
+ago = 19
+decided = 18
+status = "refused"
+topic = "advance"
+rupees = 10000
+said = "ਮੋਟਰਸਾਈਕਲ ਲੈਣੀ ਹੈ"
+english = "To buy a motorcycle"
+hindi = "मोटरसाइकिल लेनी है"
+[[request]]
+worker = 5
+ago = 17
+decided = 16
+status = "refused"
+topic = "material"
+item = "Paint brushes"
+quantity = "20 pieces"
+said = "पेंट के ब्रश चाहिए"
+english = "Paint brushes are needed"
+[[request]]
+worker = 4
+ago = 16
+decided = 15
+status = "approved"
+paid = true
+topic = "advance"
+rupees = 1500
+said = "ছেলের স্কুলের ফি দিতে হবে"
+english = "To pay my son's school fees"
+hindi = "बेटे की स्कूल की फ़ीस देनी है"
+[[request]]
+worker = 8
+ago = 12
+decided = 11
+status = "approved"
+topic = "material"
+item = "PVC pipes"
+quantity = "10 pieces"
+said = "पीव्हीसी पाइप हवे आहेत"
+english = "PVC pipes are needed"
+hindi = "पीवीसी पाइप चाहिए"
+[[request]]
+worker = 3
+ago = 9
+decided = 8
+status = "refused"
+topic = "leave"
+from = 6
+to = 5
+said = "रिश्तेदार आ रहे हैं"
+english = "Relatives are coming"
+[[request]]
+worker = 12
+ago = 5
+decided = 4
+status = "approved"
+topic = "leave"
+from = 2
+to = -1
+said = "ਘਰ ਜਾਣਾ ਹੈ"
+english = "Going home"
+hindi = "घर जाना है"
+# After the requests of the last week.
+[[request]]
+late = true
+worker = 13
+ago = 2
+decided = 1
+status = "approved"
+topic = "advance"
+rupees = 1000
+said = "For a train ticket"
+english = "For a train ticket"
+hindi = "ट्रेन के टिकट के लिए"
+[[request]]
+late = true
+worker = 10
+ago = 1
+status = "open"
+topic = "material"
+item = "Welding rods"
+quantity = "2 boxes"
+said = "వెల్డింగ్ రాడ్లు కావాలి"
+english = "Welding rods are needed"
+hindi = "वेल्डिंग रॉड चाहिए"
+[[request]]
+late = true
+worker = 9
+ago = 1
+status = "open"
+topic = "leave"
+from = -6
+to = -8
+said = "ஊருக்குப் போக வேண்டும்"
+english = "Going to my home town"
+hindi = "गाँव जाना है"
+
+[[visit]]
+ago = 27
+language = "hi-IN"
+name = "गुप्ता जी"
+name_en = "Gupta"
+about = "feedback"
+rating = 5
+status = "closed"
+said = "फ़्लैट देखा, काम साफ़ है"
+english = "Saw the flat, the work is neat"
+[[visit]]
+ago = 10
+language = "kn-IN"
+name = "ಮಂಜು ಟ್ರಾನ್ಸ್‌ಪೋರ್ಟ್"
+name_en = "Manju Transport"
+about = "delivery"
+rating = 4
+status = "closed"
+delivered = true
+said = "ಟೈಲ್ಸ್ 60 ಬಾಕ್ಸ್ ಇಳಿಸಿದ್ದೇವೆ"
+english = "Unloaded 60 boxes of tiles"
+hindi = "टाइल्स के 60 डिब्बे उतारे"
+[[visit]]
+ago = 8
+language = "en-IN"
+name = "Shanta Apartments"
+name_en = "Shanta Apartments"
+about = "complaint"
+status = "closed"
+issue = true
+said = "Dust from the site is coming into our flats"
+english = "Dust from the site is coming into our flats"
+hindi = "साइट की धूल हमारे घरों में आ रही है"
+[[visit]]
+ago = 5
+language = "mr-IN"
+name = "पाटील"
+name_en = "Patil"
+about = "other"
+status = "open"
+said = "इथे प्लंबरचं काम मिळेल का?"
+english = "Is there work for a plumber here?"
+hindi = "यहाँ प्लंबर का काम मिलेगा क्या?"
+
+# Reports that a person has already checked, and one that was told a day late.
+[[review]]
+ago = 13
+decided = 12
+status = "refused"
+topic = "advance"
+worker = 4
+phone = "+910000100042"
+fields = { amount_rupees = 5000, summary = "घर के लिए", summary_en = "For home" }
+[[review]]
+ago = 10
+decided = 10
+status = "approved"
+topic = "attendance"
+worker = 6
+reporter = 1
+fields = { half_days = 2, overtime_minutes = 0 }
+[[review]]
+ago = 0
+status = "waiting"
+topic = "attendance"
+worker = 11
+fields = { half_days = 2, overtime_minutes = 0, late = true }
+
+# The two announcements that play now are in sample_week.py. These are the other languages they are heard in.
+[playing]
+ta-IN = "இரண்டாவது மாடிப் படிக்கட்டைக் காலியாக வைக்கவும். அங்கே பொருட்கள் மேலே போகின்றன."
+te-IN = "రెండవ అంతస్తు మెట్లను ఖాళీగా ఉంచండి. అక్కడ సామాను పైకి వెళ్తోంది."
+kn-IN = "ಎರಡನೇ ಮಹಡಿಯ ಮೆಟ್ಟಿಲನ್ನು ಖಾಲಿ ಇಡಿ. ಅಲ್ಲಿ ಸಾಮಾನು ಮೇಲೆ ಹೋಗುತ್ತಿದೆ."
+pa-IN = "ਦੂਜੀ ਮੰਜ਼ਿਲ ਦੀਆਂ ਪੌੜੀਆਂ ਖਾਲੀ ਰੱਖੋ। ਉੱਥੇ ਸਮਾਨ ਉੱਪਰ ਜਾ ਰਿਹਾ ਹੈ।"
+en-IN = "Keep the stairs on the second floor clear. Material is going up there."
+
+# A practice alarm. In the demo nobody is ever called.
+[practice]
+en-IN = "This is a practice. Please gather at the main gate now."
+hi-IN = "यह एक अभ्यास है। अभी मुख्य गेट पर इकट्ठा हों।"
+bn-IN = "এটি একটি মহড়া। এখনই প্রধান গেটে জড়ো হন।"
+od-IN = "ଏହା ଏକ ଅଭ୍ୟାସ। ଏବେ ମୁଖ୍ୟ ଗେଟ୍ ପାଖରେ ଏକାଠି ହୁଅନ୍ତୁ।"
+mr-IN = "हा एक सराव आहे. आता मुख्य गेटजवळ जमा व्हा."
+ta-IN = "இது ஒரு பயிற்சி. இப்போது பிரதான வாயிலில் கூடுங்கள்."
+te-IN = "ఇది ఒక అభ్యాసం. ఇప్పుడు ప్రధాన గేటు దగ్గర చేరండి."
+kn-IN = "ಇದು ಒಂದು ಅಭ್ಯಾಸ. ಈಗ ಮುಖ್ಯ ಗೇಟ್ ಬಳಿ ಸೇರಿ."
+pa-IN = "ਇਹ ਇੱਕ ਅਭਿਆਸ ਹੈ। ਹੁਣੇ ਮੁੱਖ ਗੇਟ ਤੇ ਇਕੱਠੇ ਹੋਵੋ।"
+gu-IN = "આ એક અભ્યાસ છે. હમણાં મુખ્ય દરવાજે ભેગા થાઓ."
+
+# Daily reports. Each line of work is what was done, where, how much and in which unit.
+[[day]]
+ago = 38
+work = [["Column steel", "First floor", 12, "columns"]]
+hindi = "पहली मंज़िल पर 12 खंभों का सरिया बंधा।"
+[[day]]
+ago = 34
+work = [["Concrete", "First floor slab", 18, "cubic metres"]]
+hindi = "पहली मंज़िल की छत में 18 घन मीटर कंक्रीट डाला गया।"
+[[day]]
+ago = 30
+work = [["Brick work", "First floor", 450, "bricks"], ["Curing", "First floor slab", 0, ""]]
+hindi = "पहली मंज़िल पर 450 ईंटें लगीं और छत की तराई हुई।"
+[[day]]
+ago = 26
+work = [["Column steel", "Second floor", 12, "columns"], ["Pipe work", "First floor", 30, "metres"]]
+hindi = "दूसरी मंज़िल पर 12 खंभों का सरिया बंधा। पहली मंज़िल पर 30 मीटर पाइप लगा।"
+[[day]]
+ago = 21
+work = [["Concrete", "Second floor slab", 18, "cubic metres"]]
+hindi = "दूसरी मंज़िल की छत में 18 घन मीटर कंक्रीट डाला गया।"
+[[day]]
+ago = 19
+work = [["Brick work", "Second floor", 250, "bricks"]]
+stuck = ["Curing has stopped, the water motor is not running", "तराई रुकी है, पानी की मोटर नहीं चल रही"]
+hindi = "दूसरी मंज़िल पर 250 ईंटें लगीं। पानी की मोटर बंद है, तराई रुकी है।"
+[[day]]
+ago = 14
+work = [["Putty", "First floor", 40, "square metres"], ["Wiring", "First floor", 60, "metres"]]
+hindi = "पहली मंज़िल पर 40 वर्ग मीटर पुट्टी और 60 मीटर वायरिंग हुई।"
+[[day]]
+ago = 10
+work = [["Column steel", "Third floor", 12, "columns"]]
+hindi = "तीसरी मंज़िल पर 12 खंभों का सरिया बंधा।"
+[[day]]
+ago = 6
+work = [["Concrete", "Third floor slab", 18, "cubic metres"]]
+stuck = ["Plaster is waiting for sand", "प्लास्टर रेत के लिए रुका है"]
+hindi = "तीसरी मंज़िल की छत में 18 घन मीटर कंक्रीट डाला गया। प्लास्टर रेत के लिए रुका है।"
+[[day]]
+ago = 3
+work = [["Floor tiles", "First floor", 35, "square metres"], ["Plaster", "Second floor", 50, "square metres"]]
+hindi = "पहली मंज़िल पर 35 वर्ग मीटर टाइल और दूसरी मंज़िल पर 50 वर्ग मीटर प्लास्टर हुआ।"
+
+[hindi]
+"Column steel" = "खंभों का सरिया"
+"Concrete" = "कंक्रीट"
+"Curing" = "तराई"
+"Pipe work" = "पाइप का काम"
+"Putty" = "पुट्टी"
+"Wiring" = "वायरिंग"
+"Floor tiles" = "फ़र्श की टाइल"
+"Plaster" = "प्लास्टर"
+"First floor" = "पहली मंज़िल"
+"First floor slab" = "पहली मंज़िल की छत"
+"Second floor slab" = "दूसरी मंज़िल की छत"
+"Third floor slab" = "तीसरी मंज़िल की छत"
+"Ground floor" = "भूतल"
+"columns" = "खंभे"
+"cubic metres" = "घन मीटर"
+"square metres" = "वर्ग मीटर"
+"metres" = "मीटर"
+"Looked at the drain with the watchman, nobody was there" = "चौकीदार के साथ नाला देखा, वहाँ कोई नहीं था"
+"Binding wire" = "बाइंडिंग तार"
+"Cement" = "सीमेंट"
+"bags" = "बोरी"
+"kg" = "किलो"

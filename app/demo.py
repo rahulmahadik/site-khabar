@@ -1,4 +1,4 @@
-"""A demo with a made-up week and no password. It has its own database, which is thrown away at the end.
+"""A demo with six made-up weeks and no password. It has its own database, which is thrown away at the end.
 
 Run it with: uv run python -m app.demo
 """
@@ -16,7 +16,8 @@ from app.config import Settings
 from app.db import make_engine
 from app.deps import site_now
 from app.main import create_app
-from app.sample_week import MANAGER, fill
+from app.sample_site import fill
+from app.sample_week import MANAGER
 from app.seed import seed
 
 PORT = 8010

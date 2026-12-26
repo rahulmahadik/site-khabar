@@ -259,6 +259,8 @@ class Call(SQLModel, table=True):
     told: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     # The danger that the caller is being asked about. Everything else waits behind it.
     danger: dict | None = Field(default=None, sa_column=Column(JSON))
+    # The emergency call this caller missed. They are asked "are you safe?" before anything else.
+    roll_call: str | None = None
     last_at: datetime | None = None
     misses: int = 0
     silences: int = 0
@@ -301,6 +303,13 @@ class EmergencyCall(SQLModel, table=True):
     language: str
     status: str
     answer: str = ""
+    # The worker's own words, and the floor if they named one.
+    said: str = ""
+    floor: str = ""
+    # How often it was not clear whether they are safe.
+    unclear: int = 0
+    # The call in which they rang the line themselves and answered there.
+    rang_back: str = ""
     # On the site when the alert was written, so called first.
     here: bool = False
     sends: int = 0

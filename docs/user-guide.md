@@ -195,7 +195,11 @@ Each worker hears it once, in their own language, at the start of their next cal
 
 ### Emergency alert
 
-Write the message once and check it in every language before anyone is called. The page then shows who is safe, who needs help and who did not answer. Those marked present today are called first. Whoever has not said that they are safe is called once more. **Stop the alert** stops everyone still waiting. Calls go out only when calling is set up, and none has been made for real yet. [Emergency calls](emergency-calls.md) explains the setup and how to try it with only your own number.
+Write the message once and check it in every language before anyone is called. Each worker is asked one thing: are you safe? The page fills by itself and shows who needs help first, then whose answer was not clear and who did not answer, and who is safe at the end, with their own words and the floor if they named it. Nobody counts as safe without a clear yes. Whoever missed the call can ring the line and answer there.
+
+![The roll-call of a made-up site, with those who need help on top](images/roll-call.webp)
+
+Those marked present today are called first. Whoever has not said that they are safe is called once more. **Stop the alert** stops everyone still waiting. Calls go out only when calling is set up, and none has been made for real yet. [Emergency calls](emergency-calls.md) explains the setup and how to try it with only your own number.
 
 ## Worker
 
