@@ -169,3 +169,8 @@ def test_the_demo_page_keeps_nothing_from_strangers(site):  # noqa: F811
     before = visitor.get("/visitors").text.count("रेत का ट्रक उतारा")
     assert WORDS["hi-IN"]["thanks"] in visitor.post("/feedback/demo", data=fill()).text
     assert visitor.get("/visitors").text.count("रेत का ट्रक उतारा") > before
+
+
+def test_a_visitor_sees_the_logo_without_a_link(outside, code):
+    page = outside.get(f"/feedback/{code}").text
+    assert 'class="brand' in page and 'href="/"' not in page

@@ -21,6 +21,11 @@ document.addEventListener("submit", (event) => {
   button.disabled = true;
 });
 
+// The list of parts on a long page marks the one that was chosen.
+const markPart = () => document.querySelectorAll("[data-parts] a").forEach((link) => link.toggleAttribute("aria-current", link.hash === location.hash));
+document.addEventListener("DOMContentLoaded", markPart);
+window.addEventListener("hashchange", markPart);
+
 // With the menu closed, each icon says its name on hover and on keyboard focus.
 const tip = document.createElement("div");
 tip.className = "tip";

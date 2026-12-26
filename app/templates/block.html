@@ -2,8 +2,9 @@
 {% import "_ui.html" as ui with context %}
 {% block title %}Block a number, Site Khabar{% endblock %}
 {% block main %}
+<div class="mx-auto max-w-xl">
 {{ ui.header("Block a number") }}
-<div class="panel max-w-xl p-5">
+<div class="panel p-5">
   <p class="text-lg font-semibold">{{ phone | mask }}</p>
   {% if already %}<p class="mt-2">This number is already blocked.</p><a href="/settings#blocked" class="button-quiet mt-4">See blocked numbers</a>
   {% else %}
@@ -15,5 +16,6 @@
     <button class="button-danger justify-self-start">Block this number</button>
   </form>
   {% endif %}
+</div>
 </div>
 {% endblock %}

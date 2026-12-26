@@ -48,8 +48,10 @@ ul { list-style: none; padding: 0; }
 .first > .scene { position: absolute; z-index: -1; }
 .first > .scene::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 46rem 34rem at 20% 46%, #0e1626d9, #0e1626a6 50%, #0e162600); }
 header { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem 0; }
-.name { display: flex; align-items: center; gap: .7rem; font-size: 1.35rem; font-weight: 800; white-space: nowrap; }
+.name { min-height: 2.75rem; color: inherit; text-decoration: none; display: flex; align-items: center; gap: .7rem; font-size: 1.35rem; font-weight: 800; white-space: nowrap; }
 .name span { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: .8rem; background: var(--amber); color: var(--ink); font-size: 1.4rem; }
+.name b { font-weight: inherit; }
+.name:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .25em; }
 .language { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; max-width: 100%; padding: 0 1.1rem; border: 0; border-radius: 9rem; background: #1d2a45e6; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .language span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .say { align-self: center; padding-bottom: 12vh; }

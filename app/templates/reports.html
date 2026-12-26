@@ -11,20 +11,7 @@
   <form action="/reports"><input type="date" name="day" value="{{ day or '' }}" aria-label="Day" class="field mt-0 py-2 text-sm" data-send-on-change></form>
   {% if day %}<a href="/reports" class="chip">Show all days</a>{% endif %}
 </div>
-<div class="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
-<div class="flex min-w-0 flex-col gap-5">
-  {% for report in reports %}
-  <article class="panel flex flex-col gap-4 p-5">
-    <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-lg font-semibold">{{ report.day.strftime("%A, %d %B") }}</h2><span class="text-sm text-muted">Saved {{ report.saved_at | when }}</span></div>
-    <div class="text-soft">{{ ui.words(request.state.reader.read(report.record.summary, report.record.summary_en, report.language)) }}</div>
-    {{ lines.lines(report.record) }}
-    {% set marked = present.get(report.day, 0) %}
-    {% if report.people and report.people != marked %}<p class="notice-warn">The report counts {{ report.people }} people. The attendance register has {{ marked }}.</p>{% endif %}
-  </article>
-  {% else %}
-  <div class="panel">{{ ui.empty("file-text", "No report was saved for this day." if day else "No daily report yet.", "" if day else "The supervisor speaks for half a minute, and it becomes a report.") }}</div>
-  {% endfor %}
-</div>
+{% macro told() %}
 <section class="panel p-5" aria-labelledby="progress">
   <h2 id="progress" class="font-semibold">Progress from workers</h2>
   <ul class="mt-3 divide-y divide-line">
@@ -35,5 +22,20 @@
     {% endfor %}
   </ul>
 </section>
+{% endmacro %}
+<div class="grid items-start gap-5 @4xl:grid-cols-2">
+  {% for report in reports %}
+  <article class="panel flex flex-col gap-4 p-5">
+    <div class="flex flex-wrap items-baseline justify-between gap-2"><h2 class="text-lg font-semibold">{{ report.day.strftime("%A, %d %B") }}</h2><span class="text-sm text-muted">Saved {{ report.saved_at | when }}</span></div>
+    <div class="text-soft">{{ ui.words(request.state.reader.read(report.record.summary, report.record.summary_en, report.language)) }}</div>
+    {{ lines.lines(report.record) }}
+    {% set marked = present.get(report.day, 0) %}
+    {% if report.people and report.people != marked %}<p class="notice-warn">The report counts {{ report.people }} people. The attendance register has {{ marked }}.</p>{% endif %}
+  </article>
+  {% if loop.first %}{{ told() }}{% endif %}
+  {% else %}
+  <div class="panel">{{ ui.empty("file-text", "No report was saved for this day." if day else "No daily report yet.", "" if day else "The supervisor speaks for half a minute, and it becomes a report.") }}</div>
+  {{ told() }}
+  {% endfor %}
 </div>
 {% endblock %}

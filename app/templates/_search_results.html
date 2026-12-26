@@ -1,7 +1,7 @@
 {% import "_ui.html" as ui with context %}
 {% if groups %}
 {% set numbers = namespace(next=0) %}
-<div role="listbox" aria-label="Results" data-words="{{ q }}" data-digits="{{ digits }}" class="p-2">
+<div role="listbox" aria-label="Results" data-words="{{ q }}" data-digits="{{ digits }}" class="found p-2">
   {% for title, found in groups %}
   <div role="group" aria-label="{{ title }}" class="pb-2">
     <p class="px-3 pt-2 pb-1 text-xs font-semibold text-muted" aria-hidden="true">{{ title }}</p>

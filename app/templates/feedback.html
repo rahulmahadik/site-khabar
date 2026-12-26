@@ -3,7 +3,7 @@
 {% block install %}{% endblock %}
 {% block outside %}
 <main lang="{{ words.html }}" class="mx-auto max-w-lg px-4 pt-6 pb-10">
-  <p class="flex items-center gap-3 text-lg font-semibold"><span class="grid size-9 shrink-0 place-items-center rounded-lg bg-amber text-xl text-slate-900">{{ icon("hard-hat") }}</span>{{ site.name }}</p>
+  {% with brand_name = site.name, brand_is_plain = not request.app.state.demo %}{% include "_brand.html" %}{% endwith %}
   {% if done %}
   <div role="status" class="panel mt-6 p-6 text-center"><span class="flex justify-center text-3xl text-good">{{ icon("check") }}</span>{% if kept %}<h1 class="mt-2 text-xl font-semibold">{{ words.thanks }}</h1>{% endif %}{% if request.app.state.demo %}<p class="mt-3 text-soft">{{ words.demo }}</p>{% endif %}</div>
   {% else %}

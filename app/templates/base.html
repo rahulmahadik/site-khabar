@@ -31,7 +31,7 @@
 <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-4 focus:py-2">Skip to the page</a>
 <aside class="fixed inset-y-0 left-[env(safe-area-inset-left)] z-20 hidden w-60 flex-col bg-side side-closed:w-18 md:flex print:hidden">
   <div class="flex shrink-0 items-center justify-between gap-2 py-4 pr-3 pl-5 side-closed:flex-col side-closed:px-0">
-    <a href="/" data-tip="Site Khabar" class="flex items-center gap-3 rounded-lg side-closed:min-w-11 side-closed:justify-center text-white"><span class="grid size-8 place-items-center rounded-lg bg-amber text-lg text-slate-900">{{ icon("hard-hat") }}</span><span class="text-lg font-semibold tracking-tight side-closed:sr-only">Site Khabar</span></a>
+    {% with brand_tip = true, brand_classes = "text-white side-closed:min-w-11 side-closed:justify-center" %}{% include "_brand.html" %}{% endwith %}
     <button type="button" data-side-toggle data-tip="Open the menu" class="grid size-9 cursor-pointer place-items-center rounded-lg text-lg text-slate-400 transition hover:bg-white/5 hover:text-white">
       <span class="side-closed:hidden">{{ icon("panel-left-close") }}<span class="sr-only">Close the menu</span></span><span class="hidden side-closed:inline">{{ icon("panel-left-open") }}<span class="sr-only">Open the menu</span></span>
     </button>
@@ -54,7 +54,8 @@
 </aside>
 
 <div class="pb-24 md:pb-10 md:pl-60 side-closed:md:pl-18 print:p-0">
-  <main id="main" class="@container mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">{% if request.app.state.demo %}{% include "_visitor.html" %}{% include "_tour.html" %}{% endif %}<div id="trouble" role="status" class="print:hidden">{% with trouble = request.app.state.health.trouble() %}{% include "_trouble.html" %}{% endwith %}</div>{% block main %}{% endblock %}</main>
+  <header class="bg-side px-4 pt-[env(safe-area-inset-top)] text-white sm:px-6 md:hidden print:hidden">{% include "_brand.html" %}</header>
+  <main id="main" class="@container mx-auto max-w-6xl px-4 py-6 max-md:pt-4 sm:px-6 lg:px-8 lg:py-8 2xl:max-w-7xl">{% if request.app.state.demo %}{% include "_visitor.html" %}{% include "_tour.html" %}{% endif %}<div id="trouble" role="status" class="print:hidden">{% with trouble = request.app.state.health.trouble() %}{% include "_trouble.html" %}{% endwith %}</div>{% block main %}{% endblock %}</main>
   {% include "_footer.html" %}
 </div>
 
@@ -90,7 +91,7 @@
 <dialog id="search" aria-label="Search" class="m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-surface text-ink backdrop:bg-slate-950/60 open:flex open:animate-enter sm:mx-auto sm:mt-[12vh] sm:h-fit sm:max-h-[70dvh] sm:max-w-2xl sm:rounded-2xl sm:shadow-pop">{% with in_dialog = true, q = "", groups = [] %}{% include "_search.html" %}{% endwith %}</dialog>
 {% endif %}
 {% else %}
-{% block outside %}<main class="mx-auto max-w-6xl px-4 py-6">{{ self.main() }}</main>{% include "_footer.html" %}{% endblock %}
+{% block outside %}<header class="bg-side px-4 text-white sm:px-6 print:hidden">{% include "_brand.html" %}</header><main class="mx-auto max-w-6xl px-4 py-6">{{ self.main() }}</main>{% include "_footer.html" %}{% endblock %}
 {% endif %}
 </body>
 </html>

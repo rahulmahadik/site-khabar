@@ -25,7 +25,7 @@
 <section class="first">
   {% include "_scene.html" %}
   <header>
-    <p class="name"><span>{{ icon("hard-hat") }}</span>Site Khabar</p>
+    <a class="name" href="#top" aria-label="Site Khabar, to the top"><span aria-hidden="true">{{ icon("hard-hat") }}</span><b>Site Khabar</b></a>
     {% with language_button = "language", language_label = "" %}{% include "_language.html" %}{% endwith %}
   </header>
   <div class="say">

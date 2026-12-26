@@ -3,7 +3,7 @@
 {% block title %}Help, Site Khabar{% endblock %}
 {% block main %}
 {{ ui.header("Help", "Site Khabar is a voice AI agent for construction sites. These are short answers for the people who run one.") }}
-<div class="grid items-start gap-5 lg:grid-cols-2">
+<div class="cards">
   {% for title, name, answers in groups %}
   <section class="panel p-5"><h2 class="flex items-center gap-2 font-semibold"><span class="text-accent">{{ icon(name) }}</span>{{ title }}</h2>
     <dl class="mt-2 divide-y divide-line">{% for question, answer in answers %}<div class="py-3"><dt class="font-medium">{{ question }}</dt><dd class="mt-1 text-sm text-soft">{{ answer }}</dd></div>{% endfor %}</dl>

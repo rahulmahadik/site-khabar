@@ -6,11 +6,11 @@
 {% call ui.header("Announcements", "Speak or write it once. Each worker hears it in their own language at the start of their next call. Nobody is called for this.") %}
 {% if can_edit %}<a href="/announcements/new" class="button">{{ icon("mic") }}New announcement</a>{% endif %}
 {% endcall %}
-<div class="flex max-w-3xl flex-col gap-4">
+<div class="grid items-start gap-5 {{ "@4xl:grid-cols-2" if rows | length > 1 }}">
   {% for row in rows %}
   {% set notice = row.notice %}
   {% set live = notice.last_day >= today %}
-  <article class="panel p-5">
+  <article class="panel min-w-0 p-5">
     <div class="flex flex-wrap items-center justify-between gap-3"><span class="flex flex-wrap gap-2"><span class="tag {{ tone['good' if live else 'off'] }}">{{ "Playing until " ~ notice.last_day.strftime("%d %b") if live else "Finished" }}</span>{% if notice.worker_ids %}<span class="tag tag-off">Chosen workers</span>{% endif %}</span><span class="text-sm text-muted">Heard by {{ row.heard | length }} of {{ row.heard | length + row.waiting | length }}</span></div>
     <p class="mt-3 text-lg font-semibold" lang="{{ 'en' if notice.language == 'en-IN' else notice.language | html_lang }}">{{ notice.text }}</p>
     {% if notice.untranslated %}<p class="mt-2 text-sm text-accent">Not translated into {{ notice.untranslated | map("language") | join(", ") }}. Those workers hear the words above.</p>{% endif %}

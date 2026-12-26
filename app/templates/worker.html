@@ -20,24 +20,8 @@
   <div class="panel p-4 sm:p-5"><dt class="text-sm font-medium text-muted">{{ label }}</dt><dd class="mt-2 text-2xl font-semibold tracking-tight">{{ value }}</dd><dd class="text-xs text-muted">{{ about }}</dd></div>
   {% endfor %}
 </dl>
-<div class="mt-5 grid items-start gap-5 lg:grid-cols-[1fr_22rem]">
-  <section class="panel min-w-0 overflow-hidden" aria-labelledby="history">
-    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
-      <h2 id="history" class="font-semibold">History</h2>
-      <div class="flex flex-wrap gap-1.5">{% for key, label in kinds.items() %}<a href="/workers/{{ worker.id }}?kind={{ key }}" {% if kind == key %}aria-current="true"{% endif %} class="chip px-3 py-1 text-xs">{{ label }}</a>{% endfor %}</div>
-    </div>
-    <ol class="divide-y divide-line">
-      {% for item in items %}
-      <li class="flex items-start gap-3 px-5 py-3.5">
-        <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-fill text-sm text-soft">{{ icon(item.icon) }}</span>
-        <div class="min-w-0 flex-1 text-sm"><p class="font-semibold">{{ item.title }}</p>{% if item.words %}<div class="text-soft">{{ ui.words(item.words) }}</div>{% elif item.text %}<p class="break-words text-soft">{{ item.text }}</p>{% endif %}<p class="mt-0.5 text-xs text-muted">{{ (item.at | site_day).strftime("%d %b %Y") }}{% if item.call_id and request.state.can_edit %}, <a href="/calls/{{ item.call_id }}" class="link inline-block py-1">see the call</a>{% endif %}{% if item.told_by %}, told by {{ item.told_by }}{% endif %}{% if item.unproven %}, not from their phone{% endif %}</p></div>
-        {% if item.status %}<span class="tag {{ tone[item.status[1]] }}">{{ item.status[0] }}</span>{% elif item.side %}<span class="text-sm font-semibold">{{ item.side }}</span>{% endif %}
-      </li>
-      {% else %}<li>{{ ui.empty("history", "Nothing on record yet.") }}</li>{% endfor %}
-    </ol>
-    {% if page > 1 or more %}<div class="flex gap-3 border-t border-line p-4">{% if page > 1 %}<a href="/workers/{{ worker.id }}?kind={{ kind }}&page={{ page - 1 }}" class="button-quiet">Newer</a>{% endif %}{% if more %}<a href="/workers/{{ worker.id }}?kind={{ kind }}&page={{ page + 1 }}" class="button-quiet">Older</a>{% endif %}</div>{% endif %}
-  </section>
-  <div class="flex flex-col gap-5 max-lg:order-first">
+<div class="mt-5">
+  <div class="cards cards-3">
     <section class="panel p-5" aria-labelledby="days">
       <h2 id="days" class="font-semibold">Last 4 weeks</h2>
       <ol class="mt-3 grid max-w-sm grid-cols-7 gap-1.5">
@@ -82,5 +66,21 @@
     </section>
     {% endif %}
   </div>
+  <section class="panel mt-5 min-w-0 overflow-hidden" aria-labelledby="history">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+      <h2 id="history" class="font-semibold">History</h2>
+      <div class="flex flex-wrap gap-1.5">{% for key, label in kinds.items() %}<a href="/workers/{{ worker.id }}?kind={{ key }}" {% if kind == key %}aria-current="true"{% endif %} class="chip px-3 py-1 text-xs">{{ label }}</a>{% endfor %}</div>
+    </div>
+    <ol class="history">
+      {% for item in items %}
+      <li class="flex items-start gap-3 px-5 py-3.5">
+        <span class="mt-0.5 grid size-8 shrink-0 place-items-center rounded-full bg-fill text-sm text-soft">{{ icon(item.icon) }}</span>
+        <div class="min-w-0 flex-1 text-sm"><p class="font-semibold">{{ item.title }}</p>{% if item.words %}<div class="text-soft">{{ ui.words(item.words) }}</div>{% elif item.text %}<p class="break-words text-soft">{{ item.text }}</p>{% endif %}<p class="mt-0.5 text-xs text-muted">{{ (item.at | site_day).strftime("%d %b %Y") }}{% if item.call_id and request.state.can_edit %}, <a href="/calls/{{ item.call_id }}" class="link inline-block min-w-11 whitespace-nowrap py-1">see the call</a>{% endif %}{% if item.told_by %}, told by {{ item.told_by }}{% endif %}{% if item.unproven %}, not from their phone{% endif %}</p></div>
+        {% if item.status %}<span class="tag {{ tone[item.status[1]] }}">{{ item.status[0] }}</span>{% elif item.side %}<span class="text-sm font-semibold">{{ item.side }}</span>{% endif %}
+      </li>
+      {% else %}<li>{{ ui.empty("history", "Nothing on record yet.") }}</li>{% endfor %}
+    </ol>
+    {% if page > 1 or more %}<div class="flex gap-3 border-t border-line p-4">{% if page > 1 %}<a href="/workers/{{ worker.id }}?kind={{ kind }}&page={{ page - 1 }}" class="button-quiet">Newer</a>{% endif %}{% if more %}<a href="/workers/{{ worker.id }}?kind={{ kind }}&page={{ page + 1 }}" class="button-quiet">Older</a>{% endif %}</div>{% endif %}
+  </section>
 </div>
 {% endblock %}
