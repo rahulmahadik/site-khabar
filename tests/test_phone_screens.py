@@ -12,14 +12,14 @@ from uuid import uuid4
 import pytest
 import uvicorn
 from playwright.sync_api import Error, expect, sync_playwright
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.config import Settings
 from app.db import make_engine
 from app.deps import site_now
 from app.languages import LANGUAGES
 from app.main import create_app
-from app.models import Answer, Report, Site
+from app.models import Answer, PlanLine, Report, Site, utc_now
 from app.sample_week import fill
 from app.seed import seed
 from tests.conftest import PASSWORD, FakeOutbound, FakeSarvam
@@ -32,13 +32,22 @@ PAGES = (
 )
 
 # What a finger could miss. A link inside a sentence is left out, and a tick box counts with its words.
+# A tall one, like a day in a row of seven, may be narrower.
 SMALL = """() => [...document.querySelectorAll("a, button, summary, select, textarea, input:not([type=hidden])")]
   .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest("footer") && !e.matches(".sr-only"))
   .filter((e) => !(e.tagName === "A" && getComputedStyle(e).display === "inline"))
   .map((e) => [(/radio|checkbox/.test(e.type) && e.closest("label")) || e, e])
   .map(([box, e]) => [box.getBoundingClientRect(), e])
-  .filter(([box]) => box.width > 1 && (box.height < 43.5 || box.width < 40))
+  .filter(([box]) => box.width > 1 && (box.height < 43.5 || box.width < (box.height < 56 ? 40 : 32)))
   .map(([box, e]) => `${Math.round(box.width)}x${Math.round(box.height)} ${e.name || e.textContent.trim().slice(0, 30)}`)"""
+
+# Words past the edge of the screen, also where a box hides them and nothing scrolls. The head of a table is only for screen readers here.
+CUT = """() => [...document.querySelectorAll("main *")]
+  .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || e.matches("input:not([type=hidden]), button"))
+  .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest("thead, .sr-only"))
+  .filter((e) => { for (let p = e; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX)) return false; return true; })
+  .filter((e) => e.getBoundingClientRect().width > 1 && e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+  .map((e) => `cut off: ${e.name || e.textContent.trim().slice(0, 30)}`)"""
 
 
 def a_second_of_silence():
@@ -81,6 +90,8 @@ def site(tmp_path_factory):
         seed(session, site_now().date())
         fill(session, site_now())
         session.get(Site, 1).line_number = "+15550100000"
+        line = session.exec(select(PlanLine)).first()
+        line.done_at, line.done_in_call = utc_now(), "a-call"
         session.commit()
     listener = socket.create_server(("127.0.0.1", 0))
     server = uvicorn.Server(uvicorn.Config(app, log_level="warning"))
@@ -129,17 +140,20 @@ def open_at(chrome, site):
         context.close()
 
 
-@pytest.mark.parametrize(("width", "language", "theme"), [(360, "hi", "dark"), (390, "en", "light"), (430, "hi", "light"), (768, "en", "dark")])
+@pytest.mark.parametrize(("width", "language", "theme"), [
+    (320, "en", "dark"), (360, "hi", "dark"), (390, "en", "light"), (430, "hi", "light"), (768, "en", "dark"),
+])
 def test_every_page_fits_and_can_be_tapped(open_at, width, language, theme):
     page = open_at(width, language=language, theme=theme)
     problems = []
+    page.on("pageerror", lambda error: problems.append(f"{page.url} {error}"))
     for path in PAGES:
         answer = page.goto(path)
         assert answer.status == 200, path
         sideways = page.evaluate("document.documentElement.scrollWidth - innerWidth")
         if sideways > 0:
             problems.append(f"{path} scrolls {sideways} sideways")
-        problems += [f"{path} {small}" for small in page.evaluate(SMALL)]
+        problems += [f"{path} {small}" for small in page.evaluate(SMALL) + page.evaluate(CUT)]
     # In full, because a list is cut short in the report.
     assert not problems, "\n".join(problems)
 

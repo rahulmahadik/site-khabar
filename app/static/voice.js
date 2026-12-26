@@ -230,7 +230,7 @@
   if (form()) {
     heard = lastReply();
     status("ready");
-    keepReady(heard);
+    if (heard) keepReady(heard);
   }
 
   // A card on the start page was pressed. Opened again, the page does not say it a second time.
