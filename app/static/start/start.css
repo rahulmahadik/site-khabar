@@ -57,7 +57,8 @@ h1 { font-size: clamp(2.5rem, 5.5vw, 5.6rem); line-height: 1.02; font-weight: 80
 .say > p { margin-top: 1.3rem; max-width: 36rem; font-size: clamp(1.2rem, 1.85vw, 1.85rem); line-height: 1.35; font-weight: 600; color: #ffe0a3; text-wrap: balance; }
 /* The buttons below stay where they are when the font arrives. */
 .short span { display: block; }
-.short:lang(en) span { white-space: nowrap; }
+h1:lang(en) { white-space: pre; }
+.short:lang(en) span, .go a { white-space: nowrap; }
 .go { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 2rem; }
 .go a { display: flex; align-items: center; justify-content: center; gap: .7rem; min-height: 4.25rem; padding: 0 1.9rem; border-radius: 1.6rem; font-size: 1.35rem; font-weight: 800; text-decoration: none; transition: transform .15s, filter .15s; }
 .go a:hover { transform: translateY(-2px); filter: brightness(1.07); }
@@ -230,7 +231,7 @@ footer { padding: 1.5rem 0; font-size: 1.1rem; }
   .say { padding: .4rem 0 0; }
   h1 { font-size: clamp(2.05rem, 11vw, 3.4rem); }
   .say > p { margin-top: .7rem; font-size: 1.08rem; }
-  .go { display: grid; gap: .65rem; margin-top: 1.1rem; }
+  .go { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; margin-top: 1.1rem; }
   .go a { min-height: 3.9rem; font-size: 1.25rem; }
   .go .quiet { min-height: 3.25rem; font-size: 1.1rem; }
   .say > .note { margin-top: .8rem; font-size: 1rem; }
@@ -252,6 +253,7 @@ footer { padding: 1.5rem 0; font-size: 1.1rem; }
   .how li { padding: 0 0 2.2rem 5.2rem; } .how li > i { position: absolute; left: 0; top: 0; width: 4rem; height: 4rem; font-size: 1.9rem; } .how h3 { margin-top: .9rem; }
   .how li:not(:last-child)::before { display: block; left: 1.85rem; right: auto; top: 4.4rem; bottom: .3rem; border: 0; border-left: .35rem dotted var(--amber); }
 }
-@media (max-width: 350px) { .short:lang(en) { min-height: 4.05em; } .short:lang(en) span { display: inline; white-space: normal; } }
+@media (max-width: 350px) { .short:lang(en) { height: 4.05em; } .short:lang(en) span { display: inline; white-space: normal; } }
+@media (min-width: 821px) { .built { height: 5.2rem; } }
 @media (max-width: 560px) { .jobs ul { grid-template-columns: 1fr; } .go a, .pill { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }

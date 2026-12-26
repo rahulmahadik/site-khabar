@@ -27,7 +27,7 @@ PRIVATE = {
 DEMO = "https://protest-acre-aware-counsel" + ".trycloudflare.com\n"
 NEVER_TRACKED = re.compile(
     r"^(internal|uploads|\.(?!github/)[^/]+)/|(^|/)\.env(\.(?!example$)|$)"
-    r"|\.(db|sqlite\d?|log|pid|csv|wav|webm|m4a|ogg|opus)$|\.db[-.]|^(?!app/static/spoken/).*\.mp3$"
+    r"|\.(db|sqlite\d?|log|pid|csv|wav|webm|m4a|ogg|opus)$|\.db[-.]|^(?!app/static/(spoken|start/voice)/).*\.mp3$"
 )
 
 

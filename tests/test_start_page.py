@@ -19,7 +19,7 @@ PRODUCTS = ["Voice Agents", "Saaras", "Prism", "Sarvam 105B", "Token Factory", "
 
 
 def test_a_reader_without_scripts_gets_every_part(demo):  # noqa: F811
-    page = unescape(demo.get("/").text)
+    page = " ".join(unescape(demo.get("/").text).split())
     for words in ("One call, and the day’s small jobs are done.", "Put off all day.", "Speak the way you speak at home.",
                   "The whole site in your pocket.", "Tested, and here are the misses.", "Android app, in testing", *PRODUCTS):
         assert words in page, words

@@ -79,7 +79,7 @@ WIDE = "Verdana, 'DejaVu Sans'"
 
 
 @pytest.mark.parametrize("font", ["system-ui", WIDE], ids=["own", "wide"])
-@pytest.mark.parametrize("size", [(1280, 600), (1024, 600), (700, 600), (390, 664), (360, 640), (320, 568)])
+@pytest.mark.parametrize("size", [(1440, 900), (1280, 600), (1024, 600), (700, 600), (390, 664), (360, 640), (320, 568)])
 @pytest.mark.parametrize("choice", ["Talk as a worker", "See the manager’s screen"])
 def test_the_first_press_opens_what_was_chosen(chrome, address, size, choice, font):  # noqa: F811
     """Both choices are in sight at once and stay in place while the fonts are still on their way."""
@@ -91,7 +91,7 @@ def test_the_first_press_opens_what_was_chosen(chrome, address, size, choice, fo
         answer = route.fetch()
         route.fulfill(response=answer, body=re.sub(r"ui-sans-serif, ?system-ui", font, answer.text()))
 
-    page.route("**/app.css*", with_font)
+    page.route(re.compile(r"\.css"), with_font)
     page.route(re.compile(r"\.woff2"), lambda route: held.append(route))
     page.goto("/", wait_until="commit")
     link = page.get_by_role("link", name=choice).first
