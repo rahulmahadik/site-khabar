@@ -21,5 +21,6 @@
 | [Sarvam products](sarvam.md) | Why each one, and what happens when it fails |
 | [Why it matters](why-it-matters.md) | The problem on site, with sources |
 | [Known limits](limits.md) | What it does not do, and what is not tried yet |
+| [What I claim](proof.md) | Each claim with its number, how it was checked and its limit |
 | [How well it works](how-well-it-works.md) | The check of the models, with the misses |
 | [Where else it could work](where-else.md) | Ideas for other fields, not built |

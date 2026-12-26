@@ -5,7 +5,7 @@ What a phone agent calls while a worker is speaking, the results that Sarvam sen
 This page is written by `uv run python -m app.api_docs`. A signed in console shows the same under `/api-docs`, and the schema for other programs under `/api-docs/openapi.json`. [Connect a phone agent](phone-agent.md) shows how to set the tools up in Sarvam.
 
 - Every field may be missing, empty or sent as text, such as "true" or "2.0". An empty one counts as not said, and anything unclear is asked about again.
-- No day, sum, leave or material counts before the caller's yes. What has no yes, or comes from someone the line does not know, waits for a person to check it.
+- No day, sum, leave or material counts before the caller's yes. What has no yes, or comes from someone the agent does not know, waits for a person to check it.
 - The same request sent twice does not make two records.
 - If the app itself fails during a call, the answer is still 200, with the status failed and a line to say. It never claims that something was saved.
 
@@ -27,9 +27,9 @@ Except where it says otherwise, a request needs `Authorization: Bearer <AGENT_SE
 | `done` | Noted or answered. Nothing is open |
 | `saved` | Saved |
 | `not_saved` | Nothing was saved |
-| `identified` | The line knows now who is calling |
+| `identified` | The agent knows now who is calling |
 | `pin` | say asks for the PIN |
-| `message` | The line cannot tell who is calling, and asks for a message. Send it to /tools/message |
+| `message` | The agent cannot tell who is calling, and asks for a message. Send it to /tools/message |
 | `failed` | The app could not do it. say tells the caller so |
 
 ## A call begins
@@ -154,7 +154,7 @@ Answer:
 
 `POST /tools/message`
 
-Keeps the caller's words when the line cannot tell who they are. A supervisor finds out later.
+Keeps the caller's words when the agent cannot tell who they are. A supervisor finds out later.
 
 | Field | Type | What it is |
 | --- | --- | --- |
@@ -600,6 +600,9 @@ Notes material that is needed on the site.
 | `quantity` | number | How much |
 | `unit` | string | The unit in English, such as bags |
 | `unit_said` | string | The unit in the caller's word |
+| `needed_day` | `not_said` or `today` or `tomorrow` or `day_after_tomorrow` or `monday` or `tuesday` or `wednesday` or `thursday` or `friday` or `saturday` or `sunday` or `date` | The day it is needed |
+| `needed_date` | integer | Its day of the month, if they said a date |
+| `needed_month` | integer | Its month as a number |
 
 ```json
 {
@@ -817,7 +820,7 @@ Answer:
 
 `POST /tools/call-back-answer`
 
-Everything the person says on a call that tells the manager's answer. The app first checks the employee ID, and the PIN if the worker has one. Only then the answer is in the line to say.
+Everything the person says on a call that tells the manager's answer. The app first checks the employee ID, and the PIN if the worker has one. Only then the answer is in the reply to say.
 
 | Field | Type | What it is |
 | --- | --- | --- |

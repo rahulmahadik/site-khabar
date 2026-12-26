@@ -46,12 +46,13 @@ Everything is in one SQLite file.
 | `ride` | Everything told about the ride to and from the site |
 | `report` | Everything reported or asked for, with its status and the worker's words |
 | `review` | Reports waiting for someone to check who sent them |
-| `visit` | What people from outside told on the line or on the feedback page, with their name or company and a mark from 1 to 5 if they gave one |
+| `visit` | What people from outside told the agent or wrote on the feedback page, with their name or company and a mark from 1 to 5 if they gave one |
 | `blocked` | Phone numbers the manager has blocked |
 | `alert` | Danger reports, and how each one ended: alarm, taken back, could not be confirmed, or false alarm |
 | `call`, `turn`, `callend` | Each call, what was noted, said and answered, and how it ended |
 | `planline`, `dailyreport`, `morningsummary` | Plans, daily reports and summaries |
 | `stockitem`, `stockupdate`, `challan` | Materials, every change, and deliveries read from photos |
+| `supplier`, `supplyask`, `suppliercall` | Saved suppliers, each question to them with the one the manager picked, and what they said in the demo calls |
 | `gearissue`, `notice`, `noticeheard` | Gear given out, announcements with their translations, who they are for and who heard them |
 | `ownvoice` | Announcements in someone's own voice, with who agreed and when. Only while the announcement plays |
 | `emergency`, `emergencycall`, `emergencyattempt` | Alerts, and for each worker the result of the call, their words and the floor they named |

@@ -8,7 +8,7 @@ A worker asks for an advance, leave, material or a tool, or corrects something. 
 
 - It calls only after a person has pressed the button, and only this one worker. Approving or refusing alone calls nobody.
 - It says that it is the site's voice AI agent and for whom it calls. Nothing yet about money or leave.
-- The worker has to say their employee ID, and their PIN if the site uses PINs. The line does not say the ID first.
+- The worker has to say their employee ID, and their PIN if the site uses PINs. The agent does not say the ID first.
 - Then it tells the answer in one or two sentences, in the worker's language. The manager's own words are translated by Sarvam.
 - A question is asked, and the worker's answer goes back to the request in their own words, with a reading in the manager's language. Nothing is decided from it.
 - If someone else picks up, or the ID is wrong twice, it only says "please ask them to call the site line".
@@ -23,7 +23,7 @@ A worker asks for an advance, leave, material or a tool, or corrects something. 
 - While an emergency alert is calling.
 - When the answer has changed, or the worker has already heard it in a call of their own.
 
-There are at most two tries, ten minutes apart, and the second only if nobody was reached. Whoever hangs up is not called again. After that the worker hears it once, the next time they call the line.
+There are at most two tries, ten minutes apart, and the second only if nobody was reached. Whoever hangs up is not called again. After that the worker hears it once, the next time they call.
 
 The request shows how it went: heard, answered, no answer, busy, hung up, or someone else picked up. Every step is in the change log. Sarvam has no result of its own for hanging up, so the app takes a connected call in which the answer was never told as hung up.
 
@@ -74,10 +74,10 @@ Save a version of the agent, put its number in `OUTBOUND_APP_VERSION`, and resta
 
 1. Keep only your own number on the test list.
 2. Add yourself as a worker with that number, approve yourself and tick that you agree to calls.
-3. Call the line, ask for an advance, and approve it with a reason under **Requests**.
+3. Call Site Khabar, ask for an advance, and approve it with a reason under **Requests**.
 4. Press **Call and tell the worker**. Try once with a wrong ID and once without picking up.
 
-In the demo the call is pretended, and says so. You play the worker: pick up, let it ring, be someone else, or answer.
+In the demo no phone rings, and the page says so. You play the worker: pick up, let it ring, be someone else, or answer.
 
 ## What Sarvam hears
 

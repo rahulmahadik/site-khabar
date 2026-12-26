@@ -25,4 +25,26 @@ jobs:
             even) files=$(grep -L "chrome" tests/test_*.py | awk 'NR % 2 == 0') ;;
           esac
           # The databases of the tests are in memory, and not on the slower disk.
-          uv run --with pytest-xdist==3.9.0 pytest -q -n 4 --basetemp=/dev/shm/tests $files
+          uv run --with pytest-xdist==3.9.0 --with pytest-cov==7.1.0 pytest -q -n 4 --basetemp=/dev/shm/tests --cov=app --cov-report= $files
+        env:
+          COVERAGE_FILE: .coverage.${{ matrix.part }}
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: coverage-${{ matrix.part }}
+          path: .coverage.${{ matrix.part }}
+          include-hidden-files: true
+          retention-days: 1
+  coverage:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          pattern: coverage-*
+          merge-multiple: true
+      # The badge in the README must not say more than what the tests reach.
+      - run: |
+          uvx coverage==7.18.0 combine
+          uvx coverage==7.18.0 report --skip-covered --fail-under=$(grep -oE 'Coverage-[0-9]+' README.md | grep -oE '[0-9]+')

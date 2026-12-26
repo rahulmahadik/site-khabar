@@ -11,7 +11,7 @@ How many calls and open consoles one copy of the app can take. The app and the c
 
 <!-- short: written by evals/benchmarks.py -->
 
-| Scene | Whole calls | Requests a second | Phone tool, middle | Slow | Later than 10 s | Console, slow | Errors | Most memory |
+| Scene | Whole calls | Requests a second | Phone tool, typical | Slow | Later than 10 s | Console, slow | Errors | Most memory |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 10 calls at once | 10 | 1.7 | 0.02 s | 1.4 s | 0 | 122 ms | 0 | 174 MB |
 | 50 calls at once | 50 | 6.0 | 0.02 s | 1.1 s | 0 | 300 ms | 0 | 276 MB |
@@ -25,7 +25,7 @@ Records that got a yes: 2794. Lost: 0. Double: 0. Without a yes: 0.
 
 <!-- short: end -->
 
-The middle is so short because most requests need no model. The slow end is a request that carries words, and nearly all of that time is the wait for the models.
+The typical time is so short because most requests need no model. The slow end is a request that carries words, and nearly all of that time is the wait for the models.
 
 **Where it gets slow:** at about 90 requests a second, which is 60 people talking without any pause. With 150 the answers take seconds, and with 300 one in eight comes too late for the phone. Nothing was lost or saved twice even then.
 
@@ -35,7 +35,7 @@ The middle is so short because most requests need no model. The slow end is a re
 
 <!-- long: written by evals/benchmarks.py -->
 
-| Scene | Whole calls | Requests a second | Phone tool, middle | Slow | Later than 10 s | Console, slow | Errors | Most memory |
+| Scene | Whole calls | Requests a second | Phone tool, typical | Slow | Later than 10 s | Console, slow | Errors | Most memory |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Without a break | 1190 | 6.4 | 0.02 s | 1.2 s | 0 | 136 ms | 1 | 423 MB |
 
@@ -48,7 +48,7 @@ Memory rose from 130 MB to about 285 MB in the first half and was at 261 MB at t
 ## Why it holds
 
 - **Every call has its own database connection** while it waits for the models, so calls do not hold up each other or the console.
-- **What the line says after a failure is looked up on the side**, so one failing call does not slow down the others.
+- **What the agent says after a failure is looked up on the side**, so one failing call does not slow down the others.
 - **Several things told in one breath are read at the same time.** With the real models, five things take 2.7 seconds.
 
 ## Run it again

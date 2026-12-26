@@ -9,16 +9,16 @@ Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.
 | Sarvam Prism (Decisions API) | `sarvam-prism` | Topics, danger, yes or no, joining repeat reports | It returns a score, so the app can ask again when it is not sure | [`conversation.py`](../app/conversation.py), [`repeats.py`](../app/repeats.py) |
 | Chat | `sarvam-105b` | Splitting a sentence into reports, filling in each one, picking out a spoken ID or name, the daily report, wording the morning summary, and a worker's own words in the reader's language | It follows a strict JSON form, and keeps to what was said: "someone could fall" does not become "someone fell" | [`parts.py`](../app/parts.py), [`reading.py`](../app/reading.py) |
 | Dictate | Default model | The supervisor's daily report and spoken announcements | It gives finished text, with numbers as digits | [`reports.py`](../app/reports.py), [`notices.py`](../app/notices.py) |
-| Token Factory, open models | `gemma4` | The same work as `sarvam-105b`, only when that model fails or is resting | The line keeps filling in records. The same request and the same checks in code apply | [`sarvam.py`](../app/sarvam.py) |
+| Token Factory, open models | `gemma4` | The same work as `sarvam-105b`, only when that model fails or is resting | The agent keeps filling in records. The same request and the same checks in code apply | [`sarvam.py`](../app/sarvam.py) |
 | Content Studio (voice cloning, beta) | Default model | An announcement in the voice of the manager or supervisor who recorded it | Workers hear a voice they know, in their own language. Off until someone reads a consent sentence | [`own_voice.py`](../app/own_voice.py) |
 | Bulbul, text to speech | `bulbul:v4-flash` | Every reply on the browser line, and the spoken morning summary | One voice for each language | [`voice.py`](../app/voice.py), [`morning.py`](../app/morning.py) |
 | Mayura, translate | `mayura:v1` | Plans, announcements, emergency alerts, the summary in other languages. The backup for workers' words | Staff speak or write once | [`plan.py`](../app/plan.py), [`notices.py`](../app/notices.py), [`alerting.py`](../app/alerting.py) |
-| Document AI | Extract | Delivery challans | It gives a confidence for each field, so unsure ones are marked | [`stock.py`](../app/stock.py) |
+| Document AI | Extract | Delivery notes | It gives a confidence for each field, so unsure ones are marked | [`stock.py`](../app/stock.py) |
 | Cowork | A Cowork agent | A private helper for supervisors and managers, separate from the app | It answers how-to questions from six public guides and holds no worker data | None. See [A helper for questions](helper.md) |
 
 ## Languages
 
-The line speaks ten Indian languages and English. Sarvam can hear 12 more, but Bulbul has no voice for them, so the line could not read anything back in them. They are left out.
+The agent speaks ten Indian languages and English. Sarvam can hear 12 more, but Bulbul has no voice for them, so the agent could not read anything back in them. They are left out.
 
 ## Built, not tried for real yet
 
@@ -38,6 +38,6 @@ A request gets one more try, and only after a quick failure, never after a slow 
 | Own voice | Workers hear the announcement in the usual voice |
 | Speech | The reply is shown as text, and a ready-made line says so |
 | Translation | The original words are kept and translated later. For plans and announcements, the page says which languages are missing |
-| Reading a challan | The page says so, and the material can be added by hand |
+| Reading a delivery note | The page says so, and the material can be added by hand |
 | Summary wording | A plain summary made by code is used |
 | Joining repeats | Each report stays its own issue |

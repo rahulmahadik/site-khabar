@@ -31,8 +31,8 @@ def test_records_are_right_only_with_every_topic_and_detail():
     assert wrong_fields(sentence, [cement | {"quantity": "50 bags"}, advance]) == ["quantity is 50 bags, not 5"]
 
 
-def test_the_three_numbers_in_the_readme_match_the_guide():
-    readme = Path("README.md").read_text("utf-8").partition("## How well it works")[2].partition("\n## ")[0]
+def test_the_four_numbers_in_the_readme_match_the_guide():
+    readme = Path("README.md").read_text("utf-8").partition("## Results")[2].partition("\n## ")[0]
 
     def both_sets(label: str) -> str:
         row = next(line for line in tables().splitlines() if line.startswith(f"| {label} |"))
@@ -40,5 +40,5 @@ def test_the_three_numbers_in_the_readme_match_the_guide():
         return " of ".join(str(sum(int(count[place]) for count in counts)) for place in (0, 1))
 
     records, dangers = both_sets("Speech to the right saved record"), both_sets("Danger raised on the whole path")
-    assert f"| **{records}** | **{dangers}** | **66 of 73** |" in readme
-    assert "| Right | 138 of 146 | **66 of 73** |" in GUIDE.read_text("utf-8")
+    assert f"| **{records}** | **{dangers}** | **66 of 73** | **51 of 66** |" in readme
+    assert "| When first asked | | **66 of 73** | **51 of 66** |" in GUIDE.read_text("utf-8")

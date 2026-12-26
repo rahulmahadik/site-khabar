@@ -1,6 +1,6 @@
 # User guide
 
-Site Khabar is a voice AI agent for construction sites. This guide is for the site manager, the supervisor and the worker. Every name, number and record in the pictures is made up.
+Site Khabar is a voice AI agent for construction sites. This guide is for the site manager, the supervisor and the worker. Every name, number and record in the pictures is sample data.
 
 - [Site manager](#site-manager)
 - [Supervisor](#supervisor)
@@ -19,14 +19,14 @@ What a worker said shows in the language you read, with their own words below it
 
 ### On a smartphone
 
-| The worker line | Today | Attendance in Hindi, dark |
+| Talk to the agent | Today | Attendance in Hindi, dark |
 | --- | --- | --- |
 | ![A call on a phone, with one big microphone button](images/phone-call.webp) | ![The Today page on a phone](images/phone-today.webp) | ![Attendance on a phone, in Hindi and dark](images/phone-attendance.webp) |
 
-- **Worker line.** Tap the big button and speak, then tap again to stop. It is amber when it is your turn, red while it listens, and turns while it works. The small button on its left says the last answer again.
+- **Talk to the agent.** Tap the big button and speak, then tap again to stop. It is amber when it is your turn, red while it listens, and turns while it works. The small button on its left says the last answer again.
 - **Unknown number** lets you choose the language of the first words. The choice is kept in that browser.
 - **If the microphone is blocked**, the page says how to allow it.
-- **Call from this phone** shows on the worker line only when the site's own number is filled in under **Settings**.
+- **Call from this phone** shows under **Talk to the agent** only when the site's own number is filled in under **Settings**.
 - **Put it on the home screen.** Open the browser's menu and choose **Install** or **Add to Home Screen**. It needs an HTTPS address.
 - **Without internet** the page says so. Nothing is kept on the phone to be sent later, so send it again when the internet is back.
 
@@ -44,7 +44,7 @@ From top to bottom: dangers, reports that need checking, today's counts, and wha
 
 | What it says | What it means | What to do |
 | --- | --- | --- |
-| Being checked with the worker | The line is asking the worker right now. No sound | Wait a moment |
+| Being checked with the worker | The agent is asking the worker right now. No sound | Wait a moment |
 | Possible accident, being checked | Someone may be hurt or trapped, or there is a fire. With a sound | Go there or ring, do not wait |
 | New danger report | The worker said yes. Red, with a sound | Deal with it, then choose **Mark as handled** |
 | Could not be confirmed, please check now | No clear answer, or the call ended | Ring the worker or look, then choose **Confirm danger** or **False alarm** |
@@ -63,6 +63,18 @@ Advances, leave and material wait here. Only the manager can approve or refuse. 
 
 **Add a reason or ask** opens one request. Write a reason with your answer, or ask the worker a question, such as "How much do you need this week?". This calls nobody. Then **Call and tell the worker** lets the voice agent ring them, if calling back is set up. It tells the answer only after the worker has said their employee ID. The page shows what they will hear, how the call went and what they answered. If the call does not reach them, they hear it on their next call. You can change the answer until they have heard it. The same link is on some reports under **To check**. [Calling a worker back](call-back.md) has all the rules.
 
+### Ask suppliers
+
+This works in the demo only. It has sample suppliers and demo calls, and no phone rings.
+
+1. On a request for material, press **Ask suppliers** and tick one to three.
+2. Read the answers side by side: stock, price, day, delivery charge and the sum of both. The page names the cheapest and the fastest. **Condition** is something the supplier wants first, such as an advance. The agent never promises or pays it.
+3. Press **Pick this one**, read it once more and press **Yes, order it**. The agent calls again and asks for a clear yes.
+4. **Ordered** stands there only after that yes. Until then it is **Waiting for the supplier**, and you can pick them again or pick someone else.
+5. The worker hears on the next call that it is ordered. When it comes, read its delivery note under **Stock**. It is compared with the order, and what is different is shown.
+
+**Play this supplier yourself** lets you answer the call in your own words.
+
 ### Check wages
 
 ![The wage sheet for one month](images/wages.webp)
@@ -77,9 +89,9 @@ To record money you paid, open the worker under **Workers** and use **Record a p
 
 Add workers under **Workers**, or let them register by calling. A worker who registered by voice is **Waiting for approval**. Until the manager chooses **Approve**, everything they tell goes to **To check** and counts nowhere. **Refuse** takes them off the list.
 
-**Phone numbers can be from any country.** Type +, then the country code, then the number. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the line knows who is calling, and the language you choose is the one it speaks with them.
+**Phone numbers can be from any country.** Type +, then the country code, then the number. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the agent knows who is calling, and the language you choose is the one it speaks with them.
 
-Each worker gets a 4 digit employee ID that is unique on the site. It is printed on the payslip. Tell them the number, because the line asks for it when they call from another phone.
+Each worker gets a 4 digit employee ID that is unique on the site. It is printed on the payslip. Tell them the number, because the agent asks for it when they call from another phone.
 
 If workers often call from another phone, turn on worker PINs under **Settings**. Then set a 4 digit PIN on each worker's page and tell it to them in person. PINs are off by default, and attendance and money still wait for your check.
 
@@ -131,7 +143,7 @@ A report lands under **To check** when it came from a phone that is not the work
 
 The manager can choose **block this number** on a call, or next to a report or a danger under **To check**. The caller then hears one short line, and nothing else they say is saved. A danger is still taken and waits to be confirmed. If it is a worker's own number, the page asks again first. A hidden number cannot be blocked. **Settings** lists the blocked numbers and has **Unblock**. Both steps are written under **Changes**.
 
-A number that belongs to no approved worker can call 10 times a day. After that the line asks the caller to speak to the supervisor. Change this under **Settings**. If you have more than one site, the highest limit counts, because the line does not know yet which site a new caller means.
+A number that belongs to no approved worker can call 10 times a day. After that the agent asks the caller to speak to the supervisor. Change this under **Settings**. If you have more than one site, the highest limit counts, because the agent does not know yet which site a new caller means.
 
 "The app was not answering during this call" means that these are only the worker's words. Ask the worker, then fill it in yourself.
 
@@ -145,11 +157,11 @@ A delivery driver, a supplier, a neighbour or a client can use the same line wit
 
 ![The poster with a square code, in English, Hindi and Tamil](images/poster.webp)
 
-**What visitors may hear.** Under **Settings**, the manager writes up to six short texts: what the site is, the address or a landmark, the gate and timings, whom to ask for, how to deliver, and how to ask for work. The line reads out only these words, in the caller's language. Any other question is noted under **Visitors**, and the line offers that you call back. It never calls a visitor itself, so **Today** shows who is waiting for a call.
+**What visitors may hear.** Under **Settings**, the manager writes up to six short texts: what the site is, the address or a landmark, the gate and timings, whom to ask for, how to deliver, and how to ask for work. The agent reads out only these words, in the caller's language. Any other question is noted under **Visitors**, and the agent offers that you call back. It never calls a visitor itself, so **Today** shows who is waiting for a call.
 
-**Someone who only wants to know what this is** hears it in three sentences, in their own language, and can hear a little more, try it once or leave a message. The try is a practice: the line reads back what it understood, asks for the yes and says that nothing was saved. It goes into no attendance, pay, report or **Today**. The words stay in the call log like those of every call. A real danger told during a practice still counts.
+**Someone who only wants to know what this is** hears it in three sentences, in their own language, and can hear a little more, try it once or leave a message. The try is a practice: the agent reads back what it understood, asks for the yes and says that nothing was saved. It goes into no attendance, pay, report or **Today**. The words stay in the call log like those of every call. A real danger told during a practice still counts.
 
-**Someone new on their first day** only says so and gives their name. With one site they are not asked for it. The line tells them that they are waiting for approval and that the supervisor will tell them where to work, and **Today** shows that a new worker is waiting.
+**Someone new on their first day** only says so and gives their name. With one site they are not asked for it. The agent tells them that they are waiting for approval and that the supervisor will tell them where to work, and **Today** shows that a new worker is waiting.
 
 **A poster for the gate.** Under **Settings**, type the number of your phone line if you have one, choose a third language and press **Make the poster**. The square code opens a short feedback page in the phone's browser, in ten Indian languages and English, without a sign in. What is sent there also lands under **Visitors**. Open the console with its public address before you print, because the code holds that address. **Close the feedback page** makes printed posters stop working, and the next poster gets a new code.
 
@@ -157,7 +169,7 @@ A delivery driver, a supplier, a neighbour or a client can use the same line wit
 
 ![The week, one row for each worker](images/attendance.webp)
 
-Workers fill this in by speaking. Choose a day to correct it. A worker can still tell yesterday's attendance on the line, and it waits under **To check**. Older days can only be changed here.
+Workers fill this in by speaking. Choose a day to correct it. A worker can still tell yesterday's attendance in a call, and it waits under **To check**. Older days can only be changed here.
 
 Below the week, **Transport and times** shows what workers told about their ride and when they came and left on the chosen day. The small print says when they told it. Choose a day in the week to correct the times. Times never change the day, the overtime or the pay. If someone should be paid less or more for a day, change the day itself.
 
@@ -185,7 +197,7 @@ Open **Announcements**, then **New announcement**. Speak for up to 2 minutes in 
 2. Choose the whole site or some workers, and the last day it should play.
 3. Choose **Confirm and announce**, or **Cancel**. Nothing is saved before that.
 
-Each worker hears it once, in their own language, at the start of their next call. Nobody is called for it. **Who has heard it** lists the names. It counts as heard when it plays, because the line cannot tell if someone was listening. A message for chosen workers is told only on their own phone, and guests do not see it.
+Each worker hears it once, in their own language, at the start of their next call. Nobody is called for it. **Who has heard it** lists the names. It counts as heard when it plays, because the agent cannot tell if someone was listening. A message for chosen workers is told only on their own phone, and guests do not see it.
 
 **In your own voice.** After it is announced, choose **Use my own voice** under the announcement, tap the button and read the sentence on the page, with its code. It is off unless you do this, and only for your own voice. You need your own login for it. The recording is used once and not kept by this app. Listen to each language on the same page, and choose **Delete this voice** to go back to the usual one. It is deleted by itself when the announcement stops. Workers hear it on the browser line. On the phone line they hear the usual voice. The code and the words cannot prove whose voice it is, so the change log keeps who agreed.
 
@@ -196,16 +208,16 @@ Each worker hears it once, in their own language, at the start of their next cal
 ![Materials with what is left and what is low](images/stock.webp)
 
 - **Issues** stay listed until someone closes them. Several workers reporting one problem make one issue. Two small things of the same kind in one sentence are sometimes kept as one report.
-- **Stock** can be filled in by hand or from a photo of the delivery challan. You check every line before it is added.
+- **Stock** can be filled in by hand or from a photo of the delivery note. You check every row before it is added.
 - **Safety gear** shows who has what, and who is still without.
-- **Closed issues** are told to the worker who raised them, once, at the start of their next call. The line also asks them to say so if it is not really solved.
-- **A caller the line cannot understand** three times in a row can leave a message. It waits in To check, where you choose what it is about.
+- **Closed issues** are told to the worker who raised them, once, at the start of their next call. The agent also asks them to say so if it is not really solved.
+- **A caller the agent cannot understand** three times in a row can leave a message. It waits in To check, where you choose what it is about.
 
 ### Emergency alert
 
-Write the message once and check it in every language before anyone is called. Each worker is asked one thing: are you safe? The page fills by itself and shows who needs help first, then whose answer was not clear and who did not answer, and who is safe at the end, with their own words and the floor if they named it. Nobody counts as safe without a clear yes. Whoever missed the call can ring the line and answer there.
+Write the message once and check it in every language before anyone is called. Each worker is asked one thing: are you safe? The page fills by itself and shows who needs help first, then whose answer was not clear and who did not answer, and who is safe at the end, with their own words and the floor if they named it. Nobody counts as safe without a clear yes. Whoever missed the call can ring the agent and answer there.
 
-![The roll-call of a made-up site, with those who need help on top](images/roll-call.webp)
+![The roll-call of a sample site, where whoever needs help comes first](images/roll-call.webp)
 
 Those marked present today are called first. Whoever has not said that they are safe is called once more. **Stop the alert** stops everyone still waiting. Calls go out only when calling is set up. [Emergency calls](emergency-calls.md) explains the setup and how to try it with only your own number.
 
@@ -213,11 +225,11 @@ Those marked present today are called first. Whoever has not said that they are 
 
 Site Khabar is a voice AI agent that listens and answers aloud. You need no app and no reading. If your site has a phone line, call its number. A keypad phone is enough for that. You can also speak in the browser on the site's smartphone or computer.
 
-The line greets you by name if it knows your phone, with good morning, good afternoon or good evening in your language.
+The agent greets you by name if it knows your phone, with good morning, good afternoon or good evening in your language.
 
 1. Say what you want in your own language. For example: "I worked a full day today and two hours overtime".
-2. The line says in a few words what it noted, and asks if there is more. Go on, or say what is wrong, such as "no, 3000". You can change something from earlier too.
-3. When you are done, say "that is all". The line tells everything once. Say **yes**, and it is saved. No day, sum, leave or material is saved without your yes. If you only asked the line to tell the manager something, it goes on when you say that there is nothing else. Changed your mind? Say "do not tell the manager", and nothing is sent.
+2. The agent says in a few words what it noted, and asks if there is more. Go on, or say what is wrong, such as "no, 3000". You can change something from earlier too.
+3. When you are done, say "that is all". The agent reads everything back once. Say **yes**, and it is saved. No day, sum, leave or material is saved without your yes. If you only asked the agent to tell the manager something, it goes on when you say that there is nothing else. Changed your mind? Say "do not tell the manager", and nothing is sent.
 
 ### One call, word for word
 
@@ -235,7 +247,7 @@ The line greets you by name if it knows your phone, with good morning, good afte
 
 Days, money, leave and material are saved after one yes at the end. A message only for the manager is passed on when the worker says that this was all, and not if they take it back. If the call breaks off before the yes, the notes wait for a person and nothing is lost.
 
-**A danger does not wait for the end.** The line asks at once: "The railing on the third floor is broken. Shall I send the alert to the manager now?" The manager's screen shows calmly that it is being checked, and the yes makes it a red alarm. Without a clear answer it goes to the top as "please check now".
+**A danger does not wait for the end.** The agent asks at once: "The railing on the third floor is broken. Shall I send the alert to the manager now?" The manager's screen shows calmly that it is being checked, and the yes makes it a red alarm. Without a clear answer it goes to the top as "please check now".
 
 ### What you can say
 
@@ -249,30 +261,30 @@ This works in the browser and on the phone line. [Known limits](limits.md) says 
 | How much money is due to me? | You hear your days, what you earned and what is left |
 | I need an advance of 2,000 rupees | The manager gets the request |
 | I need leave from tomorrow for three days | The manager gets the request |
-| The railing on the third floor is broken | The line asks at once if it shall alert the manager. Your yes sends the alert. Say "by mistake" to take it back |
+| The railing on the third floor is broken | The agent asks at once if it should alert the manager. Your yes sends the alert. Say "by mistake" to take it back |
 | I need a helmet, or we are out of cement | It is noted for the site |
 | What is my work today? | You hear your task and place |
-| No, half day | The line changes it and says only the new value |
+| No, half day | The agent changes it and says only the new value |
 | Not cement, sand, or remove that | What was noted is changed or taken out, also something from earlier in the call |
 | Make my advance 1,000, or cancel my leave | What you asked for today is changed or cancelled after your yes |
-| The wall I told you about is on the third floor, not the second | The line reads the old and the new, and changes the report after your yes |
+| The wall I told you about is on the third floor, not the second | The agent reads the old and the new, and changes the report after your yes |
 | My work is finished | Your task is marked as done after your yes |
 | Please ask the manager to raise my pay, or the food is not good | The manager gets it under Requests, in your own words, and you hear the answer on your next call |
-| Wait a moment, or say that again | The line waits, or says its last words once more |
+| Wait a moment, or say that again | The agent waits, or says its last words once more |
 | What can you do? | You hear a few examples. Say "tell me more" for the rest |
 | Was my leave approved? Is my attendance marked? What did I report today? | You hear what is on record, only on your own phone |
 
-You can change or cancel what you reported yourself today. If you ask for another advance or more of the same material, the line first asks whether to change the first one. Say no, and it offers the new one as a separate request. If it is already approved or paid, or it is about safety, it waits in To check, and nothing changes until someone approves it. The old value stays in the change log. A new detail about a danger is added to it.
+You can change or cancel what you reported yourself today. If you ask for another advance or more of the same material, the agent first asks whether to change the first one. Say no, and it offers the new one as a separate request. If it is already approved or paid, or it is about safety, it waits in To check, and nothing changes until someone approves it. The old value stays in the change log. A new detail about a danger is added to it.
 
-If the line does not understand you, it asks one short question about what it heard. If that does not help, it offers to pass your words to the manager. Unclear words are never saved without your yes.
+If the agent does not understand you, it asks one short question about what it heard. If that does not help, it offers to pass your words to the manager. Unclear words are never saved without your yes.
 
 If the call drops or goes quiet before your last yes, nothing is lost. What you told waits for the supervisor, who checks it.
 
-If the line says that the site system is not answering, nothing is saved. Call again in a little while. If someone is in danger, do not wait for the line: move away and tell the supervisor now.
+If the agent says that the site system is not answering, nothing is saved. Call again in a little while. If someone is in danger, do not wait for the agent: move away and tell the supervisor now.
 
 If the site closes a problem you raised, you hear it at the start of your next call. If it is not really solved, say so.
 
-If you call from someone else's phone, the line asks for your employee ID. Say it one digit at a time. The line reads your name back, so say so if it is not you. What you say is saved, but the supervisor checks it first. Money is never told on another person's phone.
+If you call from someone else's phone, the agent asks for your employee ID. Say it one digit at a time. The agent reads your name back, so say so if it is not you. What you say is saved, but the supervisor checks it first. Money is never told on another person's phone.
 
 **If someone is in danger, move away and tell the people near you first. For an emergency, call 112.**
 
@@ -284,21 +296,21 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 
 साइट ख़बर एक वॉइस एआई एजेंट है, जो आपकी बात सुनता है और बोलकर जवाब देता है। कोई ऐप नहीं चाहिए और पढ़ना ज़रूरी नहीं है। आपकी साइट की फ़ोन लाइन हो तो उसके नंबर पर कॉल कीजिए। साइट के फ़ोन या कंप्यूटर के ब्राउज़र में भी बोल सकते हैं।
 
-लाइन आपका फ़ोन पहचानती है तो आपका नाम लेकर, समय के हिसाब से सुप्रभात, शुभ दोपहर या शुभ संध्या कहती है।
+एजेंट आपका फ़ोन पहचानता है तो आपका नाम लेकर, समय के हिसाब से सुप्रभात, शुभ दोपहर या शुभ संध्या कहता है।
 
 आपकी बताई समस्या साइट बंद कर दे, तो अगली कॉल की शुरुआत में आप यह सुनेंगे। असल में न निपटी हो तो बताइए।
 
 1. अपनी भाषा में अपनी बात बोलिए। जैसे: "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"।
-2. लाइन थोड़े शब्दों में बताएगी कि क्या लिखा, और पूछेगी कि और कुछ है क्या। आगे बोलिए, या ग़लती हो तो बताइए, जैसे "नहीं, तीन हज़ार"। पहले बताई बात भी बदल सकते हैं।
-3. बात पूरी हो जाए तो "बस, इतना ही" बोलिए। लाइन सब कुछ एक बार सुनाएगी। **हाँ** बोलिए और सब दर्ज हो जाएगा। हाज़िरी, पैसा, छुट्टी या सामान आपके हाँ के बिना सेव नहीं होता। सिर्फ़ मैनेजर तक कोई बात पहुँचानी हो, तो "और कुछ नहीं" बोलते ही वह चली जाती है। मन बदल जाए तो "मैनेजर को मत बताओ" बोलिए, फिर कुछ नहीं भेजा जाता।
+2. एजेंट थोड़े शब्दों में बताएगा कि क्या लिखा, और पूछेगा कि और कुछ है क्या। आगे बोलिए, या ग़लती हो तो बताइए, जैसे "नहीं, तीन हज़ार"। पहले बताई बात भी बदल सकते हैं।
+3. बात पूरी हो जाए तो "बस, इतना ही" बोलिए। एजेंट सब कुछ एक बार सुनाएगा। **हाँ** बोलिए और सब दर्ज हो जाएगा। हाज़िरी, पैसा, छुट्टी या सामान आपके हाँ के बिना सेव नहीं होता। सिर्फ़ मैनेजर तक कोई बात पहुँचानी हो, तो "और कुछ नहीं" बोलते ही वह चली जाती है। मन बदल जाए तो "मैनेजर को मत बताओ" बोलिए, फिर कुछ नहीं भेजा जाता।
 
-लाइन को बात समझ न आए तो वह एक छोटा सवाल पूछती है। फिर भी न समझे तो पूछती है कि क्या आपकी बात ऐसे ही मैनेजर तक पहुँचा दे।
+एजेंट को बात समझ न आए तो वह एक छोटा सवाल पूछता है। फिर भी न समझे तो पूछता है कि क्या आपकी बात ऐसे ही मैनेजर तक पहुँचा दे।
 
 आज अपनी बताई बात आप बोलकर बदल या रद्द कर सकते हैं। जो मंज़ूर हो चुकी है या जिसका पैसा मिल चुका है, उसे पहले सुपरवाइज़र जाँचेगा।
 
 आख़िरी हाँ से पहले कॉल कट जाए तो भी आपकी बात खोती नहीं। वह सुपरवाइज़र के पास रहती है, जो उसे देखकर पक्की करते हैं।
 
-लाइन कहे कि साइट का सिस्टम जवाब नहीं दे रहा, तो कुछ दर्ज नहीं हुआ है। थोड़ी देर बाद फिर कॉल कीजिए। ख़तरा हो तो लाइन का इंतज़ार मत कीजिए: दूर हटिए और सुपरवाइज़र को अभी बताइए।
+एजेंट कहे कि साइट का सिस्टम जवाब नहीं दे रहा, तो कुछ दर्ज नहीं हुआ है। थोड़ी देर बाद फिर कॉल कीजिए। ख़तरा हो तो एजेंट का इंतज़ार मत कीजिए: दूर हटिए और सुपरवाइज़र को अभी बताइए।
 
 नीचे लिखी हर बात ब्राउज़र में होती है और मेरी फ़ोन लाइन से जुड़ी है। असली कॉल में अभी सिर्फ़ ओवरटाइम के साथ हाज़िरी और ख़तरे की ख़बर आज़माई गई है।
 
@@ -311,13 +323,13 @@ If you call from someone else's phone, the line asks for your employee ID. Say i
 | मुझे दो हज़ार रुपये एडवांस चाहिए | अर्ज़ी मैनेजर के पास जाएगी |
 | मैनेजर से बोलो पगार बढ़ा दें, या खाना ठीक नहीं है | आपकी बात आपके ही शब्दों में मैनेजर के पास जाएगी, और जवाब अगली कॉल में सुनेंगे |
 | कल से तीन दिन की छुट्टी चाहिए | अर्ज़ी मैनेजर के पास जाएगी |
-| तीसरी मंज़िल की रेलिंग टूटी है | लाइन तुरंत पूछेगी कि मैनेजर को अलर्ट भेज दूँ? हाँ बोलिए तो अलर्ट जाएगा। ग़लती से बोला हो तो बता दीजिए |
+| तीसरी मंज़िल की रेलिंग टूटी है | एजेंट तुरंत पूछेगा कि मैनेजर को अलर्ट भेज दूँ? हाँ बोलिए तो अलर्ट जाएगा। ग़लती से बोला हो तो बता दीजिए |
 | हेलमेट चाहिए, या सीमेंट ख़त्म है | साइट के लिए दर्ज होगा |
 | आज मेरा काम क्या है? | आप अपना काम और जगह सुनेंगे |
 | मेरा काम पूरा हो गया | आपके हाँ के बाद काम पूरा लिखा जाएगा |
 | तुम क्या कर सकते हो? | आप कुछ उदाहरण सुनेंगे। बाक़ी के लिए बोलिए: और बताइए |
 | छुट्टी मंज़ूर हुई? हाज़िरी लगी? आज मैंने क्या बताया? | जो दर्ज है वह सुनेंगे, सिर्फ़ अपने दर्ज फ़ोन पर |
 
-किसी और के फ़ोन से बोल रहे हैं तो लाइन आपकी कर्मचारी आईडी पूछेगी। आपकी बात दर्ज होगी, पर पहले सुपरवाइज़र जाँच करेगा। पैसे की बात दूसरे के फ़ोन पर कभी नहीं बताई जाती।
+किसी और के फ़ोन से बोल रहे हैं तो एजेंट आपकी कर्मचारी आईडी पूछेगा। आपकी बात दर्ज होगी, पर पहले सुपरवाइज़र जाँच करेगा। पैसे की बात दूसरे के फ़ोन पर कभी नहीं बताई जाती।
 
 **कोई ख़तरे में है तो पहले दूर हटिए और पास के लोगों को बताइए। आपात स्थिति में 112 पर कॉल कीजिए।**

@@ -1,6 +1,6 @@
 # Security test
 
-I attacked my own app on a local copy with made-up data. The lists of OWASP for web apps, for APIs and for apps with language models were the guide. I did this myself, so it is not an independent check.
+I attacked my own app on a local copy with sample data. The lists of OWASP for web apps, for APIs and for apps with language models were the guide. I did this myself, so it is not an independent check.
 
 Most of it runs again with every change: `uv run pytest tests/test_security.py tests/test_auth.py tests/test_guests.py tests/test_sites.py tests/test_logins.py`.
 
@@ -13,7 +13,7 @@ Most of it runs again with every change: `uv run pytest tests/test_security.py t
 | Another site's records | A supervisor of one site opens and changes every address with the IDs of another site | Nothing shown, nothing changed |
 | Forged calls to the phone tools and webhooks | No secret, a wrong one, an old signature, a wrong proof | Refused |
 | The same message twice | Sends results and answers again | Counted once |
-| One caller's yes for another caller | Confirms with a foreign or made-up ID | Nothing saved |
+| One caller's yes for another caller | Confirms with a foreign or invented ID | Nothing saved |
 | Script code in words and names | Puts it into every kind of text and opens all pages in both languages | Shown as plain text |
 | Formulas in exported sheets | Words that start like a formula | Exported as text |
 | Forms on a foreign page | Sends them as a browser would | Refused |

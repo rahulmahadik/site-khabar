@@ -11,9 +11,9 @@
 uv run python -m app.demo
 ```
 
-Open http://localhost:8010 and choose the worker's side or the manager's screen. There is no sign in. It uses its own database, which is thrown away when you stop it. Ready sentences on the worker line work even without a key.
+Open http://localhost:8010 and choose the worker's side or the manager's screen. There is no sign in. It uses its own database, which is thrown away when you stop it. Ready sentences work even without a key.
 
-The demo has two made-up sites and six weeks of records that end today, with an example of every state in the app. Its calls were played through the real worker line, so the answers in the call log are the ones the app gives.
+The demo has two sample sites and six weeks of records that end today, with an example of every state in the app. Its calls were played through the real agent, so the answers in the call log are the ones the app gives.
 
 ## A demo for strangers
 
@@ -23,7 +23,7 @@ SARVAM_API_KEY=<YOUR_KEY> uv run python -m app.public_demo
 
 It runs on http://localhost:8030 and can be put behind an HTTPS address.
 
-- Every visitor gets a private copy of the made-up site. It is deleted after two quiet hours.
+- Every visitor gets a private copy of the sample site. It is deleted after two quiet hours.
 - The main address always shows the start page. Someone who comes back can continue where they were or start fresh.
 - There is no phone line, no password sign in and no way to call out. Uploads are small, and search engines are asked not to list it.
 - Ready sentences and own words both use Sarvam, up to an estimated ₹5 for a visitor and ₹100 a day for everyone. After that a message points to the ready sentences, which then get a stored answer. That answer also helps out when the models are slow or down, and no Sarvam product is named under it. The limits are at the top of `app/budget.py`.
@@ -36,11 +36,11 @@ uv sync
 uv run uvicorn app.main:app
 ```
 
-Fill in `.env` before starting. Then open http://localhost:8000 and sign in. The app starts with eight made-up workers. Your records are kept in `site_khabar.db`, next to the code.
+Fill in `.env` before starting. Then open http://localhost:8000 and sign in. The app starts with eight sample workers. Your records are kept in `site_khabar.db`, next to the code.
 
 | Setting | Needed for | Notes |
 | --- | --- | --- |
-| `SARVAM_API_KEY` | Hearing, speaking, translating, reading a challan | |
+| `SARVAM_API_KEY` | Hearing, speaking, translating, reading a delivery note | |
 | `CONSOLE_PASSWORD` | Signing in as the manager | At least 12 characters |
 | `MANAGER_NAME` | Showing the manager's name on approvals and changes | Optional |
 | `GUEST_PIN` | Letting someone look without changing anything | At least 6 characters. Optional |
@@ -58,7 +58,7 @@ The **Settings** page shows which of these are switched on, never their values.
 
 A phone agent needs the app at an HTTPS address that Sarvam can reach. The microphone works on `localhost` or over HTTPS. Browsers block it on any other address.
 
-## A made-up week
+## A sample week
 
 To fill an empty database with a week of records:
 
@@ -66,7 +66,7 @@ To fill an empty database with a week of records:
 uv run python -m app.sample_week
 ```
 
-The eight workers, their wages and work, and the site are made up. Two of them share a name and a phone on purpose, so only the employee ID tells them apart. Their phone numbers are not valid Indian numbers.
+The eight workers, their wages and work, and the site are sample data. Two of them share a name and a phone on purpose, so only the employee ID tells them apart. Their phone numbers are not valid Indian numbers.
 
 ## Keep it running
 
@@ -190,7 +190,7 @@ There are more than 1,800. They use faked Sarvam calls, so they need no key and 
 ## Change the words
 
 - Each language is one file in `app/words/languages`. Adding a file adds a language, if Bulbul can speak it. Then run `uv run python -m app.spoken_clips` to record its two lines for when speech fails.
-- `app/words/construction.toml` holds what ties the app to a building site: the topics, who each one goes to, and the words to listen for.
+- `app/words/construction.toml` holds what ties the app to a construction site: the topics, who each one goes to, and the words to listen for.
 
 ## Changing the look
 

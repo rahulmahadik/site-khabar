@@ -5,22 +5,22 @@
 | "Set CONSOLE_PASSWORD in .env" when signing in | The password is missing or shorter than 12 characters. Change it in `.env` and restart |
 | "Too many wrong tries" | Wait ten minutes |
 | A supervisor cannot sign in | They need their name and password. If the login is off or the password is lost, the manager opens **Settings**, then **Manage logins** |
-| "Set SARVAM_API_KEY in .env" on the worker line | Add your key to `.env` and restart |
+| "Set SARVAM_API_KEY in .env" under **Talk to the agent** | Add your key to `.env` and restart |
 | "Allow the microphone to speak" | Allow it in the browser. It works only on `localhost` or over HTTPS |
 | "That did not go through. Send it again" | The browser has already tried twice. Choose **Send again**. The same recording is never saved twice |
 | "I could not hear anything. Tap the button and speak again." | The recording was silent, so the browser did not send it. Come closer, or check which microphone the browser uses |
 | No sound, but the reply is on the screen | Speech could not be made just then. The records are still saved after the yes |
-| The call ends after a silence | The line asks once, then tells what it noted, and then ends the call. What had no yes waits under **To check** |
-| The line did not save after the last question | Say a clear yes, or say what is wrong. A hum does not count. After two unclear answers a person looks at it under **To check** |
+| The call ends after a silence | The agent asks once, then tells what it noted, and then ends the call. What had no yes waits under **To check** |
+| The agent did not save after the last question | Say a clear yes, or say what is wrong. A hum does not count. After two unclear answers a person looks at it under **To check** |
 | "Could not be confirmed, please check now" | A worker told of a danger and gave no clear answer. Ring them or look at the place, then choose **Confirm danger** or **False alarm** |
-| The line asks for an employee ID | The phone is not registered, or several workers share it. The ID is on the worker's profile |
-| The line says the PIN is off for a while | It was wrong three times. Wait 30 minutes, or let the manager set a new one on the worker's page |
+| The agent asks for an employee ID | The phone is not registered, or several workers share it. The ID is on the worker's profile |
+| The agent says the PIN is off for a while | It was wrong three times. Wait 30 minutes, or let the manager set a new one on the worker's page |
 | "The country code is missing" when adding a worker | Type +, then the country code, then the number |
-| The phone line does not know a registered worker | Check the number on their page, with its country code. If two workers fit, the line has to ask |
-| The phone line greets in the wrong language | Check the language on the worker's page. In Sarvam, `first_language` has to be saved into **First language**, and the greeting translations generated again |
+| The agent does not know a registered worker | Check the number on their page, with its country code. If two workers fit, the agent has to ask |
+| The agent greets in the wrong language | Check the language on the worker's page. In Sarvam, `first_language` has to be saved into **First language**, and the greeting translations generated again |
 | The phone agent says the site system is not answering | The app cannot be reached. Open `<YOUR_ADDRESS>/health`. If nothing answers, start the app or its HTTPS address again, then check the address in the tools |
 | `/health` answers 503 | Nothing can be saved. Another program holds the database, or the disk is nearly full |
-| "The phone line could not save something just now" on every page | Look at `/health` and the app's log. Fill in attendance by hand until it goes away. It leaves after the next phone report that works, or after ten minutes |
+| "Something from a phone call could not be saved just now" on every page | Look at `/health` and the app's log. Fill in attendance by hand until it goes away. It leaves after the next phone report that works, or after ten minutes |
 | "Sarvam is not answering just now" on every page | Attendance and danger by phone still work. Check the key, your credits and your internet. It goes away by itself |
 | "A backup model is filling in the records just now" on every page | Nothing to do. Sarvam 105B is not answering, and the app tries it again by itself every half minute |
 | The greeting says the wrong time of day | Set `SITE_TIMEZONE` in `.env`, such as `Asia/Kolkata`, and restart |
@@ -29,7 +29,7 @@
 | Phone calls stay open in the call log | The [webhook](phone-agent.md#7-webhook) is not connected |
 | A report does not show in attendance or requests | Look under **To check**. It came from another phone, or from a worker the manager has not approved yet |
 | A plan says "Not translated yet" | Save the plan again |
-| A challan could not be read | Take a sharper photo in good light, or add the material by hand |
+| A delivery note could not be read | Take a sharper photo in good light, or add the material by hand |
 | "Not connected" on Today | The app stopped or the network dropped. It tries again by itself |
 | `/tools` answers 503 | `AGENT_SECRET` is not set in `.env` |
 | `/tools` answers 401 | The secret in Sarvam is not the `AGENT_SECRET` in `.env` |

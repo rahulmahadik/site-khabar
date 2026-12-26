@@ -99,4 +99,4 @@ Sarvam does not sign the results of single calls. The app gives each call a rand
 4. Start it, answer, and say that you are safe. The page should show **Safe**. Try once without answering too: one more call comes after a minute.
 5. Empty the test list only when the workers have agreed and you are ready to use it for real.
 
-The demo never calls anyone, and says so. Its board fills with made-up calls, one worker for each language, and you can answer as one of them by speaking or typing.
+The demo never calls anyone, and says so. Its board fills with sample calls, one worker for each language, and you can answer as one of them by speaking or typing.

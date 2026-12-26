@@ -47,10 +47,10 @@ Plain code does the arithmetic and never saves the same report twice.
 1. The browser sends a recording with an id. The same id sent twice gives the same answer and saves nothing twice.
 2. Saaras turns it into text.
 3. The Decisions API scores every topic, danger, and yes or no in one request.
-4. A danger comes first. The console shows that it is being checked, and the line asks at once if the manager shall be alerted. A clear yes starts the alarm.
+4. A danger comes first. The console shows that it is being checked, and the agent asks at once if it should alert the manager. A clear yes starts the alarm.
 5. For each topic, Sarvam 105B fills in a fixed form, such as a day, an amount or a place.
 6. Code checks the form, works out dates and money, and asks if something is missing.
-7. It is noted, and the line says only what it noted. Later words can change or take out any of it: the model reads only the new words, and code puts them in the place of the old ones. At the end one clear yes saves days, money, leave and material. When only words for the manager were noted, they are passed on without a question, unless the caller takes them back.
+7. It is noted, and the agent says only what it noted. Later words can change or take out any of it: the model reads only the new words, and code puts them in the place of the old ones. At the end one clear yes saves days, money, leave and material. When only words for the manager were noted, they are passed on without a question, unless the caller takes them back.
 
 ## One turn on the phone
 
@@ -59,7 +59,7 @@ sequenceDiagram
     participant W as Worker
     participant A as Sarvam Voice Agent
     participant K as Site Khabar
-    W->>A: Calls the line
+    W->>A: Calls Site Khabar
     A->>K: Who has this number?
     K-->>A: The name, and a greeting in their language
     A->>W: Greets them by name
@@ -114,7 +114,7 @@ If the app does not know the number, it asks for an employee ID before anything 
 
 | File | What it holds |
 | --- | --- |
-| `app/conversation.py` | What the line says and does in a call |
+| `app/conversation.py` | What the agent says and does in a call |
 | `app/tools.py`, `app/hooks.py` | The same rules for a phone agent |
 | `app/agent_input.py` | Reads what the phone agent sends, and never guesses |
 | `app/rules.py` | Dates and wages |

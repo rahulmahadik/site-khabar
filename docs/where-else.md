@@ -9,7 +9,7 @@ The steps would stay the same. Someone speaks, it is noted, one yes at the end s
 | Place | What someone says | What happens next |
 | --- | --- | --- |
 | 1. Internet and cable providers | "The line is cut where they are digging the road" | The field team gets a call, and customers who ring hear that it is already known |
-| 2. Electricity | "A wire is down near the school" | Danger goes first: the caller is told to stay away, and asked if the control room shall be alerted |
+| 2. Electricity | "A wire is down near the school" | Danger goes first: the caller is told to stay away, and asked if the control room should be alerted |
 | 3. Water supply | "No water in our lane since morning" | Calls from one lane become one problem, and it stays open until the water is back |
 | 4. Roads and drains | "The drain outside the market is blocked" | It goes to the team for that area, and the caller hears when it is closed |
 | 5. Lift, AC and machine repair | "The lift in the second building has stopped" | It asks which building and what broke, and the manager picks who goes |
@@ -52,7 +52,7 @@ The steps would stay the same. Someone speaks, it is noted, one yes at the end s
 | Part | Only a change of words | Needs new code |
 | --- | --- | --- |
 | **Topics** | In [`construction.toml`](../app/words/construction.toml): the name of the place, what each topic we have means, its label, whether it goes to the supervisor or the manager, and whether it needs an answer | A new topic, such as litres of milk: what to ask, what to read back, where to save it, and the phone agent's tool. Also anyone to send it to besides a supervisor or a manager |
-| **Words** | The words to listen for and the danger words. The spoken lines in ten languages, which say "site" and "supervisor" | A few instructions to the models and some page texts name a building site, and those are in the code |
+| **Words** | The words to listen for and the danger words. The spoken lines in ten languages, which say "site" and "supervisor" | A few instructions to the models and some page texts name a construction site, and those are in the code |
 | **People** | The names, phones, languages and jobs, typed on the Workers page | Other kinds of people, such as customers, parents or residents. The app knows workers, supervisors, a manager and visitors |
 | **Pages** | Nothing | There is no setting to hide a page, such as wages or stock. The safety gear list is also in the code |
 | **Calls to a field team** | Nothing | Today a person starts the emergency alert, for all approved workers of a site. Calling one team about one report is not built |

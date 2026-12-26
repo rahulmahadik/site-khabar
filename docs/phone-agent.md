@@ -22,7 +22,7 @@ Workers can phone in through a [Sarvam Voice Agent](https://docs.sarvam.ai/voice
 - The app running at an HTTPS address that Sarvam can reach, with `AGENT_SECRET` set in `.env`. See [Setup](setup.md).
 - A Sarvam account with Voice Agents and an Indian phone number, rented from Sarvam or your own.
 
-**Eight tools do everything.** `find_caller`, `settle_identity`, `check_pin`, `leave_message`, `record_attendance`, `record_safety`, `other_request` and `confirm`. The agent passes the caller's own words to `other_request`, and the app sorts them the same way as on the browser line: times, the ride, wages, an advance, leave, material, tools, work updates, today's task, cancelling, and several things in one sentence. It also answers what the line can do and what the caller has told before. Without PINs you can leave out `check_pin`.
+**Eight tools do everything.** `find_caller`, `settle_identity`, `check_pin`, `leave_message`, `record_attendance`, `record_safety`, `other_request` and `confirm`. The agent passes the caller's own words to `other_request`, and the app sorts them the same way as in the browser: times, the ride, wages, an advance, leave, material, tools, work updates, today's task, cancelling, and several things in one sentence. It also answers what the agent can do and what the caller has told before. Without PINs you can leave out `check_pin`.
 
 **Or one tool for each kind of report.** The other ten tools below do the same with fields that the agent fills. They need no model on the app's side, so they are a little quicker and also work when Sarvam's models are down. You can use both.
 
@@ -33,7 +33,7 @@ Workers can phone in through a [Sarvam Voice Agent](https://docs.sarvam.ai/voice
 - **The greeting is kept once for each language.** After changing it, generate its translations again, and check that each one still holds the variable.
 - **Write tool names as they are**, such as `confirm`, without a prefix such as `tool:`.
 - **A caller from abroad may arrive with extra digits in front**, such as +91 or 0 before their own country code. Save the worker's real number with its country code. The app still finds them if exactly one worker fits, and asks for an ID if two do. Someone who registers by calling is saved without the extra +91 when no Indian number looks like that. When both are possible, their page warns you before you check them.
-- **The agent can mishear or word something differently.** The line says what it noted, and tells everything once more before it is saved.
+- **The agent can mishear or word something differently.** It says what it noted, and tells everything once more before it is saved.
 
 ## 1. Secret
 
@@ -390,7 +390,7 @@ Use at once when someone is hurt, or something is unsafe or could hurt someone, 
 
 Also takes the two fields for [another worker](#for-another-worker).
 
-An approved worker is asked in the reply if the manager shall be alerted. The alarm starts with their yes.
+An approved worker is asked in the reply if it should alert the manager. The alarm starts with their yes.
 
 ### 14. `request_material`
 
@@ -405,6 +405,9 @@ Use when the caller needs building material such as cement, sand, bricks or stee
 | `quantity` | number, as text | How much. 0 if not said |
 | `unit` | text | Unit in English, such as bags. Empty if not said |
 | `unit_said` | text | The same unit as the caller said it, in their own script. Empty if not said |
+| `needed_day` | text, one of: `not_said`, `today`, `tomorrow`, `day_after_tomorrow`, `monday`, `tuesday`, `wednesday`, `thursday`, `friday`, `saturday`, `sunday`, `date` | The day they need it, as said. The Hindi word कल means tomorrow here. Use date for a calendar date |
+| `needed_date` | whole number, as text | Day of the month, only when needed_day is date. Otherwise 0 |
+| `needed_month` | whole number, as text | Month number, only when needed_day is date and they say it. Otherwise 0 |
 | `summary` | text | One short sentence in the caller's language with only what they said |
 | `summary_en` | text | The same sentence in English |
 
@@ -469,17 +472,17 @@ curl -X POST <YOUR_ADDRESS>/tools/attendance \
   -d '{"interaction_id": "test-1", "phone": "+910000000001", "language_name": "Hindi", "day": "today", "part": "full"}'
 ```
 
-The number belongs to a made-up worker and is not a valid phone number. The answer says what was noted. Nothing is saved until `other_request` with `finished` asks if all is right, and `confirm` says yes.
+The number belongs to a sample worker and is not a valid phone number. The answer says what was noted. Nothing is saved until `other_request` with `finished` asks if all is right, and `confirm` says yes.
 
 ### When the app does not answer
 
 **If it fails** is what the agent says when the app gives no answer in time. It is the only help a caller has then, so fill it in for every tool. The same two lines are in every language in `app/words/languages`, as `app_down` and `danger_unsure`. If Sarvam offers to generate translations for the text, use those.
 
-To try it, stop the app and call the line. You should hear the plain default greeting, and then that the site system is not answering.
+To try it, stop the app and call the number. You should hear the plain default greeting, and then that the site system is not answering.
 
 ## 7. Webhook
 
-It closes the call in the call log and adds the transcript. The line works without it, but its calls then stay open in the log. Calls that came while the app was off are explained in [Setup](setup.md#calls-while-the-app-was-off).
+It closes the call in the call log and adds the transcript. The agent works without it, but its calls then stay open in the log. Calls that came while the app was off are explained in [Setup](setup.md#calls-while-the-app-was-off).
 
 1. Under **Settings**, then **Webhooks**, add `<YOUR_ADDRESS>/hooks/call-end`.
 2. Add the header `Authorization` with the value `Bearer <AGENT_SECRET>`.
@@ -496,7 +499,7 @@ It closes the call in the call log and adds the transcript. The line works witho
 
 1. In the console, add yourself under **Workers**, with + and your country code, and choose your language.
 2. Call the number. You should be greeted by name in that language.
-3. Say "I worked a full day today and two hours overtime". The line notes it and asks if there is more. Say "that is all", and then yes.
+3. Say "I worked a full day today and two hours overtime". The agent notes it and asks if there is more. Say "that is all", and then yes.
 4. Look under **Attendance**. The day is there, marked as told by phone.
 
 If something is different, see [Troubleshooting](troubleshooting.md). What has been tried so far is under [Known limits](limits.md).

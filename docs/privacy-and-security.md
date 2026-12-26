@@ -1,6 +1,6 @@
 # Privacy and security
 
-Workers trust the line with their pay, their leave and what goes wrong on site. This page says what is kept, who sees it and what leaves the machine.
+Workers trust the agent with their pay, their leave and what goes wrong on site. This page says what is kept, who sees it and what leaves the machine.
 
 ## What is kept
 
@@ -11,6 +11,8 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 
 **People from outside**, such as a driver, a supplier, a neighbour or a client: their name or company, their phone number if they called, what it was about, their words, and a mark if they gave one. If the manager has chosen a time under **Settings**, closed entries older than that are deleted. Without a time they stay. The manager can delete one at any moment, and the words of that call go with it. An issue made from it stays until it is removed as an issue.
 
+**Suppliers**, in the demo only: a sample name and number, and what was said in the demo calls.
+
 ## What is sent to Sarvam
 
 - Phone calls. The Sarvam Voice Agent hears and speaks the whole call, and gets the caller's number. It keeps its own call log in your Sarvam account, so check there what is kept and for how long.
@@ -20,7 +22,7 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 - Plans, announcements, alerts and summaries, to be translated or spoken.
 - For an announcement in someone's own voice: one short recording of the consent sentence, to check the words and to copy the voice. The app does not store it and saves no voice at Sarvam. The finished announcement is deleted when it stops or when someone deletes it.
 - What workers said, to be translated for whoever reads the console.
-- Photos of delivery challans.
+- Photos of delivery notes.
 - For a call back, when it is switched on: the worker's phone number, name and the name of the site, then the manager's answer once the worker has said their ID. The agent also hears the ID and the PIN.
 - The manager's reason or question, to be translated for the worker.
 - For emergency calls, when they are switched on: the phone numbers of approved workers who agreed to be called, the message, and what they answer.
@@ -31,7 +33,7 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 | --- | --- | --- | --- |
 | Look at attendance, plan, issues, leave, material, stock, gear and reports | Yes | Yes | Yes |
 | Look at wages, payments, advances, calls, changes and the morning summary | No | Yes | Yes |
-| Use the worker line | No | Yes | Yes |
+| Talk to the agent in the browser | No | Yes | Yes |
 | Attendance, plan, issues, stock, gear, announcements, daily report | No | Yes | Yes |
 | Look at what visitors told, close it or make it an issue | No | Yes | Yes |
 | Delete what a visitor told | No | No | Yes |
@@ -40,7 +42,7 @@ Workers trust the line with their pay, their leave and what goes wrong on site. 
 | Approve money, leave and material, ask the worker about it, have them called | No | No | Yes |
 | Workers, wages, payments, settings, sites and supervisor logins | No | No | Yes |
 
-A supervisor who is limited to one site sees and changes only that site, also on the worker line.
+A supervisor who is limited to one site sees and changes only that site, also when they talk to the agent.
 
 A guest sees no wages, payments or advances. Call words, changes and the morning summary can mention money in passing, so guests do not see those either. A guest still sees names, attendance and issues, and money someone mentions in another kind of report is not filtered out.
 
@@ -48,16 +50,16 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 
 - Only an approved worker makes records and alarms at once. A name or an ID is a claim.
 - **A caller's number can be faked.** Knowing the number is a help and not proof, so look at the change log and talk to people when something seems wrong.
-- A danger is always taken, from anyone. From a worker's own phone, or from someone who gave a worker's ID, the line asks if the manager shall be alerted, and the yes starts the alarm. The second kind is marked "from another phone, please confirm". From anyone else a person has to confirm it before the alarm starts. Calls to all workers only ever start when a manager presses and confirms.
+- A danger is always taken, from anyone. From a worker's own phone, or from someone who gave a worker's ID, the agent asks if it should alert the manager, and the yes starts the alarm. The second kind is marked "from another phone, please confirm". From anyone else a person has to confirm it before the alarm starts. Calls to all workers only ever start when a manager presses and confirms.
 - People from outside need no ID. About the site they hear only what the manager has written under **Settings**, **What visitors may hear**, and nothing about workers, money, plans or dangers, and what they tell changes no other record by itself.
-- Numbers from any country are kept in one form, with + and the country code. If a number could belong to two workers, the line asks for an ID.
+- Numbers from any country are kept in one form, with + and the country code. If a number could belong to two workers, the agent asks for an ID.
 - A site can turn on 4 digit worker PINs. They are off by default. The right PIN on another phone is enough for reports about work, tools and material. Attendance, wages and advances still wait for a check, and money is still not told.
 - Three wrong tries lock a PIN for 30 minutes, counted over all calls. The PIN is compared by code and kept as a salted hash. Four digits are easy to guess for someone who has the database file, so do not reuse a bank PIN.
 - The PIN is removed from the words of a call before they are stored here. Sarvam still hears it, and a phone agent's own transcript can hold it.
 - If fetching missed calls is switched on, the app asks Sarvam for the calls from the times it was off, with their numbers and words. It is off by default. A PIN is taken out of these too, if the worker's ID was also said.
 - What a blocked caller says is not kept, and neither is the transcript. Only the time and the number of the call are kept, and a danger with its words.
 - Anything else that is said from another phone waits for a check and does not count until it is approved.
-- Wages, plans and answers are told only on the worker's own phone. When the line calls a worker back, whoever picks up has to say the employee ID, and the PIN if the site uses PINs, before they hear a word about the request. If several workers share a phone, any of them can say another's ID and hear it.
+- Wages, plans and answers are told only on the worker's own phone. When the agent calls a worker back, whoever picks up has to say the employee ID, and the PIN if the site uses PINs, before they hear a word about the request. If several workers share a phone, any of them can say another's ID and hear it.
 
 ## How the app protects itself
 

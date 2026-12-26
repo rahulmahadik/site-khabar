@@ -9,6 +9,7 @@ It is not an emergency service. In an emergency call 112.
 - It needs the internet. [What happens when something is down](troubleshooting.md#when-something-is-down).
 - A phone line takes only so many calls at once: 4 on Sarvam's pay as you go, 10 on the Pro plan. [What happens above that](phone-agent.md#when-many-people-call-at-once).
 - It keeps records, not legal documents. Wages have no tax, provident fund or other deductions.
+- Asking suppliers is only in the demo, with sample suppliers and demo calls. No phone line is connected to it.
 - It suits a few sites, not a large company. There is no iPhone app.
 
 **What has been tried**
@@ -16,7 +17,7 @@ It is not an emergency service. In an emergency call 112.
 - All testing is my own. No worker on a real site has used it yet.
 - Real phone calls: attendance with overtime, and a danger, in Hindi and Marathi.
 - The ten Indian languages: in the browser with the real models, but with computer-made speech. Real voices and a noisy site will be harder.
-- The [Android app](mobile.md): only on an emulator, with made-up people. The pages: at phone and tablet sizes in a browser on a computer.
+- The [Android app](mobile.md): only on an emulator, with sample data. The pages: at phone and tablet sizes in a browser on a computer.
 
 **What has not been tried for real**
 

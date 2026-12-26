@@ -10,7 +10,7 @@ The first eight rows use the [70 sentences in ten languages](how-well-it-works.m
 
 <!-- products: written by evals/benchmarks.py -->
 
-| Product | Its job here | Right | Middle | Slow | Price of one use |
+| Product | Its job here | Right | Typical | Slow | Price of one use |
 | --- | --- | --- | --- | --- | --- |
 | Saaras v4 | Hears every fact in a sentence | 68 of 70 | 0.6 s | 0.9 s | 2.6 paise |
 | Sarvam Prism | Finds the topic | 70 of 70 | 0.2 s | 0.4 s | 0.54 paise |
@@ -28,8 +28,8 @@ The first eight rows use the [70 sentences in ten languages](how-well-it-works.m
 <!-- products: end -->
 
 - **Bulbul and voice cloning** are judged by what Saaras hears in their sound. That says that the words are clear, not that the voice is pleasant or like the person. The sample for the cloned voice was itself a computer voice.
-- **Document AI** read six made-up delivery papers: clear, in Hindi, tilted, blurred, sideways and in a font like handwriting. Real handwriting and crumpled paper were not tried. Its time includes waiting, and the app looks once a second.
-- **Voice Agents** cannot be judged from here. In 6 real test calls there were 20 exchanges, with 11 seconds in the middle from one answer to the next. That includes the agent reading the answer aloud and the person talking. How long the agent itself took is not kept.
+- **Document AI** read six sample delivery notes: clear, in Hindi, tilted, blurred, sideways and in a font like handwriting. Real handwriting and crumpled paper were not tried. Its time includes waiting, and the app looks once a second.
+- **Voice Agents** cannot be judged from here. In 6 real test calls there were 20 exchanges, with typically 11 seconds from one answer to the next. That includes the agent reading the answer aloud and the person talking. How long the agent itself took is not kept.
 
 ### On a loud site
 
@@ -73,7 +73,7 @@ From the first word to the saved record, in the browser, on one laptop. The repl
 
 <!-- itself: written by evals/benchmarks.py -->
 
-| What | Samples | Right, or middle | Slow end |
+| What | Samples | Right, or typical | Slow end |
 | --- | --- | --- | --- |
 | From speech to the right saved record | 70 | 69 of 70 |  |
 | Danger noticed on the way | 30 | 30 of 30 |  |
@@ -102,7 +102,7 @@ The misses in the newer cases. Those of the 70 sentences are in [How well it wor
 
 <!-- misses: end -->
 
-- **"Not two, three helmets" was understood as one helmet**, in Marathi. The line read "one helmet" back before the yes, so the worker could have said no.
+- **"Not two, three helmets" was understood as one helmet**, in Marathi. The agent read "one helmet" back before the yes, so the worker could have said no.
 - **Dictate wrote overtime with another spelling** than my list has. A reader would not notice it.
 - **I worked on the app with the 70 sentences in view**, so their results are not from unseen sentences.
 

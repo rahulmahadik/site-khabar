@@ -1,40 +1,89 @@
 <div align="center">
 
-[<picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/opening-phone-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/opening-still.webp"><source media="(max-width: 600px)" srcset="docs/images/opening-phone.webp"><img src="docs/images/opening.webp" width="100%" alt="Site Khabar. One call, and the day's small jobs are done. A worker says in Hindi that they worked the full day and need an advance. Both are noted, saved after one yes and shown on the manager's screen. The manager approves, the worker is told, and a danger turns the screen red."></picture>][demo]
+[![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml)
+![3,300+ tests](https://img.shields.io/badge/Tests%20written-3%2C300%2B-1c7a45)
+![Coverage 96%](https://img.shields.io/badge/Coverage-96%25-1c7a45)
+[![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Built%20with%20Sarvam%20AI-11%20products-f5a300)](#built-with-sarvam)
+![11 languages](https://img.shields.io/badge/Languages-11-f5a300)
+![Python 3.15](https://img.shields.io/badge/Python-3.15-1d2a45)
+![FastAPI](https://img.shields.io/badge/FastAPI-1d2a45)
+![SQLite](https://img.shields.io/badge/SQLite-1d2a45)
+![Flutter Android app](https://img.shields.io/badge/Flutter-Android%20app-1d2a45)
+[![MIT license](https://img.shields.io/badge/License-MIT-586679)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/rahulmahadik/site-khabar/main?label=Last%20commit&color=586679)](https://github.com/rahulmahadik/site-khabar/commits/main)
 
-**A voice AI agent for construction sites. Workers just speak, in ten Indian languages or English.**
+[![Live demo](https://img.shields.io/badge/Live%20demo-f5a300?style=for-the-badge)][demo]
+[![Demo video](https://img.shields.io/badge/Demo%20video-34507a?style=for-the-badge)][video]
 
-### [▶ Try the live demo][demo] · [Watch the film][film] · [Run it](#run-it)
+<img src="app/static/logo.svg" width="72" alt="">
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) [![MIT licence](https://img.shields.io/badge/Licence-MIT-586679)](LICENSE)
+# Site Khabar
 
-Solo entry for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track
+**The voice AI agent for construction sites**
+
+Workers, supervisors, managers and suppliers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.
+
+Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track
+
+[Live demo][demo] · [Demo video][video] · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Guides](#documentation)
+
+<picture><source media="(max-width: 600px)" srcset="docs/images/banner-phone.webp"><img src="docs/images/banner.webp" width="100%" alt="A construction site in the evening. A worker says: attendance done. A supervisor: daily report. A manager: advance approved. A supplier: 50 bags, tomorrow. Site Khabar in the middle: all your site updates in one place."></picture>
 
 </div>
 
-## One call, step by step
+## Why
 
-<p align="center">
-<img src="docs/images/step-1.webp" width="272" alt="1. The worker speaks. In Hindi: I need an advance of two thousand rupees for medicine">
-<img src="docs/images/step-2.webp" width="272" alt="2. It is noted and read back. The line has noted an advance of 2,000 rupees">
-<img src="docs/images/step-3.webp" width="272" alt="3. One yes saves it. The line asks if everything is right, and the worker says yes">
-<img src="docs/images/step-4.webp" width="272" alt="4. The manager sees it, in English and in the worker's own words, with Approve and Refuse">
-<img src="docs/images/step-5.webp" width="272" alt="5. The manager answers: approved, come to the office after four">
-<img src="docs/images/step-6.webp" width="272" alt="6. The worker is told, in Hindi">
-<img src="docs/images/step-7.webp" width="272" alt="7. A danger goes straight to the top, in red on the manager's screen">
-</p>
+On a construction site the small jobs of the day wait: attendance, an advance, a broken tool, a delivery. They are told in passing, then written down late or forgotten.
 
-[A whole call, word for word](docs/user-guide.md#one-call-word-for-word)
+## Features
+
+**Workers**
+- **Attendance:** say the day and the overtime, and one yes saves it.
+- **Requests:** ask for leave, an advance, material or a tool, and hear the answer on the next call.
+- **Danger:** say it once, and after your yes the manager gets the alert.
+
+**Supervisors**
+- **Daily report:** speak it, and it is written down for you.
+- **Plan and checks:** set the work of the day, and check what was not certain.
+
+**Managers**
+- **Decisions:** approve requests, see the wages, and announce news in every worker's language.
+
+**Suppliers and visitors**
+- **Suppliers:** the agent asks for stock, price and day, and the manager picks. In the demo only.
+- **Visitors:** leave a message or feedback by phone, or with the code at the gate.
+
+[Everything it does](docs/what-it-does.md)
+
+## Demo
+
+[<picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/opening-phone-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/opening-still.webp"><source media="(max-width: 600px)" srcset="docs/images/opening-phone.webp"><img src="docs/images/opening.webp" width="100%" alt="One call, and the day's small jobs are done. A worker says in Hindi that they worked the full day and need an advance. Both are noted, saved after one yes and shown on the manager's screen. The manager approves, the worker is told, and a danger is alerted at once."></picture>][demo]
+
+**Watch the demo (2 min)**
+
+[<img src="docs/images/demo-video.webp" width="560" alt="Product demo, 2 minutes. A worker asks for an advance of 2,000 rupees in Hindi, and the manager's screen shows it approved">][video]
+
+Sample data. All voices are Sarvam Bulbul.
+
+## Try it in one minute
+
+No sign-up and no microphone needed. [Open the live demo][demo]
+
+| Press | Look for |
+| --- | --- |
+| **Advance**, then **Nothing more** and **Yes** | The amount is read back, and only the yes saves it |
+| **See the manager's screen**, then **Requests** | The same advance waits there, with **Approve** and **Refuse** |
+| **Danger**, then **Yes** | The agent asks at once, and the manager gets the alert |
 
 ## Built with Sarvam
 
 | Product | Its job |
 | --- | --- |
 | Voice Agents | Answers the phone |
-| Saaras | Hears the worker in the browser |
+| Saaras | Hears the caller in the browser |
 | Bulbul | Speaks every answer |
-| Sarvam 105B | Finds the day, the sum, the place |
-| Prism | Notices a danger and a clear yes |
+| Sarvam 105B | Finds the day, the amount, the place |
+| Prism | Sorts the request, spots danger, confirms the yes |
 | Mayura | Translates answers, plans and alerts |
 | Dictate | Writes down the daily report |
 | Document AI | Reads the photo of a delivery note |
@@ -44,35 +93,15 @@ Solo entry for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-e
 
 [Why each one, and where it is in the code](docs/sarvam.md)
 
-## The film
-
-[![A danger report on the manager's screen, with a play button](docs/images/film.webp)][film]
-
-Made-up people, and all voices are Sarvam Bulbul. Short of time? [The danger alert in 15 seconds][clip].
-
-## The app
-
-**Android app for the worker and the manager.** [What it does](docs/mobile.md)
-
-![Five screens of the app: start, a talk, the worker's requests, Today and a request to answer](docs/images/app-wide.webp)
-
 ## How it works
 
-![The worker speaks to a Sarvam Voice Agent on the phone or to Saaras in the browser. My code checks, counts and saves after a clear yes, and asks Prism, Sarvam 105B and Bulbul. The manager sees it and answers.](docs/images/how-it-works.webp)
+![The caller speaks to a Sarvam Voice Agent on the phone or to Saaras in the browser. Site Khabar checks, counts and saves after a clear yes, and asks Prism, Sarvam 105B and Bulbul. The manager sees it and answers.](docs/images/how-it-works.webp)
 
 [One request, step by step](docs/architecture.md#one-request-step-by-step)
 
-## How well it works
+## Quick start
 
-| **69 of 70** | **30 of 30** | **66 of 73** |
-| --- | --- | --- |
-| spoken sentences became the right record | dangers were noticed | everyday sentences, new to the app, were understood |
-
-My own small check in ten languages, with computer voices and typed words. The single steps were asked on 25 December 2026, the whole path on 26 December. [How it was checked, and every miss](docs/how-well-it-works.md)
-
-## Run it
-
-You need [uv](https://docs.astral.sh/uv/). This opens a made-up site at http://localhost:8010 and calls nobody.
+You need [uv](https://docs.astral.sh/uv/). This opens a sample site at http://localhost:8010 and calls nobody.
 
 ```sh
 git clone https://github.com/rahulmahadik/site-khabar && cd site-khabar
@@ -81,18 +110,41 @@ uv run python -m app.demo
 
 To speak freely, put a Sarvam API key in `.env`. [Setup](docs/setup.md) has the rest.
 
-## Guides
+## Results
 
-[User guide, also in Hindi](docs/user-guide.md) · [Setup](docs/setup.md) · [Phone agent](docs/phone-agent.md) · [Architecture](docs/architecture.md) · [Privacy and security](docs/privacy-and-security.md) · [API](docs/api.md) · [**All guides**](docs/README.md)
+| **69 of 70** | **30 of 30** | **66 of 73** | **51 of 66** |
+| --- | --- | --- | --- |
+| spoken sentences became the right record | dangers were noticed | everyday sentences, new to the app, were understood | newer and harder sentences were understood at the first try |
+
+My own small check in ten languages, with computer voices and typed words, on 25 and 26 December 2026. [How it was checked, and every miss](docs/how-well-it-works.md) · [Every claim with its limit](docs/proof.md)
+
+## Android app
+
+For the worker and the manager. [What it does](docs/mobile.md)
+
+![Five screens of the app: start, a talk, the worker's requests, Today and a request to answer](docs/images/app-wide.webp)
+
+## Documentation
+
+| Guide | For |
+| --- | --- |
+| [User guide](docs/user-guide.md) | Managers, supervisors and workers, also in Hindi |
+| [Setup](docs/setup.md) and [Phone agent](docs/phone-agent.md) | Running it, and connecting a phone number |
+| [Architecture](docs/architecture.md) and [API](docs/api.md) | How a spoken sentence becomes a record |
+| [Privacy and security](docs/privacy-and-security.md) | What is kept, and who sees it |
+| [All guides](docs/README.md) | The full list |
+
+**Tech stack:** Python, FastAPI, SQLite, HTMX, Tailwind CSS, Flutter and Sarvam AI.
+
+**Folders:** `app` the server and its pages · `mobile` the Android app · `docs` the guides · `evals` the checks of the models · `tests` the tests
 
 ## Limits
 
-It is not an emergency service: in an emergency call 112. [Known limits](docs/limits.md)
+It is not an emergency service: in an emergency call 112. It can mishear, so it reads back before it saves. [Known limits](docs/limits.md)
 
-## Licence
+## License
 
-[MIT](LICENSE). Type: [Anek](https://github.com/EkType/Anek). Icons: [Lucide](https://lucide.dev). Their licences are in `app/static` and `mobile/fonts`.
+[MIT](LICENSE). Type: [Anek](https://github.com/EkType/Anek). Icons: [Lucide](https://lucide.dev). Their licenses are in `app/static` and `mobile/fonts`.
 
-[film]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@0fc1e89446180a76cb185928de70442b50091975/docs/film.mp4
-[clip]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@0fc1e89446180a76cb185928de70442b50091975/docs/danger-alert.mp4
+[video]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@0fc1e89446180a76cb185928de70442b50091975/docs/film.mp4
 [demo]: https://protest-acre-aware-counsel.trycloudflare.com

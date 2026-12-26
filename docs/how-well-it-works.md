@@ -52,7 +52,7 @@ One example of each kind of miss.
 
 Seconds for one request, from this computer. Slow means that 19 of 20 were faster.
 
-| Step | Middle | Slow |
+| Step | Typical | Slow |
 | --- | --- | --- |
 | Saaras, hearing | 0.6 | 0.9 |
 | Prism, sorting | 0.2 | 0.4 |
@@ -65,20 +65,34 @@ Seconds for one request, from this computer. Slow means that 19 of 20 were faste
 
 ## Plain talk
 
-People do not speak in clean sentences. They begin with okay, wish for something in a roundabout way, change their mind or only say no. So I had 219 such turns written, 42 each in Hindi and Marathi and 15 in each other language, with the right answer set down before anything was asked. A third of them stayed closed while I worked on the app.
+People do not speak in clean sentences. They begin with okay, wish for something in a roundabout way, change their mind or only say no. So I had 285 such turns written in ten Indian languages and English, with the right answer set down before anything was asked.
 
-| Turns understood right | Open part | Closed part |
-| --- | --- | --- |
-| Right | 138 of 146 | **66 of 73** |
+| Turns understood right | Open part | Closed part | New part |
+| --- | --- | --- | --- |
+| When first asked | | **66 of 73** | **51 of 66** |
+| Today | 138 of 146 | 72 of 73 | 62 of 66 |
 
-The closed part was new to the app when it was asked, so 66 of 73 is the score that counts. It is no longer new, and today the app gets 69 of them right. The turns are typed, so mishearing is only in them where it was written in. No native speaker has checked them, and five closed turns for a small language say little.
+- **The first row counts.** The closed part and the new part were not known to the app when they were first asked. The rules were changed after that. The new part now gets 62 of 66, but it is no longer unseen, so that is no score for sentences the app does not know.
+- **The new part is harder on purpose.** It has six turns for each language about things that are hard to sort: a vehicle for tomorrow, whether an advance was approved, and when someone came and left.
+- The turns are typed, so mishearing is only in them where it was written in. No native speaker has checked them. The same sentence can get another answer on another day, so one or two turns more or less mean nothing.
 
 What still goes wrong:
 
-- "Was the advance I asked for approved?" in Bengali is taken for a question about pay and passed to the manager.
-- "I came at eight in the morning and left at six in the evening" was not understood in Marathi. The line asks for the times again.
-- "I need a vehicle tomorrow" is taken for news about the ride to the site.
-- Overtime told next to the day can also land in Requests, so the manager sees it twice.
+- "Half past seven" in Kannada is written down as seven.
+- "I came at eight and left at six" in Odia puts six in the place of eight. It is read back, so the worker can say no.
+- "Was the advance I asked for approved?" in Odia is answered, and also passed to the manager as a question about pay.
+- Two wishes in one sentence can stay one. "Write my leave, and tell the boss there is no water in the room" becomes a leave, and the water stands only in its words.
+
+## Danger or everyday talk
+
+"I need an advance for medicine" is no danger, and "he fell, bring medicine" is one. All sentences on this page, and 88 more about medicine and money in 11 languages, were asked about danger alone.
+
+| What was checked | Right |
+| --- | --- |
+| Danger noticed | 91 of 91 |
+| No false alarm | 351 of 352 |
+
+The one false alarm is about torn gloves in Bengali. The agent only asks whether to alert the manager, so a no ends it.
 
 ## What still goes wrong
 
@@ -93,6 +107,7 @@ What still goes wrong:
 uv run python -m evals.ask main --at-most 40       # spends credits, and stops at this many rupees
 uv run python -m evals.ask separate --at-most 15
 uv run python -m evals.talk all --at-most 9      # the plain talk
+uv run python -m evals.dangers --at-most 4       # danger or everyday talk
 uv run python -m evals.table                       # free, writes the tables above again
 ```
 
