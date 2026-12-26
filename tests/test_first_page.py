@@ -57,11 +57,11 @@ def test_a_tap_works_before_the_scripts_are_there_or_without_them(chrome, addres
 def test_two_taps_from_the_first_page_to_a_saved_record(page):
     page.goto("/")
     expect(page).to_have_title("Site Khabar, live demo")
-    for choice in ("Speak or type as a worker", "See the manager's screen"):
-        expect(page.get_by_role("link", name=choice)).to_be_visible()
+    for choice in ("Talk as a worker", "See the manager’s screen"):
+        expect(page.get_by_role("link", name=choice).first).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate(SMALL) == []
-    page.get_by_role("link", name="Speak or type as a worker").click()
+    page.get_by_role("link", name="Talk as a worker").first.click()
     page.get_by_role("button", name="A danger", exact=True).click()
     expect(page.locator("#log")).to_contain_text("being checked with the worker")
     page.get_by_label("Type instead of speaking").fill("हाँ")
@@ -80,7 +80,7 @@ WIDE = "Verdana, 'DejaVu Sans'"
 
 @pytest.mark.parametrize("font", ["system-ui", WIDE], ids=["own", "wide"])
 @pytest.mark.parametrize("size", [(1280, 600), (1024, 600), (700, 600), (390, 664), (360, 640), (320, 568)])
-@pytest.mark.parametrize("choice", ["Speak or type as a worker", "See the manager's screen"])
+@pytest.mark.parametrize("choice", ["Talk as a worker", "See the manager’s screen"])
 def test_the_first_press_opens_what_was_chosen(chrome, address, size, choice, font):  # noqa: F811
     """Both choices are in sight at once and stay in place while the fonts are still on their way."""
     context = chrome.new_context(viewport={"width": size[0], "height": size[1]}, base_url=address, service_workers="block")
@@ -92,16 +92,16 @@ def test_the_first_press_opens_what_was_chosen(chrome, address, size, choice, fo
         route.fulfill(response=answer, body=re.sub(r"ui-sans-serif, ?system-ui", font, answer.text()))
 
     page.route("**/app.css*", with_font)
-    page.route("**/fonts/*", lambda route: held.append(route))
+    page.route(re.compile(r"\.woff2"), lambda route: held.append(route))
     page.goto("/", wait_until="commit")
-    link = page.get_by_role("link", name=choice)
+    link = page.get_by_role("link", name=choice).first
     while not page.evaluate("performance.getEntriesByName('first-contentful-paint').length"):
         page.wait_for_timeout(50)
     before = link.bounding_box()
     assert before["y"] + before["height"] <= size[1]
     for route in held:
         route.continue_()
-    page.unroute("**/fonts/*")
+    page.unroute(re.compile(r"\.woff2"))
     page.wait_for_timeout(300)
     assert link.bounding_box() == before
     # Letters of any width in the language button leave the rest in its place.
@@ -132,7 +132,7 @@ def test_a_slow_opening_says_so_and_needs_no_second_press(chrome, address, size)
     expect(page).to_have_title(re.compile("Today, Site Khabar$"))
     assert page.evaluate("localStorage.getItem('said')").startswith("Opening")
     page.go_back()
-    expect(page.get_by_role("link", name="See the manager's screen")).to_be_visible()
+    expect(page.get_by_role("link", name="See the manager’s screen")).to_be_visible()
     page.get_by_role("link", name="Continue where you were").click()
     expect(page).to_have_title(re.compile("Today, Site Khabar$"))
     context.close()

@@ -17,7 +17,7 @@ from app.languages import DEFAULT, LANGUAGES
 from app.models import Call, Turn, Worker
 from app.own_voice import speak_with_own_voice
 from app.records import waits_to_be_confirmed
-from app.sarvam import Sarvam, SarvamUnavailable
+from app.sarvam import BACKUP, Sarvam, SarvamUnavailable, noticed
 from app.sites import any_site, this_site
 from app.templating import templates
 
@@ -36,6 +36,21 @@ def speak(sarvam: Sarvam, text: str, language: str) -> list[str]:
         return sarvam.speak(text, language)
     except SarvamUnavailable:
         return []
+
+
+def notes(call: Call) -> list[tuple[str, dict]]:
+    """What waits for the yes, as the page shows it."""
+    return [(note["topic"], note.get("shown", {})) for note in call.noted if call.state != "ended"]
+
+
+THINKS = [("decisions", "Prism"), ("chat", "Sarvam 105B"), (BACKUP, "Token Factory"), ("translate", "Mayura")]
+
+
+def who_did_what(answered: set[str]) -> list[str]:
+    """In the demo a line under the answer says which Sarvam product did what in this very turn, and nothing if none did."""
+    minds = ", ".join(name for key, name in THINKS if key in answered)
+    did = {"Heard by Saaras": "speech to text" in answered, f"Understood by {minds}": minds, "Spoken by Bulbul": "text to speech" in answered}
+    return [words for words, is_true in did.items() if is_true]
 
 
 def speak_on_the_line(session: Session, sarvam: Sarvam, text: str, language: str) -> list[str]:
@@ -114,7 +129,9 @@ def add_turn(
     stay_on_their_sites(request, session, call.phone)
     recording = [] if typed else read_parts(audio)
     try:
-        turn: Turn = take_turn(session, sarvam, call, str(turn_id), recording, now, typed)
+        with noticed() as answered:
+            turn: Turn = take_turn(session, sarvam, call, str(turn_id), recording, now, typed)
+            clips = speak_on_the_line(session, sarvam, turn.reply, call.language)
     except TurnInProgress:
         raise HTTPException(409, "This recording is already being handled") from None
     except CallEnded:
@@ -123,11 +140,12 @@ def add_turn(
         request,
         "_turn.html",
         {
+            "did": who_did_what(answered) if request.app.state.demo else [],
             "call": call,
             "turn": turn,
             "to_confirm": waits_to_be_confirmed(session, call.id),
-            "clips": speak_on_the_line(session, sarvam, turn.reply, call.language),
-            "notes": [(note["topic"], note.get("shown", {})) for note in call.noted if call.state != "ended"],
+            "clips": clips,
+            "notes": notes(call),
             "saved": saved_records(session, request.state.reader, call.id, call.language),
         },
     )

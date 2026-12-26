@@ -12,7 +12,7 @@ from app import hours, rules, samples
 from app.callers import names_of
 from app.config import SITE_TIMEZONE, STATIC
 from app.hindi import page_in_hindi
-from app.languages import LANGUAGES, NAMES, supported
+from app.languages import LANGUAGES, NAMES, say, supported
 from app.models import Call, CallEnd
 from app.reading import translate_missing
 from app.spoken_clips import clip_address
@@ -187,4 +187,5 @@ templates.env.globals.update(
     samples=samples,
     ready_to_say=samples.to_say,
     icon=icon,
+    line=say,
 )

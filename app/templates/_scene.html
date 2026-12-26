@@ -1,0 +1,22 @@
+{# The building site of the film and the app at sunset, drawn as code and in layers. #}
+<div class="scene" aria-hidden="true">
+  <i class="sun"></i>
+  {% for at in range(4) %}<svg class="cloud cloud-{{ at + 1 }}" viewBox="0 0 208 44"><path d="M0 44c0-14 12-20 26-18c4-18 24-26 42-20c12-12 40-10 48 8c18-6 38 2 40 18c14 0 24 4 24 12z"/></svg>{% endfor %}
+  <svg class="town" viewBox="30 -170 900 170" preserveAspectRatio="xMidYMax slice"><path d="M0 0v-90h80v-50h70v80h90v-120h64v90h110v-60h80v100h90v-130h70v80h110v-60h116v-40h90v110h120v-70h90v160z"/></svg>
+  <svg class="crane" viewBox="-440 -750 700 750">
+    <path d="M-11 0V-692M11 0V-692" class="steel"/><path class="steel thin" d="{% for step in range(17) %}M-11 {{ -672 + step * 40 }}L11 {{ -634 + step * 40 }}{% endfor %}"/>
+    <path d="M-20-700h46v40h-46z" class="solid"/><path d="M-15-694h20v18h-20z" fill="#f5a300" opacity=".8"/>
+    <g class="jib"><path class="steel" d="M-430-684H250M-430-664H250M0-742L-330-684M0-742L200-684M0-692v-50"/><path class="steel thin" d="{% for step in range(17) %}M{{ -430 + step * 40 }}-664L{{ -410 + step * 40 }}-684{% endfor %}"/><path d="M190-690h60v52h-60z" class="solid"/>
+      <g class="load"><path class="steel thin" d="M-330-664V-520"/><path d="M-364-520h68v34h-68z" fill="#ee8238"/><path d="M-364-506h68v6h-68z" fill="#f7ead0"/></g></g>
+  </svg>
+  <svg class="house" viewBox="-30 -780 970 780">
+    <defs><radialGradient id="lamp"><stop stop-color="#fff0c2"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient></defs>
+    <g fill="#1d2a40">{% for f in range(3) %}{% for i in range(5) %}{% if (f * 2 + i) % 3 %}<path d="M{{ i * 168 + 9 }} {{ -(f + 1) * 122 + 17 }}h150v105h-150z"/>{% endif %}{% endfor %}{% endfor %}</g>
+    {% for i, f in [(2, 1), (4, 2), (3, 4), (4, 0), (1, 3)] %}<g class="room room-{{ loop.index }}"><path d="M{{ i * 168 + 9 }} {{ -(f + 1) * 122 + 17 }}h150v105h-150z" fill="#f8c75c" opacity=".5"/><circle cx="{{ i * 168 + 84 }}" cy="{{ -(f + 1) * 122 + 51 }}" r="60" fill="url(#lamp)"/><path d="M{{ i * 168 + 84 }} {{ -(f + 1) * 122 + 17 }}v34" stroke="#f7ead0" stroke-width="4"/><circle cx="{{ i * 168 + 84 }}" cy="{{ -(f + 1) * 122 + 51 }}" r="9" fill="#fff6dc"/></g>{% endfor %}
+    {% for x, y, vest in [(560, -488, "#ee8238"), (230, -732, "#f5a300")] %}<path d="M{{ x }} {{ y - 40 }}h7v40h-7zM{{ x + 13 }} {{ y - 40 }}h7v40h-7z" fill="#121b2b"/><rect x="{{ x - 3 }}" y="{{ y - 78 }}" width="26" height="42" rx="6" fill="{{ vest }}"/><circle cx="{{ x + 10 }}" cy="{{ y - 88 }}" r="10" fill="#96603c"/><path d="M{{ x - 3 }} {{ y - 91 }}a13 13 0 0 1 26 0z" fill="#ffc64d"/>{% endfor %}
+    <path fill="#121b2b" d="{% for f in range(1, 7) %}M-26 {{ -f * 122 }}h892v17h-892z{% endfor %}{% for i in range(6) %}M{{ i * 168 - 9 }}-732h18v732h-18z{% endfor %}"/>
+    <path stroke="#121b2b" stroke-width="3" d="{% for i in range(6) %}{% for rod in (-6, 0, 6) %}M{{ i * 168 + rod }}-732v-34{% endfor %}{% endfor %}"/>
+    <path stroke="#121b2b" stroke-width="6" d="M884 0V-742M932 0V-742"/><path stroke="#121b2b" stroke-width="3.5" fill="none" d="{% for f in range(12) %}M880 {{ -10 - f * 62 }}h56l-54-58{% endfor %}"/>
+  </svg>
+  <i class="ground"></i>
+</div>

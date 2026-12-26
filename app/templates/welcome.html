@@ -1,46 +1,66 @@
-{% extends "base.html" %}
-{% block title %}Site Khabar, live demo{% endblock %}
-{% block outside %}
-<div class="flex min-h-dvh flex-col bg-side text-white">
-  <header class="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-3 sm:px-8 sm:py-5">
-    <p class="flex shrink-0 items-center gap-3 text-lg font-semibold whitespace-nowrap"><span class="grid size-9 place-items-center rounded-lg bg-amber text-xl text-slate-900">{{ icon("hard-hat") }}</span>Site Khabar</p>
-    {% with language_button = "flex min-h-11 max-w-full cursor-pointer items-center gap-2 rounded-lg border border-white/20 px-3 text-sm font-medium transition hover:bg-white/10", language_label = "truncate" %}{% include "_language.html" %}{% endwith %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1626">
+  <title>Site Khabar, live demo</title>
+  <meta name="description" content="One call, and the day's small jobs on a building site are done. A voice AI agent for workers in ten Indian languages and English.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23131c29'/><path d='M7 20a9 9 0 0 1 18 0zM5 22h22v3H5z' fill='%23f5a300'/></svg>">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Site Khabar">
+  <meta property="og:description" content="One call, and the day's small jobs on a building site are done.">
+  <meta property="og:image" content="{{ request.base_url }}{{ asset('start/share.jpg')[1:] }}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A worker with a phone on a building site at sunset, and the words of a call beside them">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="{{ asset('start/latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <style>@font-face { font-family: Anek; src: url({{ asset('start/latin.woff2') }}) format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0000-02FF, U+2000-20CF, U+2100-22FF; }</style>
+  <link rel="stylesheet" href="{{ asset('start/start.css') }}">
+  <script src="{{ asset('start/start.js') }}" defer></script>
+</head>
+<body>
+<main>
+<section class="first">
+  {% include "_scene.html" %}
+  <header>
+    <p class="name"><span>{{ icon("hard-hat") }}</span>Site Khabar</p>
+    {% with language_button = "language", language_label = "" %}{% include "_language.html" %}{% endwith %}
   </header>
-  <main class="mx-auto w-full max-w-5xl flex-1 px-5 pt-2 pb-10 sm:px-8 sm:pt-4 lg:pt-8">
-    <h1 class="max-w-3xl text-2xl font-semibold tracking-tight sm:text-4xl sm:leading-[1.1] lg:text-5xl lg:leading-[1.1]">Workers speak. The building site gets a clear record.</h1>
-    <p class="mt-3 max-w-2xl text-slate-300 max-[359px]:text-sm sm:mt-4 sm:text-lg">A voice AI agent in ten Indian languages and English. It notes what workers say. Days, money, leave and material are saved after a yes.</p>
-    <p class="mt-3 font-semibold text-amber sm:mt-5 sm:text-lg">No sign up. Made-up people. Try it now.</p>
-    {% if request.state.copy_is_gone %}<p role="status" class="mt-3 rounded-xl bg-white/10 px-4 py-2.5 text-sm">Your earlier copy is gone. A new one starts with your choice.</p>{% endif %}
-    {% if request.app.state.last_page %}<div class="mt-3 flex flex-wrap gap-1 sm:mt-5 sm:gap-3">
-      <a href="{{ request.app.state.last_page }}" data-opening="Opening" class="inline-flex min-h-11 items-center gap-2 rounded-lg border border-white/40 px-3 font-semibold sm:px-4 transition hover:bg-white/10"><span data-label>Continue where you were</span><span class="max-sm:hidden">{{ icon("chevron-right") }}</span></a>
-      {% if request.app.state.visitor %}<form method="post" action="/logout" data-busy="Opening"><button class="min-h-11 cursor-pointer rounded-lg px-3 font-medium text-slate-300 underline underline-offset-4 transition hover:text-white">Start fresh</button></form>{% endif %}
-    </div>{% endif %}
-    <div class="mt-3 grid gap-3 sm:mt-5 sm:grid-cols-2 sm:gap-4">
-      {% for path, name, title, about in [("/try", "mic", "Speak or type as a worker", "Tap a ready sentence or type your own. You get a real answer. Days, money, leave and material are saved after a yes. No microphone is needed."), ("/today", "house", "See the manager's screen", "Dangers, attendance, wages and requests of a made-up site, with what you just told as a worker.")] %}<a href="{{ path }}" data-opening="Opening" class="group flex items-center gap-4 rounded-2xl p-4 transition max-[359px]:gap-3 max-[359px]:p-3 md:items-start hover:brightness-110 sm:p-6 {{ "bg-amber text-slate-900" if loop.first else "border border-white/25 bg-white/10" }}">
-        <span class="grid size-12 shrink-0 place-items-center rounded-full text-2xl {{ "bg-slate-900 text-amber" if loop.first else "bg-white/15" }}">{{ icon(name) }}</span>
-        <span><span data-label class="block text-lg font-semibold max-[359px]:text-base sm:text-xl">{{ title }}</span><span class="mt-1 block max-md:hidden {{ "text-slate-800" if loop.first else "text-slate-300" }}">{{ about }}</span></span>
-      </a>{% endfor %}
+  <div class="say">
+    <h1>One call, and the day’s small jobs are done.</h1>
+    <p class="short"><span>A voice AI agent for building sites.</span> <span>Workers speak, and the work gets done.</span></p>
+    <div class="go">
+      <a class="big" href="/try" data-opening="Opening">{{ icon("mic") }}<span data-label>Talk as a worker</span></a>
+      <a class="quiet" href="/today" data-opening="Opening"><span data-label>See the manager’s screen</span></a>
     </div>
-    <section class="mt-10 grid gap-8 lg:grid-cols-2">
-      <div>
-        <h2 class="font-semibold">Example</h2>
-        <div class="mt-3 flex max-w-md flex-col gap-2.5 text-sm">
-          {% for mine, hindi, english in [(true, "आज पूरा दिन काम किया और दो घंटे ओवरटाइम", "Worked the full day today, and two hours of overtime"), (false, "ठीक है, लिख लिया: आज पूरा दिन, ओवरटाइम 2 घंटे। और कुछ?", "Okay, I noted a full day today, 2 hours overtime. Anything else?"), (true, "दो हज़ार एडवांस चाहिए। बस, इतना ही", "I need an advance of two thousand. That is all"), (false, "आज पूरा दिन, ओवरटाइम 2 घंटे; 2000 रुपये का एडवांस। सब सही है?", "Full day today, 2 hours overtime; an advance of 2000 rupees. Is everything right?"), (true, "हाँ", "Yes")] %}<p class="max-w-[90%] rounded-2xl px-4 py-2 {{ "self-end bg-amber text-slate-900" if mine else "self-start bg-white/10" }}"><span class="block font-medium" lang="hi">{{ hindi }}</span><span class="block text-xs {{ "text-slate-800" if mine else "text-slate-300" }}">{{ english }}</span></p>{% endfor %}
-          <p class="flex items-center gap-2 text-slate-200"><span class="text-emerald-300">{{ icon("check") }}</span>Attendance saved, advance sent to the manager</p>
-        </div>
-      </div>
-      <div>
-        <h2 class="font-semibold">Good to know</h2>
-        <ul class="mt-3 flex flex-col gap-2 text-slate-300">
-          <li>Everything here is made up, and nobody is called.</li>
-          {% if request.app.state.visitor %}<li>You get your own private copy. It is deleted after two quiet hours.</li>
-          <li>The number of the real phone line is given to the judges in the submission.</li>{% endif %}
-          <li>A danger is asked about at once, and a yes alerts the manager.</li>
-        </ul>
-        <p class="mt-4 flex flex-wrap gap-x-5 gap-y-1">{% for path, name in [("/attendance", "Attendance"), ("/wages", "Wages"), ("/issues", "Issues"), ("/visitors", "Visitors"), ("/help", "Help")] %}<a href="{{ path }}" class="inline-flex min-h-11 min-w-11 items-center underline underline-offset-4 hover:text-amber">{{ name }}</a>{% endfor %}<a href="https://github.com/rahulmahadik/site-khabar" target="_blank" rel="noopener" class="inline-flex min-h-11 min-w-11 items-center underline underline-offset-4 hover:text-amber">The code on GitHub</a></p>
-      </div>
-    </section>
-  </main>
-  <div class="text-slate-300 [&_a:hover]:text-white [&_footer]:text-slate-400">{% include "_footer.html" %}</div>
-</div>
-{% endblock %}
+    {% if request.app.state.last_page %}<div class="back"><a href="{{ request.app.state.last_page }}" data-opening="Opening"><span data-label>Continue where you were</span></a>{% if request.app.state.visitor %}<form method="post" action="/logout"><button>Start fresh</button></form>{% endif %}</div>
+    {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{{ "Your earlier copy is gone. A new one starts with your choice." if request.state.copy_is_gone else "No sign up. No microphone needed." }}</p>{% endif %}
+    <p class="built"><a href="#how"><span>Built with Sarvam</span>{% for product in ["Voice Agents", "Saaras", "Sarvam 105B", "Prism", "Bulbul"] %}<b>{{ product }}</b>{% endfor %}<b>and 6 more</b></a></p>
+  </div>
+  <figure class="play" id="play">
+    <figcaption class="only-read">A call, and what the manager sees at the same moment</figcaption>
+    {% include "_worker_drawing.html" %}
+    <div class="desk">
+      <p class="top"><b>Today on site</b><small>Neem Tower</small></p>
+      <div class="row earlier">{% with id = 3 %}{% include "_face.html" %}{% endwith %}<p><b>Imran Ali</b><small>Half day</small></p><i class="tick">{{ icon("check") }}</i></div>
+      <div class="row" data-at="7">{% with id = 1 %}{% include "_face.html" %}{% endwith %}<p><b>Ramesh Yadav</b><small>Full day, 2 h overtime</small></p><i class="tick">{{ icon("check") }}</i></div>
+      <div class="ask" data-at="7"><small>Request, Ramesh Yadav</small><b>₹2,000</b><small>Advance</small><p><span>Approve</span><span>Refuse</span></p></div>
+    </div>
+    <div class="phone"><div class="screen">
+      <p class="mine" data-at="1"><span lang="hi" data-words>आज पूरा दिन काम किया, और दो घंटे ओवरटाइम। दो हज़ार एडवांस चाहिए।</span><small>Full day today, and two hours overtime. I need an advance of two thousand.</small></p>
+      <ul>
+        <li class="ticket day" data-at="2"><i>{{ icon("sun") }}</i><p><b>Full day</b><small>Today</small></p></li>
+        <li class="ticket over" data-at="3"><i>{{ icon("clock") }}</i><p><b>2 h</b><small>Overtime</small></p></li>
+        <li class="ticket money" data-at="4"><i>₹</i><p><b>₹2,000</b><small>Advance</small></p></li>
+      </ul>
+      <p class="theirs" data-at="5"><span lang="hi">सब सही है?</span><small>Is everything right?</small></p>
+      <div class="end"><p class="stamp" data-at="7">Saved</p><p class="yes" data-at="6"><span lang="hi">हाँ</span><small>Yes</small></p></div>
+    </div><p class="press"><button type="button" data-sound="{{ asset('start/voice/call.mp3') }}" aria-label="Play this call with sound" hidden>{{ icon("volume-2") }}</button></p></div>
+  </figure>
+</section>
+{% include "_start_more.html" %}
+</main>
+</body>
+</html>

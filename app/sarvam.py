@@ -31,6 +31,18 @@ TOO_LATE = 0.3
 # The main model gets this much of the time that is left, so the backup still has a chance.
 FOR_THE_MAIN_MODEL = 0.6
 ANSWER_BY: ContextVar[float | None] = ContextVar("answer_by", default=None)
+ANSWERED: ContextVar[set[str] | None] = ContextVar("answered", default=None)
+
+
+@contextmanager
+def noticed():
+    """Collects what of Sarvam gives an answer in here, so a page can say it."""
+    names: set[str] = set()
+    before = ANSWERED.set(names)
+    try:
+        yield names
+    finally:
+        ANSWERED.reset(before)
 
 
 @contextmanager
@@ -154,6 +166,8 @@ class Sarvam:
             try:
                 answer = method(**arguments, request_options=options)
                 self._health.worked(name)
+                if (names := ANSWERED.get()) is not None:
+                    names.add(name)
                 return answer
             except ApiError as error:
                 log.warning("Sarvam %s failed with status %s", name, error.status_code)

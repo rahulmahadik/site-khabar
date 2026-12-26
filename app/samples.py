@@ -54,7 +54,7 @@ def to_say(call: Call) -> list[tuple[str, str]]:
         "identity": ["identity"],
         "roll_call": ["safe", "friend_hurt", "need_help"],
         "from_the_manager": ["yes", "no"],
-        "listening": [*NEWS, "done"],
+        "listening": ["done", *NEWS] if call.noted else [*NEWS, "done"],
         "confirming": ["yes", "no"],
         "clarifying": ["no"],
     }.get(state, [])

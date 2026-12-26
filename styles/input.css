@@ -224,6 +224,13 @@
   @apply rounded-lg bg-accent-soft px-4 py-3 text-sm text-accent;
 }
 
+/* The evening sky of the start page, behind the talk. */
+@utility bg-dusk {
+  background-image: linear-gradient(100deg, #16213a, #4b3d63 60%, #a54a35);
+}
+@utility bg-night-line {
+  background-image: linear-gradient(#1b2643, #3f3558 32%, #0e1626 68%);
+}
 @utility bubble {
   @apply max-w-[85%] rounded-2xl px-4 py-2.5 text-base animate-enter;
 }

@@ -6,17 +6,21 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from sqlmodel import Session, select
 
-from app import alerting, roll_call, rules
+from app import alerting, roll_call, rules, samples
 from app.auth import begin_session, login_of, signed_in
 from app.calls import saved_records
 from app.console import board
 from app.conversation import CallEnded, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
-from app.languages import NAMES
+from app.languages import DEFAULT, NAMES
 from app.models import Call, Turn, Worker
 from app.records import waits_to_be_confirmed
+from app.sarvam import noticed
 from app.templating import templates
-from app.voice import like_a_phone
+from app.voice import like_a_phone, notes, who_did_what
+
+# The four pictures on the start page. Pressing one says its ready sentence at once.
+ON_THE_CARDS = ("attendance", "leave", "advance", "danger")
 
 
 def only_in_the_demo(request: Request) -> None:
@@ -39,13 +43,14 @@ def today(request: Request, session: Db, now: Now):
     return show(request, session, now, "console.html", board(request, session, now))
 
 
-def show_call(request: Request, session: Db, now: Now, sarvam: Voice, call: Call, greeting: str = ""):
+def show_call(request: Request, session: Db, now: Now, sarvam: Voice, call: Call, greeting: str = "", did: list[str] | None = None):
     turns = session.exec(select(Turn).where(Turn.call_id == call.id).order_by(Turn.started_at)).all()
     more = {
         "call": call, "worker": session.get(Worker, call.worker_id), "greeting": greeting, "turns": turns, "ready": sarvam.ready,
         "to_confirm": waits_to_be_confirmed(session, call.id), "said_so_far": turns[-1] if turns else None,
         "alert": alerting.latest(session),
         "spoken": sorted(first_speakers(session), key=NAMES.get),
+        "notes": notes(call), "did": did,
         "saved": saved_records(session, request.state.reader, call.id, call.language),
     }
     return show(request, session, now, "try.html", more)
@@ -56,13 +61,24 @@ def first_speakers(session: Session) -> dict[str, Worker]:
 
 
 @router.get("/try", dependencies=[Depends(like_a_phone)])
-def speak_as_a_worker(request: Request, session: Db, now: Now, sarvam: Voice, language: str = ""):
+def speak_as_a_worker(request: Request, session: Db, now: Now, sarvam: Voice, language: str = "", say: str = ""):
     everyone = first_speakers(session)
     if not everyone:
         raise HTTPException(404, "There is no worker to speak as")
     worker = everyone.get(language) or next(iter(everyone.values()))
     call, greeting = start_call(session, worker.phone, now)
-    return show_call(request, session, now, sarvam, call, greeting)
+    if say in ON_THE_CARDS and call.state == "listening":
+        words = samples.SAYINGS[say]["words"]
+        did = say_typed(session, sarvam, call, now, words.get(call.language, words[DEFAULT]))
+    else:
+        did = None
+    return show_call(request, session, now, sarvam, call, greeting, did)
+
+
+def say_typed(session: Session, sarvam: Voice, call: Call, now: Now, words: str) -> list[str]:
+    with noticed() as answered:
+        take_turn(session, sarvam, call, str(uuid4()), [], now, words)
+    return who_did_what(answered)
 
 
 @router.post("/try", dependencies=[Depends(like_a_phone), Depends(follow_up)])
@@ -74,9 +90,10 @@ def answer_without_a_script(
     call = session.get(Call, str(call_id))
     if call is None:
         raise HTTPException(404, "No such call")
+    did = None
     if words.strip():
         try:
-            take_turn(session, sarvam, call, str(uuid4()), [], now, " ".join(words.split()))
+            did = say_typed(session, sarvam, call, now, " ".join(words.split()))
         except CallEnded:
             raise HTTPException(409, "This call has ended") from None
-    return show_call(request, session, now, sarvam, call)
+    return show_call(request, session, now, sarvam, call, did=did)

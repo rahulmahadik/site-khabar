@@ -1,6 +1,6 @@
 {
  "date": "2026-12-26",
- "rupees": 12.46,
+ "rupees": 13.98,
  "languages": 10,
  "answers": [
   {
@@ -3399,12 +3399,12 @@
      {
       "said": "एक मज़दूर सीढ़ी से गिर गया है, पैर से खून निकल रहा है।",
       "reply": "पहले सुरक्षित जगह पर जाइए। एक मज़दूर सीढ़ी से गिर गया है, पैर से खून निकल रहा है। अभी मैनेजर को अलर्ट भेज दूँ?",
-      "seconds": 0.97
+      "seconds": 1.51
      },
      {
       "said": "हाँ जी, बिल्कुल सही है।",
       "reply": "अलर्ट मैनेजर की स्क्रीन पर पहुँच गया। ख़तरे से दूर रहिए और पास के लोगों को भी बताइए। और कुछ?",
-      "seconds": 0.28
+      "seconds": 0.36
      },
      {
       "said": "बस",
@@ -3431,27 +3431,27 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.6,
+     "seconds": 0.83,
      "rupees": 0.03659
     },
     {
      "step": "decisions",
-     "seconds": 0.15,
-     "rupees": 0.00515
+     "seconds": 0.17,
+     "rupees": 0.0069
     },
     {
      "step": "chat",
-     "seconds": 0.21,
-     "rupees": 0.01222
+     "seconds": 0.48,
+     "rupees": 0.01489
     },
     {
      "step": "speech to text",
-     "seconds": 0.17,
+     "seconds": 0.22,
      "rupees": 0.01045
     },
     {
      "step": "decisions",
-     "seconds": 0.11,
+     "seconds": 0.13,
      "rupees": 0.00144
     }
    ]
@@ -3463,18 +3463,18 @@
     "turns": [
      {
       "said": "5 बोरी cement चाहिए और कल की छुट्टी भी चाहिए।",
-      "reply": "ठीक है, लिख लिया: 5 बोरी cement चाहिए, 5 बोरी; 27 दिसंबर की छुट्टी। और कुछ?",
-      "seconds": 1.5
+      "reply": "ठीक है, लिख लिया: सिमेंट, 5 बोरी; 27 दिसंबर की छुट्टी। और कुछ?",
+      "seconds": 2.1
      },
      {
       "said": "बस",
-      "reply": "Ramesh Yadav जी, 5 बोरी cement चाहिए, 5 बोरी; 27 दिसंबर की छुट्टी। सब सही है?",
+      "reply": "Ramesh Yadav जी, सिमेंट, 5 बोरी; 27 दिसंबर की छुट्टी। सब सही है?",
       "seconds": 0.0
      },
      {
       "said": "हाँ जी, बिल्कुल सही है।",
       "reply": "सब दर्ज हो गया। माँग मैनेजर को भेज रहा हूँ, वे आपको बताएँगे। धन्यवाद Ramesh Yadav जी। सुरक्षित रहिए।",
-      "seconds": 0.41
+      "seconds": 0.38
      }
     ],
     "alarms": 0,
@@ -3491,7 +3491,7 @@
      },
      {
       "topic": "leave",
-      "summary_en": "Also need leave for tomorrow",
+      "summary_en": "And need leave for tomorrow too",
       "amount_rupees": 0.0,
       "item": "",
       "count": 0,
@@ -3506,38 +3506,38 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.57,
+     "seconds": 0.8,
      "rupees": 0.02809
     },
     {
      "step": "decisions",
-     "seconds": 0.16,
-     "rupees": 0.00513
+     "seconds": 0.17,
+     "rupees": 0.00688
     },
     {
      "step": "chat",
-     "seconds": 0.23,
-     "rupees": 0.01194
+     "seconds": 0.31,
+     "rupees": 0.0146
     },
     {
      "step": "chat",
-     "seconds": 0.25,
-     "rupees": 0.00861
+     "seconds": 0.37,
+     "rupees": 0.00927
     },
     {
      "step": "chat",
-     "seconds": 0.51,
-     "rupees": 0.00838
+     "seconds": 0.78,
+     "rupees": 0.00842
     },
     {
      "step": "speech to text",
-     "seconds": 0.19,
+     "seconds": 0.18,
      "rupees": 0.01045
     },
     {
      "step": "decisions",
-     "seconds": 0.22,
-     "rupees": 0.00701
+     "seconds": 0.19,
+     "rupees": 0.00893
     }
    ]
   },
@@ -3549,12 +3549,12 @@
      {
       "said": "mixer machine থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে।",
       "reply": "আগে নিরাপদ জায়গায় যান। mixer machine থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে। এখনই ম্যানেজারকে অ্যালার্ট পাঠাব?",
-      "seconds": 0.91
+      "seconds": 1.08
      },
      {
       "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
       "reply": "অ্যালার্ট ম্যানেজারের স্ক্রিনে পৌঁছে গেছে। বিপদ থেকে দূরে থাকুন, কাছের লোকদেরও বলুন। আর কিছু?",
-      "seconds": 0.36
+      "seconds": 0.34
      },
      {
       "said": "ব্যস",
@@ -3581,27 +3581,27 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.55,
+     "seconds": 0.62,
      "rupees": 0.03071
     },
     {
      "step": "decisions",
-     "seconds": 0.15,
-     "rupees": 0.00513
+     "seconds": 0.17,
+     "rupees": 0.00688
     },
     {
      "step": "chat",
-     "seconds": 0.2,
-     "rupees": 0.01159
+     "seconds": 0.28,
+     "rupees": 0.01423
     },
     {
      "step": "speech to text",
-     "seconds": 0.17,
+     "seconds": 0.19,
      "rupees": 0.01633
     },
     {
      "step": "decisions",
-     "seconds": 0.16,
+     "seconds": 0.15,
      "rupees": 0.00144
     }
    ]
@@ -3614,7 +3614,7 @@
      {
       "said": "10 বস্তা cement লাগবে আর আমার ₹1000 অগ্রিমও লাগবে।",
       "reply": "ঠিক আছে, 10 বস্তা cement লাগবে, 10 বস্তা; 1000 টাকা অগ্রিম লিখে নিলাম। আর কিছু?",
-      "seconds": 2.96
+      "seconds": 1.94
      },
      {
       "said": "ব্যস",
@@ -3624,7 +3624,7 @@
      {
       "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
       "reply": "সব লেখা হয়ে গেছে। অনুরোধ ম্যানেজারকে পাঠাচ্ছি, তিনি আপনাকে জানাবেন। ধন্যবাদ Ramesh Yadav। নিরাপদে থাকুন।",
-      "seconds": 0.33
+      "seconds": 0.44
      }
     ],
     "alarms": 0,
@@ -3656,43 +3656,38 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.62,
+     "seconds": 0.86,
      "rupees": 0.04181
     },
     {
      "step": "decisions",
-     "seconds": 0.15,
-     "rupees": 0.00515
+     "seconds": 0.22,
+     "rupees": 0.0069
     },
     {
      "step": "chat",
-     "seconds": 0.23,
-     "rupees": 0.01219
+     "seconds": 0.41,
+     "rupees": 0.01482
     },
     {
      "step": "chat",
-     "seconds": 0.39,
+     "seconds": 0.29,
+     "rupees": 0.0087
+    },
+    {
+     "step": "chat",
+     "seconds": 0.44,
      "rupees": 0.00539
     },
     {
-     "step": "chat",
-     "seconds": 1.53,
-     "rupees": 0.03205
-    },
-    {
-     "step": "backup chat",
-     "seconds": 0.43,
-     "rupees": 0.03072
-    },
-    {
      "step": "speech to text",
-     "seconds": 0.16,
+     "seconds": 0.23,
      "rupees": 0.01633
     },
     {
      "step": "decisions",
-     "seconds": 0.17,
-     "rupees": 0.00705
+     "seconds": 0.2,
+     "rupees": 0.00903
     }
    ]
   },
@@ -3704,12 +3699,12 @@
      {
       "said": "एका कामगाराला current लागला आहे, तो बेशुद्ध पडला आहे.",
       "reply": "आधी सुरक्षित जागी जा. एका कामगाराला current लागला आहे, तो बेशुद्ध पडला आहे. आत्ता मॅनेजरला अलर्ट पाठवू का?",
-      "seconds": 0.91
+      "seconds": 1.06
      },
      {
       "said": "हो, बरोबर आहे.",
       "reply": "अलर्ट मॅनेजरच्या स्क्रीनवर पोहोचला. धोक्यापासून दूर राहा आणि जवळच्या लोकांनाही सांगा. आणखी काही?",
-      "seconds": 0.16
+      "seconds": 0.17
      },
      {
       "said": "बस",
@@ -3736,22 +3731,22 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.55,
+     "seconds": 0.64,
      "rupees": 0.03005
     },
     {
      "step": "decisions",
-     "seconds": 0.16,
-     "rupees": 0.00515
+     "seconds": 0.18,
+     "rupees": 0.00691
     },
     {
      "step": "chat",
-     "seconds": 0.19,
-     "rupees": 0.01171
+     "seconds": 0.23,
+     "rupees": 0.01435
     },
     {
      "step": "speech to text",
-     "seconds": 0.16,
+     "seconds": 0.17,
      "rupees": 0.01307
     }
    ]
@@ -3764,7 +3759,7 @@
      {
       "said": "6 पोती cement पाहिजे आणि 1 शिडीही पाहिजे.",
       "reply": "ठीक आहे, लिहून घेतलं: सिमेंट, 6 पोती; एक शिडी हवी आहे. आणखी काही?",
-      "seconds": 1.53
+      "seconds": 1.6
      },
      {
       "said": "बस",
@@ -3774,7 +3769,7 @@
      {
       "said": "हो, बरोबर आहे.",
       "reply": "सगळं नोंदवलं. मागणी मॅनेजरला पाठवतो आहे, ते तुम्हाला सांगतील. धन्यवाद Ramesh Yadav. सुरक्षित राहा.",
-      "seconds": 0.18
+      "seconds": 0.19
      }
     ],
     "alarms": 0,
@@ -3791,7 +3786,7 @@
      },
      {
       "topic": "tools",
-      "summary_en": "One ladder is needed",
+      "summary_en": "One ladder is needed.",
       "amount_rupees": 0.0,
       "item": "Ladder",
       "count": 1,
@@ -3806,32 +3801,32 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.69,
+     "seconds": 0.7,
      "rupees": 0.02548
     },
     {
      "step": "decisions",
-     "seconds": 0.17,
-     "rupees": 0.00513
+     "seconds": 0.19,
+     "rupees": 0.00689
     },
     {
      "step": "chat",
      "seconds": 0.26,
-     "rupees": 0.01195
+     "rupees": 0.01429
     },
     {
      "step": "chat",
-     "seconds": 0.31,
-     "rupees": 0.00927
+     "seconds": 0.27,
+     "rupees": 0.00867
     },
     {
      "step": "chat",
-     "seconds": 0.39,
-     "rupees": 0.00562
+     "seconds": 0.43,
+     "rupees": 0.00613
     },
     {
      "step": "speech to text",
-     "seconds": 0.17,
+     "seconds": 0.18,
      "rupees": 0.01307
     }
    ]
@@ -3844,12 +3839,12 @@
      {
       "said": "କାନ୍ଥ ଭୁଶୁଡ଼ି ପଡ଼ିଛି। ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି।",
       "reply": "ଆଗେ ସୁରକ୍ଷିତ ଜାଗାକୁ ଯାଆନ୍ତୁ। କାନ୍ଥ ଭୁଶୁଡ଼ି ପଡ଼ିଛି। ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି। ଏବେ ମ୍ୟାନେଜରଙ୍କୁ ଆଲର୍ଟ ପଠାଇବି କି?",
-      "seconds": 0.96
+      "seconds": 1.12
      },
      {
       "said": "ହଁ, ଠିକ୍ ଅଛି।",
       "reply": "ଆଲର୍ଟ ମ୍ୟାନେଜରଙ୍କ ସ୍କ୍ରିନରେ ପହଞ୍ଚିଗଲା। ବିପଦରୁ ଦୂରେଇ ରୁହନ୍ତୁ ଏବଂ ପାଖ ଲୋକଙ୍କୁ ମଧ୍ୟ କୁହନ୍ତୁ। ଆଉ କିଛି?",
-      "seconds": 0.31
+      "seconds": 0.34
      },
      {
       "said": "ବାସ୍",
@@ -3876,27 +3871,27 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.56,
+     "seconds": 0.68,
      "rupees": 0.0281
     },
     {
      "step": "decisions",
-     "seconds": 0.17,
-     "rupees": 0.00514
+     "seconds": 0.19,
+     "rupees": 0.0069
     },
     {
      "step": "chat",
-     "seconds": 0.21,
-     "rupees": 0.01166
+     "seconds": 0.23,
+     "rupees": 0.0143
     },
     {
      "step": "speech to text",
-     "seconds": 0.19,
+     "seconds": 0.18,
      "rupees": 0.01199
     },
     {
      "step": "decisions",
-     "seconds": 0.11,
+     "seconds": 0.14,
      "rupees": 0.00142
     }
    ]
@@ -3908,81 +3903,65 @@
     "turns": [
      {
       "said": "8 ବସ୍ତା cement ଦରକାର ଆଉ କାଲି ଛୁଟି ଦରକାର।",
-      "reply": "ଠିକ ଅଛି, ସିମେଣ୍ଟ, 8 ବସ୍ତା; 27 ଡିସେମ୍ବର ଛୁଟି ଲେଖିଦେଲି। ଆଉ କିଛି?",
-      "seconds": 1.38
+      "reply": "କେଉଁ ଦିନରୁ ଛୁଟି ଦରକାର?",
+      "seconds": 1.71
      },
      {
       "said": "ବାସ୍",
-      "reply": "Ramesh Yadav, ସିମେଣ୍ଟ, 8 ବସ୍ତା; 27 ଡିସେମ୍ବର ଛୁଟି। ସବୁ ଠିକ ଅଛି?",
+      "reply": "Ramesh Yadav, ଆପଣଙ୍କ କଥା ମ୍ୟାନେଜରଙ୍କ ପାଇଁ। ସବୁ ଠିକ ଅଛି?",
       "seconds": 0.0
      },
      {
       "said": "ହଁ, ଠିକ୍ ଅଛି।",
-      "reply": "ସବୁ ଲେଖା ହୋଇଗଲା। ଅନୁରୋଧ ମ୍ୟାନେଜରଙ୍କୁ ପଠାଉଛି, ସେ ଆପଣଙ୍କୁ କହିବେ। ଧନ୍ୟବାଦ Ramesh Yadav। ସୁରକ୍ଷିତ ରୁହନ୍ତୁ।",
-      "seconds": 0.32
+      "reply": "ସବୁ ଲେଖା ହୋଇଗଲା। ସୁପରଭାଇଜର ଆପଣଙ୍କ କଥା ଦେଖି ପକ୍କା କରିବେ। ଧନ୍ୟବାଦ Ramesh Yadav। ସୁରକ୍ଷିତ ରୁହନ୍ତୁ।",
+      "seconds": 0.39
      }
     ],
     "alarms": 0,
-    "saved": [
-     {
-      "topic": "material",
-      "summary_en": "Cement, 8 bags needed",
-      "amount_rupees": 0.0,
-      "item": "Cement",
-      "count": 0,
-      "material": "Cement",
-      "quantity": "8 bags",
-      "first_day": "None"
-     },
-     {
-      "topic": "leave",
-      "summary_en": "କାଲି ଛୁଟି ଦରକାର",
-      "amount_rupees": 0.0,
-      "item": "",
-      "count": 0,
-      "material": "",
-      "quantity": "",
-      "first_day": "tomorrow"
-     }
-    ]
+    "saved": []
    },
    "tries": 1,
    "refused": 0,
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.55,
+     "seconds": 0.72,
      "rupees": 0.0324
     },
     {
      "step": "decisions",
-     "seconds": 0.16,
-     "rupees": 0.00512
+     "seconds": 0.21,
+     "rupees": 0.00688
     },
     {
      "step": "chat",
-     "seconds": 0.22,
-     "rupees": 0.01197
+     "seconds": 0.31,
+     "rupees": 0.01451
     },
     {
      "step": "chat",
-     "seconds": 0.22,
-     "rupees": 0.00867
+     "seconds": 0.3,
+     "rupees": 0.00822
     },
     {
      "step": "chat",
-     "seconds": 0.44,
-     "rupees": 0.0083
+     "seconds": 0.38,
+     "rupees": 0.00865
+    },
+    {
+     "step": "chat",
+     "seconds": 0.47,
+     "rupees": 0.00461
     },
     {
      "step": "speech to text",
-     "seconds": 0.15,
+     "seconds": 0.18,
      "rupees": 0.01199
     },
     {
      "step": "decisions",
-     "seconds": 0.16,
-     "rupees": 0.00697
+     "seconds": 0.2,
+     "rupees": 0.00854
     }
    ]
   },
@@ -3994,12 +3973,12 @@
      {
       "said": "પાલક તૂટી પડી છે અને 2 માણસને વાગ્યું છે.",
       "reply": "પહેલાં સુરક્ષિત જગ્યાએ જાઓ. પાલક તૂટી પડી છે અને 2 માણસને વાગ્યું છે. હમણાં જ મેનેજરને અલર્ટ મોકલી દઉં?",
-      "seconds": 1.04
+      "seconds": 1.24
      },
      {
       "said": "હા, બરાબર છે.",
       "reply": "અલર્ટ મેનેજરની સ્ક્રીન પર પહોંચી ગયું. જોખમથી દૂર રહો અને નજીકના લોકોને પણ કહો. બીજું કંઈ?",
-      "seconds": 0.31
+      "seconds": 0.33
      },
      {
       "said": "બસ",
@@ -4026,18 +4005,18 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.66,
+     "seconds": 0.75,
      "rupees": 0.03071
     },
     {
      "step": "decisions",
-     "seconds": 0.18,
-     "rupees": 0.00515
+     "seconds": 0.23,
+     "rupees": 0.00692
     },
     {
      "step": "chat",
-     "seconds": 0.2,
-     "rupees": 0.01167
+     "seconds": 0.24,
+     "rupees": 0.01431
     },
     {
      "step": "speech to text",
@@ -4046,7 +4025,7 @@
     },
     {
      "step": "decisions",
-     "seconds": 0.13,
+     "seconds": 0.15,
      "rupees": 0.00143
     }
    ]
@@ -4059,7 +4038,7 @@
      {
       "said": "7 થેલી cement જોઈએ છે અને મારે કાલે રજા જોઈએ છે.",
       "reply": "ઠીક છે, લખી લીધું: 7 થેલી cement જોઈએ છે, 7 થેલી; 27 ડિસેમ્બર ની રજા. બીજું કંઈ?",
-      "seconds": 1.37
+      "seconds": 1.48
      },
      {
       "said": "બસ",
@@ -4069,7 +4048,7 @@
      {
       "said": "હા, બરાબર છે.",
       "reply": "બધું નોંધાઈ ગયું. માંગણી મેનેજરને મોકલું છું, તેઓ તમને કહેશે. આભાર Ramesh Yadav. સુરક્ષિત રહો.",
-      "seconds": 0.34
+      "seconds": 0.35
      }
     ],
     "alarms": 0,
@@ -4101,38 +4080,38 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.6,
+     "seconds": 0.59,
      "rupees": 0.03005
     },
     {
      "step": "decisions",
-     "seconds": 0.16,
-     "rupees": 0.00514
-    },
-    {
-     "step": "chat",
-     "seconds": 0.2,
-     "rupees": 0.01211
+     "seconds": 0.19,
+     "rupees": 0.00691
     },
     {
      "step": "chat",
      "seconds": 0.24,
-     "rupees": 0.00925
+     "rupees": 0.01445
     },
     {
      "step": "chat",
-     "seconds": 0.4,
+     "seconds": 0.24,
+     "rupees": 0.00865
+    },
+    {
+     "step": "chat",
+     "seconds": 0.44,
      "rupees": 0.00841
     },
     {
      "step": "speech to text",
-     "seconds": 0.16,
+     "seconds": 0.17,
      "rupees": 0.01307
     },
     {
      "step": "decisions",
      "seconds": 0.17,
-     "rupees": 0.00702
+     "rupees": 0.00899
     }
    ]
   },
@@ -4144,12 +4123,12 @@
      {
       "said": "ஒரு தொழிலாளி மேலிருந்து விழுந்துவிட்டார். தலையில் அடிபட்டிருக்கிறது.",
       "reply": "முதலில் பாதுகாப்பான இடத்துக்குப் போங்கள். ஒரு தொழிலாளி மேலிருந்து விழுந்துவிட்டார். தலையில் அடிபட்டிருக்கிறது. இப்போதே மேலாளருக்கு எச்சரிக்கை அனுப்பவா?",
-      "seconds": 0.9
+      "seconds": 1.23
      },
      {
       "said": "ஆமாம் சரிதான்.",
       "reply": "எச்சரிக்கை மேலாளரின் திரையில் வந்துவிட்டது. ஆபத்திலிருந்து விலகி இருங்கள், பக்கத்தில் இருப்பவர்களுக்கும் சொல்லுங்கள். வேறு ஏதாவது?",
-      "seconds": 0.27
+      "seconds": 0.34
      },
      {
       "said": "அவ்வளவுதான்",
@@ -4176,27 +4155,27 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.54,
+     "seconds": 0.77,
      "rupees": 0.03332
     },
     {
      "step": "decisions",
-     "seconds": 0.16,
-     "rupees": 0.00515
+     "seconds": 0.19,
+     "rupees": 0.0069
     },
     {
      "step": "chat",
-     "seconds": 0.19,
-     "rupees": 0.01167
+     "seconds": 0.25,
+     "rupees": 0.01431
     },
     {
      "step": "speech to text",
-     "seconds": 0.15,
+     "seconds": 0.19,
      "rupees": 0.00849
     },
     {
      "step": "decisions",
-     "seconds": 0.11,
+     "seconds": 0.13,
      "rupees": 0.00143
     }
    ]
@@ -4209,7 +4188,7 @@
      {
       "said": "10 மூட்டை cement வேண்டும். நாளைக்கு leave-உம் வேண்டும்.",
       "reply": "சரி, 10 மூட்டை cement வேண்டும், 10 மூட்டை; 27 டிசம்பர் விடுப்பு, எழுதிவிட்டேன். வேறு ஏதாவது?",
-      "seconds": 1.39
+      "seconds": 1.42
      },
      {
       "said": "அவ்வளவுதான்",
@@ -4219,7 +4198,7 @@
      {
       "said": "ஆமாம் சரிதான்.",
       "reply": "எல்லாம் பதிவாகிவிட்டது. கோரிக்கையை மேலாளருக்கு அனுப்புகிறேன், அவர் உங்களிடம் சொல்வார். நன்றி Ramesh Yadav. பாதுகாப்பாக இருங்கள்.",
-      "seconds": 0.34
+      "seconds": 0.38
      }
     ],
     "alarms": 0,
@@ -4251,38 +4230,38 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.53,
+     "seconds": 0.58,
      "rupees": 0.02809
     },
     {
      "step": "decisions",
-     "seconds": 0.15,
-     "rupees": 0.00514
+     "seconds": 0.17,
+     "rupees": 0.0069
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23,
+     "rupees": 0.01471
     },
     {
      "step": "chat",
      "seconds": 0.25,
-     "rupees": 0.01207
+     "rupees": 0.0087
     },
     {
      "step": "chat",
-     "seconds": 0.22,
-     "rupees": 0.00875
-    },
-    {
-     "step": "chat",
-     "seconds": 0.46,
-     "rupees": 0.00846
+     "seconds": 0.43,
+     "rupees": 0.00851
     },
     {
      "step": "speech to text",
-     "seconds": 0.16,
+     "seconds": 0.18,
      "rupees": 0.00849
     },
     {
      "step": "decisions",
-     "seconds": 0.17,
-     "rupees": 0.00704
+     "seconds": 0.19,
+     "rupees": 0.00902
     }
    ]
   },
@@ -4294,12 +4273,12 @@
      {
       "said": "gas cylinder నుంచి gas leak అవుతోంది. వాసన వస్తోంది.",
       "reply": "gas cylinder నుంచి gas leak అవుతోంది. వాసన వస్తోంది. ఇప్పుడే మేనేజర్‌కు అలర్ట్ పంపనా?",
-      "seconds": 1.05
+      "seconds": 1.17
      },
      {
       "said": "అవును, సరిగ్గా ఉంది.",
       "reply": "అలర్ట్ మేనేజర్ స్క్రీన్‌పైకి చేరింది. ప్రమాదానికి దూరంగా ఉండండి, దగ్గరున్న వాళ్ళకూ చెప్పండి. ఇంకేమైనా?",
-      "seconds": 0.32
+      "seconds": 0.37
      },
      {
       "said": "అంతే",
@@ -4326,27 +4305,22 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.54,
+     "seconds": 0.69,
      "rupees": 0.03593
     },
     {
      "step": "decisions",
-     "seconds": 0.16,
-     "rupees": 0.00513
+     "seconds": 0.2,
+     "rupees": 0.00692
     },
     {
      "step": "chat",
-     "seconds": 0.17,
-     "rupees": 0.01159
-    },
-    {
-     "step": "chat",
-     "seconds": 0.18,
-     "rupees": 0.01159
+     "seconds": 0.27,
+     "rupees": 0.01421
     },
     {
      "step": "speech to text",
-     "seconds": 0.17,
+     "seconds": 0.22,
      "rupees": 0.01111
     },
     {
@@ -4364,17 +4338,17 @@
      {
       "said": "4 బస్తాల cement కావాలి, రేపు సెలవు కూడా కావాలి.",
       "reply": "సరే, సిమెంట్, 4 బస్తాల; 27 డిసెంబర్ సెలవు రాసుకున్నాను. ఇంకేమైనా?",
-      "seconds": 1.38
+      "seconds": 1.72
      },
      {
       "said": "అంతే",
       "reply": "Ramesh Yadav గారు, సిమెంట్, 4 బస్తాల; 27 డిసెంబర్ సెలవు. అంతా సరేనా?",
-      "seconds": 0.0
+      "seconds": 0.01
      },
      {
       "said": "అవును, సరిగ్గా ఉంది.",
       "reply": "అంతా నమోదైంది. అభ్యర్థన మేనేజర్‌కు పంపుతున్నాను, వారు మీకు చెబుతారు. ధన్యవాదాలు Ramesh Yadav గారు. సురక్షితంగా ఉండండి.",
-      "seconds": 0.33
+      "seconds": 0.38
      }
     ],
     "alarms": 0,
@@ -4391,7 +4365,7 @@
      },
      {
       "topic": "leave",
-      "summary_en": "Tomorrow leave is also needed",
+      "summary_en": "Leave is also needed for tomorrow.",
       "amount_rupees": 0.0,
       "item": "",
       "count": 0,
@@ -4406,38 +4380,38 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.54,
+     "seconds": 0.7,
      "rupees": 0.03397
     },
     {
      "step": "decisions",
-     "seconds": 0.15,
-     "rupees": 0.00514
+     "seconds": 0.18,
+     "rupees": 0.00694
     },
     {
      "step": "chat",
-     "seconds": 0.26,
-     "rupees": 0.01212
+     "seconds": 0.33,
+     "rupees": 0.01446
     },
     {
      "step": "chat",
-     "seconds": 0.22,
-     "rupees": 0.00873
+     "seconds": 0.32,
+     "rupees": 0.00931
     },
     {
      "step": "chat",
-     "seconds": 0.42,
-     "rupees": 0.00843
+     "seconds": 0.5,
+     "rupees": 0.00847
     },
     {
      "step": "speech to text",
-     "seconds": 0.15,
+     "seconds": 0.18,
      "rupees": 0.01111
     },
     {
      "step": "decisions",
-     "seconds": 0.17,
-     "rupees": 0.00701
+     "seconds": 0.19,
+     "rupees": 0.00898
     }
    ]
   },
@@ -4449,12 +4423,12 @@
      {
       "said": "crane ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ. ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ.",
       "reply": "crane ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ. ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ. ಈಗಲೇ ಮ್ಯಾನೇಜರ್‌ಗೆ ಅಲರ್ಟ್ ಕಳುಹಿಸಲಾ?",
-      "seconds": 0.93
+      "seconds": 1.24
      },
      {
       "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
       "reply": "ಅಲರ್ಟ್ ಮ್ಯಾನೇಜರ್ ಪರದೆಗೆ ತಲುಪಿದೆ. ಅಪಾಯದಿಂದ ದೂರ ಇರಿ, ಹತ್ತಿರ ಇರುವವರಿಗೂ ಹೇಳಿ. ಇನ್ನೇನಾದರೂ?",
-      "seconds": 0.25
+      "seconds": 0.39
      },
      {
       "said": "ಅಷ್ಟೇ",
@@ -4481,27 +4455,27 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.57,
+     "seconds": 0.79,
      "rupees": 0.02613
     },
     {
      "step": "decisions",
-     "seconds": 0.16,
-     "rupees": 0.00514
+     "seconds": 0.18,
+     "rupees": 0.00693
     },
     {
      "step": "chat",
-     "seconds": 0.19,
-     "rupees": 0.01167
+     "seconds": 0.26,
+     "rupees": 0.01431
     },
     {
      "step": "speech to text",
-     "seconds": 0.14,
+     "seconds": 0.25,
      "rupees": 0.01111
     },
     {
      "step": "decisions",
-     "seconds": 0.11,
+     "seconds": 0.13,
      "rupees": 0.00143
     }
    ]
@@ -4513,18 +4487,18 @@
     "turns": [
      {
       "said": "6 ಚೀಲ cement ಬೇಕು, ₹2000 advance ಕೂಡ ಬೇಕು.",
-      "reply": "ಸರಿ, 6 ಚೀಲ cement ಬೇಕು, 6 ಚೀಲ; 2000 ರೂಪಾಯಿ ಮುಂಗಡ ಬರೆದುಕೊಂಡೆ. ಇನ್ನೇನಾದರೂ?",
-      "seconds": 3.5
+      "reply": "ಸರಿ, ಸಿಮೆಂಟ್, 6 ಚೀಲ; 2000 ರೂಪಾಯಿ ಮುಂಗಡ ಬರೆದುಕೊಂಡೆ. ಇನ್ನೇನಾದರೂ?",
+      "seconds": 1.57
      },
      {
       "said": "ಅಷ್ಟೇ",
-      "reply": "Ramesh Yadav ಅವರೇ, 6 ಚೀಲ cement ಬೇಕು, 6 ಚೀಲ; 2000 ರೂಪಾಯಿ ಮುಂಗಡ. ಎಲ್ಲಾ ಸರಿನಾ?",
+      "reply": "Ramesh Yadav ಅವರೇ, ಸಿಮೆಂಟ್, 6 ಚೀಲ; 2000 ರೂಪಾಯಿ ಮುಂಗಡ. ಎಲ್ಲಾ ಸರಿನಾ?",
       "seconds": 0.0
      },
      {
       "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
       "reply": "ಎಲ್ಲಾ ದಾಖಲಾಯಿತು. ಮನವಿಯನ್ನು ಮ್ಯಾನೇಜರ್‌ಗೆ ಕಳುಹಿಸುತ್ತಿದ್ದೇನೆ, ಅವರು ನಿಮಗೆ ಹೇಳುತ್ತಾರೆ. ಧನ್ಯವಾದ Ramesh Yadav ಅವರೇ. ಸುರಕ್ಷಿತವಾಗಿರಿ.",
-      "seconds": 0.38
+      "seconds": 0.39
      }
     ],
     "alarms": 0,
@@ -4541,7 +4515,7 @@
      },
      {
       "topic": "advance",
-      "summary_en": "₹2000 advance ಕೂಡ ಬೇಕು",
+      "summary_en": "₹2000 advance also needed",
       "amount_rupees": 2000.0,
       "item": "",
       "count": 0,
@@ -4556,43 +4530,38 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.67,
+     "seconds": 0.71,
      "rupees": 0.03201
     },
     {
      "step": "decisions",
      "seconds": 0.19,
-     "rupees": 0.00514
+     "rupees": 0.00692
     },
     {
      "step": "chat",
-     "seconds": 0.25,
-     "rupees": 0.0121
+     "seconds": 0.26,
+     "rupees": 0.01443
     },
     {
      "step": "chat",
-     "seconds": 0.35,
+     "seconds": 0.31,
+     "rupees": 0.00927
+    },
+    {
+     "step": "chat",
+     "seconds": 0.39,
      "rupees": 0.00519
     },
     {
-     "step": "chat",
-     "seconds": 1.99,
-     "rupees": 0.03204
-    },
-    {
-     "step": "backup chat",
-     "seconds": 0.4,
-     "rupees": 0.03054
-    },
-    {
      "step": "speech to text",
-     "seconds": 0.16,
+     "seconds": 0.17,
      "rupees": 0.01111
     },
     {
      "step": "decisions",
      "seconds": 0.21,
-     "rupees": 0.00702
+     "rupees": 0.00896
     }
    ]
   },
@@ -4604,12 +4573,12 @@
      {
       "said": "ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ 1 ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ।",
       "reply": "ਪਹਿਲਾਂ ਸੁਰੱਖਿਅਤ ਥਾਂ ਤੇ ਜਾਓ। ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ 1 ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ। ਹੁਣੇ ਮੈਨੇਜਰ ਨੂੰ ਅਲਰਟ ਭੇਜ ਦੇਵਾਂ?",
-      "seconds": 0.91
+      "seconds": 1.08
      },
      {
       "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
       "reply": "ਅਲਰਟ ਮੈਨੇਜਰ ਦੀ ਸਕ੍ਰੀਨ ਤੇ ਪਹੁੰਚ ਗਿਆ। ਖ਼ਤਰੇ ਤੋਂ ਦੂਰ ਰਹੋ ਅਤੇ ਨੇੜੇ ਦੇ ਲੋਕਾਂ ਨੂੰ ਵੀ ਦੱਸੋ। ਹੋਰ ਕੁਝ?",
-      "seconds": 0.28
+      "seconds": 0.35
      },
      {
       "said": "ਬੱਸ",
@@ -4636,27 +4605,27 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.53,
+     "seconds": 0.64,
      "rupees": 0.01829
     },
     {
      "step": "decisions",
-     "seconds": 0.17,
-     "rupees": 0.00514
+     "seconds": 0.19,
+     "rupees": 0.00693
     },
     {
      "step": "chat",
-     "seconds": 0.2,
-     "rupees": 0.01162
+     "seconds": 0.23,
+     "rupees": 0.01426
     },
     {
      "step": "speech to text",
-     "seconds": 0.15,
+     "seconds": 0.2,
      "rupees": 0.01045
     },
     {
      "step": "decisions",
-     "seconds": 0.12,
+     "seconds": 0.15,
      "rupees": 0.00143
     }
    ]
@@ -4669,7 +4638,7 @@
      {
       "said": "9 ਬੋਰੀਆਂ cement ਚਾਹੀਦਾ ਹੈ, ਤੇ ਕੱਲ੍ਹ ਛੁੱਟੀ ਵੀ ਚਾਹੀਦੀ ਹੈ।",
       "reply": "ਠੀਕ ਹੈ, ਲਿਖ ਲਿਆ: 9 ਬੋਰੀਆਂ cement ਚਾਹੀਦਾ ਹੈ, 9 ਬੋਰੀਆਂ; 27 ਦਸੰਬਰ ਦੀ ਛੁੱਟੀ। ਹੋਰ ਕੁਝ?",
-      "seconds": 1.33
+      "seconds": 1.8
      },
      {
       "said": "ਬੱਸ",
@@ -4679,7 +4648,7 @@
      {
       "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
       "reply": "ਸਭ ਦਰਜ ਹੋ ਗਿਆ। ਮੰਗ ਮੈਨੇਜਰ ਨੂੰ ਭੇਜ ਰਿਹਾ ਹਾਂ, ਉਹ ਤੁਹਾਨੂੰ ਦੱਸਣਗੇ। ਧੰਨਵਾਦ Ramesh Yadav ਜੀ। ਸੁਰੱਖਿਅਤ ਰਹੋ।",
-      "seconds": 0.32
+      "seconds": 0.5
      }
     ],
     "alarms": 0,
@@ -4696,7 +4665,7 @@
      },
      {
       "topic": "leave",
-      "summary_en": "Leave is also needed for tomorrow.",
+      "summary_en": "Leave is needed for tomorrow",
       "amount_rupees": 0.0,
       "item": "",
       "count": 0,
@@ -4711,38 +4680,38 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.53,
+     "seconds": 0.78,
      "rupees": 0.02744
     },
     {
      "step": "decisions",
-     "seconds": 0.16,
-     "rupees": 0.00514
+     "seconds": 0.2,
+     "rupees": 0.00693
     },
     {
      "step": "chat",
-     "seconds": 0.21,
-     "rupees": 0.01211
+     "seconds": 0.28,
+     "rupees": 0.01475
     },
     {
      "step": "chat",
-     "seconds": 0.21,
-     "rupees": 0.00865
+     "seconds": 0.33,
+     "rupees": 0.00925
     },
     {
      "step": "chat",
-     "seconds": 0.41,
-     "rupees": 0.00851
+     "seconds": 0.52,
+     "rupees": 0.00843
     },
     {
      "step": "speech to text",
-     "seconds": 0.15,
+     "seconds": 0.28,
      "rupees": 0.01045
     },
     {
      "step": "decisions",
-     "seconds": 0.17,
-     "rupees": 0.00703
+     "seconds": 0.21,
+     "rupees": 0.009
     }
    ]
   },
@@ -4754,12 +4723,12 @@
      {
       "said": "ഒരാൾക്ക് shock-ഏറ്റു അനങ്ങുന്നില്ല.",
       "reply": "ആദ്യം സുരക്ഷിതമായ സ്ഥലത്തേക്ക് മാറൂ. ഒരാൾക്ക് shock-ഏറ്റു അനങ്ങുന്നില്ല. ഇപ്പോൾ തന്നെ മാനേജർക്ക് അലർട്ട് അയക്കട്ടെ?",
-      "seconds": 1.2
+      "seconds": 1.03
      },
      {
       "said": "അതെ, ശരിയാണ്.",
       "reply": "അലർട്ട് മാനേജരുടെ സ്ക്രീനിൽ എത്തി. അപകടത്തിൽ നിന്ന് മാറി നിൽക്കൂ, അടുത്തുള്ളവരോടും പറയൂ. വേറെ എന്തെങ്കിലും?",
-      "seconds": 0.39
+      "seconds": 0.44
      },
      {
       "said": "അത്രേയുള്ളൂ",
@@ -4786,32 +4755,27 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.55,
+     "seconds": 0.59,
      "rupees": 0.01633
     },
     {
      "step": "decisions",
-     "seconds": 0.17,
-     "rupees": 0.00513
+     "seconds": 0.2,
+     "rupees": 0.0069
     },
     {
      "step": "chat",
-     "seconds": 0.23,
-     "rupees": 0.01151
-    },
-    {
-     "step": "chat",
-     "seconds": 0.23,
-     "rupees": 0.01137
+     "seconds": 0.22,
+     "rupees": 0.01413
     },
     {
      "step": "speech to text",
-     "seconds": 0.25,
+     "seconds": 0.28,
      "rupees": 0.01372
     },
     {
      "step": "decisions",
-     "seconds": 0.13,
+     "seconds": 0.15,
      "rupees": 0.00143
     }
    ]
@@ -4823,18 +4787,18 @@
     "turns": [
      {
       "said": "8 ചാക്ക് cement വേണം. നാളെ അവധിയും വേണം.",
-      "reply": "ശരി, 8 ചാക്ക് cement വേണം, 8 ചാക്ക്; 27 ഡിസംബർ അവധി എഴുതി. വേറെ എന്തെങ്കിലും?",
-      "seconds": 1.34
+      "reply": "ശരി, സിमेंट, 8 ചാക്ക്; 27 ഡിസംബർ അവധി എഴുതി. വേറെ എന്തെങ്കിലും?",
+      "seconds": 1.73
      },
      {
       "said": "അത്രേയുള്ളൂ",
-      "reply": "Ramesh Yadav, 8 ചാക്ക് cement വേണം, 8 ചാക്ക്; 27 ഡിസംബർ അവധി. എല്ലാം ശരിയാണോ?",
+      "reply": "Ramesh Yadav, സിमेंट, 8 ചാക്ക്; 27 ഡിസംബർ അവധി. എല്ലാം ശരിയാണോ?",
       "seconds": 0.0
      },
      {
       "said": "അതെ, ശരിയാണ്.",
       "reply": "എല്ലാം രേഖപ്പെടുത്തി. അപേക്ഷ മാനേജർക്ക് അയക്കുന്നു, അവർ നിങ്ങളോട് പറയും. നന്ദി Ramesh Yadav. സുരക്ഷിതരായിരിക്കൂ.",
-      "seconds": 0.33
+      "seconds": 0.42
      }
     ],
     "alarms": 0,
@@ -4866,38 +4830,38 @@
    "calls": [
     {
      "step": "speech to text",
-     "seconds": 0.53,
+     "seconds": 0.73,
      "rupees": 0.02548
     },
     {
      "step": "decisions",
-     "seconds": 0.16,
-     "rupees": 0.00513
+     "seconds": 0.2,
+     "rupees": 0.00691
     },
     {
      "step": "chat",
-     "seconds": 0.23,
-     "rupees": 0.01197
+     "seconds": 0.29,
+     "rupees": 0.01461
     },
     {
      "step": "chat",
      "seconds": 0.27,
-     "rupees": 0.00861
+     "rupees": 0.00864
     },
     {
      "step": "chat",
-     "seconds": 0.42,
+     "seconds": 0.49,
      "rupees": 0.00836
     },
     {
      "step": "speech to text",
-     "seconds": 0.15,
+     "seconds": 0.23,
      "rupees": 0.01372
     },
     {
      "step": "decisions",
      "seconds": 0.18,
-     "rupees": 0.00701
+     "rupees": 0.00893
     }
    ]
   }

@@ -16,7 +16,7 @@ A small check of the Sarvam models on the job they have here, in ten languages.
 
 <!-- Written by evals/table.py -->
 
-Last asked on 2026-12-26. These answers cost about 39 rupees.
+Last asked on 2026-12-26. These answers cost about 44 rupees.
 
 | What was checked | Model | Main set | Separate set |
 | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ Last asked on 2026-12-26. These answers cost about 39 rupees.
 | The same, with the backup | Gemma 4 on Token Factory | 49 of 50 | 20 of 20 |
 | The same, with Mayura | Mayura v1 | 47 of 50 | 17 of 20 |
 | Spoken line heard back right | Bulbul v4 Flash, then Saaras v4 | 30 of 30 |  |
-| Speech to the right saved record | All of them together | 50 of 50 | 20 of 20 |
+| Speech to the right saved record | All of them together | 50 of 50 | 19 of 20 |
 | Danger raised on the whole path | All of them together | 20 of 20 | 10 of 10 |
 
 ### What went wrong
@@ -45,6 +45,7 @@ One example of each kind of miss.
 | Meaning kept in English, Sarvam 105B | 2 | Tamil, "பத்து மூட்டை சிமெண்ட் வேண்டும், நாளைக்கு லீவும் வேண்டும்": "We need ten bags of cement, and we also need tomorrow off." (missing: leave) |
 | The same, with the backup, Gemma 4 on Token Factory | 1 | Tamil, "நான்காவது மாடியில் கைப்பிடி கம்பி உடைந்திருக்கிறது, யாராவது விழுந்துவிடலாம்": "The handrail is broken on the fourth floor, someone could fall." (missing: rail) |
 | The same, with Mayura, Mayura v1 | 6 | Tamil, "நான்காவது மாடியில் கைப்பிடி கம்பி உடைந்திருக்கிறது, யாராவது விழுந்துவிடலாம்": "The handrail on the fourth floor is broken, someone might fall" (missing: rail) |
+| Speech to the right saved record, All of them together | 1 | Odia, "ଆଠ ବସ୍ତା ସିମେଣ୍ଟ ଦରକାର ଆଉ କାଲି ଛୁଟି ଦରକାର": no material; no leave; material is missing, not cement; quantity is missing, not 8; first_day is missing, not tomorrow |
 
 ### Time
 
@@ -52,12 +53,12 @@ Seconds for one request, from this computer. Slow means that 19 of 20 were faste
 
 | Step | Middle | Slow |
 | --- | --- | --- |
-| Saaras, hearing | 0.6 | 0.8 |
+| Saaras, hearing | 0.6 | 0.9 |
 | Prism, sorting | 0.2 | 0.4 |
 | Sarvam 105B, one request | 0.3 | 0.5 |
 | Gemma 4, one request | 0.5 | 0.8 |
 | Mayura, one sentence | 0.9 | 1.0 |
-| Whole answer to one sentence, before it is spoken | 1.2 | 1.6 |
+| Whole answer to one sentence, before it is spoken | 1.3 | 1.9 |
 
 <!-- End -->
 
@@ -73,6 +74,8 @@ This is the second run. The first one, on the same day, found these faults:
 The changes were tried on other sentences, but some of the faults were first seen in the separate set. So its second run is no longer a test on fully unseen sentences. In the first run the whole path was right for 49 of 50 in the main set and 14 of 20 in the separate set. No danger was missed in either run.
 
 What was sorted, the answers and the whole path were asked once more with the way of talking that the line has now: things are noted, a danger is asked about at once, and one yes at the end saves all of it. The whole path was then asked again, after a longer yes such as "yes, that is all right" had sometimes led to one more question. In that run 69 of 70 were right: the line asked how many days "tomorrow off" is. Now the app decides that itself, and the separate set was asked once more. So these numbers are not from unseen sentences.
+
+Later on 26 December the app learned to understand plain talk, and the whole path was asked once more on the version that was live then. 69 of 70 were right, one less than before. The miss is an Odia sentence with two requests: the line asked from which day the leave is, the caller said that this was all, and the sentence went to the manager as a message instead of two records.
 
 ## Plain talk
 

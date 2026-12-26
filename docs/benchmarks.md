@@ -12,12 +12,12 @@ The first eight rows use the [70 sentences in ten languages](how-well-it-works.m
 
 | Product | Its job here | Right | Middle | Slow | Price of one use |
 | --- | --- | --- | --- | --- | --- |
-| Saaras v4 | Hears every fact in a sentence | 68 of 70 | 0.6 s | 0.8 s | 2.6 paise |
-| Sarvam Prism | Finds the topic | 70 of 70 | 0.2 s | 0.4 s | 0.49 paise |
+| Saaras v4 | Hears every fact in a sentence | 68 of 70 | 0.6 s | 0.9 s | 2.6 paise |
+| Sarvam Prism | Finds the topic | 70 of 70 | 0.2 s | 0.4 s | 0.54 paise |
 | Sarvam Prism | Notices a danger | 30 of 30 | same | same | same request |
 | Sarvam Prism | Gives no false alarm | 40 of 40 | same | same | same request |
 | Sarvam Prism | Understands the answer to "are you safe?" | 22 of 22 | 0.3 s | 0.4 s | as above |
-| Sarvam 105B | Splits a sentence and fills in every field | 69 of 70 | 0.3 s | 0.5 s | 0.88 paise |
+| Sarvam 105B | Splits a sentence and fills in every field | 69 of 70 | 0.3 s | 0.5 s | 0.94 paise |
 | Gemma 4 on Token Factory | The same, as the backup | 70 of 70 | 0.5 s | 0.8 s | 2.6 paise |
 | Mayura v1 | Keeps the meaning in English | 64 of 70 | 0.9 s | 1.0 s | 9.3 paise |
 | Bulbul v4 Flash | Says a line that is heard back right | 30 of 30 | not kept | not kept | ₹0.18 |
@@ -61,7 +61,7 @@ First every thing was read back with its own question. Now things are noted with
 | One thing told | a question for each thing | 50 | 48 of 50 | 1.1 | 1.1 | 3 |
 | One thing told | one yes at the end | 50 | 50 of 50 | 2.0 | 1.0 | 2 |
 | Two things told | a question for each thing | 20 | 18 of 20 | 1.9 | 1.9 | 2 |
-| Two things told | one yes at the end | 20 | 20 of 20 | 2.5 | 1.5 | 3 |
+| Two things told | one yes at the end | 20 | 19 of 20 | 2.5 | 1.5 | 3 |
 
 <!-- questions: end -->
 
@@ -77,12 +77,12 @@ From the first word to the saved record, in the browser, on one laptop. The repl
 
 | What | Samples | Right, or middle | Slow end |
 | --- | --- | --- | --- |
-| From speech to the right saved record | 70 | 70 of 70 |  |
+| From speech to the right saved record | 70 | 69 of 70 |  |
 | Danger noticed on the way | 30 | 30 of 30 |  |
 | A correction such as "no, 3000" is saved, and only once | 20 | 19 of 20 |  |
-| Thinking time in a whole call | 70 | 1.6 s | 2.2 s |
-| Thinking time for one answer | 220 | 0.3 s | 1.4 s |
-| Price of the models in a call | 70 | 6.7 paise | ₹0.11 |
+| Thinking time in a whole call | 70 | 1.7 s | 2.4 s |
+| Thinking time for one answer | 220 | 0.4 s | 1.6 s |
+| Price of the models in a call | 70 | 7.2 paise | ₹0.10 |
 | Price of speaking all replies fresh | 70 | ₹0.44 | ₹0.64 |
 | A page comes from the server | 180 | 8 ms | 12 ms |
 | A page is ready, first visit | 18 | 54 ms | 84 ms |

@@ -3,16 +3,22 @@
 {% block title %}Speak or type as a worker, Site Khabar{% endblock %}
 {% block scripts %}<script src="{{ asset('voice.js') }}" defer></script>{% endblock %}
 {% block main %}
-<div class="mb-5 flex flex-wrap items-center justify-between gap-4">
-  <div><h1 class="text-2xl font-semibold tracking-tight">You are {{ worker.name }}, a worker</h1>{% if call.roll_call %}<p class="mt-1 text-soft">An emergency alert is on, so you are asked one thing: are you safe? Speak, type or tap an answer.</p>{% else %}<p class="mt-1 text-soft">Tap a ready sentence or type your own, then say yes. It answers in {{ call.language | language }}.</p>{% endif %}</div>
-  <div class="flex flex-wrap items-center gap-3">
-    <form action="/try"><label class="flex items-center gap-2 text-sm text-soft">Speaks <select name="language" class="field mt-0 min-h-11 w-auto py-2" data-send-on-change>{% for code in spoken %}<option value="{{ code }}" {% if code == call.language %}selected{% endif %}>{{ code | language }}</option>{% endfor %}</select></label><noscript><button class="button-quiet">Change</button></noscript></form>
-    <a href="{{ '/emergency' if alert and alert.state == 'calling' else '/today' }}" class="button">See the manager's screen{{ icon("chevron-right") }}</a>
+<div class="relative isolate mb-6 overflow-hidden rounded-3xl bg-dusk px-5 py-5 text-white max-sm:mb-4 max-sm:rounded-2xl max-sm:py-4 sm:px-8 sm:py-8">
+  <svg aria-hidden="true" viewBox="140 0 420 150" class="absolute right-0 bottom-0 -z-10 h-full max-h-44 text-[#241f38] max-sm:hidden">
+    <g fill="none" stroke="currentColor" stroke-width="5"><path d="M330 150V54h190v96M330 78h190M330 102h190M330 126h190M378 54v96M426 54v96M474 54v96"/><path d="M236 150V18M150 30h196M236 6l-70 24M236 6l96 24M178 30v44" stroke-width="4"/></g>
+    <path fill="#ffc65c" d="M384 84h36v12h-36zM480 108h34v12h-34zM336 132h36v12h-36z"/>
+  </svg>
+  <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+    <div class="max-w-2xl"><h1 class="text-2xl font-extrabold tracking-tight sm:text-4xl">You are {{ worker.name }}, a worker</h1><p class="mt-1 text-base text-[#ffe0a3] sm:mt-2 sm:text-lg">{% if call.roll_call %}An emergency alert is on, so you are asked one thing: are you safe? Speak, type or tap an answer.{% else %}Tap a ready sentence or type your own, then say yes. It answers in {{ call.language | language }}.{% endif %}</p></div>
+    <div class="flex flex-wrap items-center gap-3 max-sm:gap-2">
+      <form action="/try"><label class="flex items-center gap-2 text-base"><span class="max-sm:sr-only">Speaks</span> <select name="language" class="field mt-0 min-h-12 w-auto max-sm:px-2.5 rounded-2xl border-white/25 bg-side py-2 text-white" data-send-on-change>{% for code in spoken %}<option value="{{ code }}" {% if code == call.language %}selected{% endif %}>{{ code | language }}</option>{% endfor %}</select></label><noscript><button class="button-quiet">Change</button></noscript></form>
+      <a href="{{ '/emergency' if alert and alert.state == 'calling' else '/today' }}" class="inline-flex min-h-12 items-center gap-2 rounded-2xl bg-amber px-5 text-lg font-extrabold max-sm:gap-1 max-sm:px-3 max-sm:text-sm text-slate-900 transition hover:brightness-105">See the manager's screen<span class="max-sm:hidden">{{ icon("chevron-right") }}</span></a>
+    </div>
   </div>
 </div>
 {% if not ready %}<p class="notice-warn mb-4">Only the ready sentences are understood here, because this demo has no Sarvam key.</p>{% endif %}
 <div class="grid items-start gap-6 lg:grid-cols-[25rem_1fr] xl:gap-10">
-  <section id="line" aria-label="Phone" class="mx-auto flex h-[40rem] w-full max-w-[25rem] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-side text-white shadow-pop max-md:h-[36rem] max-md:rounded-2xl max-md:border-0 dark:border-slate-700">
+  <section id="line" aria-label="Phone" class="mx-auto flex h-[40rem] w-full max-w-[25rem] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-night-line text-white shadow-pop max-md:h-[36rem] max-md:rounded-2xl max-md:border-0 dark:border-slate-700">
     {% with clips = [] %}{% include "_call.html" %}{% endwith %}
   </section>
   {% with turn = said_so_far %}{% include "_record.html" %}{% endwith %}

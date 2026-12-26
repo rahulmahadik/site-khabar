@@ -83,7 +83,7 @@ Models listen and word things. Plain code knows who is calling, checks, counts a
 
 ## How well it works
 
-My own small check in ten languages, on 25 December 2026. The speech is made by computer and I wrote the sentences, so it is not an independent test. Real voices on a real site will do worse.
+My own small check in ten languages, on 25 and 26 December 2026. The speech is made by computer and I wrote the sentences, so it is not an independent test. Real voices on a real site will do worse.
 
 | What was checked | Model | Main set | Separate set |
 | --- | --- | --- | --- |
@@ -92,7 +92,7 @@ My own small check in ten languages, on 25 December 2026. The speech is made by 
 | Saved only on a clear yes | Sarvam Prism | 20 of 20 | 10 of 10 |
 | Sentence split and every field right | Sarvam 105B | 49 of 50 | 20 of 20 |
 | Meaning kept in English | Sarvam 105B | 50 of 50 | 18 of 20 |
-| Speech to the right saved record | All of them together | 50 of 50 | 20 of 20 |
+| Speech to the right saved record | All of them together | 50 of 50 | 19 of 20 |
 
 [The misses, the backup model, the times and how to run it again](docs/how-well-it-works.md).
 

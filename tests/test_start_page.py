@@ -1,0 +1,119 @@
+"""The start page of the demo: light, readable without scripts, still when asked, and every card starts a real talk."""
+
+import re
+from html import unescape
+
+import pytest
+from playwright.sync_api import expect
+
+from app.front import ON_THE_CARDS
+from app.models import Call
+from app.samples import SAYINGS, to_say
+from app.templating import STATIC
+from app.voice import who_did_what
+from tests.test_demo import demo  # noqa: F401
+from tests.test_first_page import address, chrome  # noqa: F401
+
+PRODUCTS = ["Voice Agents", "Saaras", "Prism", "Sarvam 105B", "Token Factory", "Bulbul", "Mayura", "Dictate", "Document AI",
+            "Content Studio", "Cowork"]
+
+
+def test_a_reader_without_scripts_gets_every_part(demo):  # noqa: F811
+    page = unescape(demo.get("/").text)
+    for words in ("One call, and the day’s small jobs are done.", "Put off all day.", "Speak the way you speak at home.",
+                  "The whole site in your pocket.", "Tested, and here are the misses.", "Android app, in testing", *PRODUCTS):
+        assert words in page, words
+    assert len(re.findall("<h1", page)) == 1
+    for key in ON_THE_CARDS:
+        assert f'href="/try?say={key}"' in page and SAYINGS[key]["words"]["hi-IN"] in page
+
+
+def test_a_shared_link_has_words_and_a_picture(demo):  # noqa: F811
+    page = demo.get("/").text
+    assert re.search(r'<meta name="description" content="[^"]{50,}"', page)
+    picture = re.search(r'<meta property="og:image" content="(http[^"]+)"', page)[1]
+    answer = demo.get(picture)
+    assert answer.status_code == 200 and answer.headers["content-type"] == "image/jpeg"
+    assert 20_000 < len(answer.content) < 200_000
+
+
+@pytest.mark.parametrize("key", ON_THE_CARDS)
+def test_a_card_says_its_sentence_at_once(demo, key):  # noqa: F811
+    page = unescape(demo.get(f"/try?say={key}").text)
+    log = page.partition('id="log"')[2]
+    assert SAYINGS[key]["words"]["hi-IN"] in log and "Understood by" not in log
+    if key != "danger":
+        assert "Nothing is waiting." not in page and "What the worker says is noted here." not in page
+        assert page.index('data-say="' + SAYINGS["done"]["words"]["hi-IN"]) < page.index('data-say="' + SAYINGS["danger"]["words"]["hi-IN"])
+
+
+def test_opening_the_danger_card_alone_raises_no_alarm(demo):  # noqa: F811
+    before = demo.get("/today").text.count("An electric wire is lying open")
+    assert demo.get("/").status_code == 200
+    assert demo.get("/today").text.count("An electric wire is lying open") == before
+
+
+def test_unknown_words_in_the_address_say_nothing(demo):  # noqa: F811
+    assert SAYINGS["advance"]["words"]["hi-IN"] not in demo.get("/try?say=anything").text.partition('id="log"')[2].partition('id="samples"')[0]
+
+
+def test_the_line_under_an_answer_names_only_what_answered():
+    everything = {"speech to text", "decisions", "chat", "text to speech"}
+    assert who_did_what(everything) == ["Heard by Saaras", "Understood by Prism, Sarvam 105B", "Spoken by Bulbul"]
+    assert who_did_what({"decisions"}) == ["Understood by Prism"] and who_did_what(set()) == []
+
+
+def test_nothing_more_comes_last_until_something_is_noted():
+    empty, noted = Call(phone="", state="listening"), Call(phone="", state="listening", noted=[{"topic": "advance"}])
+    assert to_say(empty)[-1][0] == to_say(noted)[0][0] == "Nothing more"
+    assert sorted(to_say(empty)) == sorted(to_say(noted))
+
+
+def test_the_first_screen_is_light(chrome, address):  # noqa: F811
+    context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block")
+    page = context.new_page()
+    sizes = []
+    page.on("requestfinished", lambda one: sizes.append(one.sizes()["responseBodySize"]))
+    page.goto("/", wait_until="networkidle")
+    # The test server does not press the page itself, so this is more than a visitor loads.
+    assert sum(sizes) < 300_000, sum(sizes)
+    assert page.locator("video[src], video source[src]").count() == 0
+    context.close()
+
+
+@pytest.mark.parametrize("width", [320, 360, 390, 844, 1024, 1200, 1440, 1920])
+@pytest.mark.parametrize("language", ["en", "hi"])
+def test_nothing_sticks_out_and_nothing_moves_when_asked(chrome, address, width, language):  # noqa: F811
+    context = chrome.new_context(viewport={"width": width, "height": 800}, base_url=address, service_workers="block", reduced_motion="reduce")
+    page = context.new_page()
+    trouble = []
+    page.on("pageerror", lambda error: trouble.append(str(error)))
+    page.goto("/")
+    if language == "hi":
+        page.locator("header form button").click()
+        expect(page.locator("html")).to_have_attribute("lang", "hi")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.evaluate("document.getAnimations().filter(one => one.playState === 'running').length") == 0
+    expect(page.locator(".stamp")).to_have_css("opacity", "1")
+    if width >= 1024:
+        small = """[...document.querySelectorAll('main *')].filter(e => [...e.childNodes].some(n => n.nodeType == 3 && n.data.trim())
+            && !e.closest('svg, .only-read, style, script') && parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.textContent)"""
+        assert page.evaluate(small) == []
+    assert trouble == []
+    context.close()
+
+
+def test_a_language_is_heard_and_shown(chrome, address):  # noqa: F811
+    context = chrome.new_context(base_url=address, service_workers="block")
+    page = context.new_page()
+    page.goto("/")
+    with page.expect_request(re.compile(r"start/voice/.*\.mp3")):
+        page.get_by_role("link", name="தமிழ்").click()
+    expect(page.locator("#spoken")).to_be_visible()
+    context.close()
+
+
+def test_every_file_of_the_page_is_there():
+    folder = STATIC / "start"
+    assert {one.suffix for one in folder.rglob("*") if one.is_file()} <= {".css", ".js", ".woff2", ".webp", ".jpg", ".mp4", ".mp3"}
+    assert all(one.stat().st_size for one in folder.rglob("*") if one.is_file())

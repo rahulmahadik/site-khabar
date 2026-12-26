@@ -5,8 +5,8 @@
 </header>
 {% set lang = call.language | html_lang %}
 <div id="log" class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-4" aria-live="polite" tabindex="0" aria-label="What was said">
-  {% if greeting %}<p class="bubble self-start bg-white/10 max-md:text-xl" lang="{{ lang }}" data-clips='{{ clips | tojson }}' data-try-again="{{ clip_address(call.language, 'try_again') }}" data-no-voice="{{ clip_address(call.language, 'no_voice') }}" data-unheard="{{ call.language | not_heard }}">{{ greeting }}</p>{% endif %}
-  {% for turn in turns | default([]) %}{% include "_said.html" %}{% endfor %}
+  {% if greeting %}<p class="bubble self-start bg-[#fff8e9] font-medium text-slate-900 max-md:text-xl" lang="{{ lang }}" data-clips='{{ clips | tojson }}' data-try-again="{{ clip_address(call.language, 'try_again') }}" data-no-voice="{{ clip_address(call.language, 'no_voice') }}" data-unheard="{{ call.language | not_heard }}">{{ greeting }}</p>{% endif %}
+  {% for turn in turns | default([]) %}{% with did = did if loop.last else none %}{% include "_said.html" %}{% endwith %}{% endfor %}
 </div>
 {% set action, swap, longest_wait = "/voice/calls/" ~ call.id ~ "/turns", "beforeend", 25000 %}{% set typing = true %}
 <div class="bg-black/20">
