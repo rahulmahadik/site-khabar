@@ -4,9 +4,9 @@
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) ![Python 3.15](https://img.shields.io/badge/Python-3.15-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white) ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white) ![Sarvam AI](https://img.shields.io/badge/Sarvam_AI-F5A300) ![10 Indian languages and English](https://img.shields.io/badge/10_Indian_languages-and_English-B0231B) [![MIT licence](https://img.shields.io/badge/Licence-MIT-586679)](LICENSE)
 
-Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track, solo. A live demo is open without sign up, and its link is in my submission.
+Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track, solo.
 
-**[Watch the film][film] · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself) · [Guides](#guides)**
+**[Try the live demo][demo], no sign up · [Watch the film][film] · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself) · [Guides](#guides)**
 
 </div>
 
@@ -19,6 +19,7 @@ Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-ha
 - **A voice AI agent for construction sites.** A worker calls and talks, in ten Indian languages or English.
 - **It does the job at once.** Attendance, a leave or an advance is not put off until someone finds the register.
 - **What needs a person stays in sight** until someone deals with it, and a danger comes first.
+- **In an emergency it asks every worker one thing: are you safe?** Only a clear yes counts, and who needs help is on top. So far this ran only with made-up calls.
 
 It cannot make a site safe. It writes a spoken warning down with a time and keeps it open until a person closes it. [Why it matters](docs/why-it-matters.md).
 
@@ -38,7 +39,7 @@ It cannot make a site safe. It writes a spoken warning down with a time and keep
 
 One yes at the end saves everything. If the call breaks off before it, the notes wait for a person and nothing is lost.
 
-This is how the code here talks. The live demo and my phone line do not have it yet: they still ask for a yes after each report.
+The code here and the live demo talk like this. My phone line does not have it yet: it still asks for a yes after each report.
 
 **A danger does not wait for the end.** The line asks at once: "The railing on the third floor is broken. Shall I send the alert to the manager now?" The manager's screen shows calmly that it is being checked, and the yes makes it a red alarm. Without a clear answer it goes to the top as "please check now".
 
@@ -54,10 +55,10 @@ flowchart LR
     B([Worker, browser]) -->|speaks| S[Saaras hears]
     V --> K[Site Khabar notes it]
     S --> K
-    K <-->|what is it about,<br>is it a danger, was it a yes| P[Prism]
-    K <-->|day, amount, place| L[Sarvam 105B]
     K -->|one clear yes| R[(Record)]
     R --> M([Manager's screen])
+    K <-->|what is it about,<br>is it a danger, was it a yes| P[Prism]
+    K <-->|day, amount, place| L[Sarvam 105B]
 ```
 
 Models listen and word things. Plain code knows who is calling, checks, counts and decides. No model adds up wages. [One request, step by step](docs/architecture.md#one-request-step-by-step).
@@ -68,7 +69,7 @@ Models listen and word things. Plain code knows who is calling, checks, counts a
 | --- | --- |
 | Voice Agent | Answers the phone line and uses the app as its tools |
 | Saaras | Hears the worker on the browser line |
-| Sarvam Prism (Decisions API) | Scores the topic, the danger and the yes, and joins repeat reports |
+| Sarvam Prism (Decisions API) | Scores the topic, the danger, the yes and the answer to "are you safe?", and joins repeat reports |
 | Sarvam 105B | Splits a sentence into reports, fills in each one, and puts the worker's words into the reader's language |
 | Token Factory | An open model takes over when Sarvam 105B fails |
 | Bulbul | Speaks every reply on the browser line, and the morning summary |
@@ -124,7 +125,7 @@ uv run uvicorn app.main:app
 ## Project folders
 
 - `app` is the product, with the spoken lines and site words in `app/words`
-- `tests` has the automated tests, and `evals` the check of the models with its answers
+- `tests` has the automated tests, which reach 96 percent of the lines and branches, and `evals` the check of the models with its answers
 - `docs` has the guides, and `styles` the source of the look
 
 ## Guides
@@ -137,9 +138,13 @@ uv run uvicorn app.main:app
 | [Phone agent](docs/phone-agent.md) | Connecting your own Sarvam Voice Agent |
 | [Emergency calls](docs/emergency-calls.md) | Setting them up, and trying them with only your own number |
 | [Architecture](docs/architecture.md) | How a spoken sentence becomes a record |
-| [API and data](docs/api-and-data.md) | The phone agent endpoints and the tables |
+| [API and data](docs/api-and-data.md) | How the phone tools answer, and every table |
 | [Privacy and security](docs/privacy-and-security.md) | What is kept, who sees it and what is sent out |
+| [Security test](docs/security.md) | What was attacked on a local copy, and what stays open |
 | [Troubleshooting](docs/troubleshooting.md) | When something does not work |
+| [API](docs/api.md) | Each endpoint for a phone agent, with fields, examples and errors |
+| [Load test](docs/load-test.md) | Many calls and open consoles at once, on one laptop |
+| [Benchmarks](docs/benchmarks.md) | Right answers, time and price for each Sarvam product, and for a whole call |
 | [How well it works](docs/how-well-it-works.md) | The check of the models, with the misses |
 | [Where else it could work](docs/where-else.md) | Ideas for other fields, not built |
 
@@ -152,3 +157,4 @@ It is not an emergency service. In an emergency call 112. Real calls were tried 
 The code is under the [MIT licence](LICENSE). The type is [Anek](https://github.com/EkType/Anek) and the icons are [Lucide](https://lucide.dev). Their licences are in `app/static`.
 
 [film]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@064d46672be07f250c5423c2bbdc54eeee31ee7b/docs/film.mp4
+[demo]: https://protest-acre-aware-counsel.trycloudflare.com

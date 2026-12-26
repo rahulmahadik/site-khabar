@@ -23,6 +23,8 @@ PRIVATE = {
     ),
     "a home folder": re.compile(r"/(?:Users|home)/[a-z]\w+"),
 }
+# The only tunnel address that may be public, and only in the README.
+DEMO = "https://protest-acre-aware-counsel" + ".trycloudflare.com\n"
 NEVER_TRACKED = re.compile(
     r"^(internal|uploads|\.(?!github/)[^/]+)/|(^|/)\.env(\.(?!example$)|$)"
     r"|\.(db|sqlite\d?|log|pid|csv|wav|webm|m4a|ogg|opus)$|\.db[-.]|^(?!app/static/spoken/).*\.mp3$"
@@ -50,6 +52,8 @@ def test_no_tracked_file_holds_something_private():
             text = (ROOT / name).read_text("utf-8")
         except UnicodeDecodeError:
             continue
+        if name == "README.md":
+            text = text.replace(f"[demo]: {DEMO}", "", 1)
         if kinds := problems(text):
             found[name] = kinds
     assert found == {}
