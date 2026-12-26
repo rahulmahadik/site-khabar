@@ -10,9 +10,9 @@ Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-ha
 
 </div>
 
-[![Watch the film, 75 seconds](docs/images/film.webp)][film]
+[![Watch the film, 1 minute 59 seconds](docs/images/film.webp)][film]
 
-*One evening on a made-up site, with made-up people and computer voices. The product's own lines are its real voice.*
+*A made-up site with made-up people. All voices are Sarvam Bulbul, and the emergency calls in it are simulated. Short of time? [The danger alert in 15 seconds][clip].*
 
 ## What it is
 
@@ -158,5 +158,6 @@ It is not an emergency service. In an emergency call 112. Real calls were tried 
 
 The code is under the [MIT licence](LICENSE). The type is [Anek](https://github.com/EkType/Anek) and the icons are [Lucide](https://lucide.dev). Their licences are in `app/static`.
 
-[film]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@064d46672be07f250c5423c2bbdc54eeee31ee7b/docs/film.mp4
+[film]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@0fc1e89446180a76cb185928de70442b50091975/docs/film.mp4
+[clip]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@0fc1e89446180a76cb185928de70442b50091975/docs/danger-alert.mp4
 [demo]: https://protest-acre-aware-counsel.trycloudflare.com
