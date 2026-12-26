@@ -30,7 +30,7 @@ from app.health import BACKUP
 from app.languages import ENGLISH, NAMES, say, say_overtime
 from app.models import Alert, Attendance, Report, Site, Worker
 from app.noting import REPLY_QUESTION
-from app.sarvam import PATIENT, RETELL, Retold, Sarvam, SarvamUnavailable
+from app.sarvam import OWN_VOICE, PATIENT, RETELL, Retold, Sarvam, SarvamUnavailable
 from app.site_words import SITE_WORDS
 from app.topics import SHAPES, instructions
 from evals.sentences import ANSWERS, REPLIES, SENTENCES, hours_and_rupees
@@ -41,7 +41,7 @@ STEPS = ("speech", "sorting", "reply", "fields", "translation", "spoken_line", "
 # More at once and Sarvam refuses some of them.
 AT_ONCE = 2
 # Rupees, from Sarvam's price list: a minute of speech, and a million characters or tokens.
-A_MINUTE = 0.49
+A_MINUTE, DICTATED, A_PAGE = 0.49, 0.50, 1
 SPOKEN, TRANSLATED, SORTED = 2000, 2000, 4
 WRITTEN = {"sarvam-105b": (10, 25), "gemma4": (35, 90)}
 
@@ -82,8 +82,9 @@ class Watched(Sarvam):
         except SarvamUnavailable:
             self.refused += 1
             raise
-        self.calls.append({"step": name, "seconds": round(time.monotonic() - began, 2)})
-        self.meter.add(self.cost(name, answer, arguments))
+        rupees = self.cost(name, answer, arguments)
+        self.calls.append({"step": name, "seconds": round(time.monotonic() - began, 2), "rupees": round(rupees, 5)})
+        self.meter.add(rupees)
         return answer
 
     def cost(self, name: str, answer, arguments: dict) -> float:
@@ -94,7 +95,13 @@ class Watched(Sarvam):
         if name == "translate":
             return len(arguments["input"]) * TRANSLATED / 1e6
         if name == "decisions":
-            return len(json.dumps(arguments["questions"])) * SORTED / 1e6
+            return answer.usage.input_tokens * SORTED / 1e6
+        if name == "dictate":
+            return seconds_of(arguments["file"][1]) / 60 * DICTATED
+        if name == OWN_VOICE:
+            return len(arguments["text"]) * SPOKEN / 1e6
+        if name.startswith("document"):
+            return A_PAGE if name == "document reading" else 0
         read, wrote = WRITTEN[arguments["model"]]
         return (answer.usage.prompt_tokens * read + answer.usage.completion_tokens * wrote) / 1e6
 

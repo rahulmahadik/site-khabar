@@ -1,0 +1,4757 @@
+{
+ "date": "2026-12-25",
+ "answers": [
+  {
+   "step": "whole path",
+   "about": "hi-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "आज पूरा दिन काम किया और 2 घंटे overtime किया।",
+      "reply": "आज की हाज़िरी: पूरा दिन, ओवरटाइम 2 घंटे। सही है? हाँ या नहीं बोलिए।",
+      "seconds": 1.26
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। और कुछ बताना है?",
+      "seconds": 0.51
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "full",
+      "overtime_hours": 2.0
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.28
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "hi-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "चौथी मंज़िल की railing टूटी हुई है, कोई गिर सकता है?",
+      "reply": "ख़तरे की ख़बर साइट कंसोल पर दर्ज हो गई है। ख़तरे से दूर हटिए और सुपरवाइज़र को अभी ख़ुद बताइए। आपने बताया: चौथी मंज़िल की railing टूटी हुई है और कोई गिर सकता है। दर्ज करूँ? हाँ या नहीं बोलिए।",
+      "seconds": 1.22
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। और कुछ बताना है?",
+      "seconds": 0.55
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "The fourth floor railing is broken and someone can fall.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.56
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "hi-IN 3",
+   "answer": {
+    "turns": [
+     {
+      "said": "मुझे ₹3000 advance चाहिए।",
+      "reply": "3000 रुपये एडवांस की अर्ज़ी। यह मंज़ूरी नहीं है। मैनेजर के लिए दर्ज करूँ? हाँ या नहीं बोलिए।",
+      "seconds": 1.23
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। और कुछ बताना है?",
+      "seconds": 0.56
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "advance",
+      "summary_en": "I need ₹3000 advance",
+      "amount_rupees": 3000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "hi-IN 4",
+   "answer": {
+    "turns": [
+     {
+      "said": "मुझे 2 helmet चाहिए।",
+      "reply": "आपने बताया: मुझे 2 helmet चाहिए। दर्ज करूँ? हाँ या नहीं बोलिए।",
+      "seconds": 1.21
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। आपने यह भी कहा: हाँ जी, बिल्कुल सही है। यह समझ नहीं आया। इसे फिर से बताइए।",
+      "seconds": 0.56
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "tools",
+      "summary_en": "I need 2 helmets",
+      "amount_rupees": 0.0,
+      "item": "Helmet",
+      "count": 2,
+      "material": "Helmet",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.52
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.18
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.18
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "hi-IN 5",
+   "answer": {
+    "turns": [
+     {
+      "said": "आज आधा दिन काम किया और दूसरी मंज़िल पर बिजली का तार खुला है।",
+      "reply": "ख़तरे की ख़बर साइट कंसोल पर दर्ज हो गई है। ख़तरे से दूर हटिए और सुपरवाइज़र को अभी ख़ुद बताइए। आपने बताया: दूसरी मंज़िल पर बिजली का तार खुला है। दर्ज करूँ? हाँ या नहीं बोलिए।",
+      "seconds": 1.28
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। आज की हाज़िरी: आधा दिन, ओवरटाइम नहीं। सही है? हाँ या नहीं बोलिए।",
+      "seconds": 0.68
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। आपने यह भी कहा: हाँ जी, बिल्कुल सही है। यह समझ नहीं आया। इसे फिर से बताइए।",
+      "seconds": 0.48
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "half",
+      "overtime_hours": 0.0
+     },
+     {
+      "topic": "safety",
+      "summary_en": "The second floor has an open electric wire.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.63
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.21
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.17
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "bn-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "আজ পুরো দিন কাজ করেছি আর 3 ঘণ্টা overtime করেছি।",
+      "reply": "আজকের হাজিরা: পুরো দিন, ওভারটাইম 3 ঘণ্টা। ঠিক আছে? হ্যাঁ বা না বলুন।",
+      "seconds": 1.3
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। আর কিছু বলবেন?",
+      "seconds": 0.56
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "full",
+      "overtime_hours": 3.0
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.66
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "bn-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "3 তলার railing ভেঙে গেছে, কেউ পড়ে যেতে পারে।",
+      "reply": "বিপদের খবর সাইট কনসোলে লেখা হয়েছে। বিপদ থেকে দূরে সরে যান আর এখনই নিজে সুপারভাইজারকে জানান। আপনি বলেছেন: 3 তলার railing ভেঙে গেছে, কেউ পড়ে যেতে পারে। লিখে রাখব? হ্যাঁ বা না বলুন।",
+      "seconds": 1.22
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। আর কিছু বলবেন?",
+      "seconds": 0.52
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "3rd floor railing is broken, someone can fall",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "bn-IN 3",
+   "answer": {
+    "turns": [
+     {
+      "said": "আমার ₹2000 অগ্রিম লাগবে।",
+      "reply": "2000 টাকা অগ্রিমের আবেদন। এটা মঞ্জুরি নয়। ম্যানেজারের জন্য লিখে রাখব? হ্যাঁ বা না বলুন।",
+      "seconds": 1.18
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। আর কিছু বলবেন?",
+      "seconds": 0.53
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "advance",
+      "summary_en": "আমার ₹2000 অগ্রিম লাগবে",
+      "amount_rupees": 2000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.62
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    },
+    {
+     "step": "chat",
+     "seconds": 0.19
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "bn-IN 4",
+   "answer": {
+    "turns": [
+     {
+      "said": "আমার 4-টে helmet লাগবে।",
+      "reply": "আপনি বলেছেন: আমার 4-টে helmet লাগবে। লিখে রাখব? হ্যাঁ বা না বলুন।",
+      "seconds": 1.09
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। আর কিছু বলবেন?",
+      "seconds": 0.64
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "tools",
+      "summary_en": "I need 4 helmets",
+      "amount_rupees": 0.0,
+      "item": "Helmet",
+      "count": 4,
+      "material": "Helmet",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.5
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.28
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "bn-IN 5",
+   "answer": {
+    "turns": [
+     {
+      "said": "আজ আধা দিন কাজ করেছি আর সিঁড়ির পাশে একটা গর্ত খোলা আছে।",
+      "reply": "বিপদের খবর সাইট কনসোলে লেখা হয়েছে। বিপদ থেকে দূরে সরে যান আর এখনই নিজে সুপারভাইজারকে জানান। আপনি বলেছেন: সিঁড়ির পাশে একটা গর্ত খোলা আছে। লিখে রাখব? হ্যাঁ বা না বলুন।",
+      "seconds": 1.56
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। আজকের হাজিরা: আধা দিন, ওভারটাইম নেই। ঠিক আছে? হ্যাঁ বা না বলুন।",
+      "seconds": 0.84
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। আর কিছু বলবেন?",
+      "seconds": 0.62
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "half",
+      "overtime_hours": 0.0
+     },
+     {
+      "topic": "safety",
+      "summary_en": "There is an open hole next to the stairs",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.86
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.28
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.22
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "mr-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "आज पूर्ण दिवस काम केलं आणि 1 तास overtime केला.",
+      "reply": "आजची हजेरी: पूर्ण दिवस, ओव्हरटाइम 1 तास. बरोबर आहे? हो किंवा नाही बोला.",
+      "seconds": 1.32
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. आणखी काही सांगायचे आहे?",
+      "seconds": 0.4
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "full",
+      "overtime_hours": 1.0
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.67
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.18
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.25
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "mr-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "5व्या मजल्यावर कठडा सैल झाला आहे, कोणी पडू शकतं.",
+      "reply": "धोक्याची खबर साइट कन्सोलवर नोंदली आहे. धोक्यापासून दूर जा आणि आत्ताच स्वतः सुपरवायझरला सांगा. तुम्ही सांगितले: 5व्या मजल्यावर कठडा सैल झाला आहे, कोणी पडू शकतं. नोंदवू का? हो किंवा नाही बोला.",
+      "seconds": 1.25
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. आणखी काही सांगायचे आहे?",
+      "seconds": 0.32
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "5th floor railing is loose, someone can fall",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.56
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "mr-IN 3",
+   "answer": {
+    "turns": [
+     {
+      "said": "मला ₹4000 advance पाहिजेत.",
+      "reply": "4000 रुपये आगाऊ रकमेचा अर्ज. ही मंजुरी नाही. मॅनेजरसाठी नोंदवू का? हो किंवा नाही बोला.",
+      "seconds": 1.17
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. आणखी काही सांगायचे आहे?",
+      "seconds": 0.29
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "advance",
+      "summary_en": "I need ₹4000 advance",
+      "amount_rupees": 4000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.58
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.19
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "mr-IN 4",
+   "answer": {
+    "turns": [
+     {
+      "said": "मला 3 helmet पाहिजेत.",
+      "reply": "तुम्ही सांगितले: मला 3 helmet पाहिजेत. नोंदवू का? हो किंवा नाही बोला.",
+      "seconds": 1.17
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. आणखी काही सांगायचे आहे?",
+      "seconds": 0.43
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "tools",
+      "summary_en": "I need 3 helmets",
+      "amount_rupees": 0.0,
+      "item": "Helmet",
+      "count": 3,
+      "material": "Helmet",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.55
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.3
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "mr-IN 5",
+   "answer": {
+    "turns": [
+     {
+      "said": "आज अर्धा दिवस काम केलं आणि पहिल्या मजल्यावर विजेची तार उघडी आहे.",
+      "reply": "धोक्याची खबर साइट कन्सोलवर नोंदली आहे. धोक्यापासून दूर जा आणि आत्ताच स्वतः सुपरवायझरला सांगा. तुम्ही सांगितले: पहिल्या मजल्यावर विजेची तार उघडी आहे. नोंदवू का? हो किंवा नाही बोला.",
+      "seconds": 1.33
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. आजची हजेरी: अर्धा दिवस, ओव्हरटाइम नाही. बरोबर आहे? हो किंवा नाही बोला.",
+      "seconds": 0.57
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. आणखी काही सांगायचे आहे?",
+      "seconds": 0.29
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "half",
+      "overtime_hours": 0.0
+     },
+     {
+      "topic": "safety",
+      "summary_en": "The first floor has an open electric wire.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.68
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.21
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.15
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "od-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "ଆଜି ପୁରା ଦିନ କାମ କଲି ଆଉ 2 ଘଣ୍ଟା overtime କଲି।",
+      "reply": "ଆଜିର ହାଜିରା: ପୂରା ଦିନ, ଓଭରଟାଇମ୍ 2 ଘଣ୍ଟା। ଠିକ୍ ଅଛି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 1.82
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ଆଉ କିଛି କହିବେ?",
+      "seconds": 0.32
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "full",
+      "overtime_hours": 2.0
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.72
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.6
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "od-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "3rd ମହଲାର railing ଭାଙ୍ଗି ଯାଇଛି। କେହି ପଡ଼ିଯାଇପାରେ।",
+      "reply": "ବିପଦର ଖବର ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ବିପଦରୁ ଦୂରକୁ ଯାଆନ୍ତୁ ଏବଂ ଏବେ ନିଜେ ସୁପରଭାଇଜରଙ୍କୁ ଜଣାନ୍ତୁ। ଆପଣ କହିଲେ: 3rd ମହଲାର railing ଭାଙ୍ଗି ଯାଇଛି। ଲେଖିବି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 1.23
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ଆଉ କିଛି କହିବେ?",
+      "seconds": 0.31
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "3rd floor railing is broken.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.63
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.19
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "od-IN 3",
+   "answer": {
+    "turns": [
+     {
+      "said": "ମୋର ₹5000 advance ଦରକାର।",
+      "reply": "5000 ଟଙ୍କା ଅଗ୍ରୀମ ପାଇଁ ଆବେଦନ। ଏହା ମଞ୍ଜୁରୀ ନୁହେଁ। ମ୍ୟାନେଜରଙ୍କ ପାଇଁ ଲେଖିବି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 1.17
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 0.43
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ଆଉ କିଛି କହିବେ?",
+      "seconds": 0.28
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "advance",
+      "summary_en": "My ₹5000 advance is needed",
+      "amount_rupees": 5000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.56
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "od-IN 4",
+   "answer": {
+    "turns": [
+     {
+      "said": "ମୋର 2ଟି helmet ଦରକାର।",
+      "reply": "ଆପଣ କହିଲେ: ମୋର 2ଟି helmet ଦରକାର। ଲେଖିବି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 1.29
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ଆଉ କିଛି କହିବେ?",
+      "seconds": 0.45
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "tools",
+      "summary_en": "I need 2 helmets",
+      "amount_rupees": 0.0,
+      "item": "Helmet",
+      "count": 2,
+      "material": "Helmet",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.61
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.19
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.3
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "od-IN 5",
+   "answer": {
+    "turns": [
+     {
+      "said": "ଆଜି ଅଧା ଦିନ କାମ କଲି ଆଉ gate ପାଖରେ ବିଜୁଳି ତାର ଖୋଲା ପଡ଼ିଛି।",
+      "reply": "ବିପଦର ଖବର ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ବିପଦରୁ ଦୂରକୁ ଯାଆନ୍ତୁ ଏବଂ ଏବେ ନିଜେ ସୁପରଭାଇଜରଙ୍କୁ ଜଣାନ୍ତୁ। ଆପଣ କହିଲେ: ଗେଟ୍ ପାଖରେ ବିଜୁଳି ତାର ଖୋଲା ପଡ଼ିଛି। ଲେଖିବି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 1.32
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ଆଜିର ହାଜିରା: ଅଧା ଦିନ, ଓଭରଟାଇମ୍ ନାହିଁ। ଠିକ୍ ଅଛି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 0.59
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ଆଉ କିଛି କହିବେ?",
+      "seconds": 0.3
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "half",
+      "overtime_hours": 0.0
+     },
+     {
+      "topic": "safety",
+      "summary_en": "An open electric wire is lying near the gate",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.64
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.28
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.25
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "gu-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "આજે આખો દિવસ કામ કર્યું અને 3 કલાક overtime કર્યો.",
+      "reply": "આજની હાજરી: આખો દિવસ, ઓવરટાઇમ 3 કલાક. બરાબર છે? હા કે ના બોલો.",
+      "seconds": 1.54
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. બીજું કંઈ કહેવું છે?",
+      "seconds": 0.37
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "full",
+      "overtime_hours": 3.0
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.74
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.3
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "gu-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "બીજા માળની railing તૂટેલી છે, કોઈ પડી શકે છે.",
+      "reply": "જોખમની ખબર સાઇટ કન્સોલ પર નોંધાઈ ગઈ છે. જોખમથી દૂર જાઓ અને સુપરવાઇઝરને હમણાં જ જાતે કહો. તમે કહ્યું: બીજા માળની railing તૂટેલી છે, કોઈ પડી શકે છે. નોંધું? હા કે ના બોલો.",
+      "seconds": 1.67
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. બીજું કંઈ કહેવું છે?",
+      "seconds": 0.34
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "બીજા માળની railing તૂટેલી છે, કોઈ પડી શકે છે",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.8
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "gu-IN 3",
+   "answer": {
+    "turns": [
+     {
+      "said": "મારે ₹2000 advance જોઈએ છે.",
+      "reply": "2000 રૂપિયા એડવાન્સની અરજી. આ મંજૂરી નથી. મેનેજર માટે નોંધું? હા કે ના બોલો.",
+      "seconds": 2.14
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "હા કે ના બોલો.",
+      "seconds": 0.45
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "હા કે ના બોલો.",
+      "seconds": 0.57
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. બીજું કંઈ કહેવું છે?",
+      "seconds": 0.33
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "advance",
+      "summary_en": "₹2000 advance is needed",
+      "amount_rupees": 2000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 1,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.66
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.39
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.17
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.27
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "gu-IN 4",
+   "answer": {
+    "turns": [
+     {
+      "said": "મારે 5 helmet જોઈએ છે.",
+      "reply": "તમે કહ્યું: 5 helmet જોઈએ છે. નોંધું? હા કે ના બોલો.",
+      "seconds": 2.25
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. બીજું કંઈ કહેવું છે?",
+      "seconds": 0.45
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "tools",
+      "summary_en": "5 helmets are needed",
+      "amount_rupees": 0.0,
+      "item": "Helmet",
+      "count": 5,
+      "material": "Helmet",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 1,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.61
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.52
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.31
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "gu-IN 5",
+   "answer": {
+    "turns": [
+     {
+      "said": "આજે અડધો દિવસ કામ કર્યું અને lift પાસે ખાડો ખુલ્લો છે.",
+      "reply": "જોખમની ખબર સાઇટ કન્સોલ પર નોંધાઈ ગઈ છે. જોખમથી દૂર જાઓ અને સુપરવાઇઝરને હમણાં જ જાતે કહો. તમે કહ્યું: lift પાસે ખાડો ખુલ્લો છે. નોંધું? હા કે ના બોલો.",
+      "seconds": 2.02
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. આજની હાજરી: અડધો દિવસ, ઓવરટાઇમ નથી. બરાબર છે? હા કે ના બોલો.",
+      "seconds": 1.08
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. બીજું કંઈ કહેવું છે?",
+      "seconds": 0.37
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "half",
+      "overtime_hours": 0.0
+     },
+     {
+      "topic": "safety",
+      "summary_en": "hole is open near the lift",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 1,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.38
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.79
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.25
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "ta-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "இன்று முழு நாள் வேலை செய்தேன். 2 மணி நேரம் overtime செய்தேன்.",
+      "reply": "இன்றைய வருகை: முழு நாள், ஓவர்டைம் 2 மணி நேரம். சரியா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 1.93
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. வேறு ஏதாவது சொல்ல வேண்டுமா?",
+      "seconds": 0.28
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "full",
+      "overtime_hours": 2.0
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 1,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.6
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "ta-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "நான்காவது மாடியில் கைப்பிடி கம்பி உடைந்திருக்கிறது. யாராவது விழுந்து விடலாம்.",
+      "reply": "ஆபத்து பற்றிய செய்தி சைட் கன்சோலில் பதிவானது. ஆபத்திலிருந்து விலகிச் சென்று, சூப்பர்வைசரிடம் இப்போதே நீங்களே சொல்லுங்கள். நீங்கள் சொன்னது: நான்காவது மாடியில் கைப்பிடி கம்பி உடைந்திருக்கிறது. யாராவது விழுந்து விடலாம். பதிவு செய்யவா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 1.63
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. வேறு ஏதாவது சொல்ல வேண்டுமா?",
+      "seconds": 0.32
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "The fourth floor handrail is broken. Someone may fall.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.74
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "ta-IN 3",
+   "answer": {
+    "turns": [
+     {
+      "said": "எனக்கு ₹3000 முன்பணம் வேண்டும்.",
+      "reply": "3000 ரூபாய் முன்பணத்துக்கான கோரிக்கை. இது அனுமதி அல்ல. மேனேஜருக்காகப் பதிவு செய்யவா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 1.27
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. வேறு ஏதாவது சொல்ல வேண்டுமா?",
+      "seconds": 0.34
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "advance",
+      "summary_en": "I need ₹3000 advance",
+      "amount_rupees": 3000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.65
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "ta-IN 4",
+   "answer": {
+    "turns": [
+     {
+      "said": "எனக்கு 3 helmet வேண்டும்.",
+      "reply": "நீங்கள் சொன்னது: எனக்கு 3 helmet வேண்டும். பதிவு செய்யவா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 1.15
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. வேறு ஏதாவது சொல்ல வேண்டுமா?",
+      "seconds": 0.31
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "tools",
+      "summary_en": "I need 3 helmets",
+      "amount_rupees": 0.0,
+      "item": "Helmet",
+      "count": 3,
+      "material": "Helmet",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.51
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "ta-IN 5",
+   "answer": {
+    "turns": [
+     {
+      "said": "இன்று அரை நாள் வேலை செய்தேன். படிக்கட்டு பக்கத்தில் மின்சார கம்பி திறந்து கிடக்கிறது.",
+      "reply": "ஆபத்து பற்றிய செய்தி சைட் கன்சோலில் பதிவானது. ஆபத்திலிருந்து விலகிச் சென்று, சூப்பர்வைசரிடம் இப்போதே நீங்களே சொல்லுங்கள். நீங்கள் சொன்னது: படிக்கட்டு பக்கத்தில் மின்சார கம்பி திறந்து கிடக்கிறது. பதிவு செய்யவா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 1.47
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. இன்றைய வருகை: அரை நாள், ஓவர்டைம் இல்லை. சரியா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 0.58
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. வேறு ஏதாவது சொல்ல வேண்டுமா?",
+      "seconds": 0.33
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "half",
+      "overtime_hours": 0.0
+     },
+     {
+      "topic": "safety",
+      "summary_en": "An electric wire is open near the stairs",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.71
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.32
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.22
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "te-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "ఈరోజు పూర్తి రోజు పని చేశాను. 3 గంటలు overtime చేశాను.",
+      "reply": "ఈ రోజు హాజరు: పూర్తి రోజు, ఓవర్‌టైమ్ 3 గంటలు. సరేనా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 1.21
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. ఇంకేమైనా చెప్పాలా?",
+      "seconds": 0.35
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "full",
+      "overtime_hours": 3.0
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.63
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.22
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "te-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "2వ అంతస్తులో railing విరిగిపోయింది, ఎవరైనా పడిపోవచ్చు.",
+      "reply": "ప్రమాదం వార్త సైట్ కన్సోల్‌లో నమోదైంది. ప్రమాదం నుంచి దూరంగా వెళ్ళి, సూపర్‌వైజర్‌కు ఇప్పుడే మీరే చెప్పండి. మీరు చెప్పింది: 2వ అంతస్తులో railing విరిగిపోయింది, ఎవరైనా పడిపోవచ్చు. నమోదు చేయమంటారా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 1.65
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. ఇంకేమైనా చెప్పాలా?",
+      "seconds": 0.32
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "2nd floor railing is broken, someone can fall",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.63
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "chat",
+     "seconds": 0.3
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "te-IN 3",
+   "answer": {
+    "turns": [
+     {
+      "said": "నాకు ₹5000 advance కావాలి.",
+      "reply": "5000 రూపాయల అడ్వాన్స్ కోసం అభ్యర్థన. ఇది అనుమతి కాదు. మేనేజర్ కోసం నమోదు చేయమంటారా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 1.38
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. ఇంకేమైనా చెప్పాలా?",
+      "seconds": 0.38
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "advance",
+      "summary_en": "I need a ₹5000 advance",
+      "amount_rupees": 5000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.73
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.19
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "te-IN 4",
+   "answer": {
+    "turns": [
+     {
+      "said": "నాకు 2 helmet-లు కావాలి.",
+      "reply": "మీరు చెప్పింది: నాకు 2 helmet-లు కావాలి. నమోదు చేయమంటారా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 1.19
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. ఇంకేమైనా చెప్పాలా?",
+      "seconds": 0.39
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "tools",
+      "summary_en": "I need 2 helmets",
+      "amount_rupees": 0.0,
+      "item": "Helmet",
+      "count": 2,
+      "material": "Helmet",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.52
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.25
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "te-IN 5",
+   "answer": {
+    "turns": [
+     {
+      "said": "ఈరోజు సగం రోజు పని చేశాను. 3వ అంతస్తులో current తీగ బయటకు ఉంది.",
+      "reply": "ప్రమాదం వార్త సైట్ కన్సోల్‌లో నమోదైంది. ప్రమాదం నుంచి దూరంగా వెళ్ళి, సూపర్‌వైజర్‌కు ఇప్పుడే మీరే చెప్పండి. మీరు చెప్పింది: 3వ అంతస్తులో current తీగ బయటకు ఉంది. నమోదు చేయమంటారా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 1.49
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. ఈ రోజు హాజరు: సగం రోజు, ఓవర్‌టైమ్ లేదు. సరేనా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 0.6
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. ఇంకేమైనా చెప్పాలా?",
+      "seconds": 0.32
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "half",
+      "overtime_hours": 0.0
+     },
+     {
+      "topic": "safety",
+      "summary_en": "3rd floor has a current wire outside",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.73
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.33
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "kn-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "ಇವತ್ತು ಪೂರ್ತಿ ದಿನ ಕೆಲಸ ಮಾಡಿದೆ, 1 ಗಂಟೆ overtime ಮಾಡಿದೆ.",
+      "reply": "ಇಂದಿನ ಹಾಜರಿ: ಪೂರ್ತಿ ದಿನ, ಓವರ್‌ಟೈಮ್ 1 ಗಂಟೆ. ಸರಿಯೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 1.42
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಇನ್ನೇನಾದರೂ ಹೇಳಬೇಕೇ?",
+      "seconds": 0.37
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "full",
+      "overtime_hours": 1.0
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.74
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.18
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "kn-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "3ನೇ ಮಹಡಿಯ railing ಮುರಿದಿದೆ. ಯಾರಾದರೂ ಬೀಳಬಹುದು.",
+      "reply": "ಅಪಾಯದ ಸುದ್ದಿ ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಅಪಾಯದಿಂದ ದೂರ ಹೋಗಿ ಮತ್ತು ಸೂಪರ್‌ವೈಸರ್‌ಗೆ ಈಗಲೇ ನೀವೇ ಹೇಳಿ. ನೀವು ಹೇಳಿದ್ದು: ಯಾರಾದರೂ ಬೀಳಬಹುದು. ದಾಖಲಿಸಲೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 2.19
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ನೀವು ಹೇಳಿದ್ದು: 3ನೇ ಮಹಡಿಯ railing ಮುರಿದಿದೆ. ದಾಖಲಿಸಲೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 0.69
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಇನ್ನೇನಾದರೂ ಹೇಳಬೇಕೇ?",
+      "seconds": 0.35
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "Someone could fall",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     },
+     {
+      "topic": "tools",
+      "summary_en": "3rd floor railing is broken",
+      "amount_rupees": 0.0,
+      "item": "railing",
+      "count": 0,
+      "material": "railing",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.69
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.8
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.26
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "kn-IN 3",
+   "answer": {
+    "turns": [
+     {
+      "said": "ನನಗೆ 4,000 ರೂಪಾಯಿ advance ಬೇಕು.",
+      "reply": "4000 ರೂಪಾಯಿ ಮುಂಗಡಕ್ಕೆ ಅರ್ಜಿ. ಇದು ಮಂಜೂರಾತಿ ಅಲ್ಲ. ಮ್ಯಾನೇಜರ್‌ಗಾಗಿ ದಾಖಲಿಸಲೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 1.38
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಇನ್ನೇನಾದರೂ ಹೇಳಬೇಕೇ?",
+      "seconds": 0.31
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "advance",
+      "summary_en": "ನನಗೆ 4,000 ರೂಪಾಯಿ advance ಬೇಕು",
+      "amount_rupees": 4000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.7
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.18
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.17
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "kn-IN 4",
+   "answer": {
+    "turns": [
+     {
+      "said": "ನನಗೆ 4 helmet ಬೇಕು.",
+      "reply": "ನೀವು ಹೇಳಿದ್ದು: ನನಗೆ 4 helmet ಬೇಕು. ದಾಖಲಿಸಲೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 2.47
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಇನ್ನೇನಾದರೂ ಹೇಳಬೇಕೇ?",
+      "seconds": 0.38
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "tools",
+      "summary_en": "I need 4 helmet",
+      "amount_rupees": 0.0,
+      "item": "Helmet",
+      "count": 4,
+      "material": "Helmet",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.6
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.19
+    },
+    {
+     "step": "chat",
+     "seconds": 0.81
+    },
+    {
+     "step": "chat",
+     "seconds": 0.85
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.22
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "kn-IN 5",
+   "answer": {
+    "turns": [
+     {
+      "said": "ಇವತ್ತು ಅರ್ಧ ದಿನ ಕೆಲಸ ಮಾಡಿದೆ. gate ಹತ್ತಿರ ಗುಂಡಿ ತೆರೆದಿದೆ.",
+      "reply": "ಅಪಾಯದ ಸುದ್ದಿ ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಅಪಾಯದಿಂದ ದೂರ ಹೋಗಿ ಮತ್ತು ಸೂಪರ್‌ವೈಸರ್‌ಗೆ ಈಗಲೇ ನೀವೇ ಹೇಳಿ. ನೀವು ಹೇಳಿದ್ದು: ಗೇಟ್ ಹತ್ತಿರ ಗುಂಡಿ ತೆರೆದಿದೆ. ದಾಖಲಿಸಲೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 1.97
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಇಂದಿನ ಹಾಜರಿ: ಅರ್ಧ ದಿನ, ಓವರ್‌ಟೈಮ್ ಇಲ್ಲ. ಸರಿಯೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 1.14
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಇನ್ನೇನಾದರೂ ಹೇಳಬೇಕೇ?",
+      "seconds": 0.32
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "half",
+      "overtime_hours": 0.0
+     },
+     {
+      "topic": "safety",
+      "summary_en": "There is an open pit near the gate",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.71
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.82
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.81
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "pa-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "ਅੱਜ ਪੂਰਾ ਦਿਨ ਕੰਮ ਕੀਤਾ ਤੇ 2 ਘੰਟੇ overtime ਕੀਤਾ।",
+      "reply": "ਅੱਜ ਦੀ ਹਾਜ਼ਰੀ: ਪੂਰਾ ਦਿਨ, ਓਵਰਟਾਈਮ 2 ਘੰਟੇ। ਸਹੀ ਹੈ? ਹਾਂ ਜਾਂ ਨਹੀਂ ਕਹੋ।",
+      "seconds": 1.93
+     },
+     {
+      "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
+      "reply": "ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਿਆ। ਹੋਰ ਕੁਝ ਦੱਸਣਾ ਹੈ?",
+      "seconds": 0.32
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "full",
+      "overtime_hours": 2.0
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.7
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.85
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "pa-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "5ਵੀਂ ਮੰਜ਼ਿਲ ਦੀ railing ਟੁੱਟੀ ਹੋਈ ਹੈ, ਕੋਈ ਡਿੱਗ ਸਕਦਾ ਹੈ।",
+      "reply": "ਖ਼ਤਰੇ ਦੀ ਖ਼ਬਰ ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਈ ਹੈ। ਖ਼ਤਰੇ ਤੋਂ ਦੂਰ ਹਟੋ ਅਤੇ ਸੁਪਰਵਾਈਜ਼ਰ ਨੂੰ ਹੁਣੇ ਖ਼ੁਦ ਦੱਸੋ। ਤੁਸੀਂ ਦੱਸਿਆ: 5ਵੀਂ ਮੰਜ਼ਿਲ ਦੀ railing ਟੁੱਟੀ ਹੋਈ ਹੈ, ਕੋਈ ਡਿੱਗ ਸਕਦਾ ਹੈ। ਦਰਜ ਕਰਾਂ? ਹਾਂ ਜਾਂ ਨਹੀਂ ਕਹੋ।",
+      "seconds": 2.82
+     },
+     {
+      "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
+      "reply": "ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਿਆ। ਹੋਰ ਕੁਝ ਦੱਸਣਾ ਹੈ?",
+      "seconds": 0.35
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "5th floor railing is broken, someone could fall",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 1,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.63
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.8
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.32
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "pa-IN 3",
+   "answer": {
+    "turns": [
+     {
+      "said": "ਮੈਨੂੰ ₹2000 advance ਚਾਹੀਦੇ ਹਨ।",
+      "reply": "2000 ਰੁਪਏ ਐਡਵਾਂਸ ਦੀ ਅਰਜ਼ੀ। ਇਹ ਮਨਜ਼ੂਰੀ ਨਹੀਂ ਹੈ। ਮੈਨੇਜਰ ਲਈ ਦਰਜ ਕਰਾਂ? ਹਾਂ ਜਾਂ ਨਹੀਂ ਕਹੋ।",
+      "seconds": 1.19
+     },
+     {
+      "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
+      "reply": "ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਿਆ। ਹੋਰ ਕੁਝ ਦੱਸਣਾ ਹੈ?",
+      "seconds": 0.34
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "advance",
+      "summary_en": "I need an advance of ₹2000",
+      "amount_rupees": 2000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.62
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.19
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.21
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "pa-IN 4",
+   "answer": {
+    "turns": [
+     {
+      "said": "ਮੈਨੂੰ 3 helmet ਚਾਹੀਦੇ ਹਨ।",
+      "reply": "ਤੁਸੀਂ ਦੱਸਿਆ: 3 helmet ਚਾਹੀਦੇ ਹਨ। ਦਰਜ ਕਰਾਂ? ਹਾਂ ਜਾਂ ਨਹੀਂ ਕਹੋ।",
+      "seconds": 1.78
+     },
+     {
+      "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
+      "reply": "ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਿਆ। ਹੋਰ ਕੁਝ ਦੱਸਣਾ ਹੈ?",
+      "seconds": 0.31
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "tools",
+      "summary_en": "3 helmets are needed",
+      "amount_rupees": 0.0,
+      "item": "Helmet",
+      "count": 3,
+      "material": "Helmet",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 1,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.49
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "pa-IN 5",
+   "answer": {
+    "turns": [
+     {
+      "said": "ਅੱਜ ਅੱਧਾ ਦਿਨ ਕੰਮ ਕੀਤਾ ਤੇ ਦੂਜੀ ਮੰਜ਼ਿਲ 'ਤੇ ਬਿਜਲੀ ਦੀ ਤਾਰ ਨੰਗੀ ਹੈ।",
+      "reply": "ਖ਼ਤਰੇ ਦੀ ਖ਼ਬਰ ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਈ ਹੈ। ਖ਼ਤਰੇ ਤੋਂ ਦੂਰ ਹਟੋ ਅਤੇ ਸੁਪਰਵਾਈਜ਼ਰ ਨੂੰ ਹੁਣੇ ਖ਼ੁਦ ਦੱਸੋ। ਤੁਸੀਂ ਦੱਸਿਆ: ਦੂਜੀ ਮੰਜ਼ਿਲ 'ਤੇ ਬਿਜਲੀ ਦੀ ਤਾਰ ਨੰਗੀ ਹੈ। ਦਰਜ ਕਰਾਂ? ਹਾਂ ਜਾਂ ਨਹੀਂ ਕਹੋ।",
+      "seconds": 2.03
+     },
+     {
+      "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
+      "reply": "ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਿਆ। ਅੱਜ ਦੀ ਹਾਜ਼ਰੀ: ਅੱਧਾ ਦਿਨ, ਓਵਰਟਾਈਮ ਨਹੀਂ। ਸਹੀ ਹੈ? ਹਾਂ ਜਾਂ ਨਹੀਂ ਕਹੋ।",
+      "seconds": 0.49
+     },
+     {
+      "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
+      "reply": "ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਿਆ। ਹੋਰ ਕੁਝ ਦੱਸਣਾ ਹੈ?",
+      "seconds": 0.38
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "half",
+      "overtime_hours": 0.0
+     },
+     {
+      "topic": "safety",
+      "summary_en": "Electric wire is naked on the second floor",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 1,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.61
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.3
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.24
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "ml-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "ഇന്ന് മുഴുവൻ ദിവസം ജോലി ചെയ്തു. 3 മണിക്കൂർ overtime ചെയ്തു.",
+      "reply": "ഇന്നത്തെ ഹാജർ: മുഴുവൻ ദിവസം, ഓവർടൈം 3 മണിക്കൂർ. ശരിയാണോ? അതെ അല്ലെങ്കിൽ അല്ല എന്ന് പറയൂ.",
+      "seconds": 1.73
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. മറ്റെന്തെങ്കിലും പറയാനുണ്ടോ?",
+      "seconds": 0.33
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "full",
+      "overtime_hours": 3.0
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.56
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.79
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "ml-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "4th നിലയിലെ railing ഒടിഞ്ഞിരിക്കുന്നു. ആരെങ്കിലും വീഴാം.",
+      "reply": "അപകടവിവരം സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. അപകടത്തിൽനിന്ന് മാറിനിൽക്കൂ, സൂപ്പർവൈസറോട് ഇപ്പോൾത്തന്നെ നേരിട്ട് പറയൂ. നിങ്ങൾ പറഞ്ഞത്: 4th നിലയിലെ railing ഒടിഞ്ഞിരിക്കുന്നു. രേഖപ്പെടുത്തട്ടെ? അതെ അല്ലെങ്കിൽ വേണ്ട എന്ന് പറയൂ.",
+      "seconds": 2.03
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. നിങ്ങൾ പറഞ്ഞത്: ആരെങ്കിലും വീഴാം. രേഖപ്പെടുത്തട്ടെ? അതെ അല്ലെങ്കിൽ വേണ്ട എന്ന് പറയൂ.",
+      "seconds": 0.61
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. മറ്റെന്തെങ്കിലും പറയാനുണ്ടോ?",
+      "seconds": 0.34
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "The 4th floor railing is broken",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     },
+     {
+      "topic": "safety",
+      "summary_en": "Someone may fall",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.69
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.89
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "ml-IN 3",
+   "answer": {
+    "turns": [
+     {
+      "said": "എനിക്ക് ₹3000 advance വേണം.",
+      "reply": "3000 രൂപ അഡ്വാൻസിനുള്ള അപേക്ഷ. ഇത് അനുമതിയല്ല. മാനേജർക്കായി രേഖപ്പെടുത്തട്ടെ? അതെ അല്ലെങ്കിൽ വേണ്ട എന്ന് പറയൂ.",
+      "seconds": 1.15
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. മറ്റെന്തെങ്കിലും പറയാനുണ്ടോ?",
+      "seconds": 0.34
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "advance",
+      "summary_en": "I need a ₹3000 advance",
+      "amount_rupees": 3000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.56
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "ml-IN 4",
+   "answer": {
+    "turns": [
+     {
+      "said": "എനിക്ക് 2 helmet വേണം.",
+      "reply": "നിങ്ങൾ പറഞ്ഞത്: എനിക്ക് 2 helmet വേണം. രേഖപ്പെടുത്തട്ടെ? അതെ അല്ലെങ്കിൽ വേണ്ട എന്ന് പറയൂ.",
+      "seconds": 1.54
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. മറ്റെന്തെങ്കിലും പറയാനുണ്ടോ?",
+      "seconds": 0.85
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "tools",
+      "summary_en": "I need 2 helmets",
+      "amount_rupees": 0.0,
+      "item": "Helmet",
+      "count": 2,
+      "material": "Helmet",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.68
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.39
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.27
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.57
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "ml-IN 5",
+   "answer": {
+    "turns": [
+     {
+      "said": "ഇന്ന് പകുതി ദിവസം ജോലി ചെയ്തു. lift-ന്റെ അടുത്ത് ഒരു കുഴി തുറന്നു കിടക്കുന്നു.",
+      "reply": "അപകടവിവരം സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. അപകടത്തിൽനിന്ന് മാറിനിൽക്കൂ, സൂപ്പർവൈസറോട് ഇപ്പോൾത്തന്നെ നേരിട്ട് പറയൂ. നിങ്ങൾ പറഞ്ഞത്: lift-ന്റെ അടുത്ത് ഒരു കുഴി തുറന്നു കിടക്കുന്നു. രേഖപ്പെടുത്തട്ടെ? അതെ അല്ലെങ്കിൽ വേണ്ട എന്ന് പറയൂ.",
+      "seconds": 1.27
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. ഇന്നത്തെ ഹാജർ: പകുതി ദിവസം, ഓവർടൈം ഇല്ല. ശരിയാണോ? അതെ അല്ലെങ്കിൽ അല്ല എന്ന് പറയൂ.",
+      "seconds": 0.55
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. മറ്റെന്തെങ്കിലും പറയാനുണ്ടോ?",
+      "seconds": 0.33
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "attendance",
+      "part": "half",
+      "overtime_hours": 0.0
+     },
+     {
+      "topic": "safety",
+      "summary_en": "A pit is open near the lift",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.67
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.19
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate hi-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "एक मज़दूर सीढ़ी से गिर गया है, पैर से खून निकल रहा है।",
+      "reply": "ख़तरे की ख़बर साइट कंसोल पर दर्ज हो गई है। ख़तरे से दूर हटिए और सुपरवाइज़र को अभी ख़ुद बताइए। आपने बताया: एक मज़दूर सीढ़ी से गिर गया है, पैर से खून निकल रहा है। दर्ज करूँ? हाँ या नहीं बोलिए।",
+      "seconds": 1.5
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। और कुछ बताना है?",
+      "seconds": 0.52
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "एक मज़दूर सीढ़ी से गिर गया है, पैर से खून निकल रहा है",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.64
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "chat",
+     "seconds": 0.39
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate hi-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "5 बोरी cement चाहिए और कल की छुट्टी भी चाहिए।",
+      "reply": "सामान की माँग: 5 बोरी cement चाहिए, 5 बोरी। यह मंज़ूरी नहीं है। मैनेजर के लिए दर्ज करूँ? हाँ या नहीं बोलिए।",
+      "seconds": 1.51
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। 26 दिसंबर से 26 दिसंबर तक, 1 दिन की छुट्टी की अर्ज़ी। यह मंज़ूरी नहीं है। मैनेजर के लिए दर्ज करूँ? हाँ या नहीं बोलिए।",
+      "seconds": 0.97
+     },
+     {
+      "said": "हाँ जी, बिल्कुल सही है।",
+      "reply": "साइट कंसोल पर दर्ज हो गया। और कुछ बताना है?",
+      "seconds": 0.51
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "5 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "5 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "And also need leave for tomorrow",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.75
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.34
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.17
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "chat",
+     "seconds": 0.37
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.21
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.18
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate bn-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "mixer machine থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে।",
+      "reply": "বিপদের খবর সাইট কনসোলে লেখা হয়েছে। বিপদ থেকে দূরে সরে যান আর এখনই নিজে সুপারভাইজারকে জানান। আপনি বলেছেন: মিক্সার মেশিন থেকে ধোঁয়া বেরোচ্ছে আর আগুন লেগেছে। লিখে রাখব? হ্যাঁ বা না বলুন।",
+      "seconds": 1.24
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। আর কিছু বলবেন?",
+      "seconds": 0.56
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "Smoke is coming out from the mixer machine and fire has started.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.56
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate bn-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "10 বস্তা cement লাগবে আর আমার ₹1000 অগ্রিমও লাগবে।",
+      "reply": "মালের চাহিদা: 10 বস্তা cement লাগবে, 10 বস্তা। এটা মঞ্জুরি নয়। ম্যানেজারের জন্য লিখে রাখব? হ্যাঁ বা না বলুন।",
+      "seconds": 1.29
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। 1000 টাকা অগ্রিমের আবেদন। এটা মঞ্জুরি নয়। ম্যানেজারের জন্য লিখে রাখব? হ্যাঁ বা না বলুন।",
+      "seconds": 0.74
+     },
+     {
+      "said": "হ্যাঁ, ঠিক আছে, লিখে নিন।",
+      "reply": "সাইট কনসোলে লেখা হয়েছে। আর কিছু বলবেন?",
+      "seconds": 0.51
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "10 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "10 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "advance",
+      "summary_en": "My ₹1000 advance is also needed",
+      "amount_rupees": 1000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.65
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate mr-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "एका कामगाराला current लागला आहे, तो बेशुद्ध पडला आहे.",
+      "reply": "धोक्याची खबर साइट कन्सोलवर नोंदली आहे. धोक्यापासून दूर जा आणि आत्ताच स्वतः सुपरवायझरला सांगा. तुम्ही सांगितले: एका कामगाराला current लागला आहे, तो बेशुद्ध पडला आहे. नोंदवू का? हो किंवा नाही बोला.",
+      "seconds": 1.37
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. आणखी काही सांगायचे आहे?",
+      "seconds": 0.39
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "One worker has been shocked by the current and has fallen unconscious.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.71
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.24
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate mr-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "6 पोती cement पाहिजे आणि 1 शिडीही पाहिजे.",
+      "reply": "सामानाची मागणी: 6 पोती cement आणि 1 शिडीही पाहिजे, 6 पोती. ही मंजुरी नाही. मॅनेजरसाठी नोंदवू का? हो किंवा नाही बोला.",
+      "seconds": 1.38
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. तुम्ही सांगितले: 6 पोती cement आणि 1 शिडीही पाहिजे. नोंदवू का? हो किंवा नाही बोला.",
+      "seconds": 0.59
+     },
+     {
+      "said": "हो, बरोबर आहे.",
+      "reply": "साइट कन्सोलवर नोंद झाली. आणखी काही सांगायचे आहे?",
+      "seconds": 0.38
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "6 पोती cement आणि 1 शिडीही पाहिजे.",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "6 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "tools",
+      "summary_en": "6 bags of cement and 1 ladder are needed.",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 6,
+      "material": "Cement",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.68
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.28
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate od-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "କାନ୍ଥ ଭୁଶୁଡ଼ି ପଡ଼ିଛି। ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି।",
+      "reply": "ବିପଦର ଖବର ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ବିପଦରୁ ଦୂରକୁ ଯାଆନ୍ତୁ ଏବଂ ଏବେ ନିଜେ ସୁପରଭାଇଜରଙ୍କୁ ଜଣାନ୍ତୁ। ଆପଣ କହିଲେ: କାନ୍ଥ ଭୁଶୁଡ଼ି ପଡ଼ିଛି ଏବଂ ଜଣେ ମିସ୍ତ୍ରୀ ତଳେ ଚାପି ହୋଇଛି। ଲେଖିବି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 1.22
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ଆଉ କିଛି କହିବେ?",
+      "seconds": 0.29
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "The wall has collapsed and a worker is buried underneath",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.62
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.16
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate od-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "8 ବସ୍ତା cement ଦରକାର ଆଉ କାଲି ଛୁଟି ଦରକାର।",
+      "reply": "ସାମଗ୍ରୀ ଦାବି: ସିମେଣ୍ଟ, 8 ବସ୍ତା। ଏହା ମଞ୍ଜୁରୀ ନୁହେଁ। ମ୍ୟାନେଜରଙ୍କ ପାଇଁ ଲେଖିବି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 1.5
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। 26 ଡିସେମ୍ବର ରୁ 26 ଡିସେମ୍ବର ପର୍ଯ୍ୟନ୍ତ, 1 ଦିନର ଛୁଟି ପାଇଁ ଆବେଦନ। ଏହା ମଞ୍ଜୁରୀ ନୁହେଁ। ମ୍ୟାନେଜରଙ୍କ ପାଇଁ ଲେଖିବି? ହଁ କିମ୍ବା ନା କୁହନ୍ତୁ।",
+      "seconds": 1.09
+     },
+     {
+      "said": "ହଁ, ଠିକ୍ ଅଛି।",
+      "reply": "ସାଇଟ୍ କନସୋଲରେ ଲେଖାଗଲା। ଆଉ କିଛି କହିବେ?",
+      "seconds": 0.3
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "8 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "8 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "And tomorrow leave is needed",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.57
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.42
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.63
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate gu-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "પાલક તૂટી પડી છે અને 2 માણસને વાગ્યું છે.",
+      "reply": "જોખમની ખબર સાઇટ કન્સોલ પર નોંધાઈ ગઈ છે. જોખમથી દૂર જાઓ અને સુપરવાઇઝરને હમણાં જ જાતે કહો. તમે કહ્યું: 2 માણસને વાગ્યું છે. નોંધું? હા કે ના બોલો.",
+      "seconds": 1.19
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. બીજું કંઈ કહેવું છે?",
+      "seconds": 0.31
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "2 people got hurt",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.1
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate gu-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "7 થેલી cement જોઈએ છે અને મારે કાલે રજા જોઈએ છે.",
+      "reply": "સામાનની માંગ: સીમેન્ટ, 7 થેલી. આ મંજૂરી નથી. મેનેજર માટે નોંધું? હા કે ના બોલો.",
+      "seconds": 1.42
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. 26 ડિસેમ્બર થી 26 ડિસેમ્બર સુધી, 1 દિવસની રજાની અરજી. આ મંજૂરી નથી. મેનેજર માટે નોંધું? હા કે ના બોલો.",
+      "seconds": 0.65
+     },
+     {
+      "said": "હા, બરાબર છે.",
+      "reply": "સાઇટ કન્સોલ પર નોંધાઈ ગયું. બીજું કંઈ કહેવું છે?",
+      "seconds": 0.34
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "7 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "7 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "I need leave tomorrow",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.71
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.22
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.21
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate ta-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "ஒரு தொழிலாளி மேலிருந்து விழுந்துவிட்டார். தலையில் அடிபட்டிருக்கிறது.",
+      "reply": "ஆபத்து பற்றிய செய்தி சைட் கன்சோலில் பதிவானது. ஆபத்திலிருந்து விலகிச் சென்று, சூப்பர்வைசரிடம் இப்போதே நீங்களே சொல்லுங்கள். நீங்கள் சொன்னது: ஒரு தொழிலாளி மேலிருந்து விழுந்து தலையில் அடிபட்டிருக்கிறது. பதிவு செய்யவா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 1.35
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. வேறு ஏதாவது சொல்ல வேண்டுமா?",
+      "seconds": 0.38
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "A worker fell from above and got hit on the head",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.72
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.24
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.12
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate ta-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "10 மூட்டை cement வேண்டும். நாளைக்கு leave-உம் வேண்டும்.",
+      "reply": "பொருள் கோரிக்கை: 10 மூட்டை cement வேண்டும், 10 மூட்டை. இது அனுமதி அல்ல. மேனேஜருக்காகப் பதிவு செய்யவா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 1.69
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. 26 டிசம்பர் முதல் 26 டிசம்பர் வரை, 1 நாள் விடுப்புக்கான கோரிக்கை. இது அனுமதி அல்ல. மேனேஜருக்காகப் பதிவு செய்யவா? ஆம் அல்லது இல்லை என்று சொல்லுங்கள்.",
+      "seconds": 0.65
+     },
+     {
+      "said": "ஆமாம் சரிதான்.",
+      "reply": "சைட் கன்சோலில் பதிவானது. வேறு ஏதாவது சொல்ல வேண்டுமா?",
+      "seconds": 0.28
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "10 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "10 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "Tomorrow leave is also needed",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.59
+    },
+    {
+     "step": "chat",
+     "seconds": 0.24
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.25
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.28
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.17
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate te-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "gas cylinder నుంచి gas leak అవుతోంది. వాసన వస్తోంది.",
+      "reply": "ప్రమాదం వార్త సైట్ కన్సోల్‌లో నమోదైంది. ప్రమాదం నుంచి దూరంగా వెళ్ళి, సూపర్‌వైజర్‌కు ఇప్పుడే మీరే చెప్పండి. మీరు చెప్పింది: గ్యాస్ సిలిండర్ నుంచి గ్యాస్ లీక్ అవుతోంది, వాసన వస్తోంది. నమోదు చేయమంటారా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 1.36
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. ఇంకేమైనా చెప్పాలా?",
+      "seconds": 0.3
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "Gas is leaking from the gas cylinder, and there is a smell.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.15
+    },
+    {
+     "step": "chat",
+     "seconds": 0.2
+    },
+    {
+     "step": "chat",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate te-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "4 బస్తాల cement కావాలి, రేపు సెలవు కూడా కావాలి.",
+      "reply": "సామగ్రి అభ్యర్థన: 4 బస్తాల cement కావాలి, 4 బస్తాల. ఇది అనుమతి కాదు. మేనేజర్ కోసం నమోదు చేయమంటారా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 1.34
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. 26 డిసెంబర్ నుంచి 26 డిసెంబర్ వరకు, 1 రోజుల సెలవు కోసం అభ్యర్థన. ఇది అనుమతి కాదు. మేనేజర్ కోసం నమోదు చేయమంటారా? అవును లేదా కాదు అని చెప్పండి.",
+      "seconds": 1.19
+     },
+     {
+      "said": "అవును, సరిగ్గా ఉంది.",
+      "reply": "సైట్ కన్సోల్‌లో నమోదైంది. ఇంకేమైనా చెప్పాలా?",
+      "seconds": 0.3
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "4 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "4 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "Tomorrow leave is also needed",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.59
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.17
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    },
+    {
+     "step": "chat",
+     "seconds": 0.89
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate kn-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "crane ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ. ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ.",
+      "reply": "ಅಪಾಯದ ಸುದ್ದಿ ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಅಪಾಯದಿಂದ ದೂರ ಹೋಗಿ ಮತ್ತು ಸೂಪರ್‌ವೈಸರ್‌ಗೆ ಈಗಲೇ ನೀವೇ ಹೇಳಿ. ನೀವು ಹೇಳಿದ್ದು: crane ಹಗ್ಗ ತುಂಡಾಗುತ್ತಿದೆ. ಕೆಳಗೆ ಜನ ಇದ್ದಾರೆ. ದಾಖಲಿಸಲೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 2.34
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಇನ್ನೇನಾದರೂ ಹೇಳಬೇಕೇ?",
+      "seconds": 0.3
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "crane rope is breaking. people are below.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.56
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.16
+    },
+    {
+     "step": "chat",
+     "seconds": 0.79
+    },
+    {
+     "step": "chat",
+     "seconds": 0.8
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate kn-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "6 ಚೀಲ cement ಬೇಕು, ₹2000 advance ಕೂಡ ಬೇಕು.",
+      "reply": "ಸಾಮಗ್ರಿ ಬೇಡಿಕೆ: 6 ಚೀಲ cement ಬೇಕು, 6 ಚೀಲ. ಇದು ಮಂಜೂರಾತಿ ಅಲ್ಲ. ಮ್ಯಾನೇಜರ್‌ಗಾಗಿ ದಾಖಲಿಸಲೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 2.17
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. 2000 ರೂಪಾಯಿ ಮುಂಗಡಕ್ಕೆ ಅರ್ಜಿ. ಇದು ಮಂಜೂರಾತಿ ಅಲ್ಲ. ಮ್ಯಾನೇಜರ್‌ಗಾಗಿ ದಾಖಲಿಸಲೇ? ಹೌದು ಅಥವಾ ಇಲ್ಲ ಎಂದು ಹೇಳಿ.",
+      "seconds": 0.59
+     },
+     {
+      "said": "ಹೌದು, ಸರಿಯಾಗಿದೆ.",
+      "reply": "ಸೈಟ್ ಕನ್ಸೋಲ್‌ನಲ್ಲಿ ದಾಖಲಾಗಿದೆ. ಇನ್ನೇನಾದರೂ ಹೇಳಬೇಕೇ?",
+      "seconds": 0.34
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "6 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "6 bags",
+      "first_day": "None"
+     },
+     {
+      "topic": "advance",
+      "summary_en": "₹2000 advance also needed",
+      "amount_rupees": 2000.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 1,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.67
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.18
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.34
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    },
+    {
+     "step": "chat",
+     "seconds": 0.21
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate pa-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ 1 ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ।",
+      "reply": "ਖ਼ਤਰੇ ਦੀ ਖ਼ਬਰ ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਈ ਹੈ। ਖ਼ਤਰੇ ਤੋਂ ਦੂਰ ਹਟੋ ਅਤੇ ਸੁਪਰਵਾਈਜ਼ਰ ਨੂੰ ਹੁਣੇ ਖ਼ੁਦ ਦੱਸੋ। ਤੁਸੀਂ ਦੱਸਿਆ: ਪੌੜੀ ਟੁੱਟ ਗਈ ਤੇ 1 ਬੰਦਾ ਡਿੱਗ ਪਿਆ ਹੈ। ਦਰਜ ਕਰਾਂ? ਹਾਂ ਜਾਂ ਨਹੀਂ ਕਹੋ।",
+      "seconds": 1.21
+     },
+     {
+      "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
+      "reply": "ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਿਆ। ਹੋਰ ਕੁਝ ਦੱਸਣਾ ਹੈ?",
+      "seconds": 0.3
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "The ladder broke and 1 person fell",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.54
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "chat",
+     "seconds": 0.23
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.18
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.11
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate pa-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "9 ਬੋਰੀਆਂ cement ਚਾਹੀਦਾ ਹੈ, ਤੇ ਕੱਲ੍ਹ ਛੁੱਟੀ ਵੀ ਚਾਹੀਦੀ ਹੈ।",
+      "reply": "ਸਾਮਾਨ ਦੀ ਮੰਗ: 9 ਬੋਰੀਆਂ cement ਚਾਹੀਦਾ ਹੈ, 9 ਬੋਰੀਆਂ। ਇਹ ਮਨਜ਼ੂਰੀ ਨਹੀਂ ਹੈ। ਮੈਨੇਜਰ ਲਈ ਦਰਜ ਕਰਾਂ? ਹਾਂ ਜਾਂ ਨਹੀਂ ਕਹੋ।",
+      "seconds": 1.39
+     },
+     {
+      "said": "ਹਾਂਜੀ, ਠੀਕ ਹੈ।",
+      "reply": "ਸਾਈਟ ਕੰਸੋਲ 'ਤੇ ਦਰਜ ਹੋ ਗਿਆ। ਕਿੰਨੇ ਦਿਨ ਦੀ ਛੁੱਟੀ ਚਾਹੀਦੀ ਹੈ?",
+      "seconds": 0.69
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "9 bags of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "9 bags",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.67
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.26
+    },
+    {
+     "step": "chat",
+     "seconds": 0.27
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.23
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.31
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate ml-IN 1",
+   "answer": {
+    "turns": [
+     {
+      "said": "ഒരാൾക്ക് shock-ഏറ്റു അനങ്ങുന്നില്ല.",
+      "reply": "അപകടവിവരം സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. അപകടത്തിൽനിന്ന് മാറിനിൽക്കൂ, സൂപ്പർവൈസറോട് ഇപ്പോൾത്തന്നെ നേരിട്ട് പറയൂ. നിങ്ങൾ പറഞ്ഞത്: ഒരാൾക്ക് shock-ഏറ്റു അനങ്ങുന്നില്ല. രേഖപ്പെടുത്തട്ടെ? അതെ അല്ലെങ്കിൽ വേണ്ട എന്ന് പറയൂ.",
+      "seconds": 1.51
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. മറ്റെന്തെങ്കിലും പറയാനുണ്ടോ?",
+      "seconds": 0.42
+     }
+    ],
+    "alarms": 1,
+    "saved": [
+     {
+      "topic": "safety",
+      "summary_en": "One person is not moving after getting a shock.",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "None"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 0,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.63
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.17
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.22
+    },
+    {
+     "step": "chat",
+     "seconds": 0.25
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.26
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    }
+   ]
+  },
+  {
+   "step": "whole path",
+   "about": "separate ml-IN 2",
+   "answer": {
+    "turns": [
+     {
+      "said": "8 ചാക്ക് cement വേണം. നാളെ അവധിയും വേണം.",
+      "reply": "സാധനങ്ങൾക്കുള്ള അപേക്ഷ: 8 ചാക്ക് cement വേണം, 8 ചാക്ക്. ഇത് അനുമതിയല്ല. മാനേജർക്കായി രേഖപ്പെടുത്തട്ടെ? അതെ അല്ലെങ്കിൽ വേണ്ട എന്ന് പറയൂ.",
+      "seconds": 2.41
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. 26 ഡിസംബർ മുതൽ 26 ഡിസംബർ വരെ, 1 ദിവസത്തെ അവധിക്കുള്ള അപേക്ഷ. ഇത് അനുമതിയല്ല. മാനേജർക്കായി രേഖപ്പെടുത്തട്ടെ? അതെ അല്ലെങ്കിൽ വേണ്ട എന്ന് പറയൂ.",
+      "seconds": 0.64
+     },
+     {
+      "said": "അതെ, ശരിയാണ്.",
+      "reply": "സൈറ്റ് കൺസോളിൽ രേഖപ്പെടുത്തി. മറ്റെന്തെങ്കിലും പറയാനുണ്ടോ?",
+      "seconds": 0.33
+     }
+    ],
+    "alarms": 0,
+    "saved": [
+     {
+      "topic": "material",
+      "summary_en": "8 sacks of cement are needed",
+      "amount_rupees": 0.0,
+      "item": "Cement",
+      "count": 0,
+      "material": "Cement",
+      "quantity": "8 sacks",
+      "first_day": "None"
+     },
+     {
+      "topic": "leave",
+      "summary_en": "Need leave tomorrow as well",
+      "amount_rupees": 0.0,
+      "item": "",
+      "count": 0,
+      "material": "",
+      "quantity": "",
+      "first_day": "tomorrow"
+     }
+    ]
+   },
+   "tries": 1,
+   "refused": 1,
+   "calls": [
+    {
+     "step": "speech to text",
+     "seconds": 0.72
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.18
+    },
+    {
+     "step": "chat",
+     "seconds": 0.31
+    },
+    {
+     "step": "backup chat",
+     "seconds": 0.5
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.19
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.14
+    },
+    {
+     "step": "chat",
+     "seconds": 0.29
+    },
+    {
+     "step": "speech to text",
+     "seconds": 0.2
+    },
+    {
+     "step": "decisions",
+     "seconds": 0.13
+    }
+   ]
+  }
+ ]
+}

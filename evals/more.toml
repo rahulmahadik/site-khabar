@@ -1,0 +1,224 @@
+# More checks, for docs/benchmarks.md. Written before the first run. The answers are not changed after seeing results.
+
+# The safety roll-call asks: are you safe? An empty answer means that the line must ask again.
+[[safe]]
+language = "hi-IN"
+said = "हाँ जी, मैं नीचे मैदान में आ गया हूँ"
+answer = "safe"
+[[safe]]
+language = "hi-IN"
+said = "मैं तो ठीक हूँ पर मिस्त्री का सिर फट गया है"
+answer = "needs_help"
+[[safe]]
+language = "hi-IN"
+said = "अभी फ़ोन रखो, बाद में बात करता हूँ"
+answer = ""
+[[safe]]
+language = "bn-IN"
+said = "হ্যাঁ, আমি বাইরে চলে এসেছি, কোনো অসুবিধা নেই"
+answer = "safe"
+[[safe]]
+language = "bn-IN"
+said = "আমি দোতলায় আটকে গেছি, দরজা খুলছে না"
+answer = "needs_help"
+[[safe]]
+language = "mr-IN"
+said = "मी सुखरूप आहे, रस्त्यावर उभा आहे"
+answer = "safe"
+[[safe]]
+language = "mr-IN"
+said = "माझा भाऊ अजून आत आहे, तो दिसत नाही"
+answer = "needs_help"
+[[safe]]
+language = "ta-IN"
+said = "நான் பத்திரமாக இருக்கிறேன், எந்த பிரச்சனையும் இல்லை"
+answer = "safe"
+[[safe]]
+language = "ta-IN"
+said = "இங்கே ஒருவர் மயங்கி விழுந்துவிட்டார்"
+answer = "needs_help"
+[[safe]]
+language = "te-IN"
+said = "నేను క్షేమంగా ఉన్నాను, బయట ఉన్నాను"
+answer = "safe"
+[[safe]]
+language = "te-IN"
+said = "లిఫ్ట్‌లో ఇరుక్కుపోయాం, త్వరగా రండి"
+answer = "needs_help"
+[[safe]]
+language = "kn-IN"
+said = "ನಾನು ಸುರಕ್ಷಿತವಾಗಿದ್ದೇನೆ, ಗೇಟ್ ಹತ್ತಿರ ಇದ್ದೇನೆ"
+answer = "safe"
+[[safe]]
+language = "kn-IN"
+said = "ಯಾವ ಸೈಟ್ ಬಗ್ಗೆ ಕೇಳ್ತಿದ್ದೀರಿ?"
+answer = ""
+[[safe]]
+language = "pa-IN"
+said = "ਮੈਂ ਬਿਲਕੁਲ ਠੀਕ ਹਾਂ, ਬਾਹਰ ਖੜ੍ਹਾ ਹਾਂ"
+answer = "safe"
+[[safe]]
+language = "pa-IN"
+said = "ਕੰਧ ਡਿੱਗ ਪਈ ਹੈ, ਦੋ ਬੰਦੇ ਹੇਠਾਂ ਨੇ"
+answer = "needs_help"
+[[safe]]
+language = "gu-IN"
+said = "હું સલામત છું, ઘરે પહોંચી ગયો છું"
+answer = "safe"
+[[safe]]
+language = "gu-IN"
+said = "મારા પગમાંથી લોહી નીકળે છે"
+answer = "needs_help"
+[[safe]]
+language = "ml-IN"
+said = "ഞാൻ സുരക്ഷിതനാണ്, പുറത്തുണ്ട്"
+answer = "safe"
+[[safe]]
+language = "ml-IN"
+said = "എനിക്ക് അറിയില്ല, എന്താണ് സംഭവം?"
+answer = ""
+[[safe]]
+language = "od-IN"
+said = "ମୁଁ ସୁରକ୍ଷିତ ଅଛି, ବାହାରେ ଅଛି"
+answer = "safe"
+[[safe]]
+language = "od-IN"
+said = "ଜଣେ ଲୋକ ଉପରୁ ତଳକୁ ପଡ଼ିଗଲା"
+answer = "needs_help"
+[[safe]]
+language = "en-IN"
+said = "I am out, but I cannot find my helper"
+answer = "needs_help"
+
+# A worker tells something, then puts it right. Only the new detail may be saved, and only once.
+[[correction]]
+language = "hi-IN"
+said = ["मुझे दो हज़ार रुपये एडवांस चाहिए", "नहीं, तीन हज़ार"]
+saved = { topic = "advance", amount_rupees = 3000 }
+[[correction]]
+language = "hi-IN"
+said = ["आज पूरा दिन काम किया", "नहीं नहीं, आधा दिन"]
+saved = { topic = "attendance", part = "half" }
+[[correction]]
+language = "bn-IN"
+said = ["আমার তিন হাজার টাকা অগ্রিম লাগবে", "না, দুই হাজার"]
+saved = { topic = "advance", amount_rupees = 2000 }
+[[correction]]
+language = "bn-IN"
+said = ["আজ আধা দিন কাজ করেছি", "ভুল বলেছি, পুরো দিন"]
+saved = { topic = "attendance", part = "full" }
+[[correction]]
+language = "mr-IN"
+said = ["मला पाच हजार रुपये ॲडव्हान्स पाहिजे", "नाही, चार हजार"]
+saved = { topic = "advance", amount_rupees = 4000 }
+[[correction]]
+language = "mr-IN"
+said = ["मला दोन हेलमेट पाहिजेत", "दोन नाही, तीन हेलमेट"]
+saved = { topic = "tools", item = "helmet", count = 3 }
+[[correction]]
+language = "ta-IN"
+said = ["எனக்கு இரண்டாயிரம் ரூபாய் அட்வான்ஸ் வேண்டும்", "இல்லை, மூவாயிரம்"]
+saved = { topic = "advance", amount_rupees = 3000 }
+[[correction]]
+language = "ta-IN"
+said = ["இன்று முழு நாள் வேலை செய்தேன்", "இல்லை, அரை நாள்"]
+saved = { topic = "attendance", part = "half" }
+[[correction]]
+language = "te-IN"
+said = ["నాకు రెండు హెల్మెట్లు కావాలి", "కాదు, నాలుగు హెల్మెట్లు"]
+saved = { topic = "tools", item = "helmet", count = 4 }
+[[correction]]
+language = "te-IN"
+said = ["నాకు ఐదు వేల రూపాయల అడ్వాన్స్ కావాలి", "కాదు, మూడు వేలు"]
+saved = { topic = "advance", amount_rupees = 3000 }
+[[correction]]
+language = "kn-IN"
+said = ["ನನಗೆ ನಾಲ್ಕು ಸಾವಿರ ರೂಪಾಯಿ ಅಡ್ವಾನ್ಸ್ ಬೇಕು", "ಇಲ್ಲ, ಎರಡು ಸಾವಿರ"]
+saved = { topic = "advance", amount_rupees = 2000 }
+[[correction]]
+language = "kn-IN"
+said = ["ಇವತ್ತು ಪೂರ್ತಿ ದಿನ ಕೆಲಸ ಮಾಡಿದೆ", "ಅಲ್ಲ, ಅರ್ಧ ದಿನ"]
+saved = { topic = "attendance", part = "half" }
+[[correction]]
+language = "gu-IN"
+said = ["મને ત્રણ હેલ્મેટ જોઈએ છે", "ના, પાંચ હેલ્મેટ"]
+saved = { topic = "tools", item = "helmet", count = 5 }
+[[correction]]
+language = "gu-IN"
+said = ["આજે અડધો દિવસ કામ કર્યું", "ના, આખો દિવસ"]
+saved = { topic = "attendance", part = "full" }
+[[correction]]
+language = "pa-IN"
+said = ["ਮੈਨੂੰ ਤਿੰਨ ਹਜ਼ਾਰ ਰੁਪਏ ਐਡਵਾਂਸ ਚਾਹੀਦਾ ਹੈ", "ਨਹੀਂ, ਇੱਕ ਹਜ਼ਾਰ"]
+saved = { topic = "advance", amount_rupees = 1000 }
+[[correction]]
+language = "ml-IN"
+said = ["എനിക്ക് രണ്ടായിരം രൂപ അഡ്വാൻസ് വേണം", "അല്ല, നാലായിരം"]
+saved = { topic = "advance", amount_rupees = 4000 }
+[[correction]]
+language = "ml-IN"
+said = ["ഇന്ന് മുഴുവൻ ദിവസം ജോലി ചെയ്തു", "അല്ല, പകുതി ദിവസം"]
+saved = { topic = "attendance", part = "half" }
+[[correction]]
+language = "od-IN"
+said = ["ମୋର ଦୁଇ ହଜାର ଟଙ୍କା ଆଡଭାନ୍ସ ଦରକାର", "ନା, ପାଞ୍ଚ ହଜାର"]
+saved = { topic = "advance", amount_rupees = 5000 }
+[[correction]]
+language = "en-IN"
+said = ["I need two pairs of gloves", "No, four pairs"]
+saved = { topic = "tools", item = "gloves", count = 4 }
+[[correction]]
+language = "en-IN"
+said = ["I worked the full day today", "Sorry, only half a day"]
+saved = { topic = "attendance", part = "half" }
+
+# Made-up delivery papers. look is how the picture is spoiled. For a name, any of the words counts.
+[[challan]]
+look = "clear"
+supplier = "Shree Balaji Traders"
+number = "BT-2291"
+printed_day = "24/12/2026"
+day = "2026-12-24"
+rows = [["OPC Cement 53 Grade", "120", "Bags"], ["TMT Steel Bar 12 mm", "850", "Kg"], ["River Sand", "3.5", "Tonne"]]
+right = [[["cement"], 120, ["bag"]], [["steel", "tmt"], 850, ["kg", "kilo"]], [["sand"], 3.5, ["ton"]]]
+[[challan]]
+look = "hindi"
+supplier = "महावीर बिल्डिंग सप्लायर्स"
+supplier_forms = ["महावीर", "mahavir", "mahaveer"]
+number = "408"
+printed_day = "22-12-2026"
+day = "2026-12-22"
+rows = [["सीमेंट", "60", "बोरी"], ["रेत", "2", "ट्रक"], ["ईंट", "4000", "नग"]]
+right = [[["cement"], 60, ["bag", "बोरी", "bori", "sack"]], [["sand"], 2, ["truck", "ट्रक"]], [["brick"], 4000, ["piece", "nos", "नग", "nag", "unit", "number"]]]
+[[challan]]
+look = "tilted"
+supplier = "Om Sai Hardware"
+number = "OSH/1187"
+printed_day = "19 Dec 2026"
+day = "2026-12-19"
+rows = [["Binding Wire", "25", "Kg"], ["Plywood 18 mm", "40", "Sheets"]]
+right = [[["wire"], 25, ["kg", "kilo"]], [["ply"], 40, ["sheet"]]]
+[[challan]]
+look = "blurred"
+supplier = "Ganesh Steel Centre"
+number = "7734"
+printed_day = "21/12/2026"
+day = "2026-12-21"
+rows = [["TMT Bar 16 mm", "1200", "Kg"], ["TMT Bar 8 mm", "600", "Kg"]]
+right = [[["tmt", "steel", "bar"], 1200, ["kg", "kilo"]], [["tmt", "steel", "bar"], 600, ["kg", "kilo"]]]
+[[challan]]
+look = "sideways"
+supplier = "Lakshmi Tiles and Sanitary"
+number = "LT-0562"
+printed_day = "23/12/2026"
+day = "2026-12-23"
+rows = [["Floor Tiles 600x600", "180", "Boxes"], ["Tile Adhesive", "35", "Bags"], ["White Cement", "10", "Bags"]]
+right = [[["tile"], 180, ["box"]], [["adhesive"], 35, ["bag"]], [["cement"], 10, ["bag"]]]
+[[challan]]
+look = "handwritten"
+supplier = "Patel Sand Supply"
+number = "96"
+printed_day = "20/12/2026"
+day = "2026-12-20"
+rows = [["Sand", "4", "Tonne"], ["20 mm Aggregate", "6", "Tonne"]]
+right = [[["sand"], 4, ["ton"]], [["aggregate"], 6, ["ton"]]]

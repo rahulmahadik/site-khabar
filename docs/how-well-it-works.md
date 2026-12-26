@@ -16,7 +16,7 @@ A small check of the Sarvam models on the job they have here, in ten languages.
 
 <!-- Written by evals/table.py -->
 
-Asked on 2026-12-25. These two runs cost about 32 rupees.
+Last asked on 2026-12-26. These answers cost about 39 rupees.
 
 | What was checked | Model | Main set | Separate set |
 | --- | --- | --- | --- |
@@ -54,10 +54,10 @@ Seconds for one request, from this computer. Slow means that 19 of 20 were faste
 | --- | --- | --- |
 | Saaras, hearing | 0.6 | 0.8 |
 | Prism, sorting | 0.2 | 0.4 |
-| Sarvam 105B, one request | 0.3 | 0.9 |
+| Sarvam 105B, one request | 0.3 | 0.5 |
 | Gemma 4, one request | 0.5 | 0.8 |
 | Mayura, one sentence | 0.9 | 1.0 |
-| Whole answer to one sentence, before it is spoken | 1.4 | 2.9 |
+| Whole answer to one sentence, before it is spoken | 1.2 | 1.6 |
 
 <!-- End -->
 
@@ -72,7 +72,7 @@ This is the second run. The first one, on the same day, found these faults:
 
 The changes were tried on other sentences, but some of the faults were first seen in the separate set. So its second run is no longer a test on fully unseen sentences. In the first run the whole path was right for 49 of 50 in the main set and 14 of 20 in the separate set. No danger was missed in either run.
 
-What was sorted, the answers and the whole path were asked once more with the way of talking that the line has now: things are noted, a danger is asked about at once, and one yes at the end saves all of it.
+What was sorted, the answers and the whole path were asked once more with the way of talking that the line has now: things are noted, a danger is asked about at once, and one yes at the end saves all of it. The whole path was then asked again, after a longer yes such as "yes, that is all right" had sometimes led to one more question. In that run 69 of 70 were right: the line asked how many days "tomorrow off" is. Now the app decides that itself, and the separate set was asked once more. So these numbers are not from unseen sentences.
 
 ## What still goes wrong
 
@@ -89,4 +89,4 @@ uv run python -m evals.ask separate --at-most 15
 uv run python -m evals.table                       # free, writes the tables above again
 ```
 
-The [raw answers](../evals/answers) are kept, with those of the first run. Everything on this page, with both runs, cost about 80 rupees of credits.
+The [raw answers](../evals/answers) are kept, with those of the first run. Everything on this page, with all runs, cost about 87 rupees of credits. Times, prices and a loud site are in [Benchmarks](benchmarks.md).

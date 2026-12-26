@@ -1,0 +1,1388 @@
+[
+ {
+  "page": "/",
+  "first": true,
+  "server": 26.5,
+  "ready": 54.599999994039536,
+  "sent": 495503
+ },
+ {
+  "page": "/attendance",
+  "first": true,
+  "server": 43.69999998807907,
+  "ready": 84.5,
+  "sent": 611046
+ },
+ {
+  "page": "/review",
+  "first": true,
+  "server": 23.19999998807907,
+  "ready": 60,
+  "sent": 744944
+ },
+ {
+  "page": "/plan",
+  "first": true,
+  "server": 12.599999994039536,
+  "ready": 54.30000001192093,
+  "sent": 1107246
+ },
+ {
+  "page": "/requests",
+  "first": true,
+  "server": 12.600000023841858,
+  "ready": 47.900000005960464,
+  "sent": 774313
+ },
+ {
+  "page": "/workers",
+  "first": true,
+  "server": 18.400000005960464,
+  "ready": 49.5,
+  "sent": 587937
+ },
+ {
+  "page": "/workers/1",
+  "first": true,
+  "server": 30.5,
+  "ready": 65,
+  "sent": 602212
+ },
+ {
+  "page": "/wages",
+  "first": true,
+  "server": 15.699999988079071,
+  "ready": 47.400000005960464,
+  "sent": 595138
+ },
+ {
+  "page": "/issues",
+  "first": true,
+  "server": 21.30000001192093,
+  "ready": 57.30000001192093,
+  "sent": 642963
+ },
+ {
+  "page": "/reports",
+  "first": true,
+  "server": 15.700000017881393,
+  "ready": 54.900000005960464,
+  "sent": 563094
+ },
+ {
+  "page": "/stock",
+  "first": true,
+  "server": 16.599999994039536,
+  "ready": 59.20000001788139,
+  "sent": 668173
+ },
+ {
+  "page": "/gear",
+  "first": true,
+  "server": 16.799999982118607,
+  "ready": 56,
+  "sent": 563650
+ },
+ {
+  "page": "/announcements",
+  "first": true,
+  "server": 15.400000005960464,
+  "ready": 45.19999998807907,
+  "sent": 555339
+ },
+ {
+  "page": "/calls",
+  "first": true,
+  "server": 12.5,
+  "ready": 43.400000005960464,
+  "sent": 567425
+ },
+ {
+  "page": "/changes",
+  "first": true,
+  "server": 12.599999994039536,
+  "ready": 53.19999998807907,
+  "sent": 763292
+ },
+ {
+  "page": "/emergency",
+  "first": true,
+  "server": 10.800000011920929,
+  "ready": 41.29999998211861,
+  "sent": 543531
+ },
+ {
+  "page": "/settings",
+  "first": true,
+  "server": 13,
+  "ready": 51.80000001192093,
+  "sent": 549936
+ },
+ {
+  "page": "/search?q=railing",
+  "first": true,
+  "server": 16.30000001192093,
+  "ready": 45.80000001192093,
+  "sent": 542190
+ },
+ {
+  "page": "/",
+  "first": false,
+  "server": 1.899999976158142,
+  "ready": 29,
+  "sent": 495965
+ },
+ {
+  "page": "/",
+  "first": false,
+  "server": 2.600000023841858,
+  "ready": 11.700000017881393,
+  "sent": 9068
+ },
+ {
+  "page": "/",
+  "first": false,
+  "server": 2.7000000178813934,
+  "ready": 9.899999976158142,
+  "sent": 9068
+ },
+ {
+  "page": "/",
+  "first": false,
+  "server": 2.5,
+  "ready": 9.300000011920929,
+  "sent": 9068
+ },
+ {
+  "page": "/",
+  "first": false,
+  "server": 2.5999999940395355,
+  "ready": 9.299999982118607,
+  "sent": 9068
+ },
+ {
+  "page": "/",
+  "first": false,
+  "server": 2.4000000059604645,
+  "ready": 8.799999982118607,
+  "sent": 9068
+ },
+ {
+  "page": "/",
+  "first": false,
+  "server": 2.5999999940395355,
+  "ready": 9.100000023841858,
+  "sent": 9068
+ },
+ {
+  "page": "/",
+  "first": false,
+  "server": 2.5,
+  "ready": 9.099999994039536,
+  "sent": 9068
+ },
+ {
+  "page": "/",
+  "first": false,
+  "server": 2.5,
+  "ready": 9,
+  "sent": 9068
+ },
+ {
+  "page": "/",
+  "first": false,
+  "server": 2.399999976158142,
+  "ready": 9.099999994039536,
+  "sent": 9068
+ },
+ {
+  "page": "/attendance",
+  "first": false,
+  "server": 11,
+  "ready": 35.599999994039536,
+  "sent": 126037
+ },
+ {
+  "page": "/attendance",
+  "first": false,
+  "server": 10.299999982118607,
+  "ready": 27.19999998807907,
+  "sent": 113244
+ },
+ {
+  "page": "/attendance",
+  "first": false,
+  "server": 10,
+  "ready": 25.200000017881393,
+  "sent": 113244
+ },
+ {
+  "page": "/attendance",
+  "first": false,
+  "server": 10.700000017881393,
+  "ready": 27.30000001192093,
+  "sent": 113244
+ },
+ {
+  "page": "/attendance",
+  "first": false,
+  "server": 10.800000011920929,
+  "ready": 27.799999982118607,
+  "sent": 113244
+ },
+ {
+  "page": "/attendance",
+  "first": false,
+  "server": 10.599999994039536,
+  "ready": 27.5,
+  "sent": 113244
+ },
+ {
+  "page": "/attendance",
+  "first": false,
+  "server": 10.799999982118607,
+  "ready": 27.69999998807907,
+  "sent": 113244
+ },
+ {
+  "page": "/attendance",
+  "first": false,
+  "server": 10.400000005960464,
+  "ready": 27,
+  "sent": 113244
+ },
+ {
+  "page": "/attendance",
+  "first": false,
+  "server": 10.099999994039536,
+  "ready": 26.5,
+  "sent": 113244
+ },
+ {
+  "page": "/attendance",
+  "first": false,
+  "server": 10.300000011920929,
+  "ready": 26.599999994039536,
+  "sent": 113244
+ },
+ {
+  "page": "/review",
+  "first": false,
+  "server": 11.800000011920929,
+  "ready": 33.900000005960464,
+  "sent": 245254
+ },
+ {
+  "page": "/review",
+  "first": false,
+  "server": 12.100000023841858,
+  "ready": 31.19999998807907,
+  "sent": 52482
+ },
+ {
+  "page": "/review",
+  "first": false,
+  "server": 11.400000005960464,
+  "ready": 25.700000017881393,
+  "sent": 52482
+ },
+ {
+  "page": "/review",
+  "first": false,
+  "server": 11.400000005960464,
+  "ready": 25.700000017881393,
+  "sent": 52482
+ },
+ {
+  "page": "/review",
+  "first": false,
+  "server": 11.5,
+  "ready": 25.900000005960464,
+  "sent": 52482
+ },
+ {
+  "page": "/review",
+  "first": false,
+  "server": 11.700000017881393,
+  "ready": 25.899999976158142,
+  "sent": 52482
+ },
+ {
+  "page": "/review",
+  "first": false,
+  "server": 11.5,
+  "ready": 25.700000017881393,
+  "sent": 52482
+ },
+ {
+  "page": "/review",
+  "first": false,
+  "server": 11.400000005960464,
+  "ready": 25.399999976158142,
+  "sent": 52482
+ },
+ {
+  "page": "/review",
+  "first": false,
+  "server": 47.60000002384186,
+  "ready": 62.39999997615814,
+  "sent": 52482
+ },
+ {
+  "page": "/review",
+  "first": false,
+  "server": 11.599999994039536,
+  "ready": 26.799999982118607,
+  "sent": 52482
+ },
+ {
+  "page": "/plan",
+  "first": false,
+  "server": 6.9000000059604645,
+  "ready": 29.80000001192093,
+  "sent": 451580
+ },
+ {
+  "page": "/plan",
+  "first": false,
+  "server": 7.9000000059604645,
+  "ready": 25.19999998807907,
+  "sent": 56940
+ },
+ {
+  "page": "/plan",
+  "first": false,
+  "server": 7.799999982118607,
+  "ready": 25.400000005960464,
+  "sent": 56940
+ },
+ {
+  "page": "/plan",
+  "first": false,
+  "server": 7.799999982118607,
+  "ready": 25.5,
+  "sent": 56940
+ },
+ {
+  "page": "/plan",
+  "first": false,
+  "server": 7.800000011920929,
+  "ready": 26.099999994039536,
+  "sent": 56940
+ },
+ {
+  "page": "/plan",
+  "first": false,
+  "server": 7.5999999940395355,
+  "ready": 25.69999998807907,
+  "sent": 56940
+ },
+ {
+  "page": "/plan",
+  "first": false,
+  "server": 7.0999999940395355,
+  "ready": 25.5,
+  "sent": 56940
+ },
+ {
+  "page": "/plan",
+  "first": false,
+  "server": 7.0999999940395355,
+  "ready": 24.400000005960464,
+  "sent": 56940
+ },
+ {
+  "page": "/plan",
+  "first": false,
+  "server": 7.300000011920929,
+  "ready": 24.899999976158142,
+  "sent": 56940
+ },
+ {
+  "page": "/plan",
+  "first": false,
+  "server": 7.5999999940395355,
+  "ready": 25,
+  "sent": 56940
+ },
+ {
+  "page": "/requests",
+  "first": false,
+  "server": 6.799999982118607,
+  "ready": 22.69999998807907,
+  "sent": 46187
+ },
+ {
+  "page": "/requests",
+  "first": false,
+  "server": 6.200000017881393,
+  "ready": 21.299999982118607,
+  "sent": 46187
+ },
+ {
+  "page": "/requests",
+  "first": false,
+  "server": 5.9000000059604645,
+  "ready": 21.30000001192093,
+  "sent": 46187
+ },
+ {
+  "page": "/requests",
+  "first": false,
+  "server": 6.5,
+  "ready": 21.899999976158142,
+  "sent": 46187
+ },
+ {
+  "page": "/requests",
+  "first": false,
+  "server": 6.5,
+  "ready": 22.400000005960464,
+  "sent": 46187
+ },
+ {
+  "page": "/requests",
+  "first": false,
+  "server": 6,
+  "ready": 22.19999998807907,
+  "sent": 46187
+ },
+ {
+  "page": "/requests",
+  "first": false,
+  "server": 5.899999976158142,
+  "ready": 22,
+  "sent": 46187
+ },
+ {
+  "page": "/requests",
+  "first": false,
+  "server": 6.0999999940395355,
+  "ready": 23,
+  "sent": 46187
+ },
+ {
+  "page": "/requests",
+  "first": false,
+  "server": 6.4000000059604645,
+  "ready": 23.099999994039536,
+  "sent": 46187
+ },
+ {
+  "page": "/requests",
+  "first": false,
+  "server": 5.9000000059604645,
+  "ready": 21.5,
+  "sent": 46187
+ },
+ {
+  "page": "/workers",
+  "first": false,
+  "server": 6.300000011920929,
+  "ready": 22.400000005960464,
+  "sent": 51451
+ },
+ {
+  "page": "/workers",
+  "first": false,
+  "server": 7,
+  "ready": 23.5,
+  "sent": 51451
+ },
+ {
+  "page": "/workers",
+  "first": false,
+  "server": 6.699999988079071,
+  "ready": 22.69999998807907,
+  "sent": 51451
+ },
+ {
+  "page": "/workers",
+  "first": false,
+  "server": 6.5,
+  "ready": 23.19999998807907,
+  "sent": 51451
+ },
+ {
+  "page": "/workers",
+  "first": false,
+  "server": 7.0999999940395355,
+  "ready": 23.30000001192093,
+  "sent": 51451
+ },
+ {
+  "page": "/workers",
+  "first": false,
+  "server": 6.800000011920929,
+  "ready": 23.69999998807907,
+  "sent": 51451
+ },
+ {
+  "page": "/workers",
+  "first": false,
+  "server": 6.5999999940395355,
+  "ready": 22.19999998807907,
+  "sent": 51451
+ },
+ {
+  "page": "/workers",
+  "first": false,
+  "server": 7.5,
+  "ready": 24.5,
+  "sent": 51451
+ },
+ {
+  "page": "/workers",
+  "first": false,
+  "server": 7.200000017881393,
+  "ready": 23.399999976158142,
+  "sent": 51451
+ },
+ {
+  "page": "/workers",
+  "first": false,
+  "server": 6.5999999940395355,
+  "ready": 22.900000005960464,
+  "sent": 51451
+ },
+ {
+  "page": "/workers/1",
+  "first": false,
+  "server": 12.099999994039536,
+  "ready": 33.099999994039536,
+  "sent": 65726
+ },
+ {
+  "page": "/workers/1",
+  "first": false,
+  "server": 12,
+  "ready": 33.19999998807907,
+  "sent": 65726
+ },
+ {
+  "page": "/workers/1",
+  "first": false,
+  "server": 12.5,
+  "ready": 33.30000001192093,
+  "sent": 65726
+ },
+ {
+  "page": "/workers/1",
+  "first": false,
+  "server": 12.400000005960464,
+  "ready": 33.20000001788139,
+  "sent": 65726
+ },
+ {
+  "page": "/workers/1",
+  "first": false,
+  "server": 11.699999988079071,
+  "ready": 32.80000001192093,
+  "sent": 65726
+ },
+ {
+  "page": "/workers/1",
+  "first": false,
+  "server": 12.400000005960464,
+  "ready": 33.5,
+  "sent": 65726
+ },
+ {
+  "page": "/workers/1",
+  "first": false,
+  "server": 13.099999994039536,
+  "ready": 38.29999998211861,
+  "sent": 65726
+ },
+ {
+  "page": "/workers/1",
+  "first": false,
+  "server": 12.400000005960464,
+  "ready": 32.400000005960464,
+  "sent": 65726
+ },
+ {
+  "page": "/workers/1",
+  "first": false,
+  "server": 11.800000011920929,
+  "ready": 31.30000001192093,
+  "sent": 65726
+ },
+ {
+  "page": "/workers/1",
+  "first": false,
+  "server": 12.400000005960464,
+  "ready": 32.099999994039536,
+  "sent": 65726
+ },
+ {
+  "page": "/wages",
+  "first": false,
+  "server": 7.800000011920929,
+  "ready": 24.900000005960464,
+  "sent": 58652
+ },
+ {
+  "page": "/wages",
+  "first": false,
+  "server": 7.4000000059604645,
+  "ready": 24.69999998807907,
+  "sent": 58652
+ },
+ {
+  "page": "/wages",
+  "first": false,
+  "server": 7.399999976158142,
+  "ready": 24.19999998807907,
+  "sent": 58652
+ },
+ {
+  "page": "/wages",
+  "first": false,
+  "server": 7.5999999940395355,
+  "ready": 24.5,
+  "sent": 58652
+ },
+ {
+  "page": "/wages",
+  "first": false,
+  "server": 7.300000011920929,
+  "ready": 24.400000005960464,
+  "sent": 58652
+ },
+ {
+  "page": "/wages",
+  "first": false,
+  "server": 7.4000000059604645,
+  "ready": 23.900000005960464,
+  "sent": 58652
+ },
+ {
+  "page": "/wages",
+  "first": false,
+  "server": 7.9000000059604645,
+  "ready": 24.200000017881393,
+  "sent": 58652
+ },
+ {
+  "page": "/wages",
+  "first": false,
+  "server": 7.0999999940395355,
+  "ready": 23.400000005960464,
+  "sent": 58652
+ },
+ {
+  "page": "/wages",
+  "first": false,
+  "server": 7.5,
+  "ready": 24,
+  "sent": 58652
+ },
+ {
+  "page": "/wages",
+  "first": false,
+  "server": 7.800000011920929,
+  "ready": 24.099999994039536,
+  "sent": 58652
+ },
+ {
+  "page": "/issues",
+  "first": false,
+  "server": 9.800000011920929,
+  "ready": 27.600000023841858,
+  "sent": 54209
+ },
+ {
+  "page": "/issues",
+  "first": false,
+  "server": 9.5,
+  "ready": 26.799999982118607,
+  "sent": 54209
+ },
+ {
+  "page": "/issues",
+  "first": false,
+  "server": 9.599999994039536,
+  "ready": 27.900000005960464,
+  "sent": 54209
+ },
+ {
+  "page": "/issues",
+  "first": false,
+  "server": 9.599999994039536,
+  "ready": 27.80000001192093,
+  "sent": 54209
+ },
+ {
+  "page": "/issues",
+  "first": false,
+  "server": 9.5,
+  "ready": 27.69999998807907,
+  "sent": 54209
+ },
+ {
+  "page": "/issues",
+  "first": false,
+  "server": 10.5,
+  "ready": 28.299999982118607,
+  "sent": 54209
+ },
+ {
+  "page": "/issues",
+  "first": false,
+  "server": 9.599999994039536,
+  "ready": 28.099999994039536,
+  "sent": 54209
+ },
+ {
+  "page": "/issues",
+  "first": false,
+  "server": 9.200000017881393,
+  "ready": 26.799999982118607,
+  "sent": 54209
+ },
+ {
+  "page": "/issues",
+  "first": false,
+  "server": 13.799999982118607,
+  "ready": 32.29999998211861,
+  "sent": 54209
+ },
+ {
+  "page": "/issues",
+  "first": false,
+  "server": 10.100000023841858,
+  "ready": 28.80000001192093,
+  "sent": 54209
+ },
+ {
+  "page": "/reports",
+  "first": false,
+  "server": 7.700000017881393,
+  "ready": 29.69999998807907,
+  "sent": 63404
+ },
+ {
+  "page": "/reports",
+  "first": false,
+  "server": 7.9000000059604645,
+  "ready": 27,
+  "sent": 63404
+ },
+ {
+  "page": "/reports",
+  "first": false,
+  "server": 7.399999976158142,
+  "ready": 26.599999994039536,
+  "sent": 63404
+ },
+ {
+  "page": "/reports",
+  "first": false,
+  "server": 7.4000000059604645,
+  "ready": 26.700000017881393,
+  "sent": 63404
+ },
+ {
+  "page": "/reports",
+  "first": false,
+  "server": 7.9000000059604645,
+  "ready": 26.80000001192093,
+  "sent": 63404
+ },
+ {
+  "page": "/reports",
+  "first": false,
+  "server": 8,
+  "ready": 27.900000005960464,
+  "sent": 63404
+ },
+ {
+  "page": "/reports",
+  "first": false,
+  "server": 7.799999982118607,
+  "ready": 27.69999998807907,
+  "sent": 63404
+ },
+ {
+  "page": "/reports",
+  "first": false,
+  "server": 9.5,
+  "ready": 29.400000005960464,
+  "sent": 63404
+ },
+ {
+  "page": "/reports",
+  "first": false,
+  "server": 7.399999976158142,
+  "ready": 27.900000005960464,
+  "sent": 63404
+ },
+ {
+  "page": "/reports",
+  "first": false,
+  "server": 7.5,
+  "ready": 27.299999982118607,
+  "sent": 63404
+ },
+ {
+  "page": "/stock",
+  "first": false,
+  "server": 7.5,
+  "ready": 26.799999982118607,
+  "sent": 54547
+ },
+ {
+  "page": "/stock",
+  "first": false,
+  "server": 7.4000000059604645,
+  "ready": 27,
+  "sent": 54547
+ },
+ {
+  "page": "/stock",
+  "first": false,
+  "server": 7.5,
+  "ready": 27.399999976158142,
+  "sent": 54547
+ },
+ {
+  "page": "/stock",
+  "first": false,
+  "server": 7.5,
+  "ready": 26.80000001192093,
+  "sent": 54547
+ },
+ {
+  "page": "/stock",
+  "first": false,
+  "server": 7.4000000059604645,
+  "ready": 27.900000005960464,
+  "sent": 54547
+ },
+ {
+  "page": "/stock",
+  "first": false,
+  "server": 7.800000011920929,
+  "ready": 27.5,
+  "sent": 54547
+ },
+ {
+  "page": "/stock",
+  "first": false,
+  "server": 7.700000017881393,
+  "ready": 27.400000005960464,
+  "sent": 54547
+ },
+ {
+  "page": "/stock",
+  "first": false,
+  "server": 7.4000000059604645,
+  "ready": 28.099999994039536,
+  "sent": 54547
+ },
+ {
+  "page": "/stock",
+  "first": false,
+  "server": 7.0999999940395355,
+  "ready": 26.5,
+  "sent": 54547
+ },
+ {
+  "page": "/stock",
+  "first": false,
+  "server": 9,
+  "ready": 29.19999998807907,
+  "sent": 54547
+ },
+ {
+  "page": "/gear",
+  "first": false,
+  "server": 8.399999976158142,
+  "ready": 28.099999994039536,
+  "sent": 63960
+ },
+ {
+  "page": "/gear",
+  "first": false,
+  "server": 8.099999994039536,
+  "ready": 28.600000023841858,
+  "sent": 63960
+ },
+ {
+  "page": "/gear",
+  "first": false,
+  "server": 7.699999988079071,
+  "ready": 28.30000001192093,
+  "sent": 63960
+ },
+ {
+  "page": "/gear",
+  "first": false,
+  "server": 7.799999982118607,
+  "ready": 27.900000005960464,
+  "sent": 63960
+ },
+ {
+  "page": "/gear",
+  "first": false,
+  "server": 8,
+  "ready": 27.5,
+  "sent": 63960
+ },
+ {
+  "page": "/gear",
+  "first": false,
+  "server": 7.9000000059604645,
+  "ready": 28.299999982118607,
+  "sent": 63960
+ },
+ {
+  "page": "/gear",
+  "first": false,
+  "server": 7.5999999940395355,
+  "ready": 27.900000005960464,
+  "sent": 63960
+ },
+ {
+  "page": "/gear",
+  "first": false,
+  "server": 7.800000011920929,
+  "ready": 27.400000005960464,
+  "sent": 63960
+ },
+ {
+  "page": "/gear",
+  "first": false,
+  "server": 8.300000011920929,
+  "ready": 28.900000005960464,
+  "sent": 63960
+ },
+ {
+  "page": "/gear",
+  "first": false,
+  "server": 8,
+  "ready": 28.200000017881393,
+  "sent": 63960
+ },
+ {
+  "page": "/announcements",
+  "first": false,
+  "server": 7.199999988079071,
+  "ready": 25.299999982118607,
+  "sent": 55649
+ },
+ {
+  "page": "/announcements",
+  "first": false,
+  "server": 7.799999982118607,
+  "ready": 26.5,
+  "sent": 55649
+ },
+ {
+  "page": "/announcements",
+  "first": false,
+  "server": 7.4000000059604645,
+  "ready": 26.099999994039536,
+  "sent": 55649
+ },
+ {
+  "page": "/announcements",
+  "first": false,
+  "server": 7.0999999940395355,
+  "ready": 25.400000005960464,
+  "sent": 55649
+ },
+ {
+  "page": "/announcements",
+  "first": false,
+  "server": 7.5,
+  "ready": 26.100000023841858,
+  "sent": 55649
+ },
+ {
+  "page": "/announcements",
+  "first": false,
+  "server": 7.299999982118607,
+  "ready": 25.400000005960464,
+  "sent": 55649
+ },
+ {
+  "page": "/announcements",
+  "first": false,
+  "server": 7,
+  "ready": 25.69999998807907,
+  "sent": 55649
+ },
+ {
+  "page": "/announcements",
+  "first": false,
+  "server": 7.199999988079071,
+  "ready": 26,
+  "sent": 55649
+ },
+ {
+  "page": "/announcements",
+  "first": false,
+  "server": 7.300000011920929,
+  "ready": 26,
+  "sent": 55649
+ },
+ {
+  "page": "/announcements",
+  "first": false,
+  "server": 7.5999999940395355,
+  "ready": 26.599999994039536,
+  "sent": 55649
+ },
+ {
+  "page": "/calls",
+  "first": false,
+  "server": 7,
+  "ready": 26.900000005960464,
+  "sent": 67735
+ },
+ {
+  "page": "/calls",
+  "first": false,
+  "server": 6.800000011920929,
+  "ready": 27,
+  "sent": 67735
+ },
+ {
+  "page": "/calls",
+  "first": false,
+  "server": 6.800000011920929,
+  "ready": 26.100000023841858,
+  "sent": 67735
+ },
+ {
+  "page": "/calls",
+  "first": false,
+  "server": 8.5,
+  "ready": 28.099999994039536,
+  "sent": 67735
+ },
+ {
+  "page": "/calls",
+  "first": false,
+  "server": 6.899999976158142,
+  "ready": 27,
+  "sent": 67735
+ },
+ {
+  "page": "/calls",
+  "first": false,
+  "server": 6.699999988079071,
+  "ready": 27,
+  "sent": 67735
+ },
+ {
+  "page": "/calls",
+  "first": false,
+  "server": 6.800000011920929,
+  "ready": 27.200000017881393,
+  "sent": 67735
+ },
+ {
+  "page": "/calls",
+  "first": false,
+  "server": 7.9000000059604645,
+  "ready": 28.5,
+  "sent": 67735
+ },
+ {
+  "page": "/calls",
+  "first": false,
+  "server": 7.299999982118607,
+  "ready": 28,
+  "sent": 67735
+ },
+ {
+  "page": "/calls",
+  "first": false,
+  "server": 7,
+  "ready": 27.400000005960464,
+  "sent": 67735
+ },
+ {
+  "page": "/changes",
+  "first": false,
+  "server": 6.800000011920929,
+  "ready": 39.5,
+  "sent": 86374
+ },
+ {
+  "page": "/changes",
+  "first": false,
+  "server": 6.399999976158142,
+  "ready": 26.799999982118607,
+  "sent": 53898
+ },
+ {
+  "page": "/changes",
+  "first": false,
+  "server": 6.5,
+  "ready": 27.099999994039536,
+  "sent": 53898
+ },
+ {
+  "page": "/changes",
+  "first": false,
+  "server": 6.800000011920929,
+  "ready": 27.299999982118607,
+  "sent": 53898
+ },
+ {
+  "page": "/changes",
+  "first": false,
+  "server": 6.4000000059604645,
+  "ready": 26.599999994039536,
+  "sent": 53898
+ },
+ {
+  "page": "/changes",
+  "first": false,
+  "server": 8,
+  "ready": 28.100000023841858,
+  "sent": 53898
+ },
+ {
+  "page": "/changes",
+  "first": false,
+  "server": 6.899999976158142,
+  "ready": 27,
+  "sent": 53898
+ },
+ {
+  "page": "/changes",
+  "first": false,
+  "server": 6.5,
+  "ready": 26.400000005960464,
+  "sent": 53898
+ },
+ {
+  "page": "/changes",
+  "first": false,
+  "server": 6.0999999940395355,
+  "ready": 27.400000005960464,
+  "sent": 53898
+ },
+ {
+  "page": "/changes",
+  "first": false,
+  "server": 6.5,
+  "ready": 27.19999998807907,
+  "sent": 53898
+ },
+ {
+  "page": "/emergency",
+  "first": false,
+  "server": 6.0999999940395355,
+  "ready": 38.89999997615814,
+  "sent": 43841
+ },
+ {
+  "page": "/emergency",
+  "first": false,
+  "server": 6.4000000059604645,
+  "ready": 43,
+  "sent": 43841
+ },
+ {
+  "page": "/emergency",
+  "first": false,
+  "server": 7.199999988079071,
+  "ready": 40.5,
+  "sent": 43841
+ },
+ {
+  "page": "/emergency",
+  "first": false,
+  "server": 6.5,
+  "ready": 35.599999994039536,
+  "sent": 43841
+ },
+ {
+  "page": "/emergency",
+  "first": false,
+  "server": 6.5,
+  "ready": 42.69999998807907,
+  "sent": 43841
+ },
+ {
+  "page": "/emergency",
+  "first": false,
+  "server": 7.299999982118607,
+  "ready": 37.599999994039536,
+  "sent": 43841
+ },
+ {
+  "page": "/emergency",
+  "first": false,
+  "server": 6.199999988079071,
+  "ready": 43,
+  "sent": 43841
+ },
+ {
+  "page": "/emergency",
+  "first": false,
+  "server": 6.699999988079071,
+  "ready": 39.20000001788139,
+  "sent": 43841
+ },
+ {
+  "page": "/emergency",
+  "first": false,
+  "server": 7,
+  "ready": 41.19999998807907,
+  "sent": 43841
+ },
+ {
+  "page": "/emergency",
+  "first": false,
+  "server": 6.799999982118607,
+  "ready": 38.80000001192093,
+  "sent": 43841
+ },
+ {
+  "page": "/settings",
+  "first": false,
+  "server": 6.100000023841858,
+  "ready": 30.399999976158142,
+  "sent": 50246
+ },
+ {
+  "page": "/settings",
+  "first": false,
+  "server": 7.9000000059604645,
+  "ready": 31.400000005960464,
+  "sent": 50246
+ },
+ {
+  "page": "/settings",
+  "first": false,
+  "server": 6.399999976158142,
+  "ready": 30.5,
+  "sent": 50246
+ },
+ {
+  "page": "/settings",
+  "first": false,
+  "server": 6.700000017881393,
+  "ready": 30.30000001192093,
+  "sent": 50246
+ },
+ {
+  "page": "/settings",
+  "first": false,
+  "server": 6.5,
+  "ready": 30.099999994039536,
+  "sent": 50246
+ },
+ {
+  "page": "/settings",
+  "first": false,
+  "server": 6.100000023841858,
+  "ready": 30.5,
+  "sent": 50246
+ },
+ {
+  "page": "/settings",
+  "first": false,
+  "server": 6.4000000059604645,
+  "ready": 29.700000017881393,
+  "sent": 50246
+ },
+ {
+  "page": "/settings",
+  "first": false,
+  "server": 6.9000000059604645,
+  "ready": 31.100000023841858,
+  "sent": 50246
+ },
+ {
+  "page": "/settings",
+  "first": false,
+  "server": 6.4000000059604645,
+  "ready": 29.80000001192093,
+  "sent": 50246
+ },
+ {
+  "page": "/settings",
+  "first": false,
+  "server": 6.199999988079071,
+  "ready": 31.19999998807907,
+  "sent": 50246
+ },
+ {
+  "page": "/search?q=railing",
+  "first": false,
+  "server": 9.199999988079071,
+  "ready": 31.099999994039536,
+  "sent": 42500
+ },
+ {
+  "page": "/search?q=railing",
+  "first": false,
+  "server": 8.299999982118607,
+  "ready": 31.400000005960464,
+  "sent": 42500
+ },
+ {
+  "page": "/search?q=railing",
+  "first": false,
+  "server": 7.9000000059604645,
+  "ready": 30,
+  "sent": 42500
+ },
+ {
+  "page": "/search?q=railing",
+  "first": false,
+  "server": 8.399999976158142,
+  "ready": 30.799999982118607,
+  "sent": 42500
+ },
+ {
+  "page": "/search?q=railing",
+  "first": false,
+  "server": 11.699999988079071,
+  "ready": 35.80000001192093,
+  "sent": 42500
+ },
+ {
+  "page": "/search?q=railing",
+  "first": false,
+  "server": 9.199999988079071,
+  "ready": 30.599999994039536,
+  "sent": 42500
+ },
+ {
+  "page": "/search?q=railing",
+  "first": false,
+  "server": 8.799999982118607,
+  "ready": 41.69999998807907,
+  "sent": 42500
+ },
+ {
+  "page": "/search?q=railing",
+  "first": false,
+  "server": 8.900000005960464,
+  "ready": 44.099999994039536,
+  "sent": 42500
+ },
+ {
+  "page": "/search?q=railing",
+  "first": false,
+  "server": 8.099999994039536,
+  "ready": 23.599999994039536,
+  "sent": 42500
+ },
+ {
+  "page": "/search?q=railing",
+  "first": false,
+  "server": 7.899999976158142,
+  "ready": 25.599999994039536,
+  "sent": 42500
+ }
+]

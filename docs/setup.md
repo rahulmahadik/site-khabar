@@ -13,6 +13,8 @@ uv run python -m app.demo
 
 Open http://localhost:8010 and choose the worker's side or the manager's screen. There is no sign in. It uses its own database, which is thrown away when you stop it. Ready sentences on the worker line work even without a key.
 
+The demo has two made-up sites and six weeks of records that end today, with an example of every state in the app. Its calls were played through the real worker line, so the answers in the call log are the ones the app gives.
+
 ## A demo for strangers
 
 ```sh
@@ -174,6 +176,12 @@ Without that setting, stop the app and copy `site_khabar.db`. A database made by
 
 ```sh
 uv run pytest
+```
+
+How much of the app the tests reach, 96 percent of the lines and branches on 26 December 2026:
+
+```sh
+uv run --with pytest-cov pytest --cov=app --cov-branch
 ```
 
 There are more than 1,800. They use faked Sarvam calls, so they need no key and cost nothing. The ones for phone screens open the pages in Chrome, and are left out if Chrome is not installed. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
