@@ -1,7 +1,7 @@
-"""Many calls at the same moment. The load test found that they once waited for each other."""
+"""Many calls at the same moment must not wait for each other."""
 
-import time
 from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 
 from sqlalchemy.exc import TimeoutError as NoConnection
 from sqlmodel import Session, text
@@ -24,9 +24,12 @@ def test_more_connections_than_the_server_has_threads(tmp_path):
 
 
 def test_a_failing_call_does_not_hold_up_the_others(client, sarvam, monkeypatch):
-    """The line to say after a failure is looked up while others are served."""
+    """The sentence to say after a failure is looked up while others are served."""
+    looking_up, others_were_served = Event(), Event()
+
     def slowly(_request, _fields):
-        time.sleep(1)
+        looking_up.set()
+        others_were_served.wait(10)
         return "hi-IN"
 
     def fail(*_given):
@@ -37,8 +40,9 @@ def test_a_failing_call_does_not_hold_up_the_others(client, sarvam, monkeypatch)
     with ThreadPoolExecutor(5) as pool:
         body = {"interaction_id": "a", "phone": "+910000000001", "words": "आज पूरा दिन"}
         failing = [pool.submit(client.post, "/tools/request", json=body, headers=BEARER) for _ in range(4)]
-        time.sleep(0.2)
-        began = time.monotonic()
+        assert looking_up.wait(10)
         assert client.get("/health").status_code == 200
-        assert time.monotonic() - began < 0.7
+        in_time = not any(one.done() for one in failing)
+        others_were_served.set()
+        assert in_time
         assert all(one.result().json()["status"] == "failed" for one in failing)
