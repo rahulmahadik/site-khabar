@@ -247,10 +247,10 @@ def test_no_value_in_any_field_breaks_an_endpoint(client, raw, db, path, value):
     shape = route.endpoint.__annotations__["body"].__origin__
     for name in shape.model_fields:
         reply = raw(path, {"interaction_id": "1", "phone": RAMESH} | {name: value}, 404 if (
-            path == "alert-answer" and name == "emergency_call_id" and value not in ("", None, [], {"a": 1})
+            name in ("emergency_call_id", "call_back_id") and value not in ("", None, [], {"a": 1})
         ) else 200)
-        assert reply.get("say") or reply.get("greeting") or reply == {"detail": "No such emergency call"}
-        assert reply.get("status") != "failed" or path == "alert-answer"
+        assert reply.get("say") or reply.get("greeting") or reply["detail"].startswith("No such")
+        assert reply.get("status") != "failed" or path in ("alert-answer", "call-back-answer")
     assert rows(db, Attendance) == rows(db, Report) == []
 
 

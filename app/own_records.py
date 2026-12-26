@@ -15,7 +15,7 @@ MOST_REPORTS, MOST_TODAY = 3, 6
 FOR_AN_ANSWER = (*NEED_ANSWER, "wages")
 
 
-def decision(language: str, report: Report) -> str:
+def decision(language: str, report: Report, status: str = "") -> str:
     """The manager's answer to a request."""
     if report.topic == "advance":
         values = {"amount": rules.rupees(report.amount_paise)}
@@ -23,7 +23,7 @@ def decision(language: str, report: Report) -> str:
         values = {"item": report.spoken or rules.describe_request(report)}
     else:
         values = {"start": say_date(language, report.leave_from), "end": say_date(language, report.leave_to)}
-    return say(language, f"{report.topic}_{report.status}", **values)
+    return say(language, f"{report.topic}_{status or report.status}", **values)
 
 
 def tell(talk, shape) -> str:

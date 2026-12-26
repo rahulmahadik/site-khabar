@@ -11,6 +11,7 @@ from app import sarvam as client_of
 from app.languages import say
 from app.models import Alert, Attendance, Call, DayTimes, Report, Review, Ride, Turn, Worker
 from app.sarvam import SarvamUnavailable
+from app.site_words import ALL, NO, YES, nothing_more, plain_no, plain_yes
 from tests.conftest import BEARER, OTHER_PHONE, RAMESH
 from tests.test_tools import rows
 
@@ -227,7 +228,7 @@ def known(tool, phone=OTHER_PHONE, number="1001"):
 def test_an_unknown_caller_is_asked_who_they_are(tell, sarvam, db):
     answer = tell("आज पूरा दिन काम किया", phone=OTHER_PHONE, topic="attendance")
     assert answer["status"] == "ask" and "कर्मचारी आईडी" in answer["say"]
-    assert sarvam.calls == ["decide"] and rows(db, Report) == rows(db, Review) == []
+    assert sarvam.calls == ["decide", "extract"] and rows(db, Report) == rows(db, Review) == []
 
 
 def test_a_danger_from_an_unknown_caller_is_kept_and_asked_about_once(tool, tell, yes, db):
@@ -402,3 +403,15 @@ def test_a_new_question_is_answered_and_the_missing_detail_asked_again(tell, yes
     tell("दो हज़ार", ADVANCE)
     yes()
     assert [report.topic for report in rows(db, Report)] == ["advance"]
+
+
+@pytest.mark.parametrize(
+    "typed", ["bas itna hi", "Bas evdhach", "ar kichu na", "etiki", "podhum", "anthe", "saaku", "bas inna hi", "etlu j", "mathi", "nahi, bas"]
+)
+def test_the_end_can_be_typed_in_latin_letters(typed):
+    assert nothing_more(typed)
+
+
+def test_no_answer_means_two_things():
+    assert not (YES & NO or YES & ALL or NO & ALL)
+    assert plain_yes("haan ji") and plain_no("nahin") and not nothing_more("bas chahiye")

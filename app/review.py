@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, func, select, update
 
-from app import hours, records, rules, to_confirm, undo
+from app import call_back, hours, records, rules, to_confirm, undo
 from app.attendance import on_leave
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
@@ -159,6 +159,7 @@ def review_page(request: Request, session: Db, show: Show = "waiting"):
             "what": "" if describe(review) in told(review) else describe(review),
             "words": words(request, review, workers.get(review.worker_id)),
             "flags": flags_for(session, review, workers.get(review.worker_id)) if show == "waiting" else [],
+            "can_be_told": call_back.can_be_answered(session, review) is not None,
         }
         for review in found
         if review.status == show

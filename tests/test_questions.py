@@ -51,7 +51,7 @@ def test_an_unknown_caller_hears_what_the_line_is_for_and_is_asked_who_they_are(
 
 def test_an_unknown_caller_can_ask_on_the_browser_line_too(stranger, sarvam):
     reply = stranger.speak("यह क्या है", help=0.95)
-    assert say("hi-IN", "help_unknown") in reply and "कर्मचारी आईडी" in reply
+    assert say("hi-IN", "help_unknown") in reply and say("hi-IN", "no_id") in reply
     assert "extract" not in sarvam.calls
 
 

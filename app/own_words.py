@@ -17,7 +17,7 @@ LOOK_AGAIN = 0.2
 STILL_SPEAKING = timedelta(seconds=20)
 # A single word is only the start of a sentence if the rest comes at once, before an answer to it can be heard.
 IN_ONE_BREATH = timedelta(seconds=3)
-STANDING = ("state", "draft", "waiting", "noted", "told", "danger", "roll_call", "misses")
+STANDING = ("state", "draft", "waiting", "noted", "told", "danger", "roll_call", "asked_by_manager", "misses", "guest")
 
 
 def last_turn(session: Session, call: Call) -> Turn | None:

@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 from starlette.concurrency import run_in_threadpool
 
-from app import identity, noting, pins, roll_call, rules
+from app import call_back, identity, noting, pins, roll_call, rules
 from app.agent_input import (
     AgentBody,
     Choice,
@@ -30,17 +30,18 @@ from app.agent_input import (
     text,
 )
 from app.callers import held_back
-from app.conversation import Conversation, ask_who, greet, open_call
+from app.conversation import Conversation, greet, open_call
 from app.deps import Db, Now, Voice, follow_up, require_secret, site_now
+from app.from_outside import ask_who, joined
 from app.health import ONE_CALL, PHONE
 from app.languages import DEFAULT, NAMES, hello, names_a_danger, say
-from app.models import Call, EmergencyCall, Site, Turn, Worker, new_id, utc_now
+from app.models import Answer, Call, EmergencyCall, Site, Turn, Worker, new_id, utc_now
 from app.own_words import hear
 from app.phones import caller_phone
 from app.sarvam import Sarvam, SarvamUnavailable, within
-from app.site_words import language_in
+from app.site_words import language_in, nothing_more
 from app.spoken_numbers import digit_runs
-from app.topics import LISTS, SHAPES, DayWord, IdentityShape, PartOfDay
+from app.topics import LISTS, SHAPES, SITE_WORDS, DayWord, IdentityShape, PartOfDay
 
 log = logging.getLogger(__name__)
 
@@ -156,6 +157,8 @@ class RequestBody(CallBody):
 
 
 class IdentityBody(CallBody):
+    # Complete, as the caller said them. A driver or a client is told apart from a new worker by them.
+    words: short(1500) = ""
     name: Text = ""
     name_en: Text = ""
     site: Text = ""
@@ -287,6 +290,13 @@ class AlertAnswerBody(AgentBody):
     words: short(600) = ""
 
 
+class CallBackBody(AgentBody):
+    call_back_id: Text = ""
+    language_name: Text = ""
+    # Complete, as they said them. The app checks who it is and judges the words itself.
+    words: short(call_back.LONGEST_ANSWER) = ""
+
+
 def language_code(name: Any) -> str:
     return CODES.get(str(name).strip().lower(), DEFAULT)
 
@@ -370,6 +380,9 @@ def caller(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now) -> 
     call = any_call(session, body, now, starts=True)
     worker = session.get(Worker, call.worker_id) if call.worker_id and not held_back(session, call) else None
     if worker is None:
+        greeting = greet(session, call, None, now)
+        session.add(call)
+        session.commit()
         return {
             "known": False,
             "verified": False,
@@ -381,7 +394,7 @@ def caller(body: Annotated[CallBody, sent(CallBody)], session: Db, now: Now) -> 
             "first_language": NAMES[call.language],
             "attendance_today": False,
             "draft_id": "",
-            "greeting": greet(session, call, None, now),
+            "greeting": greeting,
         }
     site = session.get(Site, worker.site_id) if worker.site_id else None
     greeting = greet(session, call, worker, now)
@@ -427,11 +440,22 @@ def talk(session: Session, call: Call, now: datetime, sarvam: Sarvam | None = No
     return Conversation(session, sarvam, call, Turn(id="", call_id=call.id), now)
 
 
-def who_is_it(session: Session, call: Call, conversation: Conversation) -> dict:
-    """Asks an unknown caller who they are, or for a message once that has failed."""
-    if call.state == "message":
-        return answer("message", conversation.say("ask_message"))
-    return answer("ask", ask_who(session, call))
+def who_is_it(session: Session, call: Call, conversation: Conversation, words: str = "") -> dict:
+    """Asks an unknown caller who they are, or for a message once that has failed. What they told is kept."""
+    if words:
+        conversation.remember(said=joined(conversation.guest["said"], words))
+    say = conversation.say("ask_message") if call.state == "message" else conversation.for_workers_only()
+    session.add(call)
+    session.commit()
+    return answer("message" if call.state == "message" else "ask", say)
+
+
+def who_after(session: Session, call: Call, say: str) -> dict:
+    """The advice about a danger, and then the question who is calling."""
+    asked = ask_who(session, call)
+    session.add(call)
+    session.commit()
+    return answer("message" if call.state == "message" else "ask", f"{say} {asked}")
 
 
 def prepare(
@@ -441,7 +465,8 @@ def prepare(
     call = find_call(session, body, now)
     conversation = talk(session, call, now, sarvam if call.waiting else None)
     if call.worker_id is None:
-        return who_is_it(session, call, conversation)
+        return who_is_it(session, call, conversation, getattr(body, "words", "") or getattr(body, "summary", ""))
+    call_back.ask_next_time(session, call)
     about = None
     if isinstance(body, TopicBody) and (body.for_another_worker or body.for_employee_id):
         other = identity.coworker(session, conversation.worker, body.for_employee_id)
@@ -476,15 +501,22 @@ def prepare(
 
 
 @router.post("/identity")
-def settle_identity(body: Annotated[IdentityBody, sent(IdentityBody)], session: Db, now: Now) -> dict:
-    """Takes a name and employee ID, or asks for what would settle who is calling."""
+def settle_identity(body: Annotated[IdentityBody, sent(IdentityBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    """Takes an employee ID or a name, or asks for what would settle who is calling."""
     call = find_call(session, body, now)
     conversation = talk(session, call, now)
     if call.state == "ended":
         return answer("not_saved", conversation.say("dropped"))
     if call.worker_id:
         return known_already(session, call, conversation, body.employee_id)
-    if call.state == "message":
+    if body.name:
+        conversation.remember(name=body.name[:80], name_en=body.name_en[:80])
+    words = body.words or (body.name if conversation.guest["is"] == "visitor" else "")
+    if words and not body.employee_id:
+        with within(ANSWER_WITHIN):
+            turn = hear(session, sarvam, call, words, now)
+        return answer(turn.status, turn.reply, waiting_for_yes(call))
+    if call.state == "message" and not body.employee_id:
         return who_is_it(session, call, conversation)
     shape = IdentityShape(
         name=body.name, name_en=body.name_en, site=body.site, employee_id=body.employee_id
@@ -536,12 +568,14 @@ def message(body: Annotated[NoteBody, sent(NoteBody)], session: Db, now: Now) ->
     """Keeps the words of a caller nobody could place, for a supervisor to assign."""
     call = find_call(session, body, now)
     conversation = talk(session, call, now)
-    if call.worker_id or call.state != "message":
+    if call.worker_id:
         return answer("not_saved", conversation.say("dropped"))
     said = body.summary or body.summary_en
+    if nothing_more(said) or (not said and conversation.guest["saved"]):
+        return sum_up(session, call, now)
     if not said:
-        return answer("message", conversation.say("ask_message"))
-    say = conversation.keep_message([said], body.summary_en)
+        return who_is_it(session, call, conversation)
+    say = conversation.keep_message(joined(conversation.guest["said"], said), body.summary_en)
     session.add(call)
     session.commit()
     return answer("saved", say)
@@ -616,7 +650,7 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
     if told and call.worker_id:
         return answer("saved", conversation.say("already_saved"))
     if call.worker_id is None and not held_back(session, call):
-        return answer("ask", f"{say} {ask_who(session, call)}")
+        return who_after(session, call, say)
     return answer("done", say)
 
 
@@ -672,14 +706,22 @@ def request(body: Annotated[RequestBody, sent(RequestBody)], session: Db, sarvam
             turn.status = conversation.outcome
             session.add_all([call, turn])
             session.commit()
+        if body.finished and call.worker_id is None and turn.status in ("ask", "message"):
+            # Nothing more is asked of someone who has said that this was all.
+            return sum_up(session, call, now)
     return answer(turn.status, reply, waiting_for_yes(call))
 
 
 def sum_up(session: Session, call: Call, now: datetime) -> dict:
     """The agent says that the caller is done, or silent. A question that is still open counts as one without an answer."""
     conversation = talk(session, call, now)
-    if call.worker_id is None or call.state == "ended":
+    if call.state == "ended":
         return answer("done", conversation.say("goodbye", who=""))
+    if call.worker_id is None and not call.danger:
+        say = conversation.finish()
+        session.add(call)
+        session.commit()
+        return answer("done", say)
     if call.danger:
         reply = conversation.no_clear_answer()
     elif waiting_for_yes(call):
@@ -707,6 +749,17 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam
     waiting = waiting_for_yes(call)
     if call.roll_call and not waiting:
         return answer("ask", conversation.say("alert_again"))
+    if call.asked_by_manager and body.answer and not waiting:
+        # The agent took the answer to the manager's question for a yes or no of its own.
+        call_back.answered_in(session, call, SITE_WORDS[body.answer][call.language][0])
+        session.commit()
+        return answer("done", f"{conversation.say('back_noted')} {conversation.say('ask_topic')}")
+    if call.worker_id is None and not waiting:
+        # There is nothing to say yes to, so this answers "anything else?" or comes after the end.
+        return answer("ask", conversation.say("ask_topic")) if body.answer == "yes" else sum_up(session, call, now)
+    if call.worker_id is None and body.draft_id and body.draft_id != waiting:
+        # They said more after this question, so the yes may not be about what is noted now.
+        return answer("confirm", open_question(call), waiting)
     if not waiting or (body.draft_id and body.draft_id != waiting):
         return answer("not_saved", conversation.say("dropped"))
     if not body.answer or not body.draft_id:
@@ -718,7 +771,7 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam
         call.last_at = utc_now()
         session.add(call)
         session.commit()
-        return answer("confirm" if waiting_for_yes(call) else "not_saved", reply, waiting_for_yes(call))
+        return answer("confirm" if waiting_for_yes(call) else conversation.settled or "not_saved", reply, waiting_for_yes(call))
     whose = not call.danger and call.draft["topic"] == "other"
     turn.status = "identified" if whose else "saved"
     session.add(turn)
@@ -780,3 +833,16 @@ def alert_answer(body: Annotated[AlertAnswerBody, sent(AlertAnswerBody)], sessio
         return answer("ask", say(call.language, "alert_again"))
     roll_call.keep(session, call, "", body.answer)
     return answer("saved", say(call.language, f"alert_{call.answer}"))
+
+
+@router.post("/call-back-answer")
+def call_back_answer(body: Annotated[CallBackBody, sent(CallBackBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    """Everything the person says in a call that tells the manager's answer. The first words have to prove who they are."""
+    if not body.call_back_id:
+        return answer("failed", say(language_code(body.language_name), "try_again"))
+    given = session.get(Answer, int(body.call_back_id)) if body.call_back_id.isdecimal() and len(body.call_back_id) < 10 else None
+    if given is None or not given.step:
+        raise HTTPException(404, "No such call back")
+    with within(ANSWER_WITHIN):
+        status, line = call_back.hear(session, sarvam, given, body.words, now)
+    return answer(status, line)

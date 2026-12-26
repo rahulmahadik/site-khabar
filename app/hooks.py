@@ -9,11 +9,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
 from sqlmodel import Session
 
-from app import alerting, identity, missed, noting, pins, roll_call
+from app import alerting, call_back, identity, missed, noting, pins, roll_call
 from app.callers import held_back
 from app.deps import Config, Db, Now, require_secret
 from app.health import Health
-from app.models import Call, CallEnd, EmergencyCall, Worker
+from app.models import Answer, Call, CallEnd, EmergencyCall, Worker
 from app.passwords import is_password
 from app.spoken_numbers import digit_runs
 from app.tools import CallBody, any_call
@@ -170,4 +170,31 @@ def alert_call(result: AlertCallResult, request: Request, session: Db, now: Now,
     if result.words:
         background.add_task(roll_call.after_a_call, state.engine, state.sarvam, call.id, result.words)
     background.add_task(alerting.place_calls, state.engine, state.outbound, now)
+    return {"ok": True}
+
+
+class CallBackProof(BaseModel):
+    call_back_id: int
+    proof: str = Field(min_length=20)
+
+
+class SentBackWithAnswer(BaseModel):
+    metadata: CallBackProof
+
+
+class CallBackResult(BaseModel):
+    attempt_id: str = Field(min_length=1, max_length=200)
+    status: str | None = None
+    webhook_config: SentBackWithAnswer
+
+
+@results.post("/call-back")
+def call_back_result(result: CallBackResult, request: Request, session: Db, now: Now, background: BackgroundTasks) -> dict:
+    """How one call back ended. Its transcript is not read, because it can hold a PIN."""
+    given = result.webhook_config.metadata
+    answer = session.get(Answer, given.call_back_id)
+    if answer is None or not hmac.compare_digest(given.proof.encode(), answer.proof.encode()):
+        raise HTTPException(401, "Not a result of our call")
+    call_back.record_result(session, answer, result.status, now)
+    background.add_task(call_back.place_calls, request.app.state.engine, request.app.state.outbound, now)
     return {"ok": True}

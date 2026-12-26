@@ -3,13 +3,13 @@
 import secrets
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from fastapi.responses import RedirectResponse
 from pydantic import Field, ValidationInfo, field_validator
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
-from app import hours, old_records
+from app import hours, old_records, visitor_info
 from app.audit import Who, note
 from app.auth import manager_only, show_site, signed_in
 from app.blocking import everyone_blocked
@@ -19,6 +19,7 @@ from app.forms import ConsoleForm, Given, check
 from app.languages import ENGLISH, HINDI, NAMES
 from app.models import Change, Site
 from app.phones import UnclearPhone, is_full, spaced, typed_phone
+from app.reading import forget
 from app.sites import this_site
 from app.templating import templates
 
@@ -55,6 +56,7 @@ def set_up(settings: Settings, can_hear: bool, can_call: bool, can_fetch: bool) 
         ("Fetching missed phone calls", can_fetch, "FETCH_MISSED_CALLS and VOICE_AGENTS_APP_ID"),
         ("Guest login", bool(settings.guest_pin.get_secret_value()), "GUEST_PIN"),
         ("Calling workers", can_call, "OUTBOUND_CALLS and the settings below it"),
+        ("Calling workers back", can_call and settings.call_backs == "on", "CALL_BACKS"),
         ("Test list, only these numbers are called", bool(settings.outbound_test_numbers.strip()), "OUTBOUND_TEST_NUMBERS"),
         ("Ringing the manager about danger", can_call and is_full(settings.manager_phone), "MANAGER_PHONE"),
     ]
@@ -75,6 +77,9 @@ def show(request: Request, session: Session, settings, sarvam, outbound, status=
             "ends_at": "" if site.ends_at is None else hours.clock(site.ends_at),
         },
         "adding": {},
+        "visitor_parts": visitor_info.FIELDS,
+        "longest": visitor_info.LONGEST,
+        "for_visitors": site.for_visitors,
         "keep_choices": old_records.CHOICES,
         "blocked": everyone_blocked(session),
         "posters": {
@@ -123,6 +128,34 @@ def save(
     if problems:
         return show(request, session, settings, sarvam, outbound, 422, given=given, problems=problems)
     return RedirectResponse("/settings", 303)
+
+
+class VisitorForm(ConsoleForm):
+    what: str = Field(default="", max_length=visitor_info.LONGEST)
+    place: str = Field(default="", max_length=visitor_info.LONGEST)
+    hours: str = Field(default="", max_length=visitor_info.LONGEST)
+    ask_for: str = Field(default="", max_length=visitor_info.LONGEST)
+    deliver: str = Field(default="", max_length=visitor_info.LONGEST)
+    work: str = Field(default="", max_length=visitor_info.LONGEST)
+
+
+@router.post("/visitors", dependencies=[Depends(manager_only)])
+def save_for_visitors(request: Request, background: BackgroundTasks, session: Db, settings: Config, sarvam: Voice, outbound: Phones, who: Who, given: Given):
+    """Read out to anyone who calls, so only the manager writes it."""
+    form, problems = check(VisitorForm, given)
+    if problems:
+        return show(request, session, settings, sarvam, outbound, 422, for_visitors=given, problems=problems)
+    site = this_site(session)
+    told = {part: words for part, words in form.model_dump().items() if words}
+    if told != site.for_visitors:
+        forget(session, set(site.for_visitors.values()) - set(told.values()))
+        site.for_visitors = told
+        session.add(site)
+        note(session, who, "Changed what visitors may hear")
+        session.commit()
+        if sarvam.ready and not request.app.state.demo:
+            background.add_task(visitor_info.translate_all, request.app.state.engine, sarvam, list(told.values()))
+    return RedirectResponse("/settings#visitors", 303, background=background)
 
 
 class NewSiteForm(ConsoleForm):

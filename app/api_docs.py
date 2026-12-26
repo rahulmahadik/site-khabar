@@ -23,6 +23,8 @@ GUIDE = HERE.parent / "docs" / "api.md"
 SECRET, KEY_OF_THE_CALL, NOTHING = "secret", "key of the call", "nothing"
 # Asked from the page itself. Only this one, because it shows and changes nothing.
 SAFE_TO_TRY = "/health"
+# Sarvam does not sign these, so each call has a random key of its own.
+OWN_KEY = ("/hooks/alert-call", "/hooks/call-back")
 
 router = APIRouter(dependencies=[Depends(signed_in)])
 ROUTES = {route.path: route for part in (tools.router, hooks.router, hooks.results, watch.router) for route in part.routes}
@@ -38,7 +40,7 @@ def shape_of(path: str) -> type[BaseModel] | None:
 
 
 def proof_for(path: str) -> str:
-    return NOTHING if path == SAFE_TO_TRY else KEY_OF_THE_CALL if path == "/hooks/alert-call" else SECRET
+    return NOTHING if path == SAFE_TO_TRY else KEY_OF_THE_CALL if path in OWN_KEY else SECRET
 
 
 def kind_of(field: dict) -> tuple[str, list[str]]:
@@ -69,7 +71,7 @@ def endpoint(told: dict) -> dict:
 
 
 def errors_of(path: str) -> dict[str, str]:
-    if path == "/hooks/alert-call":
+    if path in OWN_KEY:
         return WORDS["errors"] | {"401": "The key is not the one of this call"}
     if path == "/hooks/call-end":
         return WORDS["errors"] | {"401": "The secret or the signature is wrong, or the signature is too old"}

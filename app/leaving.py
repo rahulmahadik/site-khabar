@@ -11,7 +11,7 @@ from app import identity
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
-from app.models import Alert, Call, CallEnd, Change, PlanLine, Report, Review, Turn, Worker
+from app.models import Alert, Answer, Call, CallEnd, Change, PlanLine, Report, Review, Turn, Worker
 from app.reading import forget
 from app.sites import any_site, this_site
 from app.workers import Found
@@ -98,8 +98,9 @@ def all_words(session: Session, worker: Worker, calls) -> set[str]:
     transcripts = session.exec(select(CallEnd.transcript).where(CallEnd.call_id.in_(calls))).all()
     reports = session.exec(select(Report.summary, Report.summary_en).where(Report.worker_id == worker.id)).all()
     alerts = session.exec(select(Alert.said).where(Alert.worker_id == worker.id)).all()
+    answers = session.exec(select(Answer.said, Answer.words).where(Answer.worker_id == worker.id)).all()
     lines = [line["text"] for transcript in transcripts for line in transcript]
-    return {text for pair in (*turns, *reports) for text in pair} | {*lines, *alerts}
+    return {text for pair in (*turns, *reports, *answers) for text in pair} | {*lines, *alerts}
 
 
 def remove_words(session: Session, worker: Worker) -> None:
@@ -113,5 +114,7 @@ def remove_words(session: Session, worker: Worker) -> None:
         .values(said="", summary=REMOVED, summary_en=REMOVED, unproven_phone="")
     )
     session.exec(update(Alert).where(Alert.worker_id == worker.id).values(said=REMOVED, phone=""))
+    held = select(Review.id).where(or_(Review.worker_id == worker.id, Review.reporter_id == worker.id))
+    session.exec(delete(Answer).where(or_(Answer.worker_id == worker.id, Answer.review_id.in_(held))))
     session.exec(delete(Review).where(or_(Review.worker_id == worker.id, Review.reporter_id == worker.id)))
-    session.exec(update(Call).where(Call.worker_id == worker.id).values(phone="", draft=None, waiting=[], noted=[], told=[], danger=None, before=None))
+    session.exec(update(Call).where(Call.worker_id == worker.id).values(phone="", draft=None, waiting=[], noted=[], told=[], danger=None, before=None, asked_by_manager=None, guest=None))

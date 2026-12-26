@@ -131,6 +131,23 @@ def says_one(words: str) -> bool:
     )
 
 
+def numbers_in(words: str) -> set[int]:
+    """Small numbers as words and all numbers as digits, such as 2 and 3 in "not two, 3 helmets"."""
+    said = plain_words(words)
+    return {int(word if word.isdecimal() else DIGITS[word]) for word in said if word in DIGITS or (word.isdecimal() and len(word) < 9)}
+
+
+def count_said(words: str, understood: float, noted: float = 0) -> float:
+    """The count in the new words. In "not two, three helmets" a model can take the two, or a 1 that nobody said, so
+    the one number that is not noted yet counts. A larger one, such as three hundred, is left to the model."""
+    if understood > 9 or (understood != noted and understood in numbers_in(words)):
+        return understood
+    others = numbers_in(words) - {int(noted), 0}
+    if len(others) == 1:
+        return others.pop()
+    return 0 if understood == 1 and not says_one(words) else understood
+
+
 def is_only_a_number(words: str) -> bool:
     """Such as "no, 3000": a number, and nothing else that could be a report of its own."""
     spoken = plain_words(words)
@@ -143,6 +160,9 @@ def has_grown(before: str, now: str) -> bool:
     the first one has to be in the second, in the same order, from the start. Only a small word may be gone."""
     old, new = plain_words(before), plain_words(now)
     if len(old) < A_SENTENCE or len(new) < len(old) or old == new:
+        return False
+    if set() < numbers_in(before) < numbers_in(now) and not all(any(is_alike(word, other) for other in new) for word in old):
+        # "I need two helmets", then "not two, three helmets": another number and other words, so it is put right.
         return False
     small = ONLY_A_DETAIL.union(*TELLING.values())
     while len(old) > 1 and old[0] in small and old[0] != new[0]:

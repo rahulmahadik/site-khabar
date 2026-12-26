@@ -10,6 +10,13 @@
 </label>
 {% endmacro %}
 
+{% macro words(name, label, given, problems, hint="", maxlength=300) %}
+<label class="block text-sm font-medium text-soft">{{ label }}
+  <textarea name="{{ name }}" rows="2" maxlength="{{ maxlength }}" class="field" {{ marks(name, problems) }} {% if hint %}placeholder="{{ hint }}"{% endif %}>{{ given.get(name) or "" }}</textarea>
+  {{ problem(name, problems) }}
+</label>
+{% endmacro %}
+
 {% macro choose(name, label, options, given, problems) %}
 <label class="block text-sm font-medium text-soft">{{ label }}
   <select name="{{ name }}" class="field" {{ marks(name, problems) }}>

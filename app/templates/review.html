@@ -49,6 +49,7 @@
             {% endif %}
             <span class="flex gap-2">{% if row.worker and not row.worker.verified and not row.worker.left_on %}<a href="/workers/{{ row.worker.id }}" class="button flex-1 py-2 text-center">Approve the worker first</a>{% else %}<button name="decision" value="approved" class="button flex-1 py-2">Approve</button>{% endif %}<button name="decision" value="refused" class="button-quiet flex-1 py-2">Refuse</button></span>
           </form>
+          {% if request.state.is_manager and row.can_be_told %}<a href="/answers/review/{{ review.id }}" class="link inline-flex min-h-11 items-center text-sm">Add a reason or ask</a>{% endif %}
         </td>
         {% endif %}
       </tr>

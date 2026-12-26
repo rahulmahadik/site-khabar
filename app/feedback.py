@@ -35,10 +35,12 @@ OWN_NAMES = {code: words["own_name"] for code, words in WORDS.items()}
 AN_HOUR, FROM_ONE_ADDRESS, A_DAY = 3600, 5, 100
 # In the demo every copy has the same address, because a poster is scanned with another phone.
 DEMO = "demo"
+# These come from questions that only the line asks.
+ONLY_ON_THE_LINE = ("work", "question")
 
 
 def in_words(language: str) -> dict:
-    about = ABOUT if language == ENGLISH else {key: say(language, f"visit_{key}") for key in ABOUT}
+    about = {key: label if language == ENGLISH else say(language, f"visit_{key}") for key, label in ABOUT.items() if key not in ONLY_ON_THE_LINE}
     return WORDS[language] | {"choices": about, "html": LANGUAGES[language]["html"] if language in LANGUAGES else "en"}
 
 

@@ -77,16 +77,17 @@ number_of_days = "How many days of leave"
 draft_id = "The question that is answered, from the last reply"
 answer = "The answer, or empty if it was not clear"
 emergency_call_id = "The id that came with the emergency call"
+call_back_id = "The number that came with the call back"
 user_phone_number = "The caller's number"
 duration = "How long the call took, in seconds"
 end_datetime = "When it ended, with the time zone"
 interaction_transcript = "What was said, line by line"
 attempt_id = "The id of this try to call"
-webhook_config = "Sent back as it was given with the call. Its metadata holds emergency_call_id and the random key of that call, proof"
+webhook_config = "Sent back as it was given with the call. Its metadata holds emergency_call_id or call_back_id and the random key of that call, proof"
 
 [errors]
 401 = "The secret is wrong or missing"
-404 = "There is no such emergency call"
+404 = "There is no such call"
 422 = "The result cannot be read"
 503 = "The secret is not set in .env, so the endpoint is off"
 
@@ -102,7 +103,7 @@ gives = { known = true, verified = true, employee_id = "1001", name = "Ramesh Ya
 path = "/tools/identity"
 group = "A call begins"
 name = "Find out who is calling"
-does = "For a phone that is not known. Takes a name and site, or an employee ID, and reads the name back."
+does = "For a phone that is not known. Takes an employee ID, or the words and name of someone new. A driver or a client who comes this way is still taken as a visitor."
 example = { interaction_id = "call-2", phone = "+910000000099", language_name = "Hindi", employee_id = "1001" }
 gives = { status = "confirm", say = "Ramesh Yadav, सही है?", draft_id = "5f0c", next_draft_id = "" }
 
@@ -234,6 +235,15 @@ gives = { status = "saved", say = "ठीक है। सुरक्षित 
 errors = ["404"]
 
 [[endpoint]]
+path = "/tools/call-back-answer"
+group = "Calling back"
+name = "What they said on a call back"
+does = "Everything the person says on a call that tells the manager's answer. The app first checks the employee ID, and the PIN if the worker has one. Only then the answer is in the line to say."
+example = { call_back_id = "17", language_name = "Hindi", words = "1001" }
+gives = { status = "done", say = "आपका 2000 रुपये का एडवांस मंज़ूर हो गया है।", draft_id = "", next_draft_id = "" }
+errors = ["404"]
+
+[[endpoint]]
 path = "/hooks/call-end"
 group = "Results from Sarvam"
 name = "A call has ended"
@@ -247,6 +257,15 @@ group = "Results from Sarvam"
 name = "An emergency call has ended"
 does = "Whether the call was answered, and what was said if it broke off. It needs no secret, but the random key of that one call."
 example = { attempt_id = "a-3", status = "completed", webhook_config = { metadata = { emergency_call_id = "e-17", proof = "the random key of this call" } } }
+fields = { status = "How the call ended" }
+errors = ["422"]
+
+[[endpoint]]
+path = "/hooks/call-back"
+group = "Results from Sarvam"
+name = "A call back has ended"
+does = "How one call back ended: connected, no_answer, busy or failed. It needs no secret, but the random key of that one call. The transcript is not read."
+example = { attempt_id = "a-4", status = "no_answer", webhook_config = { metadata = { call_back_id = 17, proof = "the random key of this call" } } }
 fields = { status = "How the call ended" }
 errors = ["422"]
 

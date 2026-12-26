@@ -21,6 +21,11 @@ def waiting(session: Session) -> dict[str, int]:
     }
 
 
+def to_call_back(session: Session) -> int:
+    """People from outside who asked for a call from the manager."""
+    return session.exec(select(func.count()).select_from(Visit).where(Visit.status == "open", Visit.call_back)).one()
+
+
 def menu_counts(request) -> dict[str, int]:
     """With its own session, because an error page is drawn after the first one has closed."""
     with Session(request.app.state.engine, info=dict(request.state.limits)) as session:

@@ -20,11 +20,11 @@ SECTIONS = {
 }
 BODIES = {route.path: get_type_hints(route.endpoint)["body"] for route in router.routes}
 # Used by the agent that calls out, not by the one that answers.
-CALLING_OUT = "/tools/alert-answer"
+CALLING_OUT = {"/tools/alert-answer", "/tools/call-back-answer"}
 
 
 def test_every_tool_is_in_the_guide():
-    assert set(SECTIONS) == set(BODIES) - {CALLING_OUT}
+    assert set(SECTIONS) == set(BODIES) - CALLING_OUT
     assert f"There are {len(SECTIONS)}." in GUIDE
 
 

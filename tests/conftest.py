@@ -17,7 +17,7 @@ from app.parts import SORTED, PartsShape
 from app.passwords import hash_password
 from app.sarvam import Heard, SarvamUnavailable
 from app.sites import work_in
-from app.topics import TOPICS
+from app.topics import TOPICS, IdentityShape, VisitShape
 
 SECRET = "agent-test"
 BEARER = {"Authorization": f"Bearer {SECRET}"}
@@ -33,6 +33,8 @@ def as_shape(record, shape):
     """Tests write one item as it is, and a request for money without saying that it is one."""
     if "items" in shape.model_fields and "items" not in record:
         return {"items": [record]}
+    if shape is VisitShape:
+        return {"read_back": record["summary"]} | record
     return {"wants_money_now": True} | record if "wants_money_now" in shape.model_fields else record
 
 
@@ -86,6 +88,9 @@ class FakeSarvam:
             return self._split(said, shape)
         self._step("extract")
         self.said_to_extract = said
+        if not self.records and shape in (IdentityShape, VisitShape):
+            # Nothing in the words tells who they are.
+            return shape(**{key: "" for key in shape.model_fields} | ({"about": "not_said", "rating": 0} if shape is VisitShape else {}))
         return shape(**as_shape(self.records.pop(0), shape))
 
     def _split(self, said, shape):
@@ -131,15 +136,16 @@ class FakeOutbound:
         self.broken = False
         self.test_numbers = None
         self.at_once, self.a_minute, self.most_for_an_alert = 10, 40, 100
+        self.calls_back, self.most_a_day = False, 20
         self.calls = []
 
     def may_call(self, phone):
         return self.test_numbers is None or phone in self.test_numbers
 
-    def call(self, phone, language, message, variables, proof=None):
+    def call(self, phone, language, message, variables, proof=None, results="alert-call"):
         if self.broken:
             raise CallsNotSent
-        self.calls.append({"phone": phone, "language": language, "message": message, "variables": variables, "proof": proof})
+        self.calls.append({"phone": phone, "language": language, "message": message, "variables": variables, "proof": proof, "results": results})
 
 
 @pytest.fixture

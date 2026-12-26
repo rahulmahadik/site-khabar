@@ -37,7 +37,7 @@ class Outbound:
             and bool(address.netloc)
         )
         self._url = f"{BASE_URL}/orgs/{org}/workspaces/{workspace}/outbounds"
-        self._results_at = f"https://{address.netloc}/hooks/alert-call"
+        self._results_at = f"https://{address.netloc}/hooks"
         self._app = {
             "app_id": app,
             "app_version": int(version) if version.isdecimal() else 0,
@@ -49,12 +49,14 @@ class Outbound:
         self.at_once = max(1, settings.outbound_at_once)
         self.a_minute = self.at_once * A_MINUTE_FOR_EACH
         self.most_for_an_alert = max(0, settings.emergency_calls_limit)
+        self.calls_back = self.ready and settings.call_backs == "on"
+        self.most_a_day = max(0, settings.call_backs_a_day)
         self._client = client or httpx.Client(timeout=20)
 
     def may_call(self, phone: str) -> bool:
         return self.test_numbers is None or phone in self.test_numbers
 
-    def call(self, phone: str, language: str, message: str, variables: dict, proof: dict | None = None) -> None:
+    def call(self, phone: str, language: str, message: str, variables: dict, proof: dict | None = None, results: str = "alert-call") -> None:
         """`proof` comes back with the result of the call, so that nobody else can send one."""
         if not self.ready or not self.may_call(phone):
             raise CallsNotSent
@@ -67,7 +69,7 @@ class Outbound:
             "user_config": {"user_phone_number": phone},
         }
         if proof:
-            body["webhook_config"] = {"url": self._results_at, "metadata": proof}
+            body["webhook_config"] = {"url": f"{self._results_at}/{results}", "metadata": proof}
         try:
             response = self._client.post(self._url, json=body, headers={"X-API-Key": self._key})
         except (httpx.ConnectError, httpx.ConnectTimeout) as error:

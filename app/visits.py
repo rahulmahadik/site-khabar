@@ -20,7 +20,10 @@ from app.templating import templates
 
 router = APIRouter(prefix="/visitors", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
-ABOUT = {"delivery": "Delivery", "feedback": "Feedback", "complaint": "Complaint", "other": "Other"}
+ABOUT = {
+    "delivery": "Delivery", "feedback": "Feedback", "complaint": "Complaint", "work": "Looking for work", "question": "Question",
+    "other": "Other",
+}
 LOW = 2
 MOST_SHOWN = 100
 Show = Literal["open", "follow_up", "closed"]
@@ -37,14 +40,15 @@ def needs_follow_up(about: str, rating: int | None) -> bool:
     return about == "complaint" or (rating is not None and rating <= LOW)
 
 
-def keep(session: Session, call: Call, draft: dict, now: datetime) -> None:
+def keep(session: Session, call: Call, draft: dict, now: datetime, follow_up: bool = False, call_back: bool = False) -> None:
     fields = draft["fields"]
     session.add(
         Visit(
             draft_id=draft["id"], site_id=site_named(session, fields["site"]), name=fields["name"], name_en=fields["name_en"],
             about=fields["about"], said="\n".join(draft["said"]), summary=fields["summary"], summary_en=fields["summary_en"],
             rating=fields["rating"], language=call.language, phone=call.phone, source=call.source, call_id=call.id,
-            follow_up=needs_follow_up(fields["about"], fields["rating"]), created_at=now,
+            follow_up=follow_up or call_back or needs_follow_up(fields["about"], fields["rating"]), call_back=call_back,
+            created_at=now,
         )
     )
 
@@ -82,7 +86,7 @@ Found = Annotated[Visit, Depends(find)]
 
 
 def close(visit: Visit, who: str, now: datetime) -> None:
-    visit.status, visit.follow_up, visit.decided_by, visit.decided_at = "closed", False, who, now
+    visit.status, visit.follow_up, visit.call_back, visit.decided_by, visit.decided_at = "closed", False, False, who, now
 
 
 @router.post("/{visit_id}", dependencies=[Depends(staff_only)])
@@ -120,7 +124,7 @@ def change(session: Db, now: Now, who: Who, visit: Found, step: Annotated[Litera
 def as_issue(session: Session, visit: Visit, who: str, now: datetime) -> Report:
     return Report(
         draft_id=str(uuid5(NAMESPACE_URL, f"visit {visit.id}")), topic="work_update", routed_to="supervisor", said=visit.said,
-        summary=visit.summary, summary_en=visit.summary_en, from_outside=visit.name_en or visit.name,
+        summary=visit.summary, summary_en=visit.summary_en, from_outside=visit.name_en or visit.name or "A visitor",
         site_id=this_site(session).id, call_id=visit.call_id, source=visit.source, decided_by=who, created_at=now,
     )
 
@@ -140,6 +144,9 @@ def remove(session: Db, who: Who, visit: Found):
             turn.said = turn.reply = ""
             turn.record = None
             session.add(turn)
+        if call := session.get(Call, call_id):
+            call.guest = call.before = call.draft = None
+            session.add(call)
         session.exec(delete(CallEnd).where(CallEnd.call_id == call_id))
     forget(session, said)
     note(session, who, f"Deleted what visitor {number} told")

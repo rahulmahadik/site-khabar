@@ -11,7 +11,7 @@ from app.models import DailyReport, Emergency, Report, Worker
 from app.morning import on_day
 from app.sites import this_site
 from app.templating import templates
-from app.waiting import waiting
+from app.waiting import to_call_back, waiting
 
 router = APIRouter(dependencies=[Depends(signed_in)])
 
@@ -24,6 +24,7 @@ def board(request: Request, session: Session, now: datetime) -> dict:
     saved_today = session.exec(
         select(DailyReport).where(DailyReport.day == today, DailyReport.saved_at.is_not(None))
     ).all()
+    counts = waiting(session)
     return {
         "now": now,
         "today": today,
@@ -36,7 +37,9 @@ def board(request: Request, session: Session, now: datetime) -> dict:
         "summary": on_day(session, today),
         "urgent": [report.record["urgent_en"] for report in saved_today if report.record["urgent_en"]],
         "rides": hours.rides_to_look_at(session, site, hours.shift_day(site, now)),
-        "to_check": waiting(session)["/review"] - len(to_confirm(session)),
+        "to_check": counts["/review"] - len(to_confirm(session)),
+        "new_workers": counts["/workers"],
+        "call_backs": to_call_back(session),
         "to_confirm": len(to_confirm(session)),
         "given_by": given_by,
         "emergency": session.exec(select(Emergency).where(Emergency.state == "calling")).first(),

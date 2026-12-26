@@ -36,6 +36,8 @@
 {% endif %}
 {% if to_confirm %}<a href="/review#dangers" class="notice-warn mb-5 flex items-center gap-3 font-medium">{{ icon("triangle-alert") }}<span class="flex-1">{{ to_confirm }} {{ "danger report" if to_confirm == 1 else "danger reports" }} to confirm, not from an approved worker</span>{{ icon("chevron-right") }}</a>{% endif %}
 {% if to_check %}<a href="/review" class="notice-warn mb-5 flex items-center gap-3 font-medium">{{ icon("shield-check") }}<span class="flex-1">{{ to_check }} {{ "report needs" if to_check == 1 else "reports need" }} someone to check who sent {{ "it" if to_check == 1 else "them" }}</span>{{ icon("chevron-right") }}</a>{% endif %}
+{% if new_workers %}<a href="/workers?show=new" class="notice-warn mb-5 flex items-center gap-3 font-medium">{{ icon("users") }}<span class="flex-1">{{ new_workers }} {{ "new worker waits" if new_workers == 1 else "new workers wait" }} for approval and to hear where to work</span>{{ icon("chevron-right") }}</a>{% endif %}
+{% if call_backs and request.state.role != "guest" %}<a href="/visitors?show=follow_up" class="notice-warn mb-5 flex items-center gap-3 font-medium">{{ icon("phone") }}<span class="flex-1">{{ call_backs }} {{ "visitor wants" if call_backs == 1 else "visitors want" }} to be called back</span>{{ icon("chevron-right") }}</a>{% endif %}
 {% for news in urgent %}<a href="/reports" class="notice-bad mb-5 block"><strong>Urgent today:</strong> {{ ui.words(reader.line(news)) }}</a>{% endfor %}
 
 {% if rides %}

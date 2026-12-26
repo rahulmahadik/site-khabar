@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     # The smallest plan allows four calls at once, and one is left for people who call in.
     outbound_at_once: int = 3
     emergency_calls_limit: int = 100
+    # Calling a worker back with the manager's answer. It needs "on" here as well, and has its own limit for each day.
+    call_backs: str = "off"
+    call_backs_a_day: int = 20
     # Rung when a danger report comes in.
     manager_phone: str = ""
     manager_language: str = "hi-IN"

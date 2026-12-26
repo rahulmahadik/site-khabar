@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 from sqlmodel import select
 
+from app.languages import say
 from app.models import Alert, Attendance, Payment, Report, Review, Turn, Worker
 from app.sarvam import Heard, SarvamUnavailable
 from tests.conftest import person
@@ -267,11 +268,11 @@ def test_two_topics_in_one_breath_need_one_yes(call, db):
 
 def test_unknown_number_is_asked_then_saved_as_unverified(call, db, sarvam):
     phone = call("unknown")
-    assert "नाम और साइट" in phone.greeting
+    assert say("hi-IN", "ask_identity") in phone.greeting
     phone.speak("मैं", person())
     reply = phone.speak("আমি রতন, নিম টাওয়ার", person("রতন", "নিম টাওয়ার"), language="bn-IN")
     assert sarvam.language_sent == "unknown"
-    assert "রতন" in reply and "নিম টাওয়ার" in reply and "?" in reply
+    assert say("bn-IN", "identity_saved", name="রতন") in reply and "?" in reply
     worker = db.exec(select(Worker).where(Worker.name == "রতন")).one()
     assert (worker.verified, worker.stated_site, worker.language) == (False, "নিম টাওয়ার", "bn-IN")
 

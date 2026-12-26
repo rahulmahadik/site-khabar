@@ -7,6 +7,7 @@ from sqlmodel import select
 
 from app.config import Settings
 from app.deps import site_now
+from app.languages import say
 from app.main import create_app
 from app.models import Alert, Attendance, Call, Report, Worker
 from tests.conftest import BEARER, FRIDAY, RAMESH
@@ -45,7 +46,7 @@ def test_unknown_caller_keeps_the_agents_language(tool):
     assert tool("caller", phone="+910000099999", language_name="Odia")["language"] == "od-IN"
     other = tool("caller", phone="+910000099999", language_name="Assamese", interaction="2")
     assert (other["known"], other["language"]) == (False, "hi-IN")
-    assert "नाम और साइट" in other["greeting"]
+    assert say("hi-IN", "ask_identity") in other["greeting"]
 
 
 def test_repeated_lookup_makes_one_call(tool, db):
@@ -191,7 +192,7 @@ def test_safety_without_danger_raises_no_alert(tool, db, yes):
 
 def test_unknown_caller_registers_then_reports(tool, db):
     stranger = {"phone": "+910000099999", "interaction": "9"}
-    assert "नाम और साइट" in tool("advance", amount_rupees=500, **stranger)["say"]
+    assert say("hi-IN", "ask_identity") in tool("advance", amount_rupees=500, **stranger)["say"]
     assert tool("identity", name="रतन", **stranger)["status"] == "ask"
     for _ in range(2):
         signed_up = tool("identity", name="रतन", site="नीम टावर", **stranger)

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlmodel import select, update
 
-from app import rules, undo
+from app import call_back, rules, undo
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
@@ -31,7 +31,9 @@ def requests_page(request: Request, session: Db, show: Show = "open"):
         (key, label, sum(report.status == key for report, _ in found))
         for key, label in [("open", "Waiting"), ("approved", "Approved"), ("refused", "Refused")]
     ]
-    page = {"requests": [pair for pair in found if pair[0].status == show], "chips": chips, "show": show}
+    shown = [pair for pair in found if pair[0].status == show]
+    answers = {report.id: call_back.newest(session, report) for report, _ in shown} if request.state.is_manager else {}
+    page = {"requests": shown, "chips": chips, "show": show, "answers": answers, "call_status": call_back.STATUS}
     return templates.TemplateResponse(request, "requests.html", page)
 
 

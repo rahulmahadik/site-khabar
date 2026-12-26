@@ -7,6 +7,7 @@ import socket
 import threading
 import time
 import wave
+from uuid import uuid4
 
 import pytest
 import uvicorn
@@ -17,7 +18,7 @@ from app.config import Settings
 from app.db import make_engine
 from app.deps import site_now
 from app.main import create_app
-from app.models import Site
+from app.models import Answer, Report, Site
 from app.sample_week import fill
 from app.seed import seed
 from tests.conftest import PASSWORD, FakeOutbound, FakeSarvam
@@ -128,7 +129,30 @@ def test_every_page_fits_and_can_be_tapped(open_at, width, language, theme):
         if sideways > 0:
             problems.append(f"{path} scrolls {sideways} sideways")
         problems += [f"{path} {small}" for small in page.evaluate(SMALL)]
-    assert problems == []
+    # In full, because a list is cut short in the report.
+    assert not problems, "\n".join(problems)
+
+
+@pytest.mark.parametrize("width", [320, 768])
+@pytest.mark.parametrize(("language", "theme"), [("en", "dark"), ("hi", "light")])
+def test_the_answer_to_a_request_fits_and_can_be_tapped(open_at, site, width, language, theme):
+    """With a long question, a long answer and every part of the page on it."""
+    with Session(site[1].state.engine) as session:
+        report = Report(draft_id=str(uuid4()), worker_id=1, topic="advance", amount_paise=200_000, routed_to="manager", said="x")
+        session.add(report)
+        session.flush()
+        tried = [{"at": "2026-12-25T10:00:00+00:00", "result": "no_answer"}]
+        session.add(Answer(
+            worker_id=1, report_id=report.id, kind="question", words="How much do you need this week? " * 6, spoken="कितना चाहिए? " * 12,
+            language="hi-IN", status="answered", tries=tried * 2, said="मुझे दो हज़ार रुपये चाहिए " * 8,
+        ))
+        session.commit()
+        address = f"/answers/report/{report.id}"
+    page = open_at(width, language=language, theme=theme)
+    page.goto(address)
+    expect(page.locator("textarea[name=words]")).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    assert page.evaluate(SMALL) == []
 
 
 def test_the_menu_and_the_danger_alert_fit_a_small_phone(open_at):

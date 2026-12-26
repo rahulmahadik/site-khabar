@@ -9,6 +9,7 @@ from sqlmodel import Session, select
 
 from app.models import (
     Alert,
+    Answer,
     Attendance,
     Call,
     Challan,
@@ -32,7 +33,7 @@ from app.models import (
 from app.topics import MONEY
 
 OF_A_SITE = (Challan, Change, DailyReport, Emergency, MorningSummary, Notice, StockItem)
-OF_A_WORKER = (Attendance, DayTimes, GearIssue, Payment, PlanLine, Ride)
+OF_A_WORKER = (Answer, Attendance, DayTimes, GearIssue, Payment, PlanLine, Ride)
 # A caller nobody knows yet belongs to no site, so every site sees what they said.
 OF_ANY_CALLER = (Call, Review)
 
@@ -78,7 +79,7 @@ def only_this_site(state) -> None:
     rules.append((Alert, or_(told_by.is_(None), told_by.in_(here))))
     if state.session.info.get("no_money"):
         # What was said or written freely can name an amount, so it is left out whole.
-        rules += [(kind, false()) for kind in (Payment, Call, Change, MorningSummary)]
+        rules += [(kind, false()) for kind in (Payment, Answer, Call, Change, MorningSummary)]
         rules += [(Report, Report.topic.not_in(MONEY)), (Review, Review.topic.not_in((*MONEY, "message", "cancel")))]
     state.statement = state.statement.options(*(with_loader_criteria(kind, rule) for kind, rule in rules))
 

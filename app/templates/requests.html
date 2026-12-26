@@ -19,13 +19,15 @@
         <td {% if show != "open" %}data-label="Status"{% endif %} class="@max-3xl:pt-3">{% if show != "open" %}<div class="@max-3xl:text-right">{% endif %}
           {% if show == "open" and manager %}
           <div class="flex w-full gap-2 @3xl:w-auto">{% for decision, label, style in [("approved", "Approve", "button"), ("refused", "Refuse", "button-quiet")] %}<form method="post" action="/requests/{{ report.id }}" class="flex-1"><input type="hidden" name="decision" value="{{ decision }}"><button class="{{ style }} w-full py-2">{{ label }}</button></form>{% endfor %}</div>
+          {% set given = answers.get(report.id) %}{% if given %}<p class="mt-2 text-sm text-soft"><span class="text-muted">You asked</span>: <span>{{ given.words }}</span></p>{% if given.said %}{{ ui.words(request.state.reader.read(given.said, spoken=worker.language), "font-semibold") }}{% endif %}{% endif %}
+          <a href="/answers/report/{{ report.id }}" class="link inline-flex min-h-11 items-center text-sm">Add a reason or ask</a>
           {% elif show == "open" %}<span class="tag tag-wait">Waiting</span>
           {% elif show == "refused" %}<span class="tag tag-off">Refused</span>
           {% elif report.topic != "advance" %}<span class="tag tag-good">Approved</span>
           {% elif report.paid_at %}<span class="tag tag-good">Paid {{ report.paid_at | when }}</span>
           {% elif manager %}<form method="post" action="/requests/{{ report.id }}/paid" class="w-full @3xl:w-auto"><button class="button w-full py-2">Mark as paid</button></form>
           {% else %}<span class="tag tag-wait">Not paid yet</span>{% endif %}
-          {% if show != "open" %}<div class="mt-1.5">{{ ui.by(show.capitalize(), report.decided_by) }}</div></div>{% endif %}
+          {% if show != "open" %}<div class="mt-1.5">{{ ui.by(show.capitalize(), report.decided_by) }}{% if manager and worker.verified and not worker.left_on %}{% set given = answers.get(report.id) %}<a href="/answers/report/{{ report.id }}" class="link inline-flex min-h-11 items-center text-sm">{% if given and given.status %}{{ call_status[given.status][0] }}{% elif report.told_in_call %}The worker has heard it{% else %}Call the worker{% endif %}</a>{% endif %}</div></div>{% endif %}
         </td>
       </tr>
       {% endfor %}

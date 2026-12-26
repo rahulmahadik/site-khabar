@@ -71,8 +71,8 @@ def test_the_greeting_tells_a_visitor_what_to_do(tool):
 
 
 def test_a_delivery_is_read_back_and_saved_after_a_yes(tell, answer, client, db):
-    draft = tell("मैं राजू ट्रांसपोर्ट से, रेत का ट्रक पहुँचाया, पाँच में से चार", SAND)
-    assert draft["status"] == "confirm" and "राजू ट्रांसपोर्ट, डिलीवरी: रेत का ट्रक पहुँचाया। पाँच में से 4 नंबर।" in draft["say"]
+    draft = tell("मैं राजू ट्रांसपोर्ट से, रेत का ट्रक पहुँचाया, पाँच में से चार", SAND | {"read_back": "आप रेत का ट्रक लाए हैं"})
+    assert draft["status"] == "confirm" and "राजू ट्रांसपोर्ट, आप रेत का ट्रक लाए हैं। पाँच में से 4 नंबर। सही है?" in draft["say"]
     assert rows(db, Visit) == []
     saved = answer(draft)
     assert (saved["status"], saved["say"]) == ("saved", say("hi-IN", "visit_saved"))
@@ -115,18 +115,23 @@ def test_a_no_saves_nothing_and_asks_again(tell, answer, db):
     assert answer(tell("रेत का ट्रक", SAND, visitor=0.1))["status"] == "saved"
 
 
-def test_a_visitor_who_is_never_understood_leaves_a_message(tell):
-    unclear = SAND | {"name": ""}
-    replies = [tell(f"अ {number}", unclear)["status"] for number in range(4)]
-    assert replies == ["ask", "ask", "ask", "message"]
+def test_a_visitor_without_a_name_is_asked_once_and_goes_on(tell, answer, client, db):
+    nameless = SAND | {"name": "", "name_en": ""}
+    assert tell("रेत का ट्रक", nameless)["say"] == say("hi-IN", "visit_ask_name")
+    draft = tell("पता नहीं", nameless, visitor=0.1)
+    assert draft["status"] == "confirm" and draft["say"].startswith("रेत का ट्रक")
+    assert answer(draft)["status"] == "saved" and rows(db, Visit)[0].name == ""
+    assert "No name given" in client.get("/visitors").text
 
 
 @pytest.mark.parametrize(("words", "worker"), [("मैं यहीं काम करता हूँ", 0.9), ("एक शून्य शून्य एक", 0.3)])
 def test_a_worker_taken_for_a_visitor_is_asked_who_they_are(tell, db, words, worker):
     tell("रेत का ट्रक", SAND | {"name": ""})
     reply = tell(words, visitor=0.1, worker=worker)
-    assert reply["status"] == "ask" and "कर्मचारी आईडी" in reply["say"]
-    assert rows(db, Call)[0].state == "identity" and rows(db, Visit) == []
+    # An ID in the words is taken at once.
+    assert reply["status"] == ("identified" if "एक" in words else "ask")
+    assert ("Ramesh Yadav" if "एक" in words else "कर्मचारी आईडी") in reply["say"]
+    assert rows(db, Call)[0].state != "visiting" and rows(db, Visit) == []
 
 
 def test_the_browser_line_lets_a_worker_leave_a_visit(call):
@@ -145,7 +150,7 @@ def test_a_visitor_hears_nothing_about_the_site(tool, tell, answer):
     answer(tell("रेत का ट्रक", SAND))
     for path in ("todays-work", "wages", "attendance", "advance"):
         reply = tool(path, phone=OTHER_PHONE, interaction="v")
-        assert reply["status"] == "ask" and "कर्मचारी आईडी" in reply["say"]
+        assert reply["status"] == "ask" and "कर्मचारी आईडी" not in reply["say"] and "₹" not in reply["say"]
 
 
 def test_a_registered_worker_is_never_a_visitor(tell, db):
@@ -250,5 +255,5 @@ def test_old_closed_visits_are_removed(client, visit, db):
 
 @pytest.mark.parametrize("code", LANGUAGES)
 def test_every_language_reads_it_back_with_a_yes_or_no_question(code):
-    text = say(code, "confirm_visit", name="A", about=say(code, "visit_delivery"), summary="B", rating=f" {say(code, 'visit_rating', rating=4)}")
+    text = say(code, "confirm_visit", name="A", words="B", rating=f" {say(code, 'visit_rating', rating=4)}")
     assert "A" in text and "B" in text and "4" in text

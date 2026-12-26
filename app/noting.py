@@ -9,14 +9,14 @@ from uuid import NAMESPACE_URL, uuid5
 
 from sqlmodel import Session, and_, or_, select
 
-from app import alarms, records
+from app import alarms, records, rules, visits
 from app import parts as parts_of
 from app.languages import say_date, say_overtime, ways
 from app.models import Call, Review, Turn, Worker, utc_now
 from app.own_records import as_record
 from app.repeats import same_problem
 from app.sarvam import SarvamUnavailable
-from app.site_words import is_only_a_number, item_named, nothing_more, plain_no, plain_yes
+from app.site_words import count_said, is_only_a_number, item_named, nothing_more, plain_no, plain_yes
 from app.spoken_numbers import one_by_one
 from app.topics import (
     CHANGES,
@@ -44,6 +44,7 @@ MOST_AT_ONCE = 4
 # After one of these the caller can no longer know what is noted.
 NOT_CLEAR = ("what_to_change", "unclear", "left_out", "say_again", "not_heard")
 ONE_KIND = {"material", "tools"}
+COUNTS = {"tools": "count", "material": "quantity", "attendance": "overtime_hours"}
 
 REPLY_QUESTION = {
     "type": "choice",
@@ -151,8 +152,11 @@ def end_call(session: Session, call: Call, now: datetime) -> None:
     if call.state == "ended":
         return
     left = left_open(call)
+    visit = call.draft if call.draft and call.draft["topic"] in ("visit", "question") and call.draft.get("fields") else None
+    if visit:
+        visits.keep(session, call, visit, now, follow_up=visit["topic"] == "visit")
     worker = session.get(Worker, call.worker_id) if call.worker_id else None
-    for item in left:
+    for item in left[bool(visit):]:
         about = session.get(Worker, item["about"]) if isinstance(item.get("about"), int) else worker
         reporter_id = worker.id if worker and about is not worker else None
         origin = records.Origin(call.source, call.id, call.phone, reporter_id, call.pin_was_right)
@@ -428,6 +432,14 @@ class Notes:
             return None, False
         asked = instructions(topic, self.language_name()) + ONLY_THE_NEW
         new = self.sarvam.extract(asked, self.turn.said, CHANGES[topic][0]).model_dump()
+        key = COUNTS.get(topic)
+        if key and (topic != "attendance" or new["overtime_said"]):
+            count = count_said(self.turn.said, new[key], before[key])
+            if topic == "tools" and count != new[key]:
+                # What the model wrote tells of the wrong count too.
+                item = new["item"] or before["item"]
+                new |= {"summary": self.turn.said, "summary_en": f"{rules.with_quantity(item, str(count))} needed" if item and count else ""}
+            new[key] = count
         after = changed(topic, before, new)
         is_same = after == before and any(new[key] not in ("", 0, False, "not_said") for fields in CHANGES[topic][1] for key in fields)
         # A note from a tool of its own has no words that could be read once more, only the name of its topic.

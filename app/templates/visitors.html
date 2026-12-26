@@ -13,9 +13,9 @@
 <ul class="grid gap-4">
   {% for visit, words in rows %}
   <li class="panel p-5">
-    <div class="flex flex-wrap items-center gap-2"><span class="tag {{ tone['bad' if visit.about == 'complaint' else 'off'] }}">{{ about[visit.about] }}</span>{% if visit.rating %}<span class="tag tag-off">{{ visit.rating }} of 5</span>{% endif %}{% if visit.follow_up %}<span class="tag tag-wait">To follow up</span>{% endif %}{% if visit.report_id %}<span class="tag tag-off">Made into an issue</span>{% endif %}{% if visit.delivery_noted_at %}<span class="tag tag-off">Delivery noted</span>{% endif %}</div>
+    <div class="flex flex-wrap items-center gap-2"><span class="tag {{ tone['bad' if visit.about == 'complaint' else 'off'] }}">{{ about[visit.about] }}</span>{% if visit.rating %}<span class="tag tag-off">{{ visit.rating }} of 5</span>{% endif %}{% if visit.call_back %}<span class="tag tag-wait">Wants to be called back</span>{% elif visit.follow_up %}<span class="tag tag-wait">To follow up</span>{% endif %}{% if visit.report_id %}<span class="tag tag-off">Made into an issue</span>{% endif %}{% if visit.delivery_noted_at %}<span class="tag tag-off">Delivery noted</span>{% endif %}</div>
     <div class="mt-3">{{ ui.words(words, "text-lg font-semibold") }}</div>
-    <p class="mt-1 text-sm text-muted"><span>Visitor {{ visit.id }}</span>, <span>{{ visit.name_en or visit.name }}</span>{% if visit.phone %}, {{ visit.phone | mask }}{% endif %}, {{ visit.created_at | when }}, <span>{{ visit.source | source }}</span>{% if visit.call_id %}, <a href="/calls/{{ visit.call_id }}" class="link inline-block py-1">see the call</a>{% endif %} {{ ui.block("visit", visit.id, visit.phone) }}</p>
+    <p class="mt-1 text-sm text-muted"><span>Visitor {{ visit.id }}</span>, <span>{{ visit.name_en or visit.name or "No name given" }}</span>{% if visit.phone %}, {{ visit.phone | mask }}{% endif %}, {{ visit.created_at | when }}, <span>{{ visit.source | source }}</span>{% if visit.call_id %}, <a href="/calls/{{ visit.call_id }}" class="link inline-block py-1">see the call</a>{% endif %} {{ ui.block("visit", visit.id, visit.phone) }}</p>
     {% if visit.status == "closed" %}<p class="mt-1 text-sm text-muted">{{ ui.by("Closed", visit.decided_by) }}</p>{% endif %}
     {% if can_edit %}
     <div class="mt-4 flex flex-wrap gap-2">

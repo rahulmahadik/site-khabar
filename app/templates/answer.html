@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Answer, Site Khabar{% endblock %}
+{% block main %}
+<div class="mx-auto max-w-2xl">
+  <a href="{{ back }}" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to the list</a>
+  {{ ui.header("Answer the worker") }}
+  {% if demo %}<p class="notice-warn mb-4">This is the demo. The call is pretended, and you play the worker yourself.</p>
+  {% elif test_numbers is not none %}<p class="notice-warn mb-4 font-semibold">Test mode, calls only {{ test_numbers }} {{ "number" if test_numbers == 1 else "numbers" }}.</p>{% endif %}
+  <section class="panel p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">{{ ui.person(worker, worker.trade) }}<span class="text-sm text-muted">{{ worker.language | language }}</span></div>
+    <p class="mt-4 text-lg font-semibold">{{ what }}</p>
+    {% if said %}<div class="mt-1 text-soft">{{ ui.words(said) }}</div>{% endif %}
+  </section>
+
+  {% if answer %}
+  <section class="panel mt-5 p-5" aria-labelledby="answer">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 id="answer" class="font-semibold">Your answer</h2>
+      <span class="flex flex-wrap gap-2"><span class="tag {{ tone[kind[1]] }}">{{ kind[0] }}</span>{% if answer.status or not can_call %}<span class="tag {{ tone[status[1]] }}">{{ status[0] }}</span>{% endif %}</span>
+    </div>
+    {% if answer.words %}<p class="mt-2 break-words">{{ answer.words }}</p>{% endif %}
+    <p class="mt-4 text-sm text-muted">What the worker will hear, after telling their employee ID{% if worker.pin_hash and request.state.site.worker_pins %} and PIN{% endif %}</p>
+    <p class="mt-1 break-words" lang="{{ answer.language | html_lang }}">{{ line }}</p>
+    {% if not_translated %}<p class="notice-warn mt-3">Your words could not be translated, so they are said as you wrote them.</p>{% endif %}
+    {% if words %}<div class="mt-4 border-t border-line pt-4"><p class="text-sm text-muted">What the worker answered</p><div class="mt-1">{{ ui.words(words, "font-semibold") }}</div></div>{% endif %}
+    {% if can_call %}
+    <form method="post" action="{{ here }}/call" class="mt-5" data-busy="Calling"><button class="button w-full sm:w-auto">{{ icon("phone") }}Call and tell the worker</button></form>
+    {% if night %}<p class="mt-2 text-sm text-muted">It is night now, so the call goes out after 7 in the morning.</p>{% endif %}
+    {% elif why_not %}<p class="mt-4 text-sm text-muted">{{ why_not }}</p>
+    {% elif demo and answer.status in ("waiting", "calling") %}<a href="/answers/{{ answer.id }}/play" class="button mt-5">Go to the call{{ icon("chevron-right") }}</a>{% endif %}
+    {% if next_call or why_not %}<p class="mt-2 text-sm text-muted">The worker hears it on their next call to the line.</p>{% endif %}
+    {% if tries %}<ul class="mt-4 border-t border-line pt-3 text-sm text-muted">{% for one in answer.tries %}<li class="py-1"><span>Call {{ loop.index }}</span>: <span>{{ one.at | moment | when }}</span></li>{% endfor %}</ul>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if may_change %}
+  <form method="post" action="{{ here }}" class="panel mt-5 flex flex-col gap-4 p-5">
+    <label class="text-sm font-medium text-soft">{{ "Reason or question, in your own words" if is_open else "Change the answer. The worker has not heard it yet" }}
+      <textarea name="words" maxlength="{{ most }}" rows="3" class="field"></textarea>
+    </label>
+    <div class="flex flex-col gap-2 sm:flex-row">
+      <button name="decision" value="approved" class="button flex-1">Approve</button>
+      <button name="decision" value="refused" class="button-quiet flex-1">Refuse</button>
+      {% if is_open %}<button name="decision" value="question" class="button-quiet flex-1">Ask the question</button>{% endif %}
+    </div>
+    <p class="text-sm text-muted">This calls nobody. The button for the call comes after it.</p>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

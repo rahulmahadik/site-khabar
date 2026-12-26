@@ -108,6 +108,8 @@ def match_indexes(engine) -> None:
 
 
 def plain_default(column) -> str:
+    if column.server_default is not None:
+        return f"'{column.server_default.arg}'"
     if column.default is None:
         return "'[]'"
     value = column.default.arg

@@ -11,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
 from app import (
+    answers,
     api_docs,
     attendance,
     audit,
@@ -73,6 +74,7 @@ ROUTED = (
     attendance,
     review,
     requests,
+    answers,
     issues,
     reports,
     stock,

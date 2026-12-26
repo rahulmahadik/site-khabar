@@ -10,12 +10,12 @@ from time import monotonic
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlmodel import Session, select
+from sqlmodel import Session, delete, select
 
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db
-from app.models import Report
+from app.models import Answer, Report, Review
 
 router = APIRouter(dependencies=[Depends(signed_in), Depends(staff_only)])
 
@@ -86,7 +86,21 @@ def is_theirs(request: Request, done: Done) -> bool:
 
 
 def compared(rows: dict) -> dict:
-    return {key: {name: row[name] for name in row.keys() - NOT_COUNTED} for key, row in rows.items()}
+    return {key: {name: row[name] for name in row.keys() - not_counted(*key, row)} for key, row in rows.items()}
+
+
+def not_counted(table, _number, row: dict) -> set[str]:
+    """A call back that was asked for and has not rung yet is stopped by the undo, so it does not stand in the way."""
+    waits = table is Answer and not row["tries"] and not row["told_in_call"]
+    return NOT_COUNTED | ({"status", "asked_by", "asked_at", "mode"} if waits else set())
+
+
+def withdraw_answers(session: Session, done: Done) -> None:
+    """What was written to the worker with a decision that is undone is never told, also if the same decision comes again."""
+    known = [number for table, number in (*done.before, *done.after) if table is Answer]
+    for column, kind in ((Answer.report_id, Report), (Answer.review_id, Review)):
+        numbers = [number for table, number in done.before if table is kind]
+        session.exec(delete(Answer).where(column.in_(numbers), Answer.id.not_in(known), Answer.told_in_call == "", Answer.sent_at.is_(None)))
 
 
 @router.post("/undo")
@@ -102,6 +116,7 @@ def undo(request: Request, session: Db, who: Who):
     del request.app.state.undo[request.cookies[COOKIE]]
     for key in new:
         session.delete(session.get(*key))
+    withdraw_answers(session, done)
     for (table, number), row in done.before.items():
         session.add((session.get(table, number) or table()).sqlmodel_update(row))
     note(session, who, f"Undid: {done.what}")

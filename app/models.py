@@ -30,6 +30,8 @@ class Site(SQLModel, table=True):
     line_number: str = ""
     # In the address of the feedback page. The page is closed while this is empty.
     feedback_code: str = ""
+    # What the manager lets people from outside hear, by part.
+    for_visitors: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False, server_default="{}"))
 
 
 class Blocked(SQLModel, table=True):
@@ -89,6 +91,8 @@ class Visit(SQLModel, table=True):
     call_id: str | None = Field(default=None, foreign_key="call.id", index=True)
     status: str = "open"
     follow_up: bool = False
+    # They want to be called back by a person. The line never calls them.
+    call_back: bool = False
     delivery_noted_at: datetime | None = None
     report_id: int | None = Field(default=None, foreign_key="report.id")
     decided_by: str = ""
@@ -261,8 +265,12 @@ class Call(SQLModel, table=True):
     danger: dict | None = Field(default=None, sa_column=Column(JSON))
     # The emergency call this caller missed. They are asked "are you safe?" before anything else.
     roll_call: str | None = None
+    # The manager's question that was asked at the start. The next words are the answer to it.
+    asked_by_manager: int | None = None
     last_at: datetime | None = None
     misses: int = 0
+    # What someone who is not known yet has told: their name, their words, and whether they are a visitor or new.
+    guest: dict | None = Field(default=None, sa_column=Column(JSON))
     silences: int = 0
     pin_was_right: bool = False
     # The next report is about this other worker, after the caller has said so.
@@ -321,6 +329,43 @@ class EmergencyCall(SQLModel, table=True):
 class EmergencyAttempt(SQLModel, table=True):
     id: str = Field(primary_key=True)
     call_id: str = Field(foreign_key="emergencycall.id", index=True)
+
+
+class Answer(SQLModel, table=True):
+    """What the manager answered or asked about a request, and the call that tells the worker. Its rules are in call_back.py."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    worker_id: int = Field(foreign_key="worker.id", index=True)
+    # One of the two: a request that was saved, or something that still waits for a check.
+    report_id: int | None = Field(default=None, foreign_key="report.id", index=True)
+    review_id: int | None = Field(default=None, foreign_key="review.id", index=True)
+    kind: str
+    # In the manager's own words, and the same for the worker.
+    words: str = ""
+    language: str
+    spoken: str = ""
+    who: str = ""
+    created_at: datetime = Field(default_factory=utc_now)
+    # Empty until somebody presses the button that calls.
+    status: str = ""
+    asked_by: str = ""
+    asked_at: datetime | None = None
+    not_before: datetime | None = None
+    # One entry for each time the phone rang: when, and how it ended.
+    tries: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    sent_at: datetime | None = Field(default=None, index=True)
+    # A new one for every try. Only Sarvam gets it, and it comes back with the result.
+    proof: str = ""
+    # How far the talk is: who, pin, told or over.
+    step: str = ""
+    misses: int = 0
+    said: str = ""
+    # The call in which the worker heard it. Nothing is told twice.
+    told_in_call: str = ""
+    # "test" or "demo", or empty for a real call.
+    mode: str = ""
+    # Only in the demo, for the screen of the pretended phone.
+    talk: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
 
 
 class PlanLine(SQLModel, table=True):

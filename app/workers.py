@@ -16,6 +16,7 @@ from app.forms import ConsoleForm, Given, check
 from app.languages import NAMES
 from app.models import (
     Alert,
+    Answer,
     Attendance,
     Call,
     DayTimes,
@@ -289,7 +290,7 @@ def refuse(session: Db, now: Now, who: Who, worker: Found):
 
 def has_records(session: Session, worker: Worker) -> bool:
     kept = (Attendance.worker_id, DayTimes.worker_id, Payment.worker_id, PlanLine.worker_id, Report.worker_id, Ride.worker_id,
-            GearIssue.worker_id, EmergencyCall.worker_id, NoticeHeard.worker_id)
+            GearIssue.worker_id, EmergencyCall.worker_id, NoticeHeard.worker_id, Answer.worker_id)
     return any(session.exec(select(column).where(column == worker.id)).first() for column in kept)
 
 

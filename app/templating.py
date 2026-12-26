@@ -106,6 +106,10 @@ TABS = [
 ]
 
 
+def moment(written: str) -> datetime:
+    return datetime.fromisoformat(written)
+
+
 def is_here(current: str, path: str) -> bool:
     return current == path or (path != "/" and current.startswith(f"{path}/"))
 
@@ -148,6 +152,7 @@ templates = Pages(Path(__file__).resolve().parent / "templates")
 templates.env.filters.update(
     when=when,
     quantity=lambda thousandths: f"{thousandths / 1000:,.10g}",
+    moment=moment,
     site_day=rules.site_day,
     day_text=rules.day_text,
     source=rules.SOURCES.get,

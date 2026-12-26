@@ -7,6 +7,7 @@ from sqlmodel import Session, delete, or_, select
 from app import sites
 from app.models import (
     Alert,
+    Answer,
     Call,
     CallEnd,
     DailyReport,
@@ -67,15 +68,18 @@ def remove_from_site(session: Session, before: datetime, with_unknown: bool) -> 
     alerts = ids(Alert, Alert.created_at < before, Alert.handled_at.is_not(None), known(Alert))
     visits = ids(Visit, Visit.created_at < before, Visit.status == "closed", or_(Visit.site_id.is_not(None), with_unknown))
     calls = [call_id for call_id in calls if call_id not in set(open_visits(session))]
-    forget(session, words_of(session, calls, reports, alerts, visits))
+    reviews = ids(Review, Review.created_at < before, Review.status != "waiting", known(Review))
+    forget(session, words_of(session, calls, reports, alerts, visits) | words_of_answers(session, reports, reviews))
 
     drop(Visit, Visit.id, visits)
     drop(Turn, Turn.call_id, calls)
     drop(CallEnd, CallEnd.call_id, calls)
     drop(Call, Call.id, calls)
+    drop(Answer, Answer.report_id, reports)
+    drop(Answer, Answer.review_id, reviews)
     drop(Report, Report.id, reports)
     drop(Alert, Alert.id, alerts)
-    drop(Review, Review.id, ids(Review, Review.created_at < before, Review.status != "waiting", known(Review)))
+    drop(Review, Review.id, reviews)
     for table in (DailyReport, Ride, PlanLine):
         drop(table, table.id, ids(table, table.day < day))
     old_days = list(session.exec(select(MorningSummary.day).where(MorningSummary.day < day)))
@@ -117,3 +121,8 @@ def words_of(session: Session, calls: list, reports: list, alerts: list, visits:
     warnings = session.exec(select(Alert.said).where(Alert.id.in_(alerts))).all()
     lines = {line["text"] for transcript in transcripts for line in transcript}
     return {text for pair in (*turns, *told) for text in pair} | lines | set(warnings)
+
+
+def words_of_answers(session: Session, reports: list, reviews: list) -> set[str]:
+    about = or_(Answer.report_id.in_(reports), Answer.review_id.in_(reviews))
+    return {text for pair in session.exec(select(Answer.said, Answer.words).where(about)) for text in pair}

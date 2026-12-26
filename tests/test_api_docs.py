@@ -42,8 +42,8 @@ def test_every_example_of_a_tool_is_understood(client, path, sarvam):
     given = READS[path]["example"]
     assert not tools_shape(path, given).unclear
     response = client.post(path, json=given, headers=BEARER)
-    if path == "/tools/alert-answer":
-        assert (response.status_code, response.json()["detail"]) == (404, "No such emergency call")
+    if path in ("/tools/alert-answer", "/tools/call-back-answer"):
+        assert response.status_code == 404 and response.json()["detail"].startswith("No such")
         return
     assert response.status_code == 200
     assert set(response.json()) == set(READS[path]["gives"])
