@@ -72,7 +72,9 @@ def hello(language: str, now: datetime, name: str = "") -> str:
 
 
 def say_date(language: str, day: date) -> str:
-    return f"{day.day} {LANGUAGES[language]["months"].split()[day.month - 1]}"
+    """Where an ending follows the number, as in Kannada, the month comes first, so the two can be one word."""
+    words = LANGUAGES[language]
+    return words.get("date", "{day} {month}").format(day=day.day, month=words["months"].split()[day.month - 1])
 
 
 def say_time(language: str, minutes: int) -> str:

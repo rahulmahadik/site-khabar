@@ -6,7 +6,7 @@ import pytest
 from sqlmodel import Session, select
 
 from app import rules
-from app.languages import DEFAULT, LANGUAGES, say_overtime, ways
+from app.languages import DEFAULT, LANGUAGES, say, say_date, say_overtime, ways
 from app.models import Worker
 from app.seed import WORKERS, seed
 from app.topics import SHAPES, WORDS, AttendanceShape, LeaveShape
@@ -121,6 +121,40 @@ def test_every_language_is_complete():
                 assert set(re.findall(r"{(\w+)}", line)) == set(re.findall(r"{(\w+)}", other)), (code, key)
         assert len(language["months"].split()) == 12
         assert say_overtime(code, 90)
+
+
+DATES = {"day": date(2026, 12, 27), "start": date(2026, 12, 27), "end": date(2027, 1, 2)}
+
+
+@pytest.mark.parametrize("language, line, expected", [
+    ("mr-IN", "about_leave_day", "27 डिसेंबरची सुट्टी"),
+    ("mr-IN", "not_recorded", "27 डिसेंबरची हजेरी नोंदलेली नाही."),
+    ("hi-IN", "about_leave_day", "27 दिसंबर की छुट्टी"),
+    ("pa-IN", "about_leave_day", "27 ਦਸੰਬਰ ਦੀ ਛੁੱਟੀ"),
+    ("gu-IN", "about_leave_day", "27 ડિસેમ્બરની રજા"),
+    ("gu-IN", "about_leave", "27 ડિસેમ્બરથી 2 જાન્યુઆરી સુધીની રજા"),
+    ("gu-IN", "pay_day", "આગલો પગાર 27 ડિસેમ્બરના રોજ છે."),
+    ("od-IN", "about_leave", "27 ଡିସେମ୍ବରରୁ 2 ଜାନୁଆରୀ ପର୍ଯ୍ୟନ୍ତ ଛୁଟି"),
+    ("od-IN", "not_recorded", "27 ଡିସେମ୍ବରର ହାଜିରା ଲେଖା ନାହିଁ।"),
+    ("od-IN", "pay_day", "ପରବର୍ତ୍ତୀ ଦରମା 27 ଡିସେମ୍ବରରେ।"),
+    ("kn-IN", "about_leave", "ಡಿಸೆಂಬರ್ 27ರಿಂದ ಜನವರಿ 2ರವರೆಗೆ ರಜೆ"),
+    ("kn-IN", "not_recorded", "ಡಿಸೆಂಬರ್ 27ರ ಹಾಜರಿ ದಾಖಲಾಗಿಲ್ಲ."),
+    ("kn-IN", "pay_day", "ಮುಂದಿನ ಸಂಬಳ ಡಿಸೆಂಬರ್ 27ರಂದು."),
+    ("te-IN", "pay_day", "తదుపరి జీతం డిసెంబర్ 27న."),
+    ("ml-IN", "pay_day", "അടുത്ത ശമ്പളം ഡിസംബർ 27-ന് ആണ്."),
+])  # fmt: skip
+def test_a_date_and_its_ending_are_one_word(language, line, expected):
+    assert say(language, line, **{name: say_date(language, day) for name, day in DATES.items()}).strip() == expected
+
+
+ENDINGS = {"mr": "ची|चा|चे|च्या", "gu": "ની|ના|નો|થી", "od": "ର|ରୁ|ରେ", "kn": "ರ|ರಿಂದ|ರಂದು|ವರೆಗೆ|ವರೆಗಿನ", "te": "న", "ml": "ന്|ലെ"}
+
+
+@pytest.mark.parametrize("language", ENDINGS)
+def test_no_ending_of_a_date_stands_alone(language):
+    alone = re.compile(rf"\{{(?:day|start|end)\}} (?:{ENDINGS[language]})(?=[ .,।]|$)")
+    lines = [(key, line) for key in LANGUAGES[f"{language}-IN"]["say"] for line in ways(f"{language}-IN", key)]
+    assert not [key for key, line in lines if alone.search(line)]
 
 
 def test_words_file_covers_every_topic():
