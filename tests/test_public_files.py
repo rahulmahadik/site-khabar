@@ -33,8 +33,8 @@ PRIVATE = {
     "a password of a key": re.compile(r"(?:store|key)Password=[^\s\"'`$]"),
 }
 IN_ANY_FILE = ("a tunnel address", "a private key", "a home folder")
-# The only tunnel address that may be public, and only in the README.
-DEMO = "https://protest-acre-aware-counsel" + ".trycloudflare.com\n"
+# The only demo address that may be public, and only in the README.
+DEMO = "https://sitekhabar.vitbhatti.com\n"
 NEVER_TRACKED = re.compile(
     r"^(internal|uploads|\.(?!github/)[^/]+)/|(^|/)\.env(\.(?!example$)|$)"
     r"|(^|/)(key|local)\.properties$|\.(jks|keystore|p12|pem|apk|aab|iml)$|\.apk\."

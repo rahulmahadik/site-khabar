@@ -163,4 +163,4 @@ This is not an emergency service: in an emergency call 112. [Good to know](docs/
 [MIT](LICENSE). Type: [Anek](https://github.com/EkType/Anek). Icons: [Lucide](https://lucide.dev). Their licenses are in `app/static` and `mobile/fonts`.
 
 [video]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@5b134fe798d7359b8cde72c839038345e4f13cc7/docs/demo-video.mp4
-[demo]: https://protest-acre-aware-counsel.trycloudflare.com
+[demo]: https://sitekhabar.vitbhatti.com
