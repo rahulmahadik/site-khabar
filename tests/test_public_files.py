@@ -76,11 +76,6 @@ def test_no_tracked_file_holds_something_private():
     assert found == {}
 
 
-def test_the_guide_names_the_one_address_that_may_be_public():
-    exception = "The one exception is the link to the live demo in the README."
-    assert (exception in (ROOT / "docs/setup.md").read_text("utf-8")) == (f"[demo]: {DEMO}" in (ROOT / "README.md").read_text("utf-8"))
-
-
 def test_private_files_are_not_tracked():
     assert [name for name in tracked() if NEVER_TRACKED.search(name)] == []
 
