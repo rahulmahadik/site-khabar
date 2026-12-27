@@ -10,7 +10,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field, field_validator
 from sqlmodel import Session, func, select, update
 
-from app import suppliers
+from app import supplier_talk, suppliers
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.budget import LimitReached
@@ -87,7 +87,9 @@ def show(request: Request, session: Session, status: int = 200, **more):
     waiting = session.exec(
         select(Challan).where(Challan.state.in_(("reading", "ready"))).order_by(Challan.created_at)
     ).all()
-    page = {"levels": levels(session), "recent": recent, "waiting": waiting, "deliveries": deliveries(session), "given": {}, "problems": {}}
+    listed = levels(session)
+    ordered = {level["item"].id: [supplier_talk.ask_text(ask) for ask in suppliers.orders_of(session, [level["item"].name])] for level in listed}
+    page = {"levels": listed, "ordered": ordered, "recent": recent, "waiting": waiting, "deliveries": deliveries(session), "given": {}, "problems": {}}
     return templates.TemplateResponse(request, "stock.html", page | more, status_code=status)
 
 

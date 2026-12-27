@@ -11,6 +11,7 @@ from sqlmodel import select
 
 from app import supplier_talk, suppliers
 from app.languages import LANGUAGES
+from app.missing import has_run_out
 from app.models import Answer, Challan, Change, Report, StockItem, Supplier, SupplierCall, SupplyAsk
 from app.sample_site import fill
 from evals.suppliers import is_right
@@ -326,6 +327,60 @@ def test_nothing_is_ordered_when_it_has_run_out(demo, play, db):
     order = rows(db, SupplierCall)[-1]
     play(act="pick_up", call_id=order.id)
     assert play("कल माल नहीं है", call_id=order.id, has_it="no", day="tomorrow").status == "changed"
+
+
+GONE = ["अरे रुको, सीमेंट तो ख़त्म हो गया, अभी नहीं है", "माल ख़त्म हो गया", "सिमेंट संपलं", "Sorry, the cement is finished", "Wait, we have run out of cement", "అయ్యో, సిమెంట్ అయిపోయింది", "সিমেন্ট শেষ হয়ে গেছে"]
+
+
+@pytest.mark.parametrize("said", GONE)
+@pytest.mark.parametrize("before", [{}, {"price_rupees": 385, "price_for": "one"}, {"price_rupees": 385, "price_for": "one", "day": "tomorrow"}])
+def test_it_can_run_out_at_any_question(play, said, before):
+    play("है, 385 रुपये बोरी, कल", has_it="yes", **before)
+    assert has_run_out(said, "सीमेंट, 50 बोरी") and play(said, has_it="no").status == "no_stock"
+
+
+@pytest.mark.parametrize("said", [
+    "सीमेंट ख़त्म हो गया क्या?", "अगर माल ख़त्म हो गया तो बताऊँगा", "रेत ख़त्म हो गई", "जल्दी लो, माल ख़त्म हो जाएगा", "काम ख़त्म हो गया", "सीमेंट की कमी नहीं है",
+    "सीमेंट ख़त्म हो गया था, अब आ गया", "It has not run out", "सीमेंट का अलग चार्ज नहीं है", "सीमेंट ख़त्म है, कल आएगा",
+])
+def test_what_only_sounds_like_run_out_does_not_end_the_call(play, said):
+    play("है", has_it="yes")
+    assert not has_run_out(said, "सीमेंट, 50 बोरी") and play(said, has_it="no").status == "calling"
+
+
+def test_the_order_page_says_what_changed(demo, need, play, db):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ")
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    play("अब 400 की बोरी है", call_id=order.id, right="no", price_rupees=400, price_for="one")
+    for address in (f"/suppliers/ask/{need.id}", f"/suppliers/ask/{need.id}?pick={call.id}"):
+        page = demo.get(address).text
+        assert "Different in the order call" in page and "₹400 each" in page and "अब 400 की बोरी है" in page
+
+
+def test_the_order_call_can_hear_that_it_has_run_out(demo, play, db):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ")
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    order = play(GONE[0], call_id=order.id, has_it="no")
+    assert (order.status, order.heard["stock"]["is"]) == ("changed", "no")
+
+
+def test_an_order_is_seen_in_stock_and_in_the_khabar(demo, play, db):
+    db.add(StockItem(name="Cement", unit="bags", low_at=20))
+    db.commit()
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ")
+    assert "50 bags ordered" not in demo.get("/khabar").text
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    assert play("हाँ", call_id=order.id).status == "ordered"
+    assert "Ordered</span>: <span>Cement, 50 bags" in demo.get("/stock").text and "50 bags ordered" in demo.get("/khabar").text
 
 
 def test_a_new_price_as_high_as_the_delivery_is_still_a_new_price(demo, play, db):

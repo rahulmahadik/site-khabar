@@ -214,9 +214,13 @@ def show_ask(request: Request, session: Session, report: Report, pick: int = 0, 
     cards = [card(request, session, ask, call) for call in calls if call.kind == "ask"]
     chosen = next((one for one in cards if one["call"].id == pick), None) if ask and ask.state == "asking" else None
     orders = [call for call in calls if call.kind == "order"]
+    for one in cards:
+        # They were asked for the order later than this answer, and said something else then.
+        one["since"] = next((news(request, call) for call in reversed(orders) if call.supplier_id == one["call"].supplier_id and call.id > one["call"].id), None)
     page = {
         "report": report, "worker": session.get(Worker, report.worker_id), "ask": ask, "cards": cards, "chosen": chosen,
         "order": orders[-1] if orders else None, "order_state": order_state(ask, orders[-1]) if orders else None,
+        "news": news(request, orders[-1]) if orders else None, "meanings": lambda call: supplier_play.meanings(request.state.reader, ask, call),
         "had_condition": CONDITIONS.get(orders[-1].heard.get(CONDITION, {}).get("is"), "") if orders else "",
         "still_open": STILL_OPEN.get(orders[-1].status, "") if orders and ask.state in RUNNING else "", "compared": best_of(ask, cards) if ask else [], "suppliers": [(one, why_not(one)) for one in saved(session)],
         "changed": bool(ask and ask.state in RUNNING and has_changed(ask, report)), "demo": request.app.state.demo,
@@ -246,6 +250,15 @@ def card(request: Request, session: Session, ask: SupplyAsk, call: SupplierCall)
         "facts": {step: shown(step, call.heard.get(step)) for step in STEPS}, "sum": whole_sum(ask, call),
         "late": is_late(ask, call),
     }
+
+
+def news(request: Request, call: SupplierCall) -> dict | None:
+    """What was different in the order call, and their own words."""
+    if call.status != "changed":
+        return None
+    facts = {step: shown(step, call.heard[step]) for step in STEPS if call.heard.get(step, {}).get("changed")}
+    said = call.heard.get("last", {}).get("said")
+    return {"facts": facts, "words": request.state.reader.read(said, spoken=call.language) if said else None}
 
 
 def shown(step: str, given: dict | None) -> tuple[str, str]:

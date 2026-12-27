@@ -37,6 +37,7 @@ from app.round_words import hindi_of, known
 from app.sites import this_site
 from app.stock import levels
 from app.story import at_step
+from app.suppliers import orders_of
 from app.templating import templates
 from app.topics import ISSUES, NEED_ANSWER
 
@@ -500,7 +501,9 @@ class Desk:
         what, sources = [], []
         for level in low:
             item, left = level["item"], f"{level['left'] / 1000:,.10g} {level['item'].unit}"
-            what.append(f"{self.written(item.name)}, {self.reader.line(left).first if level['left'] > 0 else self.texts['none_left']}")
+            orders = [ask.quantity or ask.item for ask in orders_of(self.session, [item.name])]
+            coming = "".join(f", {self.say('ordered', what=self.reader.line(one).first)}" for one in orders)
+            what.append(f"{self.written(item.name)}, {self.reader.line(left).first if level['left'] > 0 else self.texts['none_left']}{coming}")
             sources.append(Source(f"stockitem {item.id}", f"{item.name}, {left}", note="Counted from the records. Nobody said this."))
         return [Line(NEEDS, self.say("low", what="; ".join(what)), tuple(sources), "/stock", "Stock", counts=len(low))]
 

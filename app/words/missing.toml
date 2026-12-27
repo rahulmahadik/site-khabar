@@ -74,6 +74,24 @@ kn-IN = ["ಖಾಲಿ"]
 pa-IN = ["ਮੁੱਕ"]
 gu-IN = ["ખલાસ"]
 
+# A supplier has none left. It is only looked for in their words, beside the material, so the words for "finished" count too.
+[sold_out]
+hi-IN = ["खत्म हो गय", "खत्म हो गई", "खत्म हो गए", "खत्म हो चुक", "खत्म है", "खत्म हुआ", "खतम हो गय", "खतम हो गई", "खतम हो गए", "खतम है", "बिक गय", "बिक गई", "khatam ho gaya", "khatam ho gayi", "khatam hai", "khatm ho gaya"]
+mr-IN = ["संपल"]
+bn-IN = ["শেষ হয়ে গেছে", "শেষ হয়ে গেল", "শেষ হয়ে গিয়েছে", "ফুরিয়ে গেছে", "ফুরিয়ে গেল"]
+od-IN = ["ସରିଗଲା", "ସରି ଗଲା", "ସରିଯାଇଛି", "ସରି ଯାଇଛି", "ଶେଷ ହୋଇଗଲା", "ଶେଷ ହୋଇଯାଇଛି"]
+ta-IN = ["தீர்ந்துடுச்சு=", "தீர்ந்திடுச்சு=", "தீர்ந்து போச்சு=", "தீர்ந்துபோச்சு=", "தீர்ந்து விட்டது=", "தீர்ந்துவிட்டது=", "முடிஞ்சிடுச்சு=", "முடிஞ்சு போச்சு="]
+te-IN = ["అయిపోయింది=", "అయిపోయిందండి=", "అయిపోయాయి="]
+kn-IN = ["ಖಾಲಿ ಆಯ್ತ", "ಖಾಲಿ ಆಗಿದೆ=", "ಖಾಲಿಯಾಯ್ತ", "ಖಾಲಿಯಾಗಿದೆ="]
+pa-IN = ["ਮੁੱਕ ਗ", "ਖਤਮ ਹੋ ਗ"]
+gu-IN = ["ખલાસ થઈ ગ", "ખતમ થઈ ગ", "ખૂટી ગ", "પતી ગ"]
+ml-IN = ["തീർന്നു=", "തീർന്നുപോയി=", "തീർന്നു പോയി="]
+en-IN = ["ran out", "has run out", "have run out", "ve run out", "s run out", "sold out", "is finished", "all gone"]
+
+# What a supplier calls the goods, beside their names.
+[stock]
+words = "stock स्टॉक स्टाक স্টক ଷ୍ଟକ ஸ்டாக் స్టాక్ ಸ್ಟಾಕ್ ਸਟਾਕ સ્ટોક સ્ટૉક സ്റ്റോക്ക് माल="
+
 # It is not here. Only small words may stand between the thing and these words.
 [not_here]
 hi-IN = ["नही है", "है नही", "नही $", "nahi hai", "hai nahi"]

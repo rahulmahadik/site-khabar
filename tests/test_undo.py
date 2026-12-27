@@ -41,6 +41,19 @@ def test_a_handled_danger_comes_back(client, db):
     assert db.exec(select(Change.what).order_by(Change.id.desc())).first().startswith("Undid: Marked a danger")
 
 
+def test_a_closed_issue_opens_again_and_the_older_undo_is_gone(client, db):
+    db.add(Alert(turn_id="1", worker_id=1, phone="+910000000001", said="Railing is broken"))
+    db.add(Report(draft_id="1", worker_id=1, topic="safety", summary="Railing is broken", routed_to="manager", said="x", compared=True))
+    db.commit()
+    client.post("/issues/alerts/1")
+    before = everything(db)
+    number = db.exec(select(Report.id)).one()
+    page = client.post(f"/issues/{number}", data={"status": "closed"}).text
+    assert "to closed" in page and "Marked a danger report as handled" not in page
+    client.post("/undo")
+    assert everything(db) == before
+
+
 @pytest.mark.parametrize("decision", ["approved", "refused"])
 def test_a_decided_request_waits_again(client, db, decision):
     add_request(db)

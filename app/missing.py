@@ -39,6 +39,7 @@ GO_AHEAD = set(one_by_one(WORDS["go_ahead"].values()))
 NOT_COME, ON_THE_WAY, NOT_HERE, RAN_OUT, BEFORE, CAME, OF_OTHERS, IS_THERE, GOT = map(
     phrases, ("not_come", "on_the_way", "not_here", "ran_out", "before", "came", "of_others", "is_there", "got")
 )
+SOLD_OUT, STOCK_WORDS = phrases("sold_out"), one_by_one(WORDS["stock"].values())
 SMALL = set(one_by_one(WORDS["small"].values()))
 CONDITIONS = set(one_by_one(WORDS["if"].values()))
 FINISHED = {letters(one) for ones in WORDS["finished"].values() for one in ones}
@@ -180,6 +181,40 @@ def is_there(first: str, said: str) -> bool:
 def needs_more(said: str) -> bool:
     """It ran out, is short or more of it is needed, so it is not only on its way."""
     return bool(named(said, STATES)) or has(RAN_OUT, [*map(letters, plain_words(said))]) or has_any(said, SITE_WORDS["wanted"])
+
+
+def has_run_out(said: str, asked: str) -> bool:
+    """A supplier says at any moment of the call that they have none left of what they were asked for. A question, an "if",
+    another material and goods that are still to come are something else."""
+    everything = [*map(letters, plain_words(said))]
+    if "?" in said or {"क्या", *CONDITIONS - SMALL} & set(everything) or has(ON_THE_WAY, everything):
+        return False
+    wanted = {thing(letters(word)) for word in plain_words(asked)} - {""}
+    parts = [[*map(letters, plain_words(part)), END] for part in PARTS.split(said)]
+    for number, words in enumerate(parts):
+        later = [word for part in parts[number:] for word in part if word != END]
+        for at in range(len(words)):
+            sold = max((end_of(phrase, words, at) for phrase in SOLD_OUT), default=0)
+            gone = sold or max((end_of(phrase, words, at) for phrase in NOT_HERE), default=0)
+            if not gone or words[at - 1 : at] in (["not"], ["t"]) or came_after(later[gone:]):
+                continue
+            if not sold and words[gone:] and words[gone] != END and words[gone] not in JOINS:
+                continue
+            if is_of(words, at, gone, bool(sold), wanted):
+                return True
+    return False
+
+
+def is_of(words: list[str], at: int, end: int, sold: bool, wanted: set[str]) -> bool:
+    """Whether the goods they were asked for stand beside "has run out", or nothing at all does."""
+    for word in [*reversed(words[max(at - NEAR, 0) : at]), *(words[end : end + 3] if sold else [])]:
+        if any(fits(word, start) for start in STOCK_WORDS):
+            return True
+        if name := thing(word):
+            return name == ANY or not wanted or name in wanted
+        if word not in SMALL and (is_other(word) or not sold):
+            return False
+    return sold and all(word in SMALL for word in words[:at])
 
 
 def only_missing(part: str) -> bool:

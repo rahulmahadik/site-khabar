@@ -130,15 +130,20 @@ def decide_alert(
 
 
 @router.post("/{report_id}", dependencies=[Depends(staff_only)])
-def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Status, Form()], topic: Topic = "all", show: Status = "open"):
+def move(request: Request, session: Db, now: Now, who: Who, report_id: int, status: Annotated[Status, Form()], topic: Topic = "all", show: Status = "open"):
     report = session.get(Report, report_id)
     if report is None or report.topic not in TOPICS or report.status not in STATUSES:
         raise HTTPException(404, "No such issue")
+    # Back to the list that the person was in.
+    back = f"/issues?topic={topic}&show={show}"
     if report.status != status:
+        step = undo.Step(session)
+        step.watch((Report, or_(Report.id == report_id, Report.same_as == report_id)))
         worker = given_by(report, session.get(Worker, report.worker_id) if report.worker_id else None)
         teller = session.get(Worker, report.reported_by) if report.reported_by else None
         label = f"{TOPICS[report.topic].lower()} issue from {names_of(teller, worker)}"
-        note(session, who, f"Moved {label} to {STATUSES[status].lower()}")
+        what = f"Moved {label} to {STATUSES[status].lower()}"
+        note(session, who, what)
         report.status, report.decided_at, report.decided_by, report.told_in_call = status, now, who, ""
         session.add(report)
         session.exec(
@@ -147,8 +152,8 @@ def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Stat
             .values(status=status, decided_at=now, decided_by=who, told_in_call="")
         )
         session.commit()
-    # Back to the list that the person was in.
-    return RedirectResponse(f"/issues?topic={topic}&show={show}", 303)
+        return undo.offer(request, step, what, back)
+    return RedirectResponse(back, 303)
 
 
 @router.post("/{report_id}/mistake", dependencies=[Depends(staff_only)])
