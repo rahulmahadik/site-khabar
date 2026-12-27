@@ -30,10 +30,10 @@ class ConsoleForm(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
 
-def check[T: ConsoleForm](shape: type[T], given: FormData) -> tuple[T | None, dict[str, str]]:
+def check[T: ConsoleForm](shape: type[T], given: FormData, demo: bool = False) -> tuple[T | None, dict[str, str]]:
     """Returns the checked form, or a plain message for each field that is wrong."""
     try:
-        return shape.model_validate(dict(given)), {}
+        return shape.model_validate(dict(given), context={"demo": demo}), {}
     except ValidationError as error:
         problems = {}
         for item in error.errors():

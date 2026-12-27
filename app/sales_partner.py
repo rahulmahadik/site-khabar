@@ -10,6 +10,7 @@ from app.config import SITE_TIMEZONE
 from app.languages import say_date, say_time
 from app.models import Enquiry, Partner, SalesProject, SalesTalk
 from app.phones import readings
+from app.sample_numbers import is_sample
 from app.sales_talk import FLAT, LONGEST, MOST_TURNS, NAME, OVER, RIGHT, TRIES, first_with, flat, line
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.site_words import only_a_filler, plain_no, plain_yes
@@ -19,8 +20,6 @@ from app.topics import Shape
 NUMBER = "number"
 STEPS = (NAME, NUMBER, FLAT)
 ASKS = {NAME: "partner_who", NUMBER: "partner_number", FLAT: "partner_flat"}
-# No phone in India has a number that begins like this, so the demo takes only these.
-MADE_UP = "0000"
 # "2 BHK" right after a phone number is not a part of it.
 SIZE = re.compile(r"\w+\s*(?:bhk|b\.h\.k|बीएचके|बी एच के|bedroom)", re.IGNORECASE)
 
@@ -45,10 +44,15 @@ INSTRUCTIONS = (
 ASKED = {NAME: "what the buyer's name is", NUMBER: "what the buyer's phone number is", FLAT: "which flat the buyer wants", RIGHT: "if what was read back is right"}
 
 
-def begin(session: Session, project: SalesProject, partner: Partner, now: datetime, by: str = "browser") -> SalesTalk:
-    text = f"{line(partner.language, 'partner_hello', project=project.name, name=partner.name)} {line(partner.language, ASKS[NAME])}"
+def begin(
+    session: Session, project: SalesProject, partner: Partner, now: datetime, by: str = "browser", number: str = "", language: str = "",
+) -> SalesTalk:
+    """In the demo the buyer has a sample number from the start, so it is not asked."""
+    language = language or partner.language
+    text = f"{line(language, 'partner_hello', project=project.name, name=partner.name)} {line(language, ASKS[NAME])}"
     talk = SalesTalk(
-        id=str(uuid4()), site_id=project.site_id, kind="partner", about=partner.id, language=partner.language, phone="", line=by, step=NAME,
+        id=str(uuid4()), site_id=project.site_id, kind="partner", about=partner.id, language=language, phone="", line=by, step=NAME,
+        noted={NUMBER: number} if number else {},
         talk=[{"who": "line", "text": text}], created_at=now,
     )
     session.add(talk)
@@ -80,7 +84,7 @@ def hidden(said: str) -> str:
 def hear(session: Session, sarvam: Sarvam, talk: SalesTalk, said: str, now: datetime, demo: bool) -> str:
     said = " ".join(said.split())[:LONGEST]
     number = number_in(said)
-    if demo and number and not number.removeprefix("+91").startswith(MADE_UP):
+    if demo and number and not is_sample(number):
         said, reply = hidden(said), line(talk.language, "partner_sample")
     elif len(talk.talk) > MOST_TURNS:
         reply = over(talk, "not_saved")

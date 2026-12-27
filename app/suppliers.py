@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 from sqlalchemy import event
 from sqlmodel import Session, delete, select, update
 
@@ -18,6 +18,7 @@ from app.forms import ConsoleForm, Given, check
 from app.languages import ENGLISH, NAMES, say_date
 from app.models import Challan, Report, Site, Supplier, SupplierCall, SupplyAsk, Translation, Worker
 from app.phones import is_full, typed_phone
+from app.sample_numbers import only_a_sample, sample_phone
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.supplier_talk import CHARGE, CONDITION, DAY, OVER, PRICE, STEPS, STOCK, WORDS, SupplierShape
 from app.templating import templates
@@ -65,10 +66,10 @@ class SupplierForm(ConsoleForm):
 
     @field_validator("phone")
     @classmethod
-    def full(cls, given: str) -> str:
+    def full(cls, given: str, info: ValidationInfo) -> str:
         if not is_full(given):
             raise ValueError("Enter a full phone number.")
-        return typed_phone(given)
+        return only_a_sample(typed_phone(given), info)
 
     @field_validator("language")
     @classmethod
@@ -93,7 +94,9 @@ FoundSupplier = Annotated[Supplier, Depends(find_supplier)]
 
 
 def show_list(request: Request, session: Session, status: int = 200, **more):
-    page = {"suppliers": saved(session), "given": {}, "problems": {}, "changing": None, "demo": request.app.state.demo}
+    demo = request.app.state.demo
+    first = {"language": "hi-IN", "phone": sample_phone() if demo else ""}
+    page = {"suppliers": saved(session), "given": first, "problems": {}, "changing": None, "demo": demo}
     return templates.TemplateResponse(request, "suppliers.html", page | more, status_code=status)
 
 
@@ -104,7 +107,7 @@ def suppliers_page(request: Request, session: Db):
 
 @router.post("")
 def add(request: Request, session: Db, who: Who, given: Given):
-    form, problems = check(SupplierForm, given)
+    form, problems = check(SupplierForm, given, request.app.state.demo)
     if problems:
         return show_list(request, session, 422, given=given, problems=problems)
     session.add(Supplier(**form.model_dump()))
@@ -126,7 +129,7 @@ def change_page(request: Request, session: Db, supplier: FoundSupplier):
 
 @router.post("/{supplier_id:int}")
 def change(request: Request, session: Db, who: Who, supplier: FoundSupplier, given: Given):
-    form, problems = check(SupplierForm, given)
+    form, problems = check(SupplierForm, given, request.app.state.demo)
     if problems:
         return show_list(request, session, 422, changing=supplier.id, given=given, problems=problems)
     supplier.sqlmodel_update(form.model_dump())

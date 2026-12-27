@@ -8,7 +8,7 @@ Open **Sales** and press **Fill it in**. The manager writes the name and the pla
 
 ## Talk as a buyer
 
-1. Press **Talk as a buyer**, choose the language and enter the buyer's phone number.
+1. Press **Talk as a buyer**, choose the language and enter the buyer's phone number. In the demo the talk starts at once, with a sample number. The language can be changed inside the talk.
 2. Speak. The agent asks for the flat, the budget, the area, the day of the visit, the name, and how they heard about the project. Someone can say it all in one sentence.
 3. Ask back at any time: the price, the flats, the possession date, the RERA number, the place.
 4. The agent reads everything back. It is saved after a yes. After a no, nothing is kept.
@@ -37,7 +37,7 @@ A review comes on the public page only if the buyer agreed **and** the manager p
 
 ## Partners who bring buyers
 
-1. The manager presses **Add a partner**: name, phone number, language, and the commission in percent.
+1. The manager presses **Add a partner**: name, phone number, language, and the commission in percent. In the demo the numbers are samples, for the partner and for the buyer.
 2. Open the partner and press **Register a buyer**. The partner says the buyer's name, number and flat. The agent reads it back, number by number, and asks if the buyer agrees.
 3. After a yes the buyer is registered, with the day and time. If the number was there before, the agent says since when. The first one stays, also if the buyer had asked alone.
 4. When the flat is sold, open the buyer and enter the agreed price under **Did they book the flat?**. The commission is worked out from the percentage of that day.

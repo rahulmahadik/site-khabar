@@ -6,7 +6,7 @@ import segno
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from markupsafe import Markup
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select, update
 
@@ -36,6 +36,7 @@ from app.models import (
     Worker,
 )
 from app.phones import NOT_FULL, other_country, typed_phone
+from app.sample_numbers import only_a_sample, sample_phone
 from app.sites import this_site
 from app.templating import templates
 
@@ -75,8 +76,8 @@ class WorkerForm(ConsoleForm):
 
     @field_validator("phone")
     @classmethod
-    def real_phone(cls, given: str) -> str:
-        return typed_phone(given) if given.strip() else ""
+    def real_phone(cls, given: str, info: ValidationInfo) -> str:
+        return only_a_sample(typed_phone(given), info) if given.strip() else ""
 
 
 class PaymentForm(ConsoleForm):
@@ -174,7 +175,7 @@ def fill(worker: Worker, form: WorkerForm) -> None:
 
 
 def save(request: Request, session: Session, who: str, given, worker: Worker | None):
-    form, problems = check(WorkerForm, given)
+    form, problems = check(WorkerForm, given, request.app.state.demo)
     if form and not form.phone and worker is None:
         problems = {"phone": NOT_FULL}
     if form and form.pin and (wrong := pins.why_not(form.pin, form.number or (worker and worker.number))):
@@ -216,7 +217,7 @@ def everyone(request: Request, session: Db, now: Now, show: Show = "here"):
 
 @router.get("/new", dependencies=[Depends(manager_only)])
 def new_worker(request: Request, session: Db):
-    return show_form(request, session, {"language": "hi-IN", "verified": True})
+    return show_form(request, session, {"language": "hi-IN", "verified": True, "phone": sample_phone() if request.app.state.demo else ""})
 
 
 @router.post("", dependencies=[Depends(manager_only)])

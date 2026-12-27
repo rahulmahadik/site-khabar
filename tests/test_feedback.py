@@ -8,6 +8,7 @@ from sqlmodel import Session
 from app.feedback import A_DAY, FROM_ONE_ADDRESS, WORDS
 from app.languages import LANGUAGES
 from app.models import Alert, Change, Report, Site, StockUpdate, Visit
+from app.sample_numbers import ONLY_SAMPLES
 from tests.conftest import FRIDAY, SUPERVISOR, sign_in_as
 from tests.test_public_demo import clock, records, service, site, stranger  # noqa: F401
 from tests.test_tools import rows
@@ -154,7 +155,8 @@ def test_each_site_has_its_own_code(client, outside, code, db):
 
 def test_the_demo_poster_never_has_a_number(site):  # noqa: F811
     visitor = stranger(site)
-    page = visitor.post("/settings/poster", data={"language": "ta-IN", "line_number": LINE}).text
+    assert ONLY_SAMPLES in visitor.post("/settings/poster", data={"language": "ta-IN", "line_number": LINE}).text
+    page = visitor.post("/settings/poster", data={"language": "ta-IN"}).text
     assert "your number here" in page and "555" not in re.sub(r"<svg.*?</svg>", "", page, flags=re.DOTALL)
     with records(site, visitor) as kept:
         assert rows(kept, Site)[0].line_number == ""

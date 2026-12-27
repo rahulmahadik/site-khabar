@@ -37,10 +37,11 @@ INSTRUCTIONS = (
 )
 
 
-def begin(session: Session, project: SalesProject, enquiry: Enquiry, now: datetime) -> SalesTalk:
-    text = line(enquiry.language, "review_hello", project=project.name)
+def begin(session: Session, project: SalesProject, enquiry: Enquiry, now: datetime, language: str = "") -> SalesTalk:
+    language = language or enquiry.language
+    text = line(language, "review_hello", project=project.name)
     talk = SalesTalk(
-        id=str(uuid4()), site_id=project.site_id, kind="review", about=enquiry.id, language=enquiry.language, phone=enquiry.phone, step=WORDS,
+        id=str(uuid4()), site_id=project.site_id, kind="review", about=enquiry.id, language=language, phone=enquiry.phone, step=WORDS,
         talk=[{"who": "line", "text": text}], created_at=now,
     )
     session.add(talk)

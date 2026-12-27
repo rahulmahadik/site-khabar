@@ -8,6 +8,7 @@
 <form method="post" class="panel grid max-w-md gap-4 p-5" data-busy="Saving">
   {{ form.text("name", "Name", given, problems, required=true, maxlength=60) }}
   {{ form.text("phone", "Phone number", given, problems, type="tel", required=true, maxlength=20) }}
+  {% include "_sample_number.html" %}
   {{ form.choose("language", "Language", languages.items(), given, problems) }}
   {{ form.text("percent", "Commission in percent", given, problems, required=true, maxlength=6, hint="1.5") }}
   <button class="button">Save</button>

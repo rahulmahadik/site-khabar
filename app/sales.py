@@ -18,6 +18,7 @@ from app.feedback import DEMO, Behind
 from app.languages import ENGLISH, HINDI, NAMES, say
 from app.models import BuyerReview, Campaign, Enquiry, Paper, Partner, SalesProject, SalesTalk, Translation
 from app.phones import is_full, typed_phone
+from app.sample_numbers import only_a_sample, sample_phone
 from app.sales_talk import CRORE, LAKH, OVER, SOURCES
 from app.sarvam import Sarvam, SarvamUnavailable, hear_parts, noticed, within
 from app.sites import this_site
@@ -166,10 +167,10 @@ class TalkForm(ConsoleForm):
 
     @field_validator("phone")
     @classmethod
-    def full(cls, given: str) -> str:
+    def full(cls, given: str, info: ValidationInfo) -> str:
         if not is_full(given):
             raise ValueError("Enter a full phone number.")
-        return typed_phone(given)
+        return only_a_sample(typed_phone(given), info)
 
     @field_validator("language")
     @classmethod
@@ -179,9 +180,13 @@ class TalkForm(ConsoleForm):
         return given
 
 
+def spoken_here(request: Request) -> str:
+    """The language of the pages, for whoever starts a talk with one press."""
+    return HINDI if request.cookies.get(LANGUAGE_COOKIE) == "hi" else ENGLISH
+
+
 def talk_start(request: Request, session: Session, given, problems, status: int = 200):
-    # In the demo the number is there already, because nobody should give a real one.
-    first = {"language": "hi-IN", "phone": "+910000100081" if request.app.state.demo else ""}
+    first = {"language": spoken_here(request) if request.app.state.demo else "hi-IN"}
     page = {"project": project_of(session), "given": given or first, "problems": problems, "talk": None, "ready": request.app.state.sarvam.ready}
     return templates.TemplateResponse(request, "sales_talk.html", page, status_code=status)
 
@@ -196,7 +201,11 @@ def start_talk(request: Request, session: Db, now: Now, given: Given):
     project = project_of(session)
     if project is None:
         raise HTTPException(409, "Fill in the facts sheet first")
-    form, problems = check(TalkForm, given)
+    demo = request.app.state.demo
+    if demo:
+        # Nobody gives a number here, so the talk starts with the first press.
+        given = {"language": spoken_here(request), "phone": sample_phone()} | dict(given)
+    form, problems = check(TalkForm, given, demo)
     if problems:
         return talk_start(request, session, given, problems, 422)
     forget_unfinished(session, now)
@@ -219,6 +228,24 @@ def find_talk(session: Db, talk_id: UUID) -> SalesTalk:
 
 
 Talk = Annotated[SalesTalk, Depends(find_talk)]
+
+
+@router.post("/talk/{talk_id}/language")
+def in_another_language(request: Request, session: Db, now: Now, talk: Talk, language: Annotated[str, Form()]):
+    """Only in the demo. The same talk begins again, and what was not saved is forgotten."""
+    if not request.app.state.demo or language not in NAMES:
+        raise HTTPException(404, "No such language")
+    project = project_of(session)
+    if talk.kind == "partner":
+        new = sales_partner.begin(session, project, session.get(Partner, talk.about), now, number=sample_phone(), language=language)
+    elif talk.kind == "review":
+        new = sales_review.begin(session, project, session.get(Enquiry, talk.about), now, language)
+    else:
+        new = sales_talk.begin(session, project, language, talk.phone, now)
+    if not is_saved(session, talk):
+        session.delete(talk)
+    session.commit()
+    return RedirectResponse(f"/sales/talk/{new.id}", 303)
 
 
 def as_call(talk: SalesTalk) -> dict:
@@ -422,7 +449,7 @@ def public_reviews(request: Request, session: Db, site: Behind):
         raise HTTPException(404, "This page is not open")
     query = select(BuyerReview).where(BuyerReview.site_id == site.id, BuyerReview.agreed, BuyerReview.approved_by != "")
     reviews = session.exec(query.order_by(BuyerReview.id.desc()).limit(MOST_SHOWN)).all()
-    reads = HINDI if request.cookies.get(LANGUAGE_COOKIE) == "hi" else ENGLISH
+    reads = spoken_here(request)
     short = {one.id: kept.text for one in reviews if one.language != reads and (kept := session.get(Translation, (one.summary, reads)))}
     page = {"project": project, "reviews": reviews, "short": short, "reads": reads, "site": site}
     return templates.TemplateResponse(request, "reviews.html", page)

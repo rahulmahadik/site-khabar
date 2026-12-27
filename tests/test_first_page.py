@@ -80,11 +80,15 @@ def test_two_taps_from_the_first_page_to_a_saved_record(page):
     expect(page.locator("#main")).to_contain_text("An electric wire is lying open")
 
 
-def test_two_taps_from_the_first_page_to_the_talk_of_a_buyer(page):
+def test_one_tap_from_the_first_page_to_the_talk_of_a_buyer(page):
     page.goto("/")
-    page.get_by_role("link", name="Talk as a buyer").click()
-    page.get_by_role("button", name="Start", exact=True).click()
+    page.get_by_role("button", name="Talk as a buyer").click()
     expect(page.locator("#log")).to_contain_text("Neem Tower")
+    page.get_by_label("Language of the talk").select_option("ta-IN")
+    expect(page.locator("#log")).to_contain_text("வணக்கம்")
+    page.go_back()
+    page.goto("/")
+    expect(page.get_by_role("button", name="Talk as a buyer")).to_be_enabled()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 

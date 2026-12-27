@@ -11,6 +11,7 @@ from sqlmodel import select
 from app import old_records, sales_partner, sales_review, sales_talk
 from app.languages import LANGUAGES
 from app.models import Ad, BuyerReview, Campaign, Change, Enquiry, Paper, Partner, SalesProject, SalesTalk, Site
+from app.sample_numbers import ONLY_SAMPLES
 from app.sample_site import fill
 from tests.conftest import BEARER, FRIDAY, PIN, SUPERVISOR, sign_in_as
 from tests.test_hindi import left_in_english, words_of_people
@@ -496,10 +497,9 @@ def test_a_registered_buyer_who_asks_again_stays_with_the_partner(register, talk
 
 
 def test_what_is_missing_is_asked(register):
-    assert line("partner_number") in register(("मीना", {"buyer_name": "Meena"}))
-    assert line("partner_flat") in register(("मीना", {"buyer_name": "Meena"}), ("शून्य शून्य शून्य शून्य एक शून्य शून्य दो नौ सात", {}))
-    page = register(("मीना", {"buyer_name": "Meena"}), ("0000 1002", {}))
-    assert line("not_clear") in page and line("partner_number") in page
+    assert line("partner_flat") in register(("मीना", {"buyer_name": "Meena"}))
+    page = register(("मीना", {"buyer_name": "Meena"}), ("शून्य शून्य शून्य शून्य एक शून्य शून्य दो नौ सात", {}), ("2 BHK", {"bedrooms": 2}))
+    assert "0 0 0 0 1 0 0 2 9 7" in page
 
 
 @pytest.mark.parametrize(("said", "flat"), [("त्यांना 3 BHK हवा आहे.", 3), ("३ बीएचके", 3), ("2bhk", 2), ("2 BHK या 3 BHK", None), ("0000 100 203 BHK", None), ("तीन", None)])
@@ -520,7 +520,7 @@ def test_a_partner_can_correct_and_can_say_no(register, db):
 def test_the_demo_takes_and_keeps_no_real_number(register, db):
     real = "9" + "8" * 9
     page = register((f"ग्राहक मीना, {real}", BUYER))
-    assert line("partner_sample") in page and real not in page
+    assert ONLY_SAMPLES in page and real not in page
     assert real not in str([one.talk for one in rows(db, SalesTalk)]) + str([one.noted for one in rows(db, SalesTalk)])
 
 
@@ -581,6 +581,9 @@ def test_a_partner_who_calls_the_sales_line_can_register(client, db, sarvam, par
         return client.post("/tools/sales", json=given, headers=BEARER).json()
 
     assert line("partner_who") in say()["say"]
+    assert line("partner_number") in say("मीना", buyer_name="Meena")["say"]
+    again = say("0000 1002")["say"]
+    assert line("not_clear") in again and line("partner_number") in again
     say(BROUGHT, **BUYER)
     assert say("हाँ")["status"] == "done" and rows(db, Enquiry)[0].partner_id == 1
 

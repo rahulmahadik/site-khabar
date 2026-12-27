@@ -2,7 +2,7 @@
 {% import "_ui.html" as ui with context %}
 {% block title %}Sales, Site Khabar{% endblock %}
 {% block main %}
-{% call ui.header("Sales", "Who asked for a flat, what they want and when they want to come.") %}{% if project %}<a href="/sales/talk" class="button">{{ icon("mic") }}<span>Talk as a buyer</span></a>{% endif %}{% endcall %}
+{% call ui.header("Sales", "Who asked for a flat, what they want and when they want to come.") %}{% if project %}{% if request.app.state.demo %}<form method="post" action="/sales/talk" data-busy="Connecting"><button class="button">{{ icon("mic") }}<span>Talk as a buyer</span></button></form>{% else %}<a href="/sales/talk" class="button">{{ icon("mic") }}<span>Talk as a buyer</span></a>{% endif %}{% endif %}{% endcall %}
 {% if not project %}
 <div class="panel">{% call ui.empty("handshake", "The facts sheet is empty", "The agent tells buyers only what stands there: the flats, the price from, the possession date and the RERA number.") %}{% if request.state.is_manager %}<a href="/sales/project" class="button">Fill it in</a>{% endif %}{% endcall %}</div>
 {% else %}

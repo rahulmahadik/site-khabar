@@ -25,7 +25,8 @@
     <input type="hidden" name="for_request" value="{{ for_request }}">
     {{ form.text("name", "Name", given, problems, required=true, maxlength=60) }}
     {{ form.text("phone", "Phone number", given, problems, type="tel", required=true, maxlength=20) }}
-    {{ form.choose("language", "Language", languages.items(), given if given else {"language": "hi-IN"}, problems) }}
+  {% include "_sample_number.html" %}
+    {{ form.choose("language", "Language", languages.items(), given, problems) }}
     {{ form.text("sells", "What they sell", given, problems, maxlength=120) }}
     {{ form.tick("agreed_to_calls", "They agreed to automated calls", given) }}
     <button class="button">Save</button>

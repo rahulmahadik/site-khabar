@@ -1,7 +1,7 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
 
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
@@ -68,6 +68,7 @@ from app.health import Health
 from app.limits import Counts
 from app.missed import free_unfinished_turns
 from app.outbound import Outbound
+from app.sample_numbers import ONLY_SAMPLES, RealNumber, no_real_numbers
 from app.samples import WithSamples
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.seed import seed
@@ -191,6 +192,14 @@ def add_error_pages(app: FastAPI) -> None:
         page = {"title": "The free tries are used up", "advice": "The ready sentences and everything else still work."}
         return templates.TemplateResponse(request, "error.html", page, 429)
 
+    @app.exception_handler(RealNumber)
+    def real_number(request: Request, _error: RealNumber):
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"detail": ONLY_SAMPLES}, 422)
+        if "HX-Request" in request.headers:
+            return templates.TemplateResponse(request, "_only_samples.html", {"words": ONLY_SAMPLES}, headers={"HX-Reswap": "beforeend"})
+        return templates.TemplateResponse(request, "error.html", {"title": "That did not work", "advice": ONLY_SAMPLES}, 422)
+
     @app.exception_handler(SarvamUnavailable)
     def sarvam_unavailable(_request: Request, _error: SarvamUnavailable):
         return PlainTextResponse("The voice service did not answer", status_code=503)
@@ -222,7 +231,7 @@ def create_app(
             with suppress(asyncio.CancelledError):
                 await task
 
-    app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None)
+    app = FastAPI(title="Site Khabar", lifespan=lifespan, openapi_url=None, dependencies=[Depends(no_real_numbers)])
     app.state.demo = demo
     # The first page of the demo is shown here. In the public demo a visitor's own copy is already past it.
     app.state.door = demo

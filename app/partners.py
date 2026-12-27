@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from pydantic import Field, field_validator
+from pydantic import Field, ValidationInfo, field_validator
 from sqlmodel import Session, select
 
 from app import sales_partner
@@ -16,6 +16,7 @@ from app.forms import ConsoleForm, Given, check
 from app.languages import NAMES
 from app.models import Enquiry, Partner, SalesProject
 from app.phones import is_full, typed_phone
+from app.sample_numbers import only_a_sample, sample_phone
 from app.templating import templates
 
 router = APIRouter(prefix="/sales/partners", dependencies=[Depends(signed_in), Depends(not_for_guests)])
@@ -30,10 +31,10 @@ class PartnerForm(ConsoleForm):
 
     @field_validator("phone")
     @classmethod
-    def full(cls, given: str) -> str:
+    def full(cls, given: str, info: ValidationInfo) -> str:
         if not is_full(given):
             raise ValueError("Enter a full phone number.")
-        return typed_phone(given)
+        return only_a_sample(typed_phone(given), info)
 
     @field_validator("language")
     @classmethod
@@ -91,12 +92,12 @@ def form_page(request: Request, given, problems, status: int = 200):
 
 @router.get("/new", dependencies=[Depends(manager_only)])
 def new_partner(request: Request):
-    return form_page(request, {"language": "hi-IN"}, {})
+    return form_page(request, {"language": "hi-IN", "phone": sample_phone() if request.app.state.demo else ""}, {})
 
 
 @router.post("/new", dependencies=[Depends(manager_only)])
 def add_partner(request: Request, session: Db, who: Who, given: Given):
-    form, problems = check(PartnerForm, given)
+    form, problems = check(PartnerForm, given, request.app.state.demo)
     if form and session.exec(select(Partner).where(Partner.phone == form.phone)).first():
         problems = {"phone": "This number is already in the list."}
     if problems:
@@ -114,11 +115,11 @@ def partner_page(request: Request, session: Db, partner: FoundPartner):
 
 
 @router.post("/{partner_id:int}/talk")
-def register_buyer(session: Db, now: Now, partner: FoundPartner):
+def register_buyer(request: Request, session: Db, now: Now, partner: FoundPartner):
     project = session.exec(select(SalesProject)).first()
     if project is None or partner.removed:
         raise HTTPException(409, "This partner cannot register a buyer")
-    talk = sales_partner.begin(session, project, partner, now)
+    talk = sales_partner.begin(session, project, partner, now, number=sample_phone() if request.app.state.demo else "")
     session.commit()
     return RedirectResponse(f"/sales/talk/{talk.id}", 303)
 

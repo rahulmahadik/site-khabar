@@ -17,9 +17,15 @@ document.addEventListener("submit", (event) => {
   if (question && !window.confirm(question)) return event.preventDefault();
   const button = event.submitter ?? event.target.querySelector("button");
   if (!busy || !button) return;
+  const before = [...button.childNodes];
   button.textContent = busy;
   // Only after the browser has read the form, because the value of a disabled button is not sent.
   setTimeout(() => (button.disabled = true));
+  // Whoever comes back with the back button can press it again.
+  addEventListener("pagehide", () => {
+    button.replaceChildren(...before);
+    button.disabled = false;
+  }, { once: true });
 });
 
 // The list of parts on a long page marks the one that was chosen.
