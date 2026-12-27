@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
 {% set steps = [("stock", "In stock"), ("price", "Price"), ("day", "Delivery"), ("charge", "Delivery charge")] %}
-{% macro row(label, shown, said=None) %}
-<div class="border-t border-line py-2.5"><div class="flex items-baseline justify-between gap-3"><dt class="text-sm text-muted">{{ label }}</dt><dd class="text-right font-semibold">{% if shown[1] %}<span class="tag {{ tone[shown[1]] }}">{{ shown[0] }}</span>{% else %}{{ shown[0] }}{% endif %}</dd></div>
+{% macro row(label, shown, said=None, late=False) %}
+<div class="border-t border-line py-2.5"><div class="flex items-baseline justify-between gap-3"><dt class="text-sm text-muted">{{ label }}</dt><dd class="text-right font-semibold">{% if shown[1] %}<span class="tag {{ tone[shown[1]] }}">{{ shown[0] }}</span>{% else %}{{ shown[0] }}{% endif %}{% if late %} <span class="tag {{ tone['wait'] }}">Later than needed</span>{% endif %}</dd></div>
 {% if said %}<dd class="mt-1 text-sm text-soft">{{ ui.words(said, original="text-xs text-muted") }}</dd>{% endif %}</div>
 {% endmacro %}
 {% macro talk(call) %}<ol class="mt-1 flex flex-col gap-2 text-sm">{% for said in call.talk %}<li class="rounded-xl px-3 py-2 {{ 'bg-fill' if said.who == 'line' else 'bg-info-soft' }}"><span class="block text-xs text-muted">{{ "The agent" if said.who == "line" else "Supplier" }}</span><span lang="{{ call.language | html_lang }}">{{ said.text }}</span></li>{% endfor %}</ol>{% endmacro %}
@@ -44,7 +44,7 @@
   <h2 id="confirm-title" class="text-lg font-semibold">Order from {{ chosen.supplier.name }}?</h2>
   <p class="mt-1">{{ asked }}</p>
   {% if chosen.condition %}{% call condition(chosen) %}<p class="mt-2 text-sm">The agent does not promise or pay this. It says so in the call. Settle it with them yourself.</p>{% endcall %}{% endif %}
-  <dl class="mt-3">{% for step, label in steps %}{{ row(label, chosen.facts[step]) }}{% endfor %}{% if chosen.sum is not none %}{{ row("Together, worked out here", (chosen.sum | money, "")) }}{% endif %}</dl>
+  <dl class="mt-3">{% for step, label in steps %}{{ row(label, chosen.facts[step], late=step == "day" and chosen.late) }}{% endfor %}{% if chosen.sum is not none %}{{ row("Together, worked out here", (chosen.sum | money, "")) }}{% endif %}</dl>
   {% if not chosen.call.confirmed %}<p class="notice-warn mt-3">They did not say yes when this was read back.</p>{% endif %}
   <p class="mt-3 text-sm text-muted">The agent calls again, reads this out and asks if it is still right. Without a clear yes nothing is ordered. The request is approved with the order.</p>
   <div class="mt-4 flex flex-col gap-3 sm:flex-row"><form method="post" action="/suppliers/asks/{{ ask.id }}/order" data-busy="Ordering"><input type="hidden" name="call_id" value="{{ chosen.call.id }}"><button class="button w-full">Yes, order it</button></form><a href="/suppliers/ask/{{ report.id }}" class="button-quiet">Go back</a></div>
@@ -60,7 +60,7 @@
     <article class="panel p-5" aria-label="{{ one.supplier.name }}">
       <div class="flex items-start justify-between gap-3"><h3 class="font-semibold">{{ one.supplier.name }}</h3><span class="tag {{ tone[one.status[1]] }}">{{ one.status[0] }}</span></div>
       {% if one.condition %}{{ condition(one) }}{% endif %}
-      {% if one.call.heard %}<dl class="mt-3">{% for step, label in steps %}{% if step == "stock" or one.can_pick or one.call.heard.get(step) %}{{ row(label, one.facts[step], one.words.get(step)) }}{% endif %}{% endfor %}
+      {% if one.call.heard %}<dl class="mt-3">{% for step, label in steps %}{% if step == "stock" or one.can_pick or one.call.heard.get(step) %}{{ row(label, one.facts[step], one.words.get(step), step == "day" and one.late) }}{% endif %}{% endfor %}
         {% if one.sum is not none %}{{ row("Together, worked out here", (one.sum | money, "")) }}{% endif %}</dl>{% endif %}
       {% if one.can_pick and not one.call.confirmed %}<p class="mt-2 text-sm text-accent">They did not say yes when this was read back.</p>{% endif %}
       {% if one.call.talk %}<details><summary class="link inline-flex min-h-11 cursor-pointer items-center text-sm">What was said in the call</summary>{{ talk(one.call) }}</details>{% endif %}

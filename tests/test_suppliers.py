@@ -95,6 +95,11 @@ def test_the_whole_way(demo, need, three, ask, db):
     for shown in ("₹390 each", "₹500", "₹20,000", "26 Dec", "₹19,000", "Answered, with a condition", "No answer", "390 rupees a bag, but send an advance", "Pick nobody"):
         assert shown in page, shown
     assert (page.count("Pick this one"), page.count("Pick anyway")) == (1, 1)
+    # Needed on the 26th. One brings it that day, the other a day later, and that stands on the card and in the box before the order.
+    cards = {name: page.split(f'aria-label="{name}"')[1].split("</article>")[0] for name in ("Sample Traders", "Sample Cement Depot")}
+    assert ["Later than needed" in one for one in cards.values()] == [False, True]
+    boxes = [demo.get(f"/suppliers/ask/{need.id}?pick={one.id}").text.split('id="confirm"')[1].split("</section>")[0] for one in (first, second)]
+    assert ["Later than needed" in one for one in boxes] == [False, True] and "27 Dec" in boxes[1]
     confirm = demo.get(f"/suppliers/ask/{need.id}?pick={first.id}").text.split('id="confirm"')[1].split("</section>")[0]
     for shown in ("Order from Sample Traders?", "Wants an advance first", "send an advance and I will confirm it", "The agent does not promise or pay this"):
         assert shown in confirm, shown
@@ -388,6 +393,8 @@ def test_the_usable_answers_are_compared():
     assert told(answers(one)) == []
     assert told(answers(one, two)) == [("Cheapest", ["Two"], "₹19,000", True, "", []), ("Fastest", ["One"], "26 Dec", False, "Wants an advance first", [])]
     assert told(answers(one, ("Two", 20000, 1, "", "yes"))) == [("Same price", [], "₹20,000", False, "", []), ("Same day", [], "26 Dec", False, "", [])]
+    # The fastest can be too late as well.
+    assert told(answers(two, ("Three", 21000, 3, "", "yes"))) == [("Cheapest", ["Two"], "₹19,000", True, "", []), ("Fastest", ["Two"], "27 Dec", True, "", [])]
     # A price that stayed unclear, or is for a part only, wins nothing.
     assert told(answers(one, two, ("Three", None, 3, "", "yes")))[0] == ("Cheapest", ["Two"], "₹19,000", True, "", ["Three"])
     assert told(answers(one, ("Part", 100, 1, "", "some"))) == []

@@ -244,6 +244,7 @@ def card(request: Request, session: Session, ask: SupplyAsk, call: SupplierCall)
     return {
         "call": call, "supplier": supplier, "status": status, "condition": condition, "words": words, "can_pick": may_be_picked(call),
         "facts": {step: shown(step, call.heard.get(step)) for step in STEPS}, "sum": whole_sum(ask, call),
+        "late": is_late(ask, call),
     }
 
 
@@ -302,24 +303,29 @@ def best_of(ask: SupplyAsk, cards: list[dict]) -> list[dict]:
         return []
     whole = [one for one in usable if one["call"].heard[STOCK]["is"] == "yes"]
     sums = [(one["sum"], one) for one in whole if one["sum"] is not None]
-    days = [(day, one) for one in whole if (day := day_of(one))]
+    days = [(day, one) for one in whole if (day := day_of(one["call"]))]
     found = []
     for name, same, given, show in (("Cheapest", "Same price", sums, rules.money), ("Fastest", "Same day", days, lambda day: f"{day:%d %b}")):
         if len(given) < 2:
             continue
         best = min(value for value, _ in given)
         winners = [one for value, one in given if value == best]
-        late = name == "Cheapest" and ask.needed_on and all(day_of(one) and day_of(one) > ask.needed_on for one in winners)
         found.append({
             "label": name if len(winners) < len(given) else same, "value": show(best), "names": [one["supplier"].name for one in winners] if len(winners) < len(given) else [],
-            "condition": len(winners) == 1 and winners[0]["condition"], "late": late, "left_out": [one["supplier"].name for one in usable if all(one is not other for _, other in given)],
+            "condition": len(winners) == 1 and winners[0]["condition"], "late": all(is_late(ask, one["call"]) for one in winners), "left_out": [one["supplier"].name for one in usable if all(one is not other for _, other in given)],
         })
     return found
 
 
-def day_of(one: dict) -> date | None:
-    day = one["call"].heard.get(DAY, {}).get("day")
+def day_of(call: SupplierCall) -> date | None:
+    day = call.heard.get(DAY, {}).get("day")
     return date.fromisoformat(day) if day else None
+
+
+def is_late(ask: SupplyAsk, call: SupplierCall) -> bool:
+    """They named a day after the one it is needed on."""
+    day = day_of(call)
+    return bool(day and ask.needed_on and day > ask.needed_on)
 
 
 @router.post("/ask/{report_id:int}")
