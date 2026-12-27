@@ -102,7 +102,8 @@ const once = (part, name, options) => new IntersectionObserver(([entry], watch) 
   watch.disconnect();
 }, options).observe(part);
 once(document.querySelector("[data-wall]"), "seen", { threshold: .35 });
-once(document.querySelector(".tongues"), "near", { rootMargin: "400px" });
+// These letters can make their part higher. That happens while it is still below, or what is read would move.
+addEventListener("scroll", () => document.querySelector(".tongues").classList.add("near"), { once: true });
 
 // A link that takes longer than half a second says that it is opening.
 document.addEventListener("click", (event) => {

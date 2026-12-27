@@ -98,6 +98,9 @@ def test_the_three_roles_stand_side_by_side(chrome, address, width):  # noqa: F8
     page = context.new_page()
     page.goto("/")
     page.locator("#roles").scroll_into_view_if_needed()
+    # The letters of the part above arrive after the first scroll.
+    page.wait_for_timeout(200)
+    page.evaluate("document.fonts.ready.then(() => true)")
     boxes = [card.bounding_box() for card in page.locator("a.role").all()]
     assert len(boxes) == 3 and max(box["y"] for box in boxes) - min(box["y"] for box in boxes) < 1
     assert boxes[0]["x"] < boxes[1]["x"] < boxes[2]["x"] and boxes[2]["x"] + boxes[2]["width"] <= width
