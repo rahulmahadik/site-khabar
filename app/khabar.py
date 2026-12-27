@@ -345,7 +345,8 @@ class Desk:
         is_new, (first, *others) = self.happened(since), sources
         text = self.told(key or ("danger" if is_new else "danger_since"), first.words or self.reader.read(""), day=self.date(rules.site_day(since)))
         # A danger can have become worse since the first told of it.
-        others = [one for one in others if one.words and one.words.first != (first.words and first.words.first)]
+        told = self.understood(first.words).strip(" .।") if first.words else ""
+        others = [one for one in others if one.words and self.understood(one.words).strip(" .।") not in ("", told)]
         if others:
             text = f"{text} {self.told('danger_also', max(others, key=lambda one: one.at).words)}"
         return Line(DANGER, text, sources, href, place, self.played(sources), is_urgent=True)

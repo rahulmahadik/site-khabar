@@ -404,6 +404,39 @@ def test_a_pin_is_covered_wherever_it_stands_in_the_sentence():
         assert covered(text) == text
 
 
+TEN = "9" + "0" * 9
+HALVES = TEN[:5], TEN[5:]
+
+
+@pytest.mark.parametrize("text", [
+    ", ".join(HALVES), " - ".join(HALVES), "/".join(HALVES), "+91 " + " ".join(HALVES), "0" + "-".join(HALVES), " ".join((*HALVES, "4821")), TEN,
+    "nine, eight, four, five, zero, one, two, three, four, five", "नौ आठ चार पाँच शून्य एक दो तीन चार पाँच",
+])
+def test_a_phone_number_is_covered_however_it_is_written(text):
+    assert covered(f"Call me on {text}") == "Call me on ••••"
+
+
+@pytest.mark.parametrize("text", [
+    "Asks for cotter pins, 5000 pieces", "The crane pin breaks at 1500 kg", "My PIN fails, I need 2000 rupees", "मेरा पिन नहीं चलता, 2000 रुपये चाहिए", "My PIN fails, pay ₹2000",
+    "Leave from 28.12.2026 10:30", "Leave 28-12-2026 - 30-12-2026", "2026-12-28 09:15", "Beams of 1200 2400 3600 mm", "Beams of 800 900 1000 mm", "Cement 1000 bags, sand 2500 bags",
+])
+def test_what_is_counted_paid_or_a_date_stays_readable(text):
+    assert covered(text) == text
+
+
+def test_only_the_pin_is_covered_beside_an_amount():
+    assert covered("The PIN is 4821. I need 2000 rupees.") == "The PIN is ••••. I need 2000 rupees."
+    assert covered("P.I.N. 4821") == "P.I.N. ••••"
+
+
+def test_the_same_danger_told_twice_is_said_once(quiet):
+    told(quiet, "safety", 1, danger=True, summary="तार", summary_en="A wire is open")
+    told(quiet, "safety", 2, danger=True, same_as=1, summary="तार", summary_en="A wire is open.")
+    told(quiet, "safety", 3, danger=True, summary="आग")
+    told(quiet, "safety", 4, danger=True, same_as=3, summary="धुआँ")
+    assert len(texts(quiet)) == 2 and not any("lso told" in text for text in texts(quiet))
+
+
 def test_no_number_of_a_person_gets_into_any_line_or_source(client, quiet):
     call, pin = "+15550100077", "My PIN is 4821"
     fields = {"summary": f"{pin}, call {call}", "summary_en": f"{pin}, call {call}"}
