@@ -88,7 +88,7 @@ def test_a_new_visitor_gets_through_by_taps(talk, language, answer, state):  # n
     assert [one["value"] for one in page.context.cookies() if one["name"] == "site_khabar_visitor"] == [one["value"] for one in before if one["name"] == "site_khabar_visitor"] != []
     # The story ends in the news, and the visitor's own answer is there at once.
     assert page.url.endswith("/khabar")
-    notice = page.locator("main .notice-warn strong")
+    notice = page.locator("main [data-your-answer]")
     expect(notice).to_be_in_viewport()
     assert notice.inner_text() == page.locator("#you summary [data-words]").inner_text() and "Ramesh Yadav" in notice.inner_text()
     page.go_back()

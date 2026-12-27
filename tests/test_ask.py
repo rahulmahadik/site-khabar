@@ -478,4 +478,4 @@ def test_the_id_goes_into_the_settings_file(tmp_path, before, after):
 def test_the_instructions_name_only_pages_that_exist():
     words = make_agent.INSTRUCTIONS.read_text("utf-8")
     named = set(re.findall(r"(?<![\w.])/[a-z-]+(?:/[a-z]+)?", words))
-    assert named == set(ask.PAGES) - {"/search", "/summary", "/gear", "/voice", "/changes", "/print/week"} and Path("app/ask.py").exists()
+    assert named == set(ask.PAGES) - {"/search", "/summary", "/gear", "/voice", "/changes", "/print/week", "/khabar"} and Path("app/ask.py").exists()

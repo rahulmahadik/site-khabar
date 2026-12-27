@@ -41,7 +41,7 @@ reports back.</h1>
     {% if request.app.state.last_page %}<div class="back"><a href="{{ request.app.state.last_page }}" data-opening="Opening"><span data-label>Continue where you were</span></a>{% if request.app.state.visitor %}<form method="post" action="/logout"><button>Start fresh</button></form>{% endif %}</div>
     {% elif request.query_params.get("cookies") == "off" %}<p class="note" role="status">Your copy was not found. Choose again to start a new one. If this comes back, allow cookies.</p>
     {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{% if request.state.copy_is_gone %}Your earlier copy is gone. Press a button to start a new one.{% else %}<span>Tap through it in under a minute.</span> <span>No sign up. No microphone needed.</span> <span>You play the worker. No real calls are made.</span>{% endif %}</p>{% endif %}
-    <p class="does">Say the day’s work once. It tells each worker in their own language, so nobody has to remember, write or chase.</p>
+    <p class="does">Say the day’s work once, and nobody has to remember, write or chase. The agent writes “done” only when the worker says so.</p>
     <p class="also"><a href="/try" data-opening="Opening"><span data-label>Talk as a worker</span></a><a href="/today" data-opening="Opening"><span data-label>See the manager’s screen</span></a></p>
     <p class="built"><a href="#how"><span>Built with Sarvam</span>{% for product, does in [("Voice Agents", "take calls"), ("Saaras", "hears"), ("Prism", "sorts"), ("Sarvam 105B", "writes"), ("Bulbul", "speaks")] %}<b>{{ product }} <small>{{ does }}</small></b>{% endfor %}<b>and 6 more</b></a></p>
   </div>

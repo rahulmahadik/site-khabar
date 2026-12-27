@@ -35,6 +35,7 @@ from app.reading import Reader, Words, html
 from app.round_words import hindi_of, known
 from app.sites import this_site
 from app.stock import levels
+from app.story import at_step
 from app.templating import templates
 from app.topics import ISSUES, NEED_ANSWER
 
@@ -517,8 +518,10 @@ class Desk:
     def put_off_issue(self, report: Report, first: date, again: list[Report]) -> Line:
         is_mine = (report.routed_to == "manager") == self.manager
         line = self.says("says", WAITING, report, self.with_repeats(report, again), "/issues", "Open in Issues")
-        text = f"{line.text} {self.waits('waits_you' if is_mine else f'waits_{report.routed_to}', first)}"
-        return replace(line, text=text, is_step=True, is_yours=is_mine)
+        waits = self.waits("waits_you" if is_mine else f"waits_{report.routed_to}", first)
+        # Otherwise the days here and the age of the issue would not fit together.
+        again = f"{self.texts['opened_again']} " if report.decided_at and first < rules.site_day(self.now) else ""
+        return replace(line, text=f"{line.text} {again}{waits}", is_step=True, is_yours=is_mine)
 
     def tasks_put_off(self) -> dict[tuple[int, str], list[TaskCall]]:
         """Tasks that the worker called not finished on an earlier day, and that are still on the plan and not done."""
@@ -694,7 +697,7 @@ def khabar_page(request: Request, session: Db, outbound: Phones, now: Now, day: 
         "news": news, "most_shown": MOST_SHOWN, "heard": {line.key for line in news.spoken},
         "day": day, "is_today": day == today, "days": [today - timedelta(days=ago) for ago in range(CHIPS)], "demo": demo, "language": reader.language,
         "silent": why_silent(request, news, reader.language), "first_played": first_played,
-    }
+    } | (at_step(3) if first_played and day == today else {})
     return templates.TemplateResponse(request, "khabar.html", page)
 
 
