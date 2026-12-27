@@ -1,6 +1,14 @@
 {# Everything below the first screen of the start page: one idea on each part. #}
 <section class="jobs" aria-labelledby="jobs">
-  <h2 id="jobs">Put off all day. Done in one call.</h2>
+  <div class="beside">
+  <div>
+    <h2 id="jobs">Put off all day. Done in one call.</h2>
+    <p class="lead">The supervisor does not put off asking, the worker does not put off telling, the office does not put off writing it down.</p>
+    <p>Workers can call too. They say the day, the overtime and what they need, and one yes saves it.</p>
+    <a class="pill" href="/try" data-opening="Opening"><span data-label>Talk as a worker</span></a>
+  </div>
+  {% include "_start_call.html" %}
+  </div>
   <p class="lead"><span>Tap a card and a call opens. The worker says this sentence in Hindi, and you see the answer.</span> <span>No microphone needed.</span></p>
   <ul>
     {% for key, title, then, picture in [
@@ -18,21 +26,14 @@
   </ul>
 </section>
 
-<section class="people" aria-labelledby="people">
-  <h2 id="people">One agent for the whole site</h2>
-  <ul>
-    {% for who, name, can, place, press in [
-      ("worker", "Worker", ["Attendance, overtime and wages", "Leave, an advance, material", "Report a danger"], "/try", "Talk as a worker"),
-      ("supervisor", "Supervisor", ["Daily report by voice", "Plan tomorrow’s work", "Check what is unclear"], "/reports/new", "Speak the daily report"),
-      ("manager", "Manager", ["Approve requests, see wages", "Read documents, write advertisements", "Ask about the site"], "/help#ask", "Ask Site Khabar"),
-      ("supplier", "Supplier", ["Tell stock, price and day", "Talk in your own language", "Confirm the order"], "/ask-suppliers", "Ask suppliers for cement"),
-      ("buyer", "Buyer and partner", ["Ask about a flat", "Visit, then review it", "Partners register a buyer"], "/sales/talk#line", "Talk as a buyer")] %}
-    <li class="{{ who }}"><div class="who">{% include "_person.html" %}</div><div class="can"><h3>{{ name }}</h3><ul>{% for one in can %}<li>{{ one }}</li>{% endfor %}</ul></div>
-      {% if who == "buyer" %}<form method="post" action="{{ place }}"><button class="press-it">{{ press }}</button></form>{% else %}<a class="press-it" href="{{ place }}" data-opening="Opening"><span data-label>{{ press }}</span></a>{% endif %}</li>{% endfor %}
-    <li class="asks"><h3>{{ icon("message-circle-question-mark") }}<span>Ask Site Khabar</span><small>New</small></h3>
-      <div><p class="mine">Is there enough cement?</p>
-      <p class="theirs"><span>Cement is low with only 15 bags left.</span><small>Looked at: Stock and supplier offers</small></p></div></li>
-  </ul>
+<section class="alarm" aria-labelledby="alarm">
+  <div>
+    <p class="sign">{{ icon("triangle-alert") }}</p>
+    <h2 id="alarm">A danger does not wait.</h2>
+    <p class="lead">The agent asks at once. One yes, and the manager gets the alert.</p>
+    <a class="pill" href="/try?say=danger" data-opening="Opening"><span data-label>Report a danger</span></a>
+  </div>
+  <a class="clip" href="{{ asset("start/danger.mp4") }}" data-clip><img src="{{ asset("start/danger.webp") }}" width="960" height="540" loading="lazy" alt="A worker reports an open wire in Bengali, and the manager gets the alert"><span>Watch, 15 seconds</span></a>
 </section>
 
 <section class="tongues" aria-labelledby="tongues">
@@ -45,37 +46,39 @@
   <p class="spoken" id="spoken" aria-live="polite" hidden></p>
 </section>
 
-<section class="alarm" aria-labelledby="alarm">
-  <div>
-    <p class="sign">{{ icon("triangle-alert") }}</p>
-    <h2 id="alarm">A danger does not wait.</h2>
-    <p class="lead">The agent asks at once. One yes, and the manager gets the alert.</p>
-    <a class="pill" href="/try?say=danger" data-opening="Opening"><span data-label>Report a danger</span></a>
-  </div>
-  <a class="clip" href="{{ asset("start/danger.mp4") }}" data-clip><img src="{{ asset("start/danger.webp") }}" width="960" height="540" loading="lazy" alt="A worker reports an open wire in Bengali, and the manager gets the alert"><span>Watch, 15 seconds</span></a>
+<section class="roles" id="roles" aria-labelledby="roles-title">
+  <h2 id="roles-title">Who are you on the site?</h2>
+  <ul>
+    {% for who, name, task, can, place in [
+      ("worker", "Worker", "Talk to it", ["Attendance, overtime and wages", "Leave, an advance, material", "Report a danger"], "/try"),
+      ("supervisor", "Supervisor", "Give out work", ["Say who does what", "See how far it is", "Daily report by voice"], "/work-round"),
+      ("manager", "Manager", "See the day", ["Approve requests, see wages", "Dangers at the top", "Ask about the site"], "/today")] %}
+    <li><a class="role {{ who }}" href="{{ place }}" data-opening="Opening"><span class="who">{% include "_person.html" %}</span><b>{{ name }}</b><span class="can">{% for one in can %}<span>{{ one }}</span>{% endfor %}</span><span class="press-it" data-label>{{ task }}</span></a></li>{% endfor %}
+  </ul>
 </section>
 
-<section class="wall" aria-labelledby="wall" data-wall>
-  <h2 id="wall">Are you safe?</h2>
-  <p class="lead">In an emergency every worker can be asked by phone. Whoever needs help comes first. Tested without real calls.</p>
-  <ul class="counts"><li class="hurt"><b>1</b> <span>needs help</span></li><li class="quietly"><b>2</b> <span>no answer yet</span></li><li class="fine"><b>21</b> <span>safe</span></li></ul>
-  <div class="faces" role="img" aria-label="24 faces: 21 are safe, 1 needs help, 2 have not answered">
-    {% for n in range(24) %}<span class="{{ "hurt" if n == 0 else "quietly" if n in (1, 2) else "fine" }}" style="--n:{{ (n * 7) % 24 }}">{% with id = n + 11, worried = n == 0 %}{% include "_face.html" %}{% endwith %}<i>{{ "!" if n == 0 else "?" if n in (1, 2) else icon("check") }}</i></span>{% endfor %}
-  </div>
-  <p class="small">Sample data.</p>
-</section>
-
-<section class="flats" aria-labelledby="flats">
-  <div>
-    <h2 id="flats">Interested in buying a flat?</h2>
-    <p class="lead">Ask in your own language. The sales team gets your enquiry in writing.</p>
-    <form method="post" action="/sales/talk#line" data-busy="Opening"><button class="pill"><span>Talk as a buyer</span></button></form>
-    <p class="small">The agent tells only what is on the facts sheet.</p>
-  </div>
+<section class="all" id="all" aria-labelledby="all-title">
+  <h2 id="all-title">All it can do</h2>
+  <p class="lead"><span>Workers, supervisors, managers and suppliers just talk.</span> <span>Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.</span> <span>On the phone, in the browser and in the app.</span></p>
+  <div class="tiles">
+    <article><h3>Supervisor</h3><ul>{% for one in ["Daily report by voice", "Plan tomorrow’s work", "Check what is unclear"] %}<li>{{ one }}</li>{% endfor %}</ul><a href="/reports/new" data-opening="Opening"><span data-label>Speak the daily report</span></a></article>
+    <article><h3><span>Ask Site Khabar</span></h3><p class="mine">Is there enough cement?</p><p class="theirs"><span>Cement is low with only 15 bags left.</span><small>Looked at: Stock and supplier offers</small></p><a href="/help#ask" data-opening="Opening"><span data-label>Ask Site Khabar</span></a></article>
+    <article><h3>Supplier</h3><ul>{% for one in ["Tell stock, price and day", "Talk in your own language", "Confirm the order"] %}<li>{{ one }}</li>{% endfor %}</ul><a href="/ask-suppliers" data-opening="Opening"><span data-label>Ask suppliers for cement</span></a></article>
+    <article class="wide"><h3>Interested in buying a flat?</h3><p>Ask in your own language. The sales team gets your enquiry in writing.</p>
   <div class="asked">
     <p class="quote"><span lang="hi">दो बीएचके चाहिए, बजट पैंसठ लाख। शनिवार को देखने आएँगे।</span><small>I am looking for a 2 BHK, my budget is 65 lakh. We will come to see it on Saturday.</small></p>
     <ul><li><i>{{ icon("house") }}</i><b>2 BHK</b></li><li><i>₹</i><b>₹65 lakh</b></li><li><i>{{ icon("calendar-check") }}</i><b>Saturday</b></li></ul>
   </div>
+      <form method="post" action="/sales/talk#line" data-busy="Opening"><button><span>Talk as a buyer</span></button></form><p class="small">The agent tells only what is on the facts sheet.</p></article>
+    <article><h3>Partners, papers, advertisements</h3><ul>{% for one in ["Partners register a buyer", "Visit, then review it", "Read documents, write advertisements"] %}<li>{{ one }}</li>{% endfor %}</ul><a href="/sales" data-opening="Opening"><span data-label>Open the sales page</span></a></article>
+    <article class="wall" data-wall><h3>Are you safe?</h3><p>In an emergency every worker can be asked by phone. Whoever needs help comes first. Tested without real calls.</p>
+  <ul class="counts"><li class="hurt"><b>1</b> <span>needs help</span></li><li class="quietly"><b>2</b> <span>no answer yet</span></li><li class="fine"><b>21</b> <span>safe</span></li></ul>
+  <div class="faces" role="img" aria-label="24 faces: 21 are safe, 1 needs help, 2 have not answered">
+    {% for n in range(24) %}<span class="{{ "hurt" if n == 0 else "quietly" if n in (1, 2) else "fine" }}" style="--n:{{ (n * 7) % 24 }}">{% with id = n + 11, worried = n == 0 %}{% include "_face.html" %}{% endwith %}<i>{{ "!" if n == 0 else "?" if n in (1, 2) else icon("check") }}</i></span>{% endfor %}
+  </div>
+      <p class="small">Sample data.</p></article>
+  </div>
+  <p class="links">{% for path, name in [("/attendance", "Attendance"), ("/wages", "Wages"), ("/issues", "Issues"), ("/visitors", "Visitors"), ("/sales", "Sales"), ("/help", "Help")] %}<a href="{{ path }}">{{ name }}</a>{% endfor %}</p>
 </section>
 
 <section class="app" aria-labelledby="app">
@@ -112,12 +115,13 @@
 
 <section class="last" aria-labelledby="last">
   <h2 id="last">Try it now.</h2>
-  <div class="go"><a class="big" href="/try" data-opening="Opening">{{ icon("mic") }}<span data-label>Talk as a worker</span></a></div>
+  <div class="go"><a class="big" href="/work-round/story" data-opening="Opening">{{ icon("chevron-right") }}<span data-label>Play the story</span></a><a class="quiet" href="/try" data-opening="Opening">{{ icon("mic") }}<span data-label>Talk as a worker</span></a></div>
   <ul class="notes">
     <li>Everything here is sample data, and nobody is called.</li>
+    <li>The same agent could serve other teams in the field, such as internet technicians. It is built and shown for building sites only.</li>
     {% if request.app.state.visitor %}<li>You get your own private copy. Unused for two hours, it is deleted.</li>
     <li>The real phone number is in the hackathon entry, for the judges.</li>{% endif %}
   </ul>
-  <p class="links">{% for path, name in [("/attendance", "Attendance"), ("/wages", "Wages"), ("/issues", "Issues"), ("/visitors", "Visitors"), ("/sales", "Sales"), ("/help", "Help")] %}<a href="{{ path }}">{{ name }}</a>{% endfor %}<a href="https://github.com/rahulmahadik/site-khabar" target="_blank" rel="noopener">The code on GitHub</a></p>
+  <p class="links"><a href="https://github.com/rahulmahadik/site-khabar" target="_blank" rel="noopener">The code on GitHub</a></p>
   {% include "_footer.html" %}
 </section>

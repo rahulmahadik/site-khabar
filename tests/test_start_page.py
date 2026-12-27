@@ -17,6 +17,7 @@ from app.templating import STATIC
 from app.voice import who_did_what
 from tests.test_demo import demo  # noqa: F401
 from tests.test_first_page import address, chrome  # noqa: F401
+from tests.test_story import play
 
 PRODUCTS = ["Voice Agents", "Saaras", "Prism", "Sarvam 105B", "Token Factory", "Bulbul", "Mayura", "Dictate", "Document AI",
             "Content Studio", "Cowork"]
@@ -24,8 +25,10 @@ PRODUCTS = ["Voice Agents", "Saaras", "Prism", "Sarvam 105B", "Token Factory", "
 
 def test_a_reader_without_scripts_gets_every_part(demo):  # noqa: F811
     page = " ".join(unescape(demo.get("/").text).split())
-    for words in ("One call, and the day’s small jobs are done.", "Put off all day.", "Speak the way you speak at home.",
-                  "The whole site in your pocket.", "How well it works", "One agent for the whole site", "A phone app for the worker and the manager", *PRODUCTS):
+    assert "such as internet technicians. It is built and shown for building sites only." in page
+    for words in ("Say it once. The site reports back.", "Put off all day.", "On a site, work is not refused, it is put off",
+                  "The agent asks today, so nobody has to remember, write or chase.", "Speak the way you speak at home.",
+                  "The whole site in your pocket.", "How well it works", "Who are you on the site?", "All it can do", "A phone app for the worker and the manager", *PRODUCTS):
         assert words in page, words
     assert len(re.findall("<h1", page)) == 1
     for key in ON_THE_CARDS:
@@ -51,11 +54,62 @@ def test_the_phone_line_and_the_talk_in_the_browser_are_told_apart(demo):  # noq
     assert "The number of the phone line is in the hackathon entry, for the judges, and both use the same app." in Path("README.md").read_text("utf-8")
 
 
+# Every place inside the app that the start page has ever led to, and the two of the story.
+LINKS = {"/try", "/today", "/reports/new", "/help#ask", "/ask-suppliers", "/sales", "/attendance", "/wages", "/issues", "/visitors", "/help", "/work-round", "/work-round/story",
+         *(f"/try?say={key}" for key in ON_THE_CARDS)}
+
+
+def test_no_place_is_lost_and_each_opens(demo):  # noqa: F811
+    page = demo.get("/").text.partition('<div id="corner"')[0]
+    assert {link for link in re.findall(r'href="(/[^"]*)"', page) if not link.startswith("/static")} == LINKS
+    assert 'action="/sales/talk#line"' in page
+    for link in LINKS:
+        assert demo.get(link).status_code == 200, link
+
+
+def test_the_first_screen_says_what_it_does_and_why_it_helps(chrome, address):  # noqa: F811
+    context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block", reduced_motion="reduce")
+    page = context.new_page()
+    page.goto("/")
+    for words in ("Say it once.", "Play the story", "You play the worker, and no phone rings.", "brings you one list", "it is put off", "asks today"):
+        box = page.get_by_text(words).first.bounding_box()
+        assert box["y"] >= 0 and box["y"] + box["height"] <= 844, words
+    # One main button, everything else is a quiet link.
+    assert page.locator(".first .go a").count() == 1
+    context.close()
+
+
+@pytest.mark.parametrize("language, press", [("en", "Play the story"), ("hi", "कहानी चलाएँ")])
+def test_from_the_first_screen_into_the_story(chrome, address, language, press):  # noqa: F811
+    context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block")
+    context.add_cookies([{"name": "site_khabar_language", "value": language, "url": address}])
+    page = context.new_page()
+    page.goto("/")
+    page.get_by_role("link", name=press).first.click()
+    page.wait_for_url("**/work-round/story")
+    assert play(page, 1) <= 7
+    expect(page.locator("tbody tr").first).to_contain_text("Ramesh Yadav")
+    context.close()
+
+
+@pytest.mark.parametrize("width", [320, 360, 390, 412, 740, 768, 844, 1024, 1440])
+def test_the_three_roles_stand_side_by_side(chrome, address, width):  # noqa: F811
+    context = chrome.new_context(viewport={"width": width, "height": 800}, base_url=address, service_workers="block", reduced_motion="reduce")
+    page = context.new_page()
+    page.goto("/")
+    page.locator("#roles").scroll_into_view_if_needed()
+    boxes = [card.bounding_box() for card in page.locator("a.role").all()]
+    assert len(boxes) == 3 and len({round(box["y"]) for box in boxes}) == 1
+    assert boxes[0]["x"] < boxes[1]["x"] < boxes[2]["x"] and boxes[2]["x"] + boxes[2]["width"] <= width
+    assert [card.get_attribute("href") for card in page.locator("a.role").all()] == ["/try", "/work-round", "/today"]
+    context.close()
+
+
 @pytest.mark.parametrize("place, shown", [
-    ("/try", "data-mic"), ("/reports/new", "Use a ready example"), ("/help#ask", 'id="ask"'), ("/ask-suppliers", "Whom should the agent ask?"),
+    ("/try", "data-mic"), ("/reports/new", "Use a ready example"), ("/work-round", "Work round"), ("/help#ask", 'id="ask"'), ("/ask-suppliers", "Whom should the agent ask?"),
 ])
 def test_each_person_has_a_button_to_their_own_part(demo, place, shown):  # noqa: F811
-    assert f'href="{place}"' in demo.get("/").text.partition('id="people"')[2].partition("</section>")[0]
+    assert f'href="{place}"' in demo.get("/").text.partition('id="roles"')[2].partition('class="app"')[0]
     page = demo.get(place)
     assert page.status_code == 200 and shown in page.text
     if place == "/ask-suppliers":
@@ -63,7 +117,7 @@ def test_each_person_has_a_button_to_their_own_part(demo, place, shown):  # noqa
 
 
 def test_a_buyer_talks_with_one_press(demo):  # noqa: F811
-    assert '<form method="post" action="/sales/talk#line"><button class="press-it">Talk as a buyer</button>' in demo.get("/").text
+    assert '<form method="post" action="/sales/talk#line" data-busy="Opening"><button><span>Talk as a buyer</span></button></form>' in demo.get("/").text
     assert demo.post("/sales/talk").status_code == 200
 
 

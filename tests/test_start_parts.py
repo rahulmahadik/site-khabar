@@ -72,7 +72,7 @@ def test_each_part_has_its_own_ground_space_and_heading(start, theme, language):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), size
         assert page.evaluate(CUT_OFF) == [], size
         parts = page.evaluate(PARTS)
-        assert len(parts) == 10
+        assert len(parts) == 9
         for one in parts:
             where = f"{one['name']} at {size}"
             assert one["titles"] == 1 and one["readable"] >= 4.5, f"{where}: {one['readable']}"
@@ -85,7 +85,7 @@ def test_each_part_has_its_own_ground_space_and_heading(start, theme, language):
 
 
 def test_the_dark_theme_of_the_other_pages_is_kept_on_the_start_page(start):
-    ground = "getComputedStyle(document.querySelector('.people')).backgroundColor"
+    ground = "getComputedStyle(document.querySelector('.roles')).backgroundColor"
     bright, dark = start(), start(theme="dark")
     assert bright.evaluate(ground) == "rgb(247, 234, 208)" and dark.evaluate(ground) == "rgb(44, 64, 95)"
 
@@ -125,7 +125,7 @@ def test_after_the_tap_the_talk_says_whose_words_they_are(start, language, note)
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-@pytest.mark.parametrize("language, offer", [("en", "Show the tour"), ("hi", "परिचय दिखाएँ")])
+@pytest.mark.parametrize("language, offer", [("en", "Show the tour"), ("hi", "टूर दिखाएँ")])
 def test_the_managers_page_only_offers_the_tour(start, theme, language, offer):
     page = start(language, theme)
     # On a small screen the menu at the side opens closed.

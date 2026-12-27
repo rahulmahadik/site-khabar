@@ -121,7 +121,7 @@ def test_the_goodbye_does_not_ask_for_an_answer(chrome, address, monkeypatch):  
 def test_two_taps_from_the_first_page_to_a_saved_record(page):
     page.goto("/")
     expect(page).to_have_title("Site Khabar, live demo")
-    for choice in ("Talk as a worker", "See the manager’s screen"):
+    for choice in ("Play the story", "Talk as a worker", "See the manager’s screen"):
         expect(page.get_by_role("link", name=choice).first).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate(SMALL) == []
@@ -138,10 +138,9 @@ def test_two_taps_from_the_first_page_to_a_saved_record(page):
     expect(page.locator("#main")).to_contain_text("An electric wire is lying open")
 
 
-@pytest.mark.parametrize("part", ["One agent for the whole site", "Interested in buying a flat?"])
-def test_one_tap_from_the_first_page_to_the_talk_of_a_buyer(page, part):
+def test_one_tap_from_the_first_page_to_the_talk_of_a_buyer(page):
     page.goto("/")
-    button = page.get_by_role("region", name=part).get_by_role("button", name="Talk as a buyer")
+    button = page.get_by_role("region", name="All it can do").get_by_role("button", name="Talk as a buyer")
     button.click()
     expect(page.locator("#log")).to_contain_text("Neem Tower")
     page.wait_for_load_state()
@@ -159,9 +158,8 @@ WIDE = "Verdana, 'DejaVu Sans'"
 
 @pytest.mark.parametrize("font", ["system-ui", WIDE], ids=["own", "wide"])
 @pytest.mark.parametrize("size", [(1440, 900), (1280, 600), (1024, 600), (700, 600), (390, 664), (360, 640), (320, 568)])
-@pytest.mark.parametrize("choice", ["Talk as a worker", "See the manager’s screen"])
-def test_the_first_press_opens_what_was_chosen(chrome, address, size, choice, font):  # noqa: F811
-    """Both choices are in sight at once and stay in place while the fonts are still on their way."""
+def test_the_first_press_opens_the_story(chrome, address, size, font):  # noqa: F811
+    """The one main button is in sight at once and stays in place while the fonts are still on their way."""
     context = chrome.new_context(viewport={"width": size[0], "height": size[1]}, base_url=address, service_workers="block")
     page = context.new_page()
     held = []
@@ -173,7 +171,7 @@ def test_the_first_press_opens_what_was_chosen(chrome, address, size, choice, fo
     page.route(re.compile(r"\.css"), with_font)
     page.route(re.compile(r"\.woff2"), lambda route: held.append(route))
     page.goto("/", wait_until="commit")
-    link = page.get_by_role("link", name=choice).first
+    link = page.get_by_role("link", name="Play the story").first
     while not page.evaluate("performance.getEntriesByName('first-contentful-paint').length"):
         page.wait_for_timeout(50)
     before = link.bounding_box()
@@ -188,7 +186,7 @@ def test_the_first_press_opens_what_was_chosen(chrome, address, size, choice, fo
     assert link.bounding_box() == before
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.mouse.click(before["x"] + before["width"] / 2, before["y"] + before["height"] / 2)
-    page.wait_for_url(re.compile("/(try|today)$"))
+    page.wait_for_url(re.compile("/work-round/story$"))
     context.close()
 
 
@@ -201,10 +199,10 @@ def test_a_slow_opening_says_so_and_needs_no_second_press(chrome, address, size)
     held = []
     page.route("**/today", held.append)
     page.evaluate("""() => {
-        const label = document.querySelector('a[href="/today"] [data-label]');
+        const label = document.querySelector('.also a[href="/today"] [data-label]');
         new MutationObserver(() => localStorage.setItem("said", (localStorage.getItem("said") ?? "") + label.textContent)).observe(label, { childList: true });
     }""")
-    page.locator('a[href="/today"]').click(no_wait_after=True)
+    page.locator('.also a[href="/today"]').click(no_wait_after=True)
     page.wait_for_timeout(900)
     held[0].continue_()
     page.unroute("**/today")

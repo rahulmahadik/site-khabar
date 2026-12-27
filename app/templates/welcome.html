@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e1626">
   <title>Site Khabar, live demo</title>
-  <meta name="description" content="The voice AI agent for construction sites. Workers, supervisors, managers and suppliers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English. On the phone, in the browser and in the app.">
+  <meta name="description" content="The voice AI agent for a building site. The supervisor says the work once. The agent tells every worker in their own language, asks how it went, and brings back one list. Also attendance, requests, safety and materials, in ten Indian languages and English.">
   <link rel="icon" href="{{ asset('logo.svg') }}" type="image/svg+xml">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Site Khabar">
-  <meta property="og:description" content="The voice AI agent for construction sites. Workers, supervisors, managers and suppliers just talk.">
+  <meta property="og:description" content="Say it once. The site reports back. The voice AI agent gives out the work, asks every worker in their own language, and brings back one list.">
   <meta property="og:image" content="{{ request.base_url }}{{ asset('start/share.jpg')[1:] }}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -31,39 +31,38 @@
     {% with language_button = "language", language_label = "" %}{% include "_language.html" %}{% endwith %}
   </header>
   <div class="say">
-    <h1>One call, and
-the day’s small
-jobs are done.</h1>
-    <p class="short"><span>The voice AI agent for construction sites.</span></p>
+    <h1>Say it once.
+The site
+reports back.</h1>
+    <p class="short">The voice AI agent for a building site.</p>
     <div class="go">
-      <a class="big" href="/try" data-opening="Opening">{{ icon("mic") }}<span data-label>Talk as a worker</span></a>
-      <a class="quiet" href="/today" data-opening="Opening"><span data-label>See the manager’s screen</span></a>
+      <a class="big" href="/work-round/story" data-opening="Opening">{{ icon("chevron-right") }}<span data-label>Play the story</span></a>
     </div>
-    <p class="long"><span>Workers, supervisors, managers and suppliers just talk.</span> <span>Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.</span> <span>On the phone, in the browser and in the app.</span></p>
     {% if request.app.state.last_page %}<div class="back"><a href="{{ request.app.state.last_page }}" data-opening="Opening"><span data-label>Continue where you were</span></a>{% if request.app.state.visitor %}<form method="post" action="/logout"><button>Start fresh</button></form>{% endif %}</div>
     {% elif request.query_params.get("cookies") == "off" %}<p class="note" role="status">Your copy was not found. Choose again to start a new one. If this comes back, allow cookies.</p>
-    {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{{ "Your earlier copy is gone. Press a button to start a new one." if request.state.copy_is_gone else "No sign up. No microphone needed." }}</p>{% endif %}
+    {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{% if request.state.copy_is_gone %}Your earlier copy is gone. Press a button to start a new one.{% else %}<span>No sign up. No microphone needed.</span> <span>You play the worker, and no phone rings.</span>{% endif %}</p>{% endif %}
+    <p class="does">It gives out the work, asks every worker in their own language, and brings you one list.</p>
+    <p class="long"><span>On a site, work is not refused, it is put off: I will tell you tomorrow, I will write it down later, I will call them in the evening.</span> <b>The agent asks today, so nobody has to remember, write or chase.</b></p>
+    <p class="also"><a href="/try" data-opening="Opening"><span data-label>Talk as a worker</span></a><a href="/today" data-opening="Opening"><span data-label>See the manager’s screen</span></a></p>
     <p class="built"><a href="#how"><span>Built with Sarvam</span>{% for product, does in [("Voice Agents", "take calls"), ("Saaras", "hears"), ("Prism", "sorts"), ("Sarvam 105B", "writes"), ("Bulbul", "speaks")] %}<b>{{ product }} <small>{{ does }}</small></b>{% endfor %}<b>and 6 more</b></a></p>
   </div>
-  <figure class="play" id="play">
-    <figcaption class="only-read">A call, and what the manager sees at the same moment</figcaption>
+  <figure class="play round" data-play="[400, 3000, 3900, 5200, 6300, 7400]" data-again="14000">
+    <figcaption class="only-read">The supervisor says the work once, each worker is told and asked in their own language, and the answers come to one list. Sample data.</figcaption>
     {% include "_worker_drawing.html" %}
-    <div class="desk">
-      <p class="top"><b>Today on site</b><small>Neem Tower</small></p>
-      <div class="row earlier">{% with id = 3 %}{% include "_face.html" %}{% endwith %}<p><b>Imran Ali</b><small>Half day</small></p><i class="tick">{{ icon("check") }}</i></div>
-      <div class="row" data-at="7">{% with id = 1 %}{% include "_face.html" %}{% endwith %}<p><b>Ramesh Yadav</b><small>Full day, 2 h overtime</small></p><i class="tick">{{ icon("check") }}</i></div>
-      <div class="ask" data-at="7"><small>Request, Ramesh Yadav</small><b>₹2,000</b><small>Advance</small><p><span>Approve</span><span>Refuse</span></p></div>
-    </div>
     <div class="phone"><div class="screen">
-      <p class="mine" data-at="1"><span lang="hi" data-words>आज पूरा दिन काम किया, और दो घंटे ओवरटाइम। दो हज़ार एडवांस चाहिए।</span><small>I worked the full day, and two hours of overtime. I need an advance of two thousand.</small></p>
-      <ul>
-        <li class="ticket day" data-at="2"><i>{{ icon("sun") }}</i><p><b>Full day</b><small>Today</small></p></li>
-        <li class="ticket over" data-at="3"><i>{{ icon("clock") }}</i><p><b>2 h</b><small>Overtime</small></p></li>
-        <li class="ticket money" data-at="4"><i>₹</i><p><b>₹2,000</b><small>Advance</small></p></li>
-      </ul>
-      <p class="theirs" data-at="5"><span lang="hi">सब सही है?</span><small>Is everything right?</small></p>
-      <div class="end"><p class="stamp" data-at="7">Saved</p><p class="yes" data-at="6"><span lang="hi">हाँ</span><small>Yes</small></p></div>
-    </div><p class="press"><button type="button" data-sound="{{ asset('start/voice/call.mp3') }}" aria-label="Play this call with sound" hidden>{{ icon("volume-2") }}</button></p></div>
+      <p class="when">{{ icon("sun") }}<span>Morning</span></p>
+      <p class="mine" data-at="1"><span lang="hi" data-words>{{ samples.WORK.words["hi-IN"] }}</span><small>{{ samples.WORK.words["en-IN"] }}</small></p>
+      {% for id, code, task in [(1, "hi-IN", samples.WORK.task[0]), (4, "bn-IN", samples.WORK.task[1])] %}
+      <div class="told" data-at="2">{% include "_face.html" %}<p class="theirs"><span lang="{{ code | html_lang }}">{{ task.words[code] }}</span><small class="{{ "same" if code == "hi-IN" }}">{{ task.words["en-IN"] }}</small></p></div>{% endfor %}
+      <p class="when" data-at="3">{{ icon("clock") }}<span>Day</span></p>
+      {% for id, code, kind in [(4, "bn-IN", "done"), (1, "hi-IN", "half")] %}
+      <div class="told" data-at="{{ 2 + loop.index }}">{% include "_face.html" %}<p class="yes"><span lang="{{ code | html_lang }}">{{ round_words.ready(code, kind).says }}</span><small class="{{ "same" if code == "hi-IN" }}">{{ round_words.ready(code, kind).english }}</small></p></div>{% endfor %}
+    </div></div>
+    <div class="desk">
+      <p class="top"><b>One list</b><small>Neem Tower</small></p>
+      {% for id, name, state, sign, at in [(4, "Bikash Mondal", "Done", "", 3), (1, "Ramesh Yadav", "Half done, cement ran out", "½", 4), (11, "Shivanna Gowda", "Stuck, sand ran out", "!", 5), (10, "Venkat Reddy", "No answer", "?", 6)] %}
+      <div class="row {{ ["good", "wait", "bad", "none"][loop.index0] }}" data-at="{{ at }}">{% include "_face.html" %}<p><b>{{ name }}</b><small>{{ state }}</small></p><i class="tick">{{ sign or icon("check") }}</i></div>{% endfor %}
+    </div>
   </figure>
 </section>
 {% include "_start_more.html" %}

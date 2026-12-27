@@ -1,0 +1,21 @@
+{# One call of a worker with attendance and an advance, and the manager's screen beside it. It has a sound. #}
+<figure class="play call" data-play="[400, 3300, 4000, 4700, 5900, 7300, 8100]" data-heard="[500, 2600, 4300, 6400, 7700, 9100, 9950]" data-again="13500">
+  <figcaption class="only-read">A call, and what the manager sees at the same moment</figcaption>
+  {% include "_worker_drawing.html" %}
+  <div class="desk">
+    <p class="top"><b>Today on site</b><small>Neem Tower</small></p>
+    <div class="row earlier">{% with id = 3 %}{% include "_face.html" %}{% endwith %}<p><b>Imran Ali</b><small>Half day</small></p><i class="tick">{{ icon("check") }}</i></div>
+    <div class="row" data-at="7">{% with id = 1 %}{% include "_face.html" %}{% endwith %}<p><b>Ramesh Yadav</b><small>Full day, 2 h overtime</small></p><i class="tick">{{ icon("check") }}</i></div>
+    <div class="ask" data-at="7"><small>Request, Ramesh Yadav</small><b>₹2,000</b><small>Advance</small><p><span>Approve</span><span>Refuse</span></p></div>
+  </div>
+  <div class="phone"><div class="screen">
+    <p class="mine" data-at="1"><span lang="hi" data-words>आज पूरा दिन काम किया, और दो घंटे ओवरटाइम। दो हज़ार एडवांस चाहिए।</span><small>I worked the full day, and two hours of overtime. I need an advance of two thousand.</small></p>
+    <ul>
+      <li class="ticket day" data-at="2"><i>{{ icon("sun") }}</i><p><b>Full day</b><small>Today</small></p></li>
+      <li class="ticket over" data-at="3"><i>{{ icon("clock") }}</i><p><b>2 h</b><small>Overtime</small></p></li>
+      <li class="ticket money" data-at="4"><i>₹</i><p><b>₹2,000</b><small>Advance</small></p></li>
+    </ul>
+    <p class="theirs" data-at="5"><span lang="hi">सब सही है?</span><small>Is everything right?</small></p>
+    <div class="end"><p class="stamp" data-at="7">Saved</p><p class="yes" data-at="6"><span lang="hi">हाँ</span><small>Yes</small></p></div>
+  </div><p class="press"><button type="button" data-sound="{{ asset('start/voice/call.mp3') }}" aria-label="Play this call with sound" hidden>{{ icon("volume-2") }}</button></p></div>
+</figure>

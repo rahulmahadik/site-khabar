@@ -1,43 +1,54 @@
-// The start page: a sample call that plays by itself, sound only when it is pressed, and nothing that moves for people who asked for calm.
-const play = document.getElementById("play");
+// The start page: two scenes that play by themselves, sound only when it is pressed, and nothing that moves for people who asked for calm.
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
-const STEPS = [400, 3300, 4000, 4700, 5900, 7300, 8100], AGAIN = 13500;
-// The same steps at the moments of the recording.
-const HEARD = [500, 2600, 4300, 6400, 7700, 9100, 9950];
 document.documentElement.classList.add("scripted");
 
-const words = play.querySelector("[data-words]");
-const read = document.createElement("span");
-read.className = "only-read";
-read.textContent = words.textContent;
-words.replaceChildren(...words.textContent.split(" ").flatMap((word) => {
-  const one = document.createElement("span");
-  one.className = "word";
-  one.textContent = word;
-  return [one, " "];
-}));
-words.setAttribute("aria-hidden", "true");
-words.after(read);
+let sound = null;
 
-let timers = [], sound = null, inSight = false;
-const later = (what, wait) => timers.push(setTimeout(what, wait));
+// One scene: its parts come one after the other, at the moments that stand in the page.
+function scene(play) {
+  const steps = JSON.parse(play.dataset.play), again = Number(play.dataset.again);
+  const words = play.querySelector("[data-words]"), read = document.createElement("span");
+  read.className = "only-read";
+  read.textContent = words.textContent;
+  words.replaceChildren(...words.textContent.split(" ").flatMap((word) => {
+    const one = document.createElement("span");
+    one.className = "word";
+    one.textContent = word;
+    return [one, " "];
+  }));
+  words.setAttribute("aria-hidden", "true");
+  words.after(read);
 
-function begin(steps = STEPS, aWord = 210) {
-  clear();
-  play.classList.add("playing");
-  steps.forEach((wait, at) => later(() => play.querySelectorAll(`[data-at="${at + 1}"]`).forEach((one) => one.classList.add("on")), wait));
-  words.querySelectorAll(".word").forEach((word, at) => later(() => word.classList.add("on"), 550 + at * aWord));
-  if (steps === STEPS) later(begin, AGAIN);
+  let timers = [], inSight = false;
+  const later = (what, wait) => timers.push(setTimeout(what, wait));
+
+  function clear() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    play.classList.remove("playing");
+    play.querySelectorAll(".on").forEach((one) => one.classList.remove("on"));
+  }
+
+  function begin(at = steps, aWord = 210) {
+    clear();
+    play.classList.add("playing");
+    at.forEach((wait, n) => later(() => play.querySelectorAll(`[data-at="${n + 1}"]`).forEach((one) => one.classList.add("on")), wait));
+    words.querySelectorAll(".word").forEach((word, n) => later(() => word.classList.add("on"), 550 + n * aWord));
+    if (at === steps) later(begin, again);
+  }
+
+  const rest = () => (inSight && !calm.matches ? begin() : clear());
+  // Nothing moves where nobody looks.
+  new IntersectionObserver(([entry]) => {
+    inSight = entry.isIntersecting;
+    if (!sound) rest();
+  }).observe(play);
+  calm.addEventListener("change", rest);
+  return { begin, rest, later };
 }
 
-function clear() {
-  timers.forEach(clearTimeout);
-  timers = [];
-  play.classList.remove("playing");
-  play.querySelectorAll(".on").forEach((one) => one.classList.remove("on"));
-}
-
-const rest = () => (inSight && !calm.matches ? begin() : clear());
+document.querySelectorAll(".round[data-play]").forEach(scene);
+const call = document.querySelector(".call[data-play]"), called = scene(call);
 
 function quiet() {
   const was = sound;
@@ -54,12 +65,13 @@ async function hear(address, ended) {
   try { await mine.play(); } catch { if (sound === mine) { sound = null; ended(); } }
 }
 
-const button = play.querySelector("[data-sound]");
+const button = call.querySelector("[data-sound]");
 button.hidden = false;
 button.addEventListener("click", () => {
-  if (sound?.src.includes("call")) { quiet(); return rest(); }
-  hear(button.dataset.sound, () => later(rest, 3000));
-  if (!calm.matches) begin(HEARD, 400);
+  if (sound?.src.includes("/call.mp3")) { quiet(); return called.rest(); }
+  hear(button.dataset.sound, () => called.later(called.rest, 3000));
+  // The same steps at the moments of the recording.
+  if (!calm.matches) called.begin(JSON.parse(call.dataset.heard), 400);
 });
 
 const spoken = document.getElementById("spoken");
@@ -84,12 +96,6 @@ document.querySelector("[data-clip]").addEventListener("click", (event) => {
   clip.focus();
 });
 
-// Nothing moves where nobody looks.
-new IntersectionObserver(([entry]) => {
-  inSight = entry.isIntersecting;
-  if (!sound) rest();
-}).observe(play);
-calm.addEventListener("change", rest);
 const once = (part, name, options) => new IntersectionObserver(([entry], watch) => {
   if (!entry.isIntersecting) return;
   part.classList.add(name);
