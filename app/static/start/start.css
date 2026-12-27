@@ -220,7 +220,7 @@ button.pill { border: 0; font-family: inherit; cursor: pointer; }
 
 .app { background: #a54a35; }
 .badge { display: inline-block; padding: .35rem 1.1rem; border-radius: 9rem; background: var(--paper); color: var(--ink); font-weight: 800; }
-.slide { margin-top: clamp(1.6rem, 3vw, 2.6rem); border-radius: 2rem; overflow-x: auto; box-shadow: 0 2rem 4rem #0006; }
+.slide { margin-top: clamp(1.6rem, 3vw, 2.6rem); border-radius: 2rem; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #fff6 transparent; box-shadow: 0 2rem 4rem #0006; }
 .slide img { display: block; width: 100%; height: auto; }
 .hint { display: none; }
 

@@ -18,7 +18,7 @@
 </div>
 {% if not ready %}<p class="notice-warn mb-4">Only the ready sentences are understood here, because this demo has no Sarvam key.</p>{% endif %}
 <div class="grid items-start gap-6 lg:grid-cols-[25rem_1fr] xl:gap-10">
-  <section id="line" aria-label="Phone" data-shows-mic data-as-worker {% if say_first %}data-say-first="{{ say_first }}"{% endif %} class="mx-auto flex h-[40rem] w-full max-w-[25rem] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-night-line text-white shadow-pop max-md:h-[38rem] max-md:rounded-2xl max-md:border-0 dark:border-slate-700">
+  <section id="line" aria-label="Phone" data-shows-mic {% if say_first %}data-say-first="{{ say_first }}"{% endif %} class="mx-auto flex h-[40rem] w-full max-w-[25rem] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-night-line text-white shadow-pop max-md:h-[38rem] max-md:rounded-2xl max-md:border-0 dark:border-slate-700">
     {% with clips = [] %}{% include "_call.html" %}{% endwith %}
   </section>
   {% with turn = said_so_far %}{% include "_record.html" %}{% endwith %}

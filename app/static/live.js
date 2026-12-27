@@ -23,7 +23,10 @@
     const seen = JSON.parse(localStorage.getItem(key)).filter((known) => open.some((danger) => danger.dataset.key === known));
     localStorage.setItem(key, JSON.stringify(seen));
     // Whoever plays a worker in the demo is not the manager. The danger waits for them on the next page.
-    if (document.querySelector("[data-as-worker]")) return;
+    if (document.querySelector("[data-as-worker]")) {
+      document.title = title;
+      return alarm.replaceChildren();
+    }
     // Today and a call in the browser say themselves that a danger is being checked.
     const told = document.querySelector("#talk, #alerts") !== null;
     const fresh = open.filter((danger) => !seen.includes(danger.dataset.key) && !(told && "calm" in danger.dataset));

@@ -48,6 +48,12 @@ def tell(page, key):
     expect(page.locator("#log [data-did]")).to_have_count(1)
 
 
+def test_no_bright_scroll_bar_on_the_first_page(visit):
+    page = visit(PHONE)
+    page.goto("/")
+    assert page.locator(".slide").count() == 1 and page.evaluate(BRIGHT_BARS) == []
+
+
 @pytest.mark.parametrize("path", ["/today", "/try", "/voice"])
 def test_no_bright_scroll_bar_on_a_dark_ground(visit, path):
     page = visit(DESK)
@@ -96,6 +102,32 @@ def test_a_new_danger_has_its_own_place_and_covers_nothing(visit, size, language
     expect(strip.locator("a")).to_have_count(0)
     strip.locator("button").click()
     expect(page.locator("#alarm")).to_be_empty()
+
+
+def test_the_call_page_shows_no_strip_while_the_visitor_is_the_worker(visit):
+    page = visit(DESK)
+    tell(page, "danger")
+    page.locator("#samples [data-say]").first.click()
+    expect(page.locator("#log [data-did]")).to_have_count(2)
+    page.goto("/voice")
+    expect(page.locator("#alarm > div")).to_be_visible()
+    page.locator("#caller button").last.click()
+    expect(page.locator("#talk")).to_be_visible()
+    expect(page.locator("#alarm")).to_be_empty(timeout=8000)
+    assert not page.title().startswith("(!)")
+
+
+def test_many_words_of_a_danger_do_not_fill_the_screen(visit):
+    page = visit((800, 600))
+    tell(page, "danger")
+    page.locator("#samples [data-say]").first.click()
+    expect(page.locator("#log [data-did]")).to_have_count(2)
+    longer = lambda route: route.fulfill(body=route.fetch().text().replace("fourth floor", "fourth floor " * 40))  # noqa: E731
+    page.route("**/live", longer)
+    page.goto("/wages")
+    strip = page.locator("#alarm > div")
+    expect(strip).to_contain_text("floor fourth floor")
+    assert strip.bounding_box()["height"] <= 116
 
 
 @pytest.mark.parametrize("language", ["en", "hi"])

@@ -136,7 +136,7 @@
   --alarm: 3.5rem;
   scroll-padding-top: var(--alarm);
   @media (width >= 48rem) {
-    --alarm: 6rem;
+    --alarm: 7.25rem;
   }
 }
 
