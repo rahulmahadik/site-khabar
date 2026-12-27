@@ -99,7 +99,7 @@ class DangerTalk:
             self.ask_about(alert)
 
     def ask_about(self, alert: Alert) -> None:
-        self.call.danger = {"alert": alert.id, "id": alarms.report_id_of(alert), "said": alert.said, "hurt": alert.hurt, "tries": 0}
+        self.call.danger = {"alert": alert.id, "id": alarms.report_id_of(alert), "said": alert.said, "hurt": alert.hurt, "tries": 0, "source": self.source}
 
     def alert_about(self, dangers: list[str]) -> None:
         """The whole sentence may already be on the console. Now it holds only the words about the danger."""
@@ -179,7 +179,7 @@ class DangerTalk:
 
     def send_alert(self) -> str:
         """The safety report is saved with the same yes, so it is not asked about again at the end."""
-        alarms.confirm(self.session, self.asked_alert, self.now)
+        alarms.confirm(self.session, self.asked_alert, self.now).source = self.call.danger.get("source", self.call.source)
         self.turn.record = {"topic": "safety", "shown": {"Details": self.call.danger["said"]}}
         return self.after_danger("danger")
 

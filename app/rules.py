@@ -19,7 +19,11 @@ CLOSED_IS_NEWS = timedelta(days=7)
 FAR_AHEAD = timedelta(days=304)
 SOURCES = {
     "phone": "By phone",
-    "browser": "By browser voice",
+    "browser": "In the browser",
+    # The three ways to tell something in the browser. The rest only says where it was told.
+    "voice": "By browser voice",
+    "ready": "Ready sentence",
+    "typed": "Typed",
     "app": "In the app",
     "console": "Typed in",
     "page": "On the feedback page",

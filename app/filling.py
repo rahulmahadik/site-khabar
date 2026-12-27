@@ -9,7 +9,7 @@ from app import records, rules
 from app.amounts import amounts, has_a_half, numbers
 from app.earlier import in_place_of
 from app.models import PlanLine, Report, Review
-from app.noting import LIKELY, SURE, UNCLEAR_TWICE, without_wording
+from app.noting import LIKELY, SURE, UNCLEAR_TWICE, one_source, without_wording
 from app.repeats import same_problem, text_of
 from app.sarvam import SarvamUnavailable
 from app.site_words import (
@@ -124,8 +124,10 @@ class Filling:
         self, topic: str, shape, said: list[str], draft_id: str, danger: bool, about: int | None = None, question: str = ""
     ) -> str:
         """Works out the record and notes it, or asks for what is missing."""
+        asked = self.call.draft or {}
+        source = one_source(self.source, asked.get("source") if asked.get("id") == draft_id else None)
         self.call.draft = {
-            "id": draft_id, "of": draft_id, "topic": topic, "said": said, "danger": danger, "about": about, "fields": {},
+            "id": draft_id, "of": draft_id, "topic": topic, "said": said, "danger": danger, "about": about, "fields": {}, "source": source,
         }
         if topic in CHANGES and topic not in LISTS and shape is not None:
             self.call.draft["read"] = {key: getattr(shape, key) for key in SHAPES[topic].model_fields}

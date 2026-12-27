@@ -47,6 +47,10 @@ READY = {
 }
 
 
+def is_ready(words: str) -> bool:
+    return plain(words) in BY_WORDS
+
+
 def split(words: str) -> dict:
     """The parts of a ready sentence, each with its topic."""
     saying = BY_WORDS[plain(words)]
@@ -94,7 +98,7 @@ def buyer_saying(words: str) -> dict | None:
 
 def in_time_for(words: str):
     """Someone who taps a ready sentence does not wait long for the models, because its answer is known."""
-    return within(FOR_A_TAP) if plain(words) in BY_WORDS or buyer_saying(words) else nullcontext()
+    return within(FOR_A_TAP) if is_ready(words) or buyer_saying(words) else nullcontext()
 
 
 def without_a_real_number(heard: Heard, in_danger: bool = False) -> Heard:

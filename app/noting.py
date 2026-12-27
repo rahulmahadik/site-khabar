@@ -137,6 +137,11 @@ def same_place(new: dict, old: dict) -> bool:
     return parts_of.is_within(now["summary"], before["summary"]) or parts_of.is_within(before["summary"], now["summary"])
 
 
+def one_source(new: str, old: str | None) -> str:
+    """Something that was told partly in one way and partly in another was still told in the browser."""
+    return new if old in (None, new) else "browser"
+
+
 def put_together(new: dict, old: dict) -> dict:
     """The new note in the old place. What was not said again stays as it was."""
     fields, before = new["fields"], old["fields"]
@@ -197,7 +202,7 @@ def end_call(session: Session, call: Call, now: datetime) -> None:
     for item in left[bool(visit):]:
         about = session.get(Worker, item["about"]) if isinstance(item.get("about"), int) else worker
         reporter_id = worker.id if worker and about is not worker else None
-        origin = records.Origin(call.source, call.id, call.phone, reporter_id, call.pin_was_right)
+        origin = records.Origin(item.get("source", call.source), call.id, call.phone, reporter_id, call.pin_was_right)
         item = item | {"fields": item["fields"] | {"unconfirmed": True}}
         records.hold_for_review(session, about, item, origin, now)
     # The list of calls still says what was left open.
@@ -338,6 +343,7 @@ class Notes:
             self.keep_one(item)
 
     def keep_one(self, item: dict) -> None:
+        item = {"source": self.source} | item
         if self.separate:
             item = item | {"beside": True}
         old = next((note for note in self.call.noted if not self.separate and same_place(item, note)), None)
@@ -346,7 +352,7 @@ class Notes:
             self.call.noted = [*self.call.noted, item]
             self.new.append(item)
             return
-        kept = put_together(item, old)
+        kept = put_together(item, old) | {"source": one_source(item["source"], old.get("source"))}
         self.call.noted = [kept if note is old else note for note in self.call.noted]
         if without_wording(kept["fields"]) != without_wording(old["fields"]) or self.has_new_words(kept, old):
             self.changed.append(kept)
@@ -367,7 +373,7 @@ class Notes:
 
     def note_words(self, said: list[str], about: int | None = None, quiet: bool = False) -> None:
         """What could not be made out, for the manager, in the caller's own words."""
-        note = in_own_words(id_after({"id": self.call.id}, " / ".join(said)), said, about) | {"quiet": quiet}
+        note = in_own_words(id_after({"id": self.call.id}, " / ".join(said)), said, about) | {"quiet": quiet, "source": self.source}
         if all(other["id"] != note["id"] for other in self.call.noted):
             self.call.noted = [*self.call.noted, note]
             self.new.append(note)
@@ -459,6 +465,7 @@ class Notes:
         family = [note["id"] for note in before if note["of"] == chosen["of"] and note["id"] != chosen["id"]]
         self.call.noted = [note for note in before if note["id"] != chosen["id"]]
         self.separate = chosen.get("beside", False)
+        self.source = one_source(self.source, chosen.get("source"))
         shape, is_same = self.changed_shape(chosen)
         told, misses = self.call.told, self.call.misses
         asked = self.fill(chosen["topic"], [*chosen["said"], self.turn.said], chosen["id"], chosen["danger"], chosen["about"], shape)
@@ -651,7 +658,7 @@ class Notes:
             self.call.draft = note
             subject = self.subject
             reporter_id = self.worker.id if self.worker and subject is not self.worker else None
-            origin = records.Origin(self.call.source, self.call.id, self.call.phone, reporter_id, self.gave_pin)
+            origin = records.Origin(note.get("source", self.call.source), self.call.id, self.call.phone, reporter_id, self.gave_pin)
             counts.append(self.save_one(note, subject, origin))
             self.forget_unconfirmed(note, subject)
         self.call.noted, self.call.speaks_for, self.saved = [], None, True

@@ -9,7 +9,7 @@ from weakref import WeakValueDictionary
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import call_back, callers, hours, pins, records, roll_call, samples
+from app import call_back, callers, hours, pins, records, roll_call, rules, samples
 from app.about_line import SAFETY_QUESTION
 from app.danger_talk import DANGER_QUESTIONS, DangerTalk, is_danger, is_no_danger, sounds_hurt
 from app.day_reports import DayReports
@@ -118,7 +118,7 @@ def take_turn(
             turn.said = heard.text
             # Nothing may be half written while a model is thinking, or every other call has to wait.
             with session.no_autoflush:
-                turn.reply = call.last_line = Conversation(session, sarvam, call, turn, now).reply()
+                turn.reply = call.last_line = Conversation(session, sarvam, call, turn, now, told_how(call, typed)).reply()
             turn.done, call.last_at = True, utc_now()
             session.add_all([call, turn])
             session.commit()
@@ -128,6 +128,15 @@ def take_turn(
         if saved:
             return saved
         raise
+
+
+def told_how(call: Call, typed: str) -> str:
+    """The source that the records of this sentence show. Nobody spoke a sentence that was typed or tapped."""
+    if call.source != "browser":
+        return call.source
+    if not typed:
+        return "voice"
+    return "ready" if samples.is_ready(typed) else "typed"
 
 
 def after_a_failure(session: Session, call: Call, turn_id: str, said: str, now: datetime) -> Turn | None:
@@ -162,13 +171,14 @@ class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Ear
     """One turn. Each class it is made of holds one part of the talk."""
 
     def __init__(
-        self, session: Session, sarvam: Sarvam | None, call: Call, turn: Turn, now: datetime
+        self, session: Session, sarvam: Sarvam | None, call: Call, turn: Turn, now: datetime, source: str = ""
     ):
         self.session = session
         self.sarvam = sarvam
         self.call = call
         self.turn = turn
         self.now = now
+        self.source = source or call.source
         self.today = now.date()
         self.refused = ""
         self.begin_notes()
@@ -452,7 +462,8 @@ class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Ear
         settled = records.already_settled(self.session, old)
         trusted = callers.is_trusted(self.session, self.call.phone, self.call.worker_id)
         if (self.is_proven(draft["topic"]) and not late and not settled) or (draft["topic"] == "safety" and trusted):
-            records.save_record(self.session, subject, draft, origin, self.now)
+            who = rules.SOURCES[origin.source] if origin.source in ("ready", "typed") else records.BY_VOICE
+            records.save_record(self.session, subject, draft, origin, self.now, who)
             return True
         if not (draft["danger"] and records.waits_to_be_confirmed(self.session, self.call.id)):
             records.hold_for_review(self.session, subject, draft, origin, self.now)
