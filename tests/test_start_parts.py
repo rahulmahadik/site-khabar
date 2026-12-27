@@ -122,3 +122,28 @@ def test_after_the_tap_the_talk_says_whose_words_they_are(start, language, note)
     page.goto("/try")
     expect(page.locator("#log")).not_to_contain_text(note)
     assert page.trouble == []
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("language, offer", [("en", "Show the tour"), ("hi", "परिचय दिखाएँ")])
+def test_the_managers_page_only_offers_the_tour(start, theme, language, offer):
+    page = start(language, theme)
+    # On a small screen the menu at the side opens closed.
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto("/today")
+    tour, link = page.locator("#tour"), page.get_by_role("link", name=offer)
+    for size in every_size(page):
+        expect(tour).to_be_hidden()
+        box = link.bounding_box()
+        assert box["width"] >= 44 and box["height"] >= 44 and box["x"] >= 0 and box["x"] + box["width"] <= page.viewport_size["width"], size
+        assert link.evaluate("(one) => getComputedStyle(one).position") == "static", size
+    # By key, with the letters twice as large, and then in the usual size.
+    link.focus()
+    page.keyboard.press("Enter")
+    for size in every_size(page):
+        expect(tour).to_be_visible()
+        # All at one moment, because the page still moves a little after a new size.
+        box, title, *presses = page.evaluate("""['#tour', 'h1', '#tour a', '#tour button'].map((one) => document.querySelector(one).getBoundingClientRect().toJSON())""")
+        assert box["bottom"] <= title["top"] and box["right"] <= page.viewport_size["width"], size
+        assert all(one["width"] >= 44 and one["height"] >= 43.5 and one["right"] <= box["right"] + 1 for one in presses), size
+    assert page.trouble == []

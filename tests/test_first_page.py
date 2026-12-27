@@ -217,10 +217,16 @@ def test_a_slow_opening_says_so_and_needs_no_second_press(chrome, address, size)
     context.close()
 
 
-def test_the_walkthrough_can_be_closed_and_shown_again(page):
+def test_the_walkthrough_opens_only_when_asked_and_can_be_closed(page):
     page.goto("/today")
     tour, shown = page.locator("#tour"), page.get_by_role("link", name="Show the tour")
+    expect(tour).to_be_hidden()
+    shown.click()
+    expect(tour).to_contain_text("Step 1")
     expect(shown).to_be_hidden()
+    # Once asked for, it goes on from step to step.
+    tour.get_by_role("link", name="Next").click()
+    expect(tour).to_contain_text("Step 2")
     tour.get_by_label("Close the walkthrough").click()
     expect(tour).to_be_hidden()
     page.goto("/issues")
@@ -233,6 +239,12 @@ def test_the_walkthrough_can_be_closed_and_shown_again(page):
     home = page.get_by_role("link", name="Home", exact=True) if page.viewport_size["width"] < 768 else page.locator("main").get_by_role("link", name="Start page")
     home.click()
     expect(page).to_have_title("Site Khabar, live demo")
+    # Whoever has seen the last step finds the manager's page free again.
+    page.goto("/print/week")
+    tour.get_by_role("link", name="Start page").click()
+    expect(page).to_have_title("Site Khabar, live demo")
+    page.goto("/today")
+    expect(tour).to_be_hidden()
 
 
 def test_typed_words_that_were_not_taken_stay_in_the_field(chrome, address, monkeypatch):  # noqa: F811

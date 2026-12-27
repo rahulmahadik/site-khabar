@@ -77,8 +77,8 @@ document.addEventListener("click", (event) => {
   if (tour) {
     localStorage.setItem("tour", tour.dataset.tour);
     document.documentElement.dataset.tour = tour.dataset.tour;
-    // A page that is not part of the walkthrough lets the link lead to its first step.
-    if (document.getElementById("tour")) event.preventDefault();
+    // A page that is not part of the walkthrough lets the link lead to its first step, and the last step leads home.
+    if (document.getElementById("tour") && !tour.closest("#tour a")) event.preventDefault();
   }
   if (event.target.closest("[data-print]")) window.print();
   const opener = event.target.closest("[data-open]");
