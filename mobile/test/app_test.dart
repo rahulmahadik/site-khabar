@@ -50,6 +50,9 @@ String? fieldOf(http.Request sent, String name) => RegExp('name="$name"[^]*?\r\n
 class Site {
   bool reached = true, ended = false;
 
+  /// The connection breaks again right after the hello.
+  bool isLostAfterHello = false;
+
   /// One that does not number its lines yet.
   bool isOlder = false;
   int calls = 0;
@@ -68,6 +71,7 @@ class Site {
         line = 'hello ${++calls}';
         question = hello;
         ended = false;
+        reached = !isLostAfterHello;
         return standing(reply: 'Hello $calls');
       }
       if (request.url.pathSegments[2] != 'c$calls' || ended) return json({'detail': 'This call has ended'}, 409);
@@ -468,6 +472,27 @@ void main() {
     expect(site.arrived.last, 'yes');
     await press(tester, 'Send again');
     expect(site.arrived.last, 'I need cement');
+  });
+
+  testWidgets('no message about what waits stands above "are you safe?"', (tester) async {
+    final site = Site()..last = 'That is all, goodbye';
+    await start(tester, site);
+    site.reached = false;
+    await type(tester, 'I need cement');
+    site.reached = true;
+    await type(tester, 'That is all, goodbye');
+    site
+      ..hello = 'safe'
+      ..isLostAfterHello = true;
+    await press(tester, 'Send again');
+    // The Yes could be taken for "send it".
+    expect(find.text('Yes'), findsOneWidget);
+    expect(find.textContaining('NOT sent'), findsNothing);
+    site.reached = true;
+    await press(tester, 'Yes');
+    expect(find.textContaining('NOT sent'), findsOneWidget);
+    await press(tester, 'Send again');
+    expect(site.arrived, ['That is all, goodbye', 'yes', 'I need cement']);
   });
 
   testWidgets('an older site, which cannot tell late words from an answer, gets only the last thing', (tester) async {

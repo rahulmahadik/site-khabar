@@ -170,7 +170,7 @@ class Talk extends ChangeNotifier {
       danger = question == 'danger' || answer['hurt'] == true || answer['danger'] == true || wasDanger;
       unawaited(play(List<String>.from(answer['clips'] as List)));
     } on NotReached {
-      problem = t(waiting.isEmpty ? 'try_again' : 'not_sent');
+      waiting.isEmpty ? problem = t('try_again') : tellWaiting();
     } on Refused catch (refused) {
       if (refused.status == 401) return switchedOff();
       final isOver = const {404, 409, 410}.contains(refused.status);
