@@ -4,7 +4,7 @@
   <input type="hidden" form="talk" name="language" value="{{ language }}">
   {% if silent %}<p class="notice-warn" data-clips="[]">I could not hear anything. Tap the button and speak again.</p>{% endif %}
   {% if failed %}<p class="notice-warn" data-clips="[]" data-read><span>I cannot understand free words right now. Try again, or type the work into the</span> <a href="/plan?day={{ day }}" class="link">plan</a>.</p>{% endif %}
-  {% if spoken %}<p class="bubble self-start bg-fill" lang="{{ lang }}" data-clips='{{ clips | tojson }}' data-read>{{ spoken }}</p>{% endif %}
+  {% if spoken %}<p class="bubble self-start bg-fill" lang="{{ lang }}" data-clips='{{ clips | tojson }}' data-read{% if saved %} data-saved{% endif %}>{{ spoken }}</p>{% endif %}
   {% if tasks %}
   <input type="hidden" form="talk" name="pending" value="{{ kept }}">
   <ul class="flex flex-col gap-2">{% for one in tasks %}<li class="rounded-lg border border-line p-3"><strong class="font-semibold">{{ one.worker.label }}</strong><span class="block">{{ one.english }}</span>{% if one.old and one.old != one.english %}<span class="mt-1 block text-sm text-muted"><span>In place of:</span> <span>{{ one.old }}</span></span>{% endif %}</li>{% endfor %}</ul>

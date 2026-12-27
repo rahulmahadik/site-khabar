@@ -293,6 +293,26 @@ def test_a_link_opens_a_page_at_its_top(browser, address):  # noqa: F811
     context.close()
 
 
+@pytest.mark.parametrize("way", ["tap", "words"])
+def test_after_giving_work_saved_and_who_got_it_are_in_sight(phone, way):
+    phone.goto("/work-round")
+    phone.locator("#log button[data-say]").first.click()
+    names = [name.split(",")[0] for name in phone.locator("#log li strong").all_inner_texts()]
+    if way == "tap":
+        with phone.expect_navigation():
+            phone.get_by_role("button", name="Yes, save it").click()
+    else:
+        phone.locator("#talk input[name=words]").fill("yes")
+        phone.locator("#talk [data-send]").click()
+    expect(phone.locator("#saved")).to_have_count(1)
+    phone.wait_for_timeout(300)
+    expect(phone.locator("#saved")).to_be_in_viewport()
+    rows = phone.locator("#round tbody tr")
+    expect(rows.first).to_be_in_viewport()
+    assert sorted(names) == sorted(name for row in rows.all()[: len(names)] for name in names if name in row.inner_text())
+    expect(rows.first.get_by_role("button", name="Play the worker")).to_have_count(1)
+
+
 def test_the_newest_sentence_of_a_played_call_is_in_sight(phone):
     phone.goto("/work-round")
     phone.locator("form[action$='/call'] button").last.click()

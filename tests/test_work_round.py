@@ -418,6 +418,21 @@ def test_one_worker_twice_in_the_form(work, client):
 def test_after_the_tap_it_says_that_it_is_saved(work, client):
     pending = kept(work.gives(BOTH, RAMESH, SUNITA))["pending"]
     assert "Saved. They can hear it in their language." in client.post("/work-round", data={"pending": pending}).text
+
+
+def names_in_the_list(page):
+    return [name for row in page.partition("<tbody>")[2].split("<tr")[1:] for name in re.findall(r"Asha|Zoya|Ramesh Yadav", row)[:1]]
+
+
+def test_whoever_was_just_given_work_comes_first(work, client, db):
+    zoya = work.adds("Zoya", 2002, "+15550100001")
+    assert names_in_the_list(client.get("/work-round").text) == ["Asha", "Zoya"]
+    pending = json.dumps([{"worker": zoya, "said": "सीमेंट लाओ", "english": "Bring cement", "old": TASK}])
+    answer = client.post("/work-round", data={"pending": pending}, follow_redirects=False).headers["location"]
+    assert answer.endswith("#saved")
+    page = client.get(answer).text
+    assert names_in_the_list(page) == ["Zoya", "Asha"] and page.index('id="saved"') < page.index("<tbody>")
+    assert names_in_the_list(client.get("/work-round").text) == ["Asha", "Zoya"]
     assert "Saved. They can hear it" not in work.page
 
 

@@ -1,11 +1,12 @@
 """The work round: who has which task today, how far it is in their own words, and one box to give work by speaking."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
+from urllib.parse import urlencode
 from uuid import UUID
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from sqlmodel import Session, select
@@ -129,7 +130,8 @@ def is_playing(call: TaskCall | None) -> bool:
     return call is not None and call.mode == "demo" and (call.status == "waiting" or call.step not in ("", "over"))
 
 
-def the_round(request: Request, session: Session, outbound: Outbound, now: datetime, day: date) -> dict:
+def the_round(request: Request, session: Session, outbound: Outbound, now: datetime, day: date, given: Collection[int] = ()) -> dict:
+    """`given` are the workers who were just given work. They come first."""
     tasks, calls, today = lines_for(session, day), task_call.calls_on(session, day), rules.site_day(now)
     away, demo, rows = on_leave(session, day), request.app.state.demo, []
     is_full = outbound.goes_round and call_back.tries_today(session, now) >= outbound.most_a_day
@@ -146,7 +148,7 @@ def the_round(request: Request, session: Session, outbound: Outbound, now: datet
             "next": next_call(task, call, reason, outbound, now, worker.id in away, is_full) if day == today else "",
         })
     order = list(STATES)
-    rows.sort(key=lambda row: order.index(row["state"]))
+    rows.sort(key=lambda row: (row["worker"].id not in given, order.index(row["state"])))
     counts = {state: sum(row["state"] == state for row in rows) for state in STATES}
     return {
         "rows": rows, "states": STATES, "totals": [(STATES[state][0], counts[state]) for state in COUNTED],
@@ -158,9 +160,9 @@ def the_round(request: Request, session: Session, outbound: Outbound, now: datet
 
 
 @router.get("")
-def round_page(request: Request, session: Db, sarvam: Voice, outbound: Phones, now: Now, day: date | None = None, saved: bool = False):
-    page = the_round(request, session, outbound, now, day or rules.site_day(now))
-    return templates.TemplateResponse(request, "work_round.html", page | {"was_saved": saved, "ready": sarvam.ready or request.app.state.demo, "example": giving_work.EXAMPLES})
+def round_page(request: Request, session: Db, sarvam: Voice, outbound: Phones, now: Now, day: date | None = None, saved: Annotated[list[int], Query()] = ()):
+    page = the_round(request, session, outbound, now, day or rules.site_day(now), saved)
+    return templates.TemplateResponse(request, "work_round.html", page | {"was_saved": bool(saved), "ready": sarvam.ready or request.app.state.demo, "example": giving_work.EXAMPLES})
 
 
 # Giving work
@@ -206,7 +208,7 @@ def save(session: Db, sarvam: Voice, who: Who, day: Day, pending: Annotated[str,
     """The yes with a tap."""
     if tasks := read_pending(pending):
         save_tasks(session, sarvam, who, day, tasks)
-        return RedirectResponse(f"/work-round?day={day}&saved=true", 303)
+        return RedirectResponse(f"/work-round?{urlencode({'day': day, 'saved': [one.worker for one in tasks]}, doseq=True)}#saved", 303)
     return RedirectResponse(f"/work-round?day={day}", 303)
 
 
@@ -236,8 +238,8 @@ def hear(
             page |= {"before": [], "pending": [], "spoken": line(page["language"], "give_nothing")}
         else:
             save_tasks(session, sarvam, who, day, waiting)
-            page |= {"before": [], "pending": [], "saved": True, "spoken": line(page["language"], "give_saved")}
-            page |= the_round(request, session, outbound, now, day)
+            page |= {"before": [], "pending": [], "saved": True, "was_saved": True, "spoken": line(page["language"], "give_saved")}
+            page |= the_round(request, session, outbound, now, day, [one.worker for one in waiting])
     except LimitReached:
         raise
     except SarvamUnavailable:

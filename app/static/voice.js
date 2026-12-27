@@ -311,6 +311,8 @@
     // The page can report one reply twice, because the record beside it is swapped too.
     if (reply === heard) return;
     heard = reply;
+    // The work is given. Now it is about the workers who got it.
+    if ("saved" in reply.dataset) requestAnimationFrame(() => document.getElementById("saved")?.scrollIntoView({ behavior: "instant" }));
     const ended = "ended" in reply.dataset;
     const clips = JSON.parse(reply.dataset.clips);
     part("mic").disabled = ended;
