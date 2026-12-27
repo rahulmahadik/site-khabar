@@ -12,7 +12,7 @@ from app import missing, round_words, task_call
 from app.demo import make_demo
 from app.deps import site_now
 from app.languages import LANGUAGES, say
-from app.models import PlanLine, Report, Site, TaskCall, Worker
+from app.models import Answer, PlanLine, Report, Site, TaskCall, Worker
 from app.pins import set_pin
 from app.same_line import in_other_words
 from app.samples import SAYINGS
@@ -277,6 +277,47 @@ def test_the_worker_hears_that_it_is_approved(work, sarvam, db, language):  # no
     assert in_other_words(last("material_approved", language, what=word), language, "en-IN", lambda _: "Pipe") == last("material_approved", "en-IN", what="Pipe")
 
 
+def waits(db, work, item):  # noqa: F811
+    report = Report(draft_id="d1", said="x", worker_id=work.asha, topic="material", item=item, quantity="50 bags", status="open", source="phone", summary="x", routed_to="manager")
+    db.add(report)
+    db.commit()
+    return report
+
+
+def test_the_amount_of_now_is_not_said_to_be_with_the_manager(work, sarvam, db):  # noqa: F811
+    waits(db, work, "Cement")
+    work.is_asked()
+    sarvam.records = [{"items": [PIPE | {"material": "Cement", "name_said": "सीमेंट", "quantity": 100, "unit": "bags", "unit_said": "बोरी"}]}]
+    assert work.says("सौ बोरी सीमेंट और चाहिए", state={"stuck": 0.9}, material=0.97, why=0.9) == ("done", last("material_waiting", what="सीमेंट"))
+
+
+@pytest.mark.parametrize(("status", "key"), [("waiting", "stuck"), ("answered", "material_waiting")])
+def test_what_waits_for_the_worker_is_not_said_to_wait_for_a_yes(work, sarvam, db, status, key):  # noqa: F811
+    report = waits(db, work, "Pipes")
+    db.add(Answer(report_id=report.id, worker_id=work.asha, kind="question", words="How many?", language="hi-IN", status=status))
+    db.commit()
+    # A question about something that is still to be checked has no request.
+    db.add(Answer(worker_id=work.asha, kind="question", words="Which one?", language="hi-IN", status="waiting"))
+    db.commit()
+    work.is_asked()
+    sarvam.records = [{"items": [PIPE]}]
+    assert work.says(OWNERS, state={"stuck": 0.9}, material=0.9) == ("done", last(key, **({"what": "पाइप"} if key != "stuck" else {})))
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_worker_hears_that_it_waits_for_the_manager(work, sarvam, db, language):  # noqa: F811
+    db.get(Worker, work.asha).language = language
+    db.add(Report(draft_id="d1", said="x", worker_id=work.asha, topic="material", item="Pipe", status="open", source="phone", summary="x", routed_to="manager"))
+    db.commit()
+    work.is_asked()
+    sarvam.fail_on = {"decide", "extract"}
+    said = round_words.ready(language, "stuck", "Pipe")["says"]
+    word = missing.missing_in(said)[1] if language != "en-IN" else "Pipe"
+    assert work.says(said) == ("done", last("material_waiting", language, what=word))
+    assert work.call().state == "stuck" and len(requests_of(work)) == 1
+    assert in_other_words(last("material_waiting", language, what=word), language, "en-IN", lambda _: "Pipe") == last("material_waiting", "en-IN", what="Pipe")
+
+
 @pytest.mark.parametrize(
     ("said", "names"),
     [
@@ -322,7 +363,7 @@ def test_what_waits_already_is_not_asked_again(work, sarvam, db):  # noqa: F811
     db.commit()
     work.is_asked()
     sarvam.records = [{"items": [PIPE]}]
-    assert work.says(OWNERS, state={"stuck": 0.9}, material=0.9) == ("done", last("stuck"))
+    assert work.says(OWNERS, state={"stuck": 0.9}, material=0.9) == ("done", last("material_waiting", what="पाइप"))
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

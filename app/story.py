@@ -7,7 +7,8 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from sqlalchemy.exc import InvalidRequestError
+from sqlalchemy.exc import IntegrityError, InvalidRequestError
+from sqlalchemy.orm.exc import StaleDataError
 from sqlmodel import Session, delete
 
 from app import giving_work, rules, task_call
@@ -19,7 +20,7 @@ from app.front import only_in_the_demo
 from app.languages import ENGLISH
 from app.models import PlanLine, TaskCall, Worker
 from app.plan import lines_for
-from app.round_words import line
+from app.round_words import line, ready
 from app.samples import WORK
 from app.task_call import DONE, HALF, STUCK
 from app.templating import templates
@@ -65,6 +66,19 @@ def clear_the_morning(session: Session, now: Now) -> None:
         session.exec(delete(table).where(table.worker_id.in_(the_two(session)), table.day == rules.site_day(now)))
 
 
+def answer_of_the_others(session: Session, now: Now, tasks: list[PlanLine]) -> None:
+    """The visitor plays one worker. The others of this morning get a sample answer, so that nobody is left out of the news."""
+    for task in tasks:
+        worker = session.get(Worker, task.worker_id)
+        if not worker.no_calls:
+            session.add(TaskCall(
+                worker_id=worker.id, day=task.day, text=task.text, spoken=task.spoken, language=worker.language, mode="demo", step="over", kind=task_call.BOTH,
+                told=True, status="answered", state=DONE, said=ready(worker.language, DONE)["says"], said_at=now, sent_at=now, tries=[{"at": now.isoformat(), "result": "answered"}],
+            ))
+            task.done_at = now
+            session.add(task)
+
+
 @router.get("")
 def morning(request: Request, session: Db, sarvam: Voice, now: Now, said: bool = False):
     language = request.state.reader.language
@@ -96,11 +110,13 @@ def save(session: Db, sarvam: Voice, who: Who, now: Now, pending: Annotated[str,
         raise HTTPException(409, REASONS["no_calls"].rstrip("."))
     clear_the_morning(session, now)
     save_tasks(session, sarvam, who, day, tasks)
-    task = lines_for(session, day)[tasks[0].worker]
+    lines = lines_for(session, day)
+    task = lines[tasks[0].worker]
     address = f"{ADDRESS}/{task.id}"
     try:
+        answer_of_the_others(session, now, [lines[one.worker] for one in tasks[1:]])
         task_call.press(session, task, now, who, "demo")
-    except InvalidRequestError:
+    except (IntegrityError, InvalidRequestError, StaleDataError):
         # A second yes at the same moment began the story again. That one counts.
         session.rollback()
         newest = lines_for(session, day).get(tasks[0].worker)

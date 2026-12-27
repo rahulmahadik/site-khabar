@@ -110,6 +110,8 @@ class Line:
     is_step: bool = False
     # It waits for whoever reads the page.
     is_yours: bool = False
+    # What this worker has said is missing, and what was asked for already.
+    is_theirs: bool = False
     # How many tasks, people or things it is about.
     counts: int = 1
     # Stays the same when the words change, so that a translation that comes later finds its line.
@@ -530,8 +532,16 @@ class Desk:
                 is_yours = self.manager and not asked
                 place = "Answer the request" if is_yours else "Requests"
                 text = f"{self.asked(report)} {waits}"
-                found.append((since, Line(WAITING, text, sources, "/requests", place, self.played(sources), is_yours, is_yours)))
+                found.append((since, Line(WAITING, text, sources, "/requests", place, self.played(sources), is_yours, is_yours, self.is_what_is_missing(report))))
         return found
+
+    def is_what_is_missing(self, report: Report) -> bool:
+        """The worker that the visitor of the demo played has said that this has run out."""
+        task = self.tasks.get(report.worker_id)
+        call = self.calls.get((task.worker_id, task.text)) if task else None
+        if not (self.demo and self.is_today and report.topic == "material" and call and call.asked_by and call.state in WITH_THE_REASON):
+            return False
+        return task_call.is_same(task_call.material_word(call.said)[0], report.item)
 
     def asked_back(self, reports: list[Report]) -> dict[int, Answer]:
         """The questions of the manager that have no answer yet. Only the newest word about a report counts."""
@@ -680,7 +690,7 @@ def read(
     parts = []
     for key, title in PARTS.items():
         # What the visitor has told in the demo is the first of its part.
-        if lines := sorted((line for line in found if line.part == key), key=lambda line: (key == DANGER and not line.is_urgent, not line.played, not line.is_urgent)):
+        if lines := sorted((line for line in found if line.part == key), key=lambda line: (key == DANGER and not line.is_urgent, not line.played, not line.is_theirs, not line.is_urgent)):
             part = Part(key, title, lines, desk.unseen[key], None)
             if key != DANGER and len(lines) + part.unseen > FEW:
                 part = part._replace(summary=Line(key, desk.say(f"count_{key}", n=part.counts), name=f"{key} number"))
@@ -755,8 +765,10 @@ def khabar_page(request: Request, session: Db, outbound: Phones, now: Now, day: 
     news = read(session, reader, day, now, demo, request.state.is_manager, can_ask)
     # Their answer about the work, before what they have asked for.
     first_played = min((line for line in news.lines if line.played), key=lambda line: line.part == WAITING, default=None)
+    # What the worker needs waits for the manager, and the visitor can answer that now.
+    your_request = next((line for line in news.lines if line.is_yours and line != first_played and (line.played or line.is_theirs)), None)
     page = {
-        "news": news, "most_shown": MOST_SHOWN, "heard": {line.name for line in news.spoken},
+        "news": news, "your_request": your_request, "most_shown": MOST_SHOWN, "heard": {line.name for line in news.spoken},
         "day": day, "is_today": day == today, "days": [today - timedelta(days=ago) for ago in range(CHIPS)], "demo": demo, "language": reader.language,
         "silent": why_silent(request, news, reader.language), "first_played": first_played,
     } | (at_step(3) if first_played and day == today else {})

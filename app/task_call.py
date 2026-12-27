@@ -364,7 +364,8 @@ def tells_nothing(said: str) -> bool:
 
 
 def turn_id(call: TaskCall, said: str) -> str:
-    return str(uuid5(NAMESPACE_URL, f"task call {call.id} {len(call.tries)} {said}"))
+    """The same for the same words of one call. The number of a deleted call can come back, the moment it was asked for cannot."""
+    return str(uuid5(NAMESPACE_URL, f"task call {call.id} {call.asked_at} {len(call.tries)} {said}"))
 
 
 def the_task(call: TaskCall) -> str:
@@ -463,8 +464,9 @@ def settle(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]:
     if call.state == DONE:
         mark_done(session, call, worker, now)
         return over(session, call, last_words(call, DONE))
-    offer, approved = material_in(session, sarvam, call, worker, said, heard, now) if heard.material else ([], [])
-    already = f"{line(call.language, 'material_approved', what=', '.join(approved))} " if approved else ""
+    offer, waiting, approved = material_in(session, sarvam, call, worker, said, heard, now) if heard.material else ([], [], [])
+    known_already = (("material_waiting", waiting), ("material_approved", approved))
+    already = "".join(f"{line(call.language, key, what=', '.join(names))} " for key, names in known_already if names)
     if offer:
         call.offer, call.step = offer, "material"
         session.add(call)
@@ -496,9 +498,9 @@ def hear_why(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]
 # Missing material
 
 
-def material_in(session, sarvam, call, worker, said, heard, now) -> tuple[list[dict], list[str]]:
-    """What a request for it would hold, worked out like any other request. What waits for an answer already is left out, and so is
-    what was approved and has only not come yet. The names of that come second."""
+def material_in(session, sarvam, call, worker, said, heard, now) -> tuple[list[dict], list[str], list[str]]:
+    """What a request for it would hold, worked out like any other request. Nothing is asked for twice, so then come the names of
+    what waits for an answer already, and of what was approved and has only not come yet."""
     # If the model names nothing, it is what plain code heard, and else just material.
     item, word = heard.missing if heard.missing[0] else material_word(said)
     if item in ("", ANY):
@@ -515,20 +517,26 @@ def material_in(session, sarvam, call, worker, said, heard, now) -> tuple[list[d
     items = [item.model_copy(update={"name_said": name}) for item, name in named if name and thing(letters(name)) != ANY and not has_come(name, said)] or [plain]
     theirs = select(Report.item).where(Report.worker_id == worker.id, Report.topic == "material")
     asked = session.exec(theirs.where(Report.status == "open")).all()
+    # Where the manager has asked something back, it is not the yes of the manager that is missing.
+    asked_back = select(Answer.report_id).where(Answer.report_id.is_not(None), Answer.kind == call_back.QUESTION, Answer.status != "answered")
+    needs_a_yes = session.exec(theirs.where(Report.status == "open", Report.id.not_in(asked_back))).all()
     on_its_way = [] if needs_more(said) else session.exec(theirs.where(Report.status == "approved", Report.decided_at > now - STILL_COMING)).all()
-    found, approved = {}, {}
+    found, waiting, approved = {}, {}, {}
     for item in items:
         fields = talk.material(item)["fields"]
         if item.name_said.isascii() and call.language != ENGLISH:
             # Without the whole sentence as its name.
             fields["spoken"] = rules.with_quantity(item.name_said, fields["quantity"])
+        # Without an amount, because the request can be for another one than they say now.
+        name = fields["item"] if call.language == ENGLISH else item.name_said
         if any(is_same(fields["item"], one) for one in asked):
-            continue
-        if fields["item"] != ANY and any(is_same(fields["item"], one) for one in on_its_way):
-            approved[fields["item"]] = fields["spoken"]
+            if any(is_same(fields["item"], one) for one in needs_a_yes):
+                waiting[fields["item"]] = name
+        elif fields["item"] != ANY and any(is_same(fields["item"], one) for one in on_its_way):
+            approved[fields["item"]] = name
         else:
             found[fields["item"]] = fields
-    return [*found.values()], [*approved.values()]
+    return [*found.values()], [*waiting.values()], [*approved.values()]
 
 
 def is_same(item: str, other: str) -> bool:
@@ -556,7 +564,7 @@ def hear_material(session, sarvam, call, worker, said, heard, now) -> tuple[str,
         if more:
             # Such as "yes, fifty bags". The manager reads it, and no amount is worked out from it.
             fields = fields | {"summary": f"{fields['summary']} / {more}", "summary_en": f"{fields['summary_en']} / {in_english}".removeprefix(" / ")}
-        draft_id = str(uuid5(NAMESPACE_URL, f"task call {call.id} {len(call.tries)} {number}"))
+        draft_id = turn_id(call, str(number))
         records.save_record(session, worker, {"id": draft_id, "topic": "material", "said": [fields["summary"]], "danger": False, "fields": fields}, origin, now)
     call.offer = []
     return over(session, call, text)

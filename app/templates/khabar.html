@@ -15,6 +15,8 @@
 {% block main %}
 {% if story is defined %}{% call told_story.head(story, "Your answer is in the news.", "The other answers are samples.", "p") %}
 <p class="w-full text-lg font-semibold text-amber" lang="{{ here }}" data-your-answer>{{ first_played.text }}</p>
+{% if your_request %}<p class="w-full" lang="{{ here }}" data-your-request>{{ your_request.text }}</p>
+<a href="{{ your_request.href }}" class="{{ told_story.next_button }}">{{ your_request.place }}</a>{% endif %}
 <a href="#you" class="{{ told_story.other_button }}">See your answer</a>{% endcall %}{% endif %}
 {{ ui.header("The Khabar", "The news of your site, once a day in about a minute. Open a line to see whose words it comes from.") }}
 <div class="mb-4 flex gap-2 overflow-x-auto whitespace-nowrap pb-1">{% for other in days %}<a href="/khabar{% if not loop.first %}?day={{ other }}{% endif %}" {% if other == day %}aria-current="true"{% endif %} class="chip shrink-0">{{ "Today" if loop.first else "Yesterday" if loop.index == 2 else other.strftime("%d %b") }}</a>{% endfor %}</div>

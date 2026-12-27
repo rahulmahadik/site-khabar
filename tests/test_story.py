@@ -11,7 +11,7 @@ from sqlmodel import Session, select
 
 from app import round_words, story
 from app.languages import ENGLISH, HINDI, LANGUAGES, ways
-from app.models import PlanLine, TaskCall, Worker
+from app.models import PlanLine, Report, TaskCall, Worker
 from app.public_demo import COOKIE
 from app.same_line import in_other_words
 from tests.test_demo import demo  # noqa: F401
@@ -195,6 +195,80 @@ def test_the_same_yes_twice_starts_the_same_story(demo):  # noqa: F811
     for _ in range(2):
         ringing = demo.post(f"{ADDRESS}/yes", data=given)
         assert ringing.status_code == 200 and "Pick up" in ringing.text
+
+
+def cement(session, **changes) -> list[Report]:
+    """The requests of Ramesh for cement, with these changes."""
+    ramesh = session.exec(select(Worker).where(Worker.name == "Ramesh Yadav")).one()
+    found = session.exec(select(Report).where(Report.worker_id == ramesh.id, Report.topic == "material", Report.item == "Cement").order_by(Report.id)).all()
+    for report in found:
+        for name, value in changes.items():
+            setattr(report, name, value)
+    session.commit()
+    return found
+
+
+def test_the_agent_says_that_the_cement_waits_for_the_manager(demo):  # noqa: F811
+    with Session(demo.app.state.engine) as session:
+        assert [report.status for report in cement(session)] == ["open"]
+    call = in_the_call(demo)
+    answers(demo, call, "half")
+    page = unescape(demo.get(call).text)
+    assert "आपकी माँग पहले से मैनेजर के पास है" in page and "Your request is already with the manager and waits for a yes: Cement." in page
+    # It stands above the call, where it is seen on a phone too.
+    assert "waits for a yes: Cement." in page[page.index("data-last-words") : page.index("Hear the news of today")]
+    news = unescape(demo.get("/khabar").text)
+    top = news[news.index("data-your-answer") : news.index("See your answer")]
+    assert "Only half is done, the cement ran out." in top and "cement, 50 bags" in top and "for your yes" in top and 'href="/requests"' in top
+    waiting = news[news.index("Still waiting") :]
+    assert waiting.index("cement, 50 bags") < waiting.index("Venkat Reddy")
+    with Session(demo.app.state.engine) as session:
+        assert len(cement(session)) == 1
+
+
+def test_without_a_request_the_agent_offers_to_ask(demo):  # noqa: F811
+    with Session(demo.app.state.engine) as session:
+        cement(session, status="refused")
+    call = in_the_call(demo)
+    demo.post(call, data={"act": "pick_up"})
+    demo.post(call, data={"words": "1001"})
+    asked = unescape(demo.post(call, data={"words": round_words.ready(HINDI, "half")["says"]}).text)
+    assert asked.count("Tap your answer:") == 1
+    demo.post(call, data={"words": "हाँ"})
+    with Session(demo.app.state.engine) as session:
+        assert [report.status for report in cement(session)] == ["refused", "open"]
+    news = unescape(demo.get("/khabar").text)
+    assert "Only half is done" in re.search(r"data-your-answer>(.*?)</p>", news)[1] and "cement" in re.search(r"data-your-request>(.*?)</p>", news)[1]
+
+
+def test_a_request_is_saved_again_when_the_story_is_played_again(demo):  # noqa: F811
+    """A deleted call gives its number to the next one."""
+    for played in (1, 2):
+        with Session(demo.app.state.engine) as session:
+            cement(session, status="refused")
+        call = in_the_call(demo)
+        demo.post(call, data={"act": "pick_up"})
+        demo.post(call, data={"words": "1001"})
+        demo.post(call, data={"words": round_words.ready(HINDI, "half")["says"]})
+        demo.post(call, data={"words": "हाँ"})
+        with Session(demo.app.state.engine) as session:
+            assert [report.status for report in cement(session)] == ["refused"] * played + ["open"]
+
+
+def test_a_finished_task_does_not_speak_of_the_cement(demo):  # noqa: F811
+    answers(demo, in_the_call(demo), "done")
+    assert "data-your-request" not in demo.get("/khabar").text
+
+
+def test_the_other_worker_has_a_sample_answer(demo):  # noqa: F811
+    page = answers(demo, in_the_call(demo), "half")
+    row = next(row for row in re.findall(r"<tr.*?</tr>", page, re.S) if "Bikash Mondal" in row)
+    assert "Yes, the work is done." in row and "Sample answer" in row and "Play the worker" not in row
+    news = unescape(demo.get("/khabar").text)
+    line = next(line for line in re.findall(r"<details.*?</details>", news, re.S) if "Bikash Mondal" in line and "Tie the steel for the stairs" in line)
+    assert '"tag tag-off">Sample<' in line and "You, as" not in line
+    asked = re.search(r"Not asked yet[^<]*", news)
+    assert asked is None or "Bikash" not in asked[0]
 
 
 @pytest.mark.parametrize("language", ["en", "hi"])

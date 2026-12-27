@@ -71,7 +71,7 @@ def test_the_first_screen_says_what_it_does_and_why_it_helps(chrome, address):  
     context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block", reduced_motion="reduce")
     page = context.new_page()
     page.goto("/")
-    for words in ("Say it once.", "Play the story", "work gets put off", "asks every worker today", "nobody has to remember", "You play the worker. No real calls are made."):
+    for words in ("Say it once.", "Play the story", "work gets put off", "asks every worker today", "only when the worker says so", "You play the worker. No real calls are made."):
         box = page.get_by_text(words).first.bounding_box()
         assert box["y"] >= 0 and box["y"] + box["height"] <= 844, words
     # One main button, everything else is a quiet link.
