@@ -224,3 +224,13 @@ def test_someone_told_the_times_on_every_day_people_came(engine, day):
         fill(session, now)
         came, told = (set(session.exec(select(table.day).where(table.day > now.date() - timedelta(days=8)))) for table in (Attendance, DayTimes))
     assert came <= told
+
+
+@pytest.mark.parametrize("day", [27, 29])
+def test_who_told_of_the_railing_was_at_work_that_day(engine, day):
+    now = datetime(2026, 12, day, 12, tzinfo=SITE_TIMEZONE)
+    with Session(engine) as session:
+        seed(session, now.date())
+        fill(session, now)
+        [told] = alarms.open_dangers(session)
+        assert len(told) == 2 and all(rules.find_attendance(session, alert.worker_id, rules.site_day(alert.created_at)) for alert in told)

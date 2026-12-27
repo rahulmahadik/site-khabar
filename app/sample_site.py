@@ -67,7 +67,7 @@ RAMESH, IMRAN, GANESH, MURUGAN, VENKAT, SHIVANNA, GURPREET, DINESH = 1, 3, 8, 9,
 JOINED, AWAY, LEFT, RISE = {MURUGAN: 30}, {VENKAT: range(27, 34)}, {DINESH: 12}, 18
 OLD_WAGE = 85_000
 # Known from the pages of the last week, so the day has to fit: worker, days ago, how they worked.
-FIXED = {(1, 1): "o", (2, 1): "f", (3, 1): "h", (4, 1): "f", (6, 1): "f", (7, 1): "f", (SHIVANNA, 1): "-", (3, 6): "f", (3, 5): "f", (6, 10): "f"}
+FIXED = {(1, 2): "f", (3, 2): "f", (1, 1): "o", (2, 1): "f", (3, 1): "h", (4, 1): "f", (6, 1): "f", (7, 1): "f", (SHIVANNA, 1): "-", (3, 6): "f", (3, 5): "f", (6, 10): "f"}
 # Who has told about today already, and who does so in the evening. Ramesh and Bikash are left for the visitor to try.
 TOLD_TODAY, IN_THE_EVENING = {2: "f", IMRAN: "f", MURUGAN: "f", 13: "f"}, {6: "o", GANESH: "f", VENKAT: "h"}
 MARKS = sample_week.MARKS
