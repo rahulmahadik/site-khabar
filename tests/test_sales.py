@@ -139,6 +139,15 @@ def test_a_yes_with_a_question_is_answered_first(talk, db):
     assert "SAMPLE-0001" in page and rows(db, Enquiry) == []
 
 
+@pytest.mark.parametrize("words", [
+    "दो बीएचके चाहिए, बजट पैंसठ लाख। शनिवार को देखने आएँगे।", "बजेट पासष्ट लाख", "বাজেট পঁয়ষট্টি লাখ", "ବଜେଟ୍ ପଇଁଷଠି ଲକ୍ଷ", "பட்ஜெட் அறுபத்தைந்து லட்சம்",
+    "బడ్జెట్ అరవై ఐదు లక్షలు", "ಬಜೆಟ್ ಅರವತ್ತೈದು ಲಕ್ಷ", "ਬਜਟ ਪੈਂਹਠ ਲੱਖ", "બજેટ પાંસઠ લાખ", "ബജറ്റ് അറുപത്തിയഞ്ച് ലക്ഷം", "my budget is sixty five lakh",
+])
+def test_a_budget_in_words_is_understood(words):
+    assert sales_talk.budget_said(sales_talk.BuyerShape.model_construct(budget_rupees=6_500_000), words) == 650_000_000
+    assert sales_talk.budget_said(sales_talk.BuyerShape.model_construct(budget_rupees=7_500_000), words) is None
+
+
 def test_a_sum_nobody_said_is_not_taken(talk):
     page = talk("50 लाख तक", budget_rupees=6000000).text
     assert "₹60 lakh" not in page
