@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.demo import main, make_demo
+from app.deps import site_now
 from app.hindi import PHRASES
 from app.languages import LANGUAGES
 from app.samples import SAYINGS, WithSamples
@@ -159,6 +160,14 @@ def test_a_worker_can_tell_and_save_without_a_script(demo):
     page = demo.post("/try", data={"call_id": call_id, "words": SAYINGS["yes"]["words"]["hi-IN"]}).text
     assert SAYINGS["danger"]["words"]["hi-IN"] in page
     assert SAYINGS["danger"]["english"] in demo.get("/today").text
+
+
+def test_just_after_midnight_a_browser_without_a_script_means_the_same_day(demo):
+    now = site_now()
+    demo.app.dependency_overrides[site_now] = lambda: now.replace(hour=0, minute=20)
+    call_id = re.search(r'name="call_id" value="([\w-]+)"', demo.get("/try").text)[1]
+    page = demo.post("/try", data={"call_id": call_id, "words": SAYINGS["attendance"]["words"]["hi-IN"]}).text
+    assert f"{now:%d %b %Y}" in page.partition("Noted so far")[2]
 
 
 @pytest.mark.parametrize(("answer", "is_saved"), [("Yes", True), ("haan", True), ("हाँ।", True), ("no", False)])

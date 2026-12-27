@@ -14,7 +14,16 @@ from app.languages import names_a_danger, supported
 from app.models import Alert, Turn, Worker
 from app.notices import news_for
 from app.noting import LIKELY, MAX_MISSES, SURE, UNCLEAR_TWICE, id_after, in_own_words
-from app.site_words import is_about_another, is_about_me, nothing_more, only_a_filler, plain_no, plain_yes
+from app.site_words import (
+    is_about_another,
+    is_about_both,
+    is_about_me,
+    leaves_open_whose,
+    nothing_more,
+    only_a_filler,
+    plain_no,
+    plain_yes,
+)
 from app.spoken_numbers import digit_runs, one_by_one, spoken_id
 from app.topics import IN_WORDS, TOPICS, IdentityShape, instructions
 
@@ -193,6 +202,12 @@ class WhoIsTalking:
         other = self.call.speaks_for
         if not other:
             return "ask" if is_theirs else None
+        if is_theirs and (named := identity.coworker(self.session, self.worker, spoken_id(words, ""))):
+            # "And a full day for 1007" is for a third one.
+            return named.id if named.id != self.worker.id else None
+        if is_about_both(words) and not is_theirs:
+            # "He hit me" can be told by either of the two.
+            return "ask"
         if is_about_another(words) or (is_theirs and not is_about_me(words)):
             return other
         told = any(note["about"] == other for note in (*self.call.noted, *self.call.waiting))
@@ -203,9 +218,14 @@ class WhoIsTalking:
 
     def is_told_which(self, answers: dict) -> bool:
         """The answer to "is this for you or for Suresh?". A short one that is not about themselves names the other."""
-        said = self.turn.said
+        said, asked = self.turn.said, [item["said"] for item in self.call.waiting if item["about"] == "ask"]
+        if spoken_id(said, ""):
+            return self.is_told_whose([said])
+        if leaves_open_whose(said):
+            return False
         says_nothing = plain_yes(said) or plain_no(said) or only_a_filler(said) or self.turn_is(answers)
-        is_answer = len(said.split()) <= A_NAME and not says_nothing
+        is_repeat = any(parts_of.is_within(said, words) for words in asked)
+        is_answer = len(said.split()) <= A_NAME and not (says_nothing or is_repeat)
         if not (is_about_me(said) or is_about_another(said) or is_answer):
             return False
         about = None if is_about_me(said) else self.call.speaks_for

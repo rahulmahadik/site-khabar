@@ -88,14 +88,14 @@ def speak_as_a_worker(request: Request, session: Db, now: Now, sarvam: Voice, la
     words = samples.SAYINGS[say]["words"] if say in ON_THE_CARDS and call.state == "listening" else {}
     words = words.get(call.language, words.get(DEFAULT, ""))
     if words and now_said:
-        return show_call(request, session, now, sarvam, call, greeting, say_typed(session, sarvam, call, now, words))
+        return show_call(request, session, now, sarvam, call, greeting, say_typed(request, session, sarvam, call, now, words))
     # The page opens at once and its script says the words. Without a script the page asks for itself again.
     return show_call(request, session, now, sarvam, call, greeting, say_first=words, without_script=f"/try?say={say}&language={call.language}&now_said=1")
 
 
-def say_typed(session: Session, sarvam: Voice, call: Call, now: Now, words: str) -> list[str]:
+def say_typed(request: Request, session: Session, sarvam: Voice, call: Call, now: Now, words: str) -> list[str]:
     with noticed() as answered, samples.in_time_for(words):
-        take_turn(session, sarvam, call, str(uuid4()), [], now, words)
+        take_turn(session, sarvam, call, str(uuid4()), [], now, words, request.app.state.demo)
     return who_did_what(answered)
 
 
@@ -111,7 +111,7 @@ def answer_without_a_script(
     did = None
     if words.strip():
         try:
-            did = say_typed(session, sarvam, call, now, " ".join(words.split()))
+            did = say_typed(request, session, sarvam, call, now, " ".join(words.split()))
         except CallEnded:
             raise HTTPException(409, "This call has ended") from None
     return show_call(request, session, now, sarvam, call, did=did)

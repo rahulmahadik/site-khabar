@@ -10,7 +10,7 @@ from app import hours
 from app.deps import site_now
 from app.languages import LANGUAGES, say
 from app.models import Alert, Attendance, Call, Change, Report, Review, Site, Worker
-from app.site_words import inside_a_sentence, to_you
+from app.site_words import inside_a_sentence, leaves_open_whose, to_you
 from tests.conftest import FRIDAY, PIN, person, sign_in_as
 
 HINDI = "hi-IN"
@@ -75,6 +75,59 @@ def test_a_name_is_an_answer_and_a_yes_is_none(tool, tell, yes, db, words, about
     turn = {"again": 0.9} if "?" in words else {}
     tell(words, HELMET, turn=turn)
     assert (noted(db)[-1] == ("tools", about)) or (about == "asked again" and rows(db, Call)[-1].state == "whose")
+
+
+def told_for_a_coworker(tool, tell, yes):
+    yes(tool("identity", employee_id="1002"))
+    tell("आज पूरा दिन काम किया", FULL, topic="attendance")
+
+
+NEITHER = {
+    "hi-IN": ("मुझे नहीं पता", "दोनों के लिए", "मेरे लिए नहीं"), "mr-IN": ("मला माहीत नाही", "दोघांसाठी", "माझ्यासाठी नाही"),
+    "bn-IN": ("আমি জানি না", "দুজনের জন্য", "আমার জন্য নয়"), "od-IN": ("ମୁଁ ଜାଣିନି", "ଉଭୟଙ୍କ ପାଇଁ", "ମୋ ପାଇଁ ନୁହେଁ"),
+    "ta-IN": ("எனக்குத் தெரியாது", "இருவருக்கும்", "எனக்கு இல்லை"), "te-IN": ("నాకు తెలియదు", "ఇద్దరికీ", "నా కోసం కాదు"),
+    "kn-IN": ("ನನಗೆ ಗೊತ್ತಿಲ್ಲ", "ಇಬ್ಬರಿಗೂ", "ನನಗಾಗಿ ಅಲ್ಲ"), "pa-IN": ("ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ", "ਦੋਵਾਂ ਲਈ", "ਮੇਰੇ ਲਈ ਨਹੀਂ"),
+    "gu-IN": ("મને ખબર નથી", "બંને માટે", "મારા માટે નહીં"), "ml-IN": ("എനിക്ക് അറിയില്ല", "രണ്ടുപേർക്കും", "എനിക്കുവേണ്ടി അല്ല"),
+    "en-IN": ("I don't know", "For both", "Not for me"),
+}
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_i_do_not_know_and_not_for_me_leave_it_open(language):
+    assert all(leaves_open_whose(words) for words in NEITHER[language])
+    assert not any(leaves_open_whose(words) for words in FOR_ME_OR_THEM[language])
+
+
+@pytest.mark.parametrize("words", ["पता नहीं", "मेरे लिए नहीं", "उसके लिए नहीं, मेरे लिए", "दोनों के लिए", "एक हेलमेट"])
+def test_an_answer_that_leaves_it_open_is_not_guessed(tool, tell, yes, db, words):
+    told_for_a_coworker(tool, tell, yes)
+    tell("एक हेलमेट चाहिए", topic="tools")
+    assert tell(words, HELMET)["say"] == say(HINDI, "ask_which", name=db.get(Worker, 2).name)
+    assert noted(db) == [("attendance", 2)]
+    tell("नहीं, मेरे लिए", HELMET)
+    assert noted(db)[-1] == ("tools", None)
+
+
+def test_an_id_as_the_answer_is_the_one_with_this_id(tool, tell, yes, db):
+    told_for_a_coworker(tool, tell, yes)
+    tell("एक हेलमेट चाहिए", topic="tools")
+    tell("1007 के लिए", person(employee_id="1007"), HELMET)
+    assert noted(db)[-1] == ("tools", 7)
+
+
+def test_a_day_for_a_third_one_is_not_the_first_coworkers(tool, tell, yes, db):
+    told_for_a_coworker(tool, tell, yes)
+    tell("1007 का पूरा दिन लगाओ", FULL, topic="attendance", for_other=0.95)
+    assert noted(db) == [("attendance", 2), ("attendance", 7)]
+
+
+def test_he_hit_me_is_asked_about_and_my_friend_is_not(tool, tell, yes, db):
+    told_for_a_coworker(tool, tell, yes)
+    wish = {"title_en": "Hit", "summary_en": "Was hit", "read_back": "मारा गया"}
+    assert tell("उसने मुझे मारा", topic="wish")["say"] == say(HINDI, "ask_which", name=db.get(Worker, 2).name)
+    tell("मेरे लिए", wish)
+    tell("मेरे साथी को हेलमेट चाहिए", HELMET, topic="tools", for_other=0.95)
+    assert noted(db) == [("attendance", 2), ("wish", None), ("tools", 2)]
 
 
 def test_the_first_report_after_the_id_is_theirs_and_i_is_asked_about(tool, tell, yes, db):
@@ -192,6 +245,14 @@ def test_a_danger_that_is_told_again_after_a_no_stands_there_once(client, tell, 
     assert TAKEN_BACK not in client.get("/").text
 
 
+def test_another_danger_of_the_same_call_does_not_hide_the_one_taken_back(client, tell, db):
+    tell("तार खुला पड़ा है", danger=0.97, safety=0.95)
+    tell("नहीं")
+    tell("सीढ़ी टूटी है", danger=0.97, safety=0.95)
+    tell("हाँ")
+    assert TAKEN_BACK in client.get("/").text
+
+
 def test_a_danger_that_came_without_a_call_hides_no_other(client, tell, db):
     tell("तार खुला पड़ा है", danger=0.97, safety=0.95)
     tell("नहीं")
@@ -220,6 +281,7 @@ def test_the_agent_says_you_where_the_worker_said_i(tell, db):
     ("said", "told"),
     [
         ("I'm stuck and my hand is cut", "you are stuck and your hand is cut"), ("Kamla hit me", "Kamla hit you"),
+        ("I wasn't paid", "you weren't paid"), ("Am I on the list", "are you on the list"),
         ("Can you send us water", "Can you send us water"), ("The mixer in block 2 is stuck", "the mixer in block 2 is stuck"),
         ("TMT bars for the slab", "TMT bars for the slab"),
     ],

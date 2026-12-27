@@ -8,6 +8,7 @@ from sqlmodel import Session, select
 
 from app.callers import UNKNOWN
 from app.models import Alert, Call, Report, Worker, utc_now
+from app.parts import is_within
 from app.repeats import same_problem
 from app.sarvam import Sarvam
 
@@ -123,12 +124,12 @@ def open_dangers(session: Session) -> list[list[Alert]]:
 
 def taken_back(session: Session, now: datetime) -> list[Alert]:
     """A wire is still open when a frightened worker says no. Nobody is alarmed, but the manager sees it until a person has
-    decided, or for a day. A worker who told of it again in the same call is on the screen already."""
+    decided, or for a day. If the worker told of the same danger again in the call, that one counts."""
     lately = (Alert.state == TAKEN_BACK, Alert.moved_at > now - LOOK_WITHIN)
     found = session.exec(select(Alert).where(*lately).order_by(Alert.id.desc())).all()
     calls = [alert.call_id for alert in found if alert.call_id]
-    known = set(session.exec(select(Alert.call_id).where(Alert.call_id.in_(calls), Alert.state != TAKEN_BACK)))
-    return [alert for alert in found if alert.call_id not in known]
+    later = session.exec(select(Alert).where(Alert.call_id.in_(calls), Alert.state != TAKEN_BACK)).all()
+    return [alert for alert in found if not any(other.call_id == alert.call_id and is_within(alert.said, other.said) for other in later)]
 
 
 def counted(alerts: list[Alert]) -> dict[str, int]:

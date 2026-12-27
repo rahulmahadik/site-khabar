@@ -16,12 +16,14 @@ ONE = tuple(word for words in SITE_WORDS["one"].values() for word in words.split
 PAY = [word for words in SITE_WORDS["pay"].values() for word in words.split()]
 MONEY = [word for words in SITE_WORDS["money"].values() for word in words.split()]
 PAY_IN_ENGLISH = ("wage", "salary", "money", "earned", "my pay", "be paid", "will i get", "do i get")
-ME, SOMEBODY_ELSE = ({word for words in SITE_WORDS[kind].values() for word in words.split()} for kind in ("about_me", "about_another"))
+ME, SOMEBODY_ELSE, NOT_TOLD_WHOSE = (
+    {word for words in SITE_WORDS[kind].values() for word in words.split()} for kind in ("about_me", "about_another", "not_told_whose")
+)
 TO_YOU = [
     (re.compile(rf"\b{mine}\b", re.IGNORECASE), yours)
     for mine, yours in {
-        "I am": "you are", "I['’]m": "you are", "I was": "you were", "I": "you", "me": "you", "my": "your", "mine": "yours",
-        "myself": "yourself", "we": "you", "us": "you", "our": "your", "ours": "yours", "ourselves": "yourselves",
+        "am I": "are you", "was I": "were you", "I wasn(?=['’]t)": "you weren", "I am": "you are", "I['’]m": "you are", "I was": "you were",
+        "I": "you", "me": "you", "my": "your", "mine": "yours", "myself": "yourself", "we": "you", "us": "you", "our": "your", "ours": "yours", "ourselves": "yourselves",
     }.items()
 ]
 SMALL_WORDS = set("a an the there this that these those it its no some many one two three you your he she they his her their in on at".split())
@@ -162,14 +164,24 @@ def inside_a_sentence(words: str) -> str:
     return words[:1].lower() + words[1:] if first in SMALL_WORDS else words
 
 
+def is_about_both(words: str) -> bool:
+    """Such as "he hit me" or "my friend is ill"."""
+    return bool(set(plain_words(words)) & ME) and is_about_another(words)
+
+
 def is_about_me(words: str) -> bool:
-    """Such as "मुझे एडवांस चाहिए" or "my wages". With "him" or "my friend" beside it, it is not clear."""
-    said = set(plain_words(words))
-    return bool(said & ME) and not is_about_another(words)
+    """Such as "मुझे एडवांस चाहिए" or "my wages", and nobody else beside it."""
+    return bool(set(plain_words(words)) & ME) and not is_about_another(words)
 
 
 def is_about_another(words: str) -> bool:
     return bool(set(plain_words(words)) & SOMEBODY_ELSE)
+
+
+def leaves_open_whose(words: str) -> bool:
+    """"I don't know", "for both" or "not for me" is no answer to "for you or for him?". A no in front of one is."""
+    first, *rest = [*plain_words(words), ""]
+    return bool({*rest, *([] if first in NO else [first])} & NOT_TOLD_WHOSE)
 
 
 def item_named(words: str) -> str:

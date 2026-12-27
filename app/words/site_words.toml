@@ -99,8 +99,8 @@ en-IN = ["need", "want", "give me", "please give", "can i get", "can i have", "c
 # The caller speaks of themselves. Next to a report for a coworker these words decide whose the rest is.
 [about_me]
 hi-IN = "मैं मैंने मैने मुझे मुझको मुझसे मेरा मेरी मेरे हम हमने हमें हमको हमारा हमारी हमारे अपना अपनी अपने ख़ुद खुद maine mujhe mera meri mere apna apni apne"
-mr-IN = "मी मला माझा माझी माझे माझं माझ्या माझ्यासाठी आम्ही आम्हाला आमचा आमची आमचे आमचं आमच्यासाठी स्वतः स्वतःसाठी mala majha majhi"
-bn-IN = "আমি আমাকে আমায় আমার আমরা আমাদের আমাদেরকে নিজের ami amar amake"
+mr-IN = "मी मला मलाही मलापण माझा माझी माझे माझं माझ्या माझ्यासाठी आम्ही आम्हाला आमचा आमची आमचे आमचं आमच्यासाठी स्वतः स्वतःसाठी mala majha majhi"
+bn-IN = "আমি আমাকে আমায় আমার আমরা আমাদের আমাদেরকে নিজের আমিও আমারও আমাকেও ami amar amake"
 od-IN = "ମୁଁ ମୋତେ ମତେ ମୋର ମୋ ଆମେ ଆମକୁ ଆମର ନିଜ ନିଜର"
 ta-IN = "நான் எனக்கு எனக்கும் எனக்காக என் என்னுடைய எனது என்னை நாங்கள் எங்களுக்கு எங்கள்"
 te-IN = "నేను నాకు నాకూ నా నాది నన్ను మేము మాకు మా"
@@ -122,7 +122,21 @@ kn-IN = "ಅವನಿಗೆ ಅವನ ಅವರಿಗೆ ಅವರ ಅವಳಿ�
 pa-IN = "ਉਸਨੂੰ ਉਹਨੂੰ ਉਸਦਾ ਉਸਦੀ ਉਸਦੇ ਉਸ ਉਨ੍ਹਾਂ ਉਹਨਾਂ ਸਾਥੀ ਦੋਸਤ"
 gu-IN = "એને એનો એની એનું એના તેને તેનો તેની તેનું તેના એમને તેમને સાથી મિત્ર દોસ્ત"
 ml-IN = "അവന് അവൻ അവന്റെ അവൾക്ക് അവളുടെ അയാൾക്ക് അയാളുടെ അദ്ദേഹത്തിന് അവർക്ക് അവരുടെ സുഹൃത്ത് സുഹൃത്തിന് സുഹൃത്തിന്റെ"
-en-IN = "him his her hers their friend coworker colleague"
+en-IN = "he him his she her hers their friend coworker colleague"
+
+# In an answer to "is this for you or for him?" these leave it open: not, do not know, both.
+[not_told_whose]
+hi-IN = "नहीं नही पता मालूम दोनों दोनो nahi nahin pata malum dono"
+mr-IN = "नाही नको माहीत माहिती माहित दोघांसाठी दोघांना दोन्ही"
+bn-IN = "না নয় নয় জানি দুজনের দুজনেরই উভয়ের উভয়ের"
+od-IN = "ନା ନାହିଁ ନୁହେଁ ଜାଣିନି ଦୁଇଜଣଙ୍କ ଉଭୟଙ୍କ"
+ta-IN = "இல்லை தெரியாது தெரியவில்லை தெரியல இருவருக்கும் ரெண்டு"
+te-IN = "కాదు లేదు తెలియదు తెలీదు ఇద్దరికీ ఇద్దరి"
+kn-IN = "ಇಲ್ಲ ಅಲ್ಲ ಗೊತ್ತಿಲ್ಲ ಇಬ್ಬರಿಗೂ"
+pa-IN = "ਨਹੀਂ ਨਾ ਪਤਾ ਦੋਵਾਂ ਦੋਹਾਂ ਦੋਨਾਂ"
+gu-IN = "ના નહીં નથી ખબર બંને બન્ને"
+ml-IN = "അല്ല ഇല്ല അറിയില്ല രണ്ടുപേർക്കും"
+en-IN = "no not don know both"
 
 # How a word for one begins, such as one bag.
 [one]
