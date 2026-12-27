@@ -1,7 +1,7 @@
 {% set visitor = request.app.state.visitor %}
 {% set line_button = "min-h-11 min-w-11 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-semibold text-ink transition hover:bg-fill" %}
 <div class="mb-4 flex flex-wrap items-center gap-2 print:hidden">
-  <a href="/" class="inline-flex {{ line_button }}">{{ icon("chevron-left") }}Start page</a>
+  <a href="/" class="hidden md:inline-flex {{ line_button }}">{{ icon("chevron-left") }}Start page</a>
   <a href="/today" data-tour="open" class="{{ line_button }} {{ "hidden tour-closed:inline-flex" if tour_step(request.url.path) else "inline-flex" }}">Show the tour</a>
   {% if visitor %}<p class="min-w-0 flex-1 basis-72 text-xs text-muted">This demo has sample data. The copy is only yours. Unused for two hours, it is deleted. The real phone number is in the hackathon entry, for the judges.{% if visitor.used_up %} <span class="font-semibold text-accent">{{ "Today's free tries are used up for everyone." if visitor.used_up == "everyone" else "The free tries for this network are used up for today." if visitor.used_up == "address" else "The demo cannot take your own words right now." if visitor.used_up == "count" else "You have used your free tries with your own words." }}</span> <span class="font-semibold text-accent">The ready sentences still work.</span>{% endif %}</p>{% endif %}
 </div>

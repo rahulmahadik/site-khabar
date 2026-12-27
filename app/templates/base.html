@@ -55,7 +55,7 @@
 
 <div class="pb-24 md:pb-10 md:pl-60 side-closed:md:pl-18 print:p-0">
   <div id="alarm" role="alert" class="peer sticky top-0 z-40 print:hidden"></div>
-  <header class="bg-side px-4 pt-[env(safe-area-inset-top)] text-white peer-not-empty:pt-0 sm:px-6 md:hidden print:hidden">{% include "_brand.html" %}</header>
+  <header class="flex items-center justify-between gap-3 bg-side px-4 pt-[env(safe-area-inset-top)] pb-1 text-white peer-not-empty:pt-1 sm:px-6 md:hidden print:hidden">{% include "_brand.html" %}{% include "_home.html" %}</header>
   <main id="main" class="@container mx-auto max-w-6xl px-4 py-6 max-md:pt-4 sm:px-6 lg:px-8 lg:py-8 2xl:max-w-7xl">{% if request.app.state.demo %}{% include "_visitor.html" %}{% include "_tour.html" %}{% endif %}<div id="trouble" role="status" class="print:hidden">{% with trouble = request.app.state.health.trouble() %}{% include "_trouble.html" %}{% endwith %}</div>{% block main %}{% endblock %}</main>
   {% include "_footer.html" %}
 </div>
@@ -91,7 +91,7 @@
 <dialog id="search" aria-label="Search" class="m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-surface text-ink backdrop:bg-slate-950/60 open:flex open:animate-enter sm:mx-auto sm:mt-[12vh] sm:h-fit sm:max-h-[70dvh] sm:max-w-2xl sm:rounded-2xl sm:shadow-pop">{% with in_dialog = true, q = "", groups = [] %}{% include "_search.html" %}{% endwith %}</dialog>
 {% endif %}
 {% else %}
-{% block outside %}<header class="bg-side px-4 text-white sm:px-6 print:hidden">{% include "_brand.html" %}</header><main class="mx-auto max-w-6xl px-4 py-6">{{ self.main() }}</main>{% include "_footer.html" %}{% endblock %}
+{% block outside %}<header class="flex items-center justify-between gap-3 bg-side px-4 py-1 text-white sm:px-6 print:hidden">{% include "_brand.html" %}{% include "_home.html" %}</header><main class="mx-auto max-w-6xl px-4 py-6">{{ self.main() }}</main>{% include "_footer.html" %}{% endblock %}
 {% endif %}
 </body>
 </html>

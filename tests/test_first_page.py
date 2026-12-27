@@ -230,7 +230,8 @@ def test_the_walkthrough_can_be_closed_and_shown_again(page):
     page.goto("/stock")
     shown.click()
     expect(tour).to_contain_text("Step 1")
-    page.locator("main").get_by_role("link", name="Start page").click()
+    home = page.get_by_role("link", name="Home", exact=True) if page.viewport_size["width"] < 768 else page.locator("main").get_by_role("link", name="Start page")
+    home.click()
     expect(page).to_have_title("Site Khabar, live demo")
 
 

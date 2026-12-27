@@ -1,0 +1,2 @@
+{# The logo leads home as well, but not everyone knows that. #}
+<a href="/" class="{{ home_classes | default("inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-white/20 px-3 text-base font-semibold transition hover:bg-white/10") }}" {% if home_asks is defined %}data-leave="{{ home_asks }}"{% endif %}>{{ icon("house") }}<span>Home</span></a>

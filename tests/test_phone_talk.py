@@ -165,8 +165,8 @@ def test_after_the_end_the_saved_things_and_the_next_steps_are_in_sight(talk):
         expect(page.locator("#log [data-pending]")).to_have_count(0)
     expect(page.locator("#talk")).to_have_attribute("data-state", "ended")
     expect(page.locator("#record")).to_contain_text("₹2,000")
-    for name in ("See the manager's screen", "Start a new call"):
-        expect(page.get_by_role("link", name=name)).to_be_in_viewport(ratio=1)
+    for name in ("See the manager's screen", "Start a new call", "Home"):
+        expect(page.get_by_role("link", name=name, exact=True)).to_be_in_viewport(ratio=1)
     expect(page.locator("#talk [data-mic]")).to_be_hidden()
     assert page.evaluate(WRONG) == []
     page.get_by_role("link", name="Start a new call").tap()
