@@ -9,7 +9,7 @@
 | [Emergency calls](emergency-calls.md) | Setting them up, and trying them with only your own number |
 | [The Android app](mobile.md) | What the small app does, and how to build it |
 | [Calling a worker back](call-back.md) | Telling a worker the manager's answer by phone, and what it never does |
-| [Helper](helper.md) | An agent in Sarvam Cowork that answers questions from the guides |
+| [Helper](helper.md) | An agent in Sarvam Cowork that answers from the guides, and reads the site through a connector |
 | [Architecture](architecture.md) | How a spoken sentence becomes a record |
 | [API and data](api-and-data.md) | How the phone tools answer, and every table |
 | [Privacy and security](privacy-and-security.md) | What is kept, who sees it and what is sent out |

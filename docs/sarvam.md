@@ -1,6 +1,6 @@
 # Sarvam products used
 
-Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.py). Calling out is in `app/outbound.py`.
+Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.py). Calling out is in [`app/outbound.py`](../app/outbound.py). Two products call the app instead: Voice Agents in [`app/tools.py`](../app/tools.py) and Cowork in [`app/cowork.py`](../app/cowork.py).
 
 | Product | Model | Where it is used | Why | Code |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.
 | Bulbul, text to speech | `bulbul:v4-flash` | Every reply on the browser line, and the spoken morning summary | One voice for each language | [`voice.py`](../app/voice.py), [`morning.py`](../app/morning.py) |
 | Mayura, translate | `mayura:v1` | Plans, announcements, emergency alerts, the summary in other languages. The backup for workers' words | Staff speak or write once | [`plan.py`](../app/plan.py), [`notices.py`](../app/notices.py), [`alerting.py`](../app/alerting.py) |
 | Document AI | Extract | Delivery notes | It gives a confidence for each field, so unsure ones are marked | [`stock.py`](../app/stock.py) |
-| Cowork | A Cowork agent | A private helper for supervisors and managers, separate from the app | It answers how-to questions from six public guides and holds no worker data | None. See [A helper for questions](helper.md) |
+| Cowork | A Cowork agent with the app as its connector | The manager asks about the site in a Cowork chat: today, open requests, open dangers, stock and supplier offers | The agent reads the records through four read-only tools, and the how-to from the guides. See [A helper for questions](helper.md) | [`cowork.py`](../app/cowork.py), [`docs/cowork`](cowork/) |
 
 ## Languages
 
@@ -23,6 +23,7 @@ The agent speaks ten Indian languages and English. Sarvam can hear 12 more, but 
 ## Built, not tried for real yet
 
 - **Voice Agents, calls out.** Used for [emergency calls](emergency-calls.md) and for ringing the manager, one call at a time through the instant outbound API. Tested with faked calls only.
+- **Cowork reading the site.** The endpoint is tested with the official MCP client. It has not been connected to a Cowork workspace yet. The agent that answers from the guides has been tried by hand.
 
 ## When Sarvam cannot be reached
 

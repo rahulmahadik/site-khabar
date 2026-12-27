@@ -19,6 +19,7 @@ from app import (
     blocking,
     calls,
     console,
+    cowork,
     emergency,
     feedback,
     front,
@@ -108,6 +109,7 @@ ROUTED = (
     to_confirm,
     visits,
     hooks,
+    cowork,
     watch,
 )
 
@@ -127,7 +129,7 @@ HEADERS = {
 
 def comes_from_another_site(request: Request) -> bool:
     """A form on a foreign page. The phone agent and the webhooks are no browsers and prove themselves in other ways."""
-    machine = request.url.path.startswith(("/tools/", "/hooks/"))
+    machine = request.url.path.startswith(("/tools/", "/hooks/", "/cowork/"))
     return request.method not in ("GET", "HEAD") and not machine and request.headers.get("sec-fetch-site") == "cross-site"
 
 
@@ -223,6 +225,8 @@ def create_app(
     app.state.tried = {}
     app.state.undo = {}
     app.state.feedback_from = Counts(feedback.AN_HOUR, feedback.FROM_ONE_ADDRESS)
+    app.state.cowork_asked = Counts(60, cowork.IN_A_MINUTE)
+    app.state.cowork_wrong = Counts(60, cowork.WRONG_IN_A_MINUTE)
     templates.env.globals["undo_offer"] = undo.on_offer
     app.middleware("http")(add_safety_headers)
     app.add_middleware(BodyLimit)

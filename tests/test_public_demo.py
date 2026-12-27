@@ -269,7 +269,7 @@ def test_one_home_with_many_addresses_counts_as_one(site):
     assert "203.0.113.1" not in address("203.0.113.1")
 
 
-@pytest.mark.parametrize("path", ["/tools/caller", "/tools/report", "/hooks/call-ended", "/hooks/campaign", "/login"])
+@pytest.mark.parametrize("path", ["/tools/caller", "/tools/report", "/hooks/call-ended", "/hooks/campaign", "/cowork/mcp", "/login"])
 def test_agents_and_passwords_are_kept_out(site, path):
     client = stranger(site)
     assert client.post(path, json={}, headers={"Authorization": "Bearer a-real-secret-value"}).status_code == 404

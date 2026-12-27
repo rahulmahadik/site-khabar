@@ -1,0 +1,10 @@
+{
+  "name": "Site Khabar",
+  "description": "Read-only facts about the construction site",
+  "url": "https://YOUR-ADDRESS/cowork/mcp",
+  "transport": "streamable_http",
+  "sign_in": "shared key",
+  "header": "Authorization: Bearer YOUR-COWORK_KEY",
+  "share_with": "only me",
+  "tools": ["today_on_site", "open_requests", "open_dangers", "stock_and_suppliers"]
+}

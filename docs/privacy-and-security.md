@@ -23,6 +23,7 @@ Workers trust the agent with their pay, their leave and what goes wrong on site.
 - For an announcement in someone's own voice: one short recording of the consent sentence, to check the words and to copy the voice. The app does not store it and saves no voice at Sarvam. The finished announcement is deleted when it stops or when someone deletes it.
 - What workers said, to be translated for whoever reads the console.
 - Photos of delivery notes.
+- Answers to your Cowork agent, when `COWORK_KEY` is set: counts of the day, open requests, open dangers in English, stock and supplier offers. No phone numbers, employee IDs, wages or sums of advances. Names on the worker list and long numbers are taken out of what people said. A name spelled in another way can stay in.
 - For a call back, when it is switched on: the worker's phone number, name and the name of the site, then the manager's answer once the worker has said their ID. The agent also hears the ID and the PIN.
 - The manager's reason or question, to be translated for the worker.
 - For emergency calls, when they are switched on: the phone numbers of approved workers who agreed to be called, the message, and what they answer.

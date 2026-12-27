@@ -87,7 +87,7 @@ def most_bytes(path: str) -> int:
 def is_closed(request: Request) -> bool:
     """There is no phone agent here, and nobody signs in."""
     path = request.url.path
-    return path.startswith(("/tools", "/hooks")) or (path in ("/login", "/api/session") and request.method == "POST")
+    return path.startswith(("/tools", "/hooks", "/cowork")) or (path in ("/login", "/api/session") and request.method == "POST")
 
 
 async def read_body(request: Request, most: int) -> bytes:
