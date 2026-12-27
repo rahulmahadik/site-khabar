@@ -11,6 +11,7 @@ from app import rules
 from app.attendance import on_leave
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
+from app.call_back import with_the_same_numbers
 from app.deps import Db, Now, Voice
 from app.forms import Given
 from app.models import PlanLine, Worker
@@ -28,7 +29,7 @@ def lines_for(session: Session, day: date) -> dict[int, PlanLine]:
 
 def in_their_language(sarvam: Sarvam, text: str, language: str) -> str:
     try:
-        return sarvam.translate(text, "en-IN", language)
+        return with_the_same_numbers(sarvam.translate(text, "en-IN", language), text)
     except SarvamUnavailable:
         return ""
 
@@ -56,7 +57,11 @@ def save(session: Db, sarvam: Voice, now: Now, who: Who, given: Given, day: date
     day = day or now.date()
     lines, changed = lines_for(session, day), 0
     for worker in session.exec(rules.working()).all():
-        text = str(given.get(f"work-{worker.id}", "")).strip()[:MAX_WORK]
+        field = f"work-{worker.id}"
+        # A page opened before this worker was added says nothing about them.
+        if field not in given:
+            continue
+        text = str(given[field]).strip()[:MAX_WORK]
         line = lines.get(worker.id)
         if text == (line.text if line else "") and not (line and not line.spoken):
             continue

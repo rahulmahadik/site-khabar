@@ -3,7 +3,7 @@
 from datetime import date, timedelta
 from types import SimpleNamespace
 
-from app import hours, rules
+from app import hours, records, rules
 from app.models import Attendance, DayTimes, Ride
 
 
@@ -12,16 +12,61 @@ class DayReports:
 
     def fill_attendance(self, shape) -> None:
         day = self.day_of(shape.day)
+        if shape.part == "absent":
+            self.fill_absence(shape, day)
+            return
         existing, noted = self.on_register(day), self.noted_day(day)
-        half_days, minutes = rules.work_out_attendance(shape, noted or existing)
+        if existing and not noted and shape.part == "not_said" and not shape.overtime_said:
+            # Nothing was told about the work, so the day on the register is no answer.
+            raise rules.Missing("ask_part" if day == self.today else "say_again")
+        known = noted or existing
+        if not noted and existing and shape.part == "half" and existing.half_days == 2:
+            # A full day on the register that is now told as half. Its overtime was not told in this call.
+            known = None
+        if noted and existing and shape.part == "full" and (noted.half_days, noted.overtime_minutes, existing.half_days) == (1, 0, 2):
+            # Only the half day was wrong, so the day stays as it was on the register.
+            known = existing
+        half_days, minutes = rules.work_out_attendance(shape, known)
+        self.take_out_day(day, "leave")
         if noted:
             part = "full" if half_days == 2 else "half"
             hours, rest = divmod(minutes, 60)
             overtime = {"overtime_said": shape.overtime_said or bool(minutes), "overtime_hours": hours, "overtime_minutes": rest}
             self.call.draft = self.call.draft | {"read": self.call.draft["read"] | {"part": part} | overtime}
         if existing and (existing.half_days, existing.overtime_minutes) == (half_days, minutes):
+            self.take_out_day(day, "attendance")
             raise self.already_saved(existing)
         self.read_attendance(day, half_days, minutes)
+
+    def fill_absence(self, shape, day: date) -> None:
+        """A day they did not come is a leave of one day. The manager sees it, and the register stays as it is."""
+        if shape.day == "earlier_day":
+            raise rules.NotAllowed("too_old")
+        self.take_out_day(day, "attendance")
+        about = self.call.draft["about"]
+        for note in self.call.noted:
+            if (note["topic"], note["about"]) == ("leave", about) and note["fields"]["leave_from"] <= day.isoformat() <= note["fields"]["leave_to"]:
+                # The leave they told of holds this day already.
+                self.changed.append(note)
+                self.call.draft = None
+                return
+        # A phone tool can come without the words themselves.
+        said = " / ".join(words for words in self.call.draft["said"] if words != "attendance")
+        self.call.draft = {key: value for key, value in self.call.draft.items() if key != "read"} | {"topic": "leave", "absent": day.isoformat()}
+        self.set_fields(
+            {"leave_from": day.isoformat(), "leave_to": day.isoformat(), "summary": said, "summary_en": ""},
+            {"From": f"{day:%d %b %Y}", "To": f"{day:%d %b %Y}", "Days": "1", "Status": "Request only"},
+        )
+        old = self.earlier_today("leave", leave_from=day, leave_to=day)
+        if old and old.leave_from <= day <= old.leave_to:
+            raise self.already_saved(old)
+
+    def take_out_day(self, day: date, topic: str) -> None:
+        """A day was worked or not, and the newer words count."""
+        kind = self.call.draft["about"], topic, day.isoformat()
+        self.take_out([
+            note for note in self.call.noted if (note["about"], note["topic"], note["fields"].get("day") or note.get("absent")) == kind
+        ])
 
     def noted_day(self, day: date, topic: str = "attendance") -> SimpleNamespace | None:
         """What this call has noted for that day. New words about it leave the rest as it was."""
@@ -49,6 +94,10 @@ class DayReports:
                 "Overtime": rules.hours_text(minutes),
             },
         )
+        old = self.on_register(day)
+        if old:
+            before = records.describe(old)
+            self.set_fields(self.call.draft["fields"] | {"old": before}, self.call.draft["shown"] | {"In place of": before})
 
     def fill_times(self, shape) -> None:
         if shape.day == "earlier_day":

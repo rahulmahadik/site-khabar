@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+from collections import defaultdict
 from datetime import datetime, timedelta
 from typing import Annotated, Any
 
@@ -15,6 +16,7 @@ from app.deps import Config, Db, Now, require_secret
 from app.health import Health
 from app.models import Answer, Call, CallEnd, EmergencyCall, Worker
 from app.passwords import is_password
+from app.site_words import is_only_a_number
 from app.spoken_numbers import digit_runs
 from app.tools import CallBody, any_call
 
@@ -65,19 +67,47 @@ def spoke_for(session: Session, call: Call, lines: list[SpokenLine]) -> list[Wor
     if call.worker_id:
         found = [session.get(Worker, call.worker_id)]
     else:
-        said = {run for line in lines if line.role == "user" for run in digit_runs(f"{line.indic_text} . {line.en_text}")}
-        found = [worker for run in said for worker in identity.with_number(session, run)]
+        said = {run for line in lines if line.role == "user" for text in (line.indic_text or "", line.en_text) for run in digit_runs(text)}
+        # The PIN can stand right behind the ID.
+        found = [worker for number in said | {run[: pins.LENGTH] for run in said} for worker in identity.with_number(session, number)]
     return [worker for worker in found if worker.pin_hash and worker.phone != call.phone]
 
 
-def without_pin(line: SpokenLine, workers: list[Worker]) -> str:
-    """The transcript of a call from another phone can hold the worker's PIN, which is never kept."""
-    text = line.indic_text or line.en_text
-    if line.role != "user" or not workers:
-        return text
-    heard = {run for said in (text, line.en_text) for run in digit_runs(said) if len(run) == pins.LENGTH}
-    hidden = any(is_password(run, worker.pin_hash) for run in heard for worker in workers)
-    return "•" * pins.LENGTH if hidden else text
+def without_pin(lines: list[SpokenLine], workers: list[Worker]) -> list[SpokenLine]:
+    """The transcript of a call from another phone can hold the worker's PIN, which is never kept. It can also stand right
+    behind the ID, or be said in two parts. All other words stay, since they can tell of a danger."""
+    if not workers:
+        return lines
+    # Each digit with the line it was said in.
+    ids, numbers, alone = [worker.number for worker in workers], [], []
+    for at, line in enumerate(lines):
+        if line.role != "user":
+            continue
+        own = line.indic_text or line.en_text
+        for run in {run for said in (own, line.en_text) for run in digit_runs(said)}:
+            numbers.append([(digit, at) for digit in pins.worth_trying(run, ids)])
+        digits = pins.worth_trying("".join(digit_runs(own)), ids) if is_only_a_number(own) else ""
+        alone = [*alone, *((digit, at) for digit in digits)] if digits else []
+        numbers.append(alone)
+    held = defaultdict(set)
+    for number in numbers:
+        for start in range(len(number) - pins.LENGTH + 1):
+            four = number[start : start + pins.LENGTH]
+            held["".join(digit for digit, _ in four)] |= {at for _, at in four}
+    lines = list(lines)
+    for four, places in held.items():
+        if any(is_password(four, worker.pin_hash) for worker in workers):
+            for at in places:
+                kept = {key: hide(getattr(lines[at], key) or "", four, ids) for key in ("indic_text", "en_text")}
+                lines[at] = lines[at].model_copy(update=kept)
+    return lines
+
+
+def hide(said: str, pin: str, ids: list[int]) -> str:
+    if not said or is_only_a_number(said):
+        return said and "•" * pins.LENGTH
+    kept = pins.left_out(said, pin, *ids)
+    return kept if kept != said else " ".join(word for word in said.split() if not digit_runs(word))
 
 
 def is_signed(secret: str, timestamp: str, signature: str, raw_body: bytes, now: datetime) -> bool:
@@ -129,12 +159,11 @@ def finish(session: Session, result: CallResult, health: Health, now: datetime) 
     held = held_back(session, call)
     if session.get(CallEnd, call.id) is None:
         lines = result.interaction_transcript or []
-        workers = spoke_for(session, call, lines)
+        lines = without_pin(lines, spoke_for(session, call, lines))
+        texts = [line.indic_text or line.en_text for line in lines]
         if unheard:
-            theirs = [line for line in lines if line.role == "user"]
-            words = " ".join(filter(None, (without_pin(line, workers).strip() for line in theirs)))
-            hidden = "•" in words
-            english = "" if hidden else " ".join(line.en_text.strip() for line in theirs).strip()
+            words = " ".join(filter(None, (text.strip() for line, text in zip(lines, texts, strict=True) if line.role == "user")))
+            english = " ".join(line.en_text.strip() for line in lines if line.role == "user").strip()
             missed.keep_words(session, call.id, call.phone, words, english, began, only_danger=bool(held))
         session.merge(
             CallEnd(
@@ -145,9 +174,9 @@ def finish(session: Session, result: CallResult, health: Health, now: datetime) 
                 transcript=[
                     {
                         "who": "worker" if line.role == "user" else "line",
-                        "text": without_pin(line, workers),
+                        "text": text,
                     }
-                    for line in lines
+                    for line, text in zip(lines, texts, strict=True)
                     # What a blocked caller said is not kept.
                     if held != "blocked"
                 ],

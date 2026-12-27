@@ -158,14 +158,23 @@ class Sorting:
         """Something new, or a change of what is noted already."""
         if does == "removes":
             gone = self.meant(answers)
-            if all(note["topic"] == "wish" for note in gone):
+            topics = [note["topic"] for note in gone]
+            others = self.told_beside(answers, topics)
+            only_wishes = all(topic == "wish" for topic in topics)
+            if only_wishes:
                 self.call.noted = [note for note in self.call.noted if note not in gone]
-                return self.say("not_told")
-            self.take_out(gone)
-            return self.tell()
+            else:
+                self.take_out(gone)
+            if "wish" in topics:
+                # The manager would hear it after all, as something that went wrong.
+                self.trouble = ""
+            if not (others or self.trouble):
+                return self.say("not_told") if only_wishes else self.tell()
+            self.take_new_things(others, answers, (*topics, "cancel"))
+            return f"{self.say('not_told')} {self.go_through()}" if only_wishes else self.go_through()
         chosen = self.to_change(answers) if does == "changes" else None
         if chosen:
-            others = [topic for topic in self.topics_in(answers) if answers[topic] >= SURE and topic not in (chosen["topic"], "cancel", "correction")]
+            others = self.told_beside(answers, [chosen["topic"]])
             others = [] if is_only_a_number(self.turn.said) else others
             self.told_again = True
             asked = self.change(chosen, bool(others))
@@ -184,6 +193,17 @@ class Sorting:
             return self.tell().rstrip(",")
         self.take_found(answers)
         return self.go_on_with(answers)
+
+    def told_beside(self, answers: dict, but: list[str]) -> list[str]:
+        """What is surely told next to an answer or a change."""
+        return [topic for topic in self.topics_in(answers) if answers[topic] >= SURE and topic not in (*but, "cancel", "correction")]
+
+    def take_new_things(self, others: list[str], answers: dict, but: tuple, asked: dict | None = None) -> None:
+        """Puts only the new things in line, without the words that gave the answer or took something out."""
+        before = self.call.waiting
+        self.take_parts(others, answers["for_other"] >= LIKELY, asked, others)
+        new = [item for item in self.call.waiting[len(before) :] if item["topic"] not in (*but, parts_of.NOT_CLEAR)]
+        self.call.waiting = [*before, *new]
 
     def go_on_with(self, answers: dict) -> str:
         if self.call.danger:
@@ -265,7 +285,10 @@ class Sorting:
         parts = parts_of.joined(parts)
         heard = [part.topic for part in parts]
         if asked:
+            answered = [part.words for part in parts if self.is_answered(part, asked)]
             parts = [part for part in parts if not self.is_answered(part, asked)]
+            # A sum next to something new still answers the question.
+            asked["said"] = [*asked["said"], *(words for words in answered if not parts_of.is_within(words, " ".join(asked["said"])))]
         dangers = [part.words for part in parts if part.topic == "safety"]
         # A machine that only stands still is news about the work. A danger that is over is told to the manager.
         no_danger = "work_update" if self.no_danger == "out_of_order" else "message"
@@ -352,18 +375,23 @@ class Sorting:
             return self.call.last_line
         if is_unclear:
             return self.hear_what_it_was(answers, kind)
+        # An answer to "what shall I cancel?" or "what was wrong?" names a topic without being about it.
+        others = [] if draft["topic"] in ("cancel", "correction") else self.told_beside(answers, [draft["topic"]])
         if answers["cancel"] >= SURE:
             self.clear()
             self.refused = "dropped"
+            if others:
+                self.take_new_things(others, answers, (draft["topic"], "cancel"))
+                return f"{self.say('dropped')} {self.go_through()}"
             self.answers.append(self.say("dropped"))
             return self.go_through()
-        # An answer to "what shall I cancel?" names a topic without being about it.
-        new = [topic for topic in TOPICS if answers[topic] >= SURE and topic not in ("cancel", "correction")]
-        if (new or self.trouble) and draft["topic"] != "cancel" and answers[draft["topic"]] < LIKELY:
+        if (others or self.trouble) and draft["topic"] != "cancel" and answers[draft["topic"]] < LIKELY:
             self.take_found(answers, asked=draft)
             self.call.waiting = [*self.call.waiting, as_waiting(draft, tries)]
             self.clear()
             return self.go_through()
+        if others:
+            self.take_new_things([draft["topic"], *others], answers, (draft["topic"],), draft | {"read_back": ""})
         asked = self.fill(draft["topic"], [*draft["said"], self.turn.said], draft["id"], draft["danger"], draft["about"])
         return self.tell(asked) if asked else self.go_through()
 

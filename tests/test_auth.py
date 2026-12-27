@@ -1,5 +1,6 @@
 import re
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -153,6 +154,13 @@ def test_every_route_is_closed_to_strangers(visitor):
             assert response.headers.get("location") == "/login", (method, path)
     assert checked > 50
     assert visitor.get("/openapi.json").status_code == 404
+
+
+def test_the_guide_names_every_page_that_is_open():
+    guide = (Path(__file__).parents[1] / "docs" / "privacy-and-security.md").read_text("utf-8")
+    [told] = [line for line in guide.splitlines() if "Every page needs a sign in" in line]
+    for page in ("Three things are open", "`/health`", "The feedback page", "The page of buyers' reviews"):
+        assert page in told
 
 
 def test_a_guest_cannot_speak_as_a_worker(client, call):

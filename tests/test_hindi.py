@@ -6,6 +6,7 @@ import pytest
 from sqlmodel import SQLModel, select
 
 from app.hindi import DATES, PARTS, PHRASES, in_hindi, page_in_hindi
+from app.models import Site
 from app.sample_week import MANAGER, SUPERVISOR, fill
 from tests.conftest import FRIDAY
 from tests.test_sites import PAGES
@@ -86,6 +87,22 @@ def test_values_in_forms_are_never_changed():
     assert '<option value="Low">कम है</option>' in changed and "<textarea>Save</textarea>" in changed
 
 
+def test_a_slow_link_says_in_hindi_that_it_opens():
+    assert 'data-opening="खुल रहा है"' in page_in_hindi('<a data-opening="Opening">x</a>')
+
+
+def test_the_button_for_another_site_says_what_it_does(hindi, db):
+    db.add(Site(name="Banyan Court"))
+    db.commit()
+    page = hindi.get("/settings").text
+    assert re.search(r'<form method="post" action="/site">.*?<button class="button-quiet">(.*?)<', page)[1] == "यह साइट खोलें"
+
+
+def test_a_card_does_not_say_its_sentence_again_in_the_other_language(client):
+    client.app.state.demo = True
+    assert 'name="back" value="/try"' in client.get("/try?say=danger").text
+
+
 def test_every_phrase_uses_its_places():
     for english, hindi_words in PHRASES.items():
         places = len(re.findall(r"\{n?\}", english))
@@ -101,3 +118,10 @@ def test_language_is_remembered_and_only_goes_to_our_pages(visitor):
         assert answer.headers["location"] == "/"
     assert "Sign in" in visitor.get("/login").text
     assert visitor.post("/language", data={"language": "xx"}).status_code == 422
+
+
+@pytest.mark.parametrize("address", ["/requests?show=approved", "/attendance?day=2026-12-15&show=all", "/search?q=ramesh"])
+def test_the_language_changes_on_the_same_page(client, address):
+    back = unescape(re.search(r'name="back" value="([^"]*)"', client.get(address).text)[1])
+    assert back == address
+    assert client.post("/language", data={"language": "hi", "back": back}, follow_redirects=False).headers["location"] == address

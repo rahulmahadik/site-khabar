@@ -81,6 +81,13 @@ def test_writing_an_alert_calls_no_one(client, alert, phones):
     assert "[hi-IN] Leave building B now." in page and "[bn-IN] Leave building B now." in page
 
 
+def test_an_alert_of_only_spaces_is_not_written(client, db, crew):
+    assert client.post("/emergency", data={"text": "   ", "language": "en-IN"}).status_code == 422
+    assert rows(db, Emergency) == []
+    client.post("/emergency", data={"text": "  Leave building B  ", "language": "en-IN"})
+    assert [alert.text for alert in rows(db, Emergency)] == ["Leave building B"]
+
+
 def test_confirming_calls_each_worker_in_their_language(client, alert, phones, db):
     press(client, alert, "call")
     asha, bimal = phones.calls

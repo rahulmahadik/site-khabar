@@ -8,8 +8,8 @@ from sqlmodel import select
 from app.languages import LANGUAGES, say, ways
 from app.models import Alert, Call, Report, Review, Worker, utc_now
 from app.watch import look
-from tests.conftest import BEARER, OTHER_PHONE, RAMESH
-from tests.test_hooks import send
+from tests.conftest import BEARER, FRIDAY, OTHER_PHONE, RAMESH
+from tests.test_hooks import RESULT, send
 
 RAILING = "तीसरी मंज़िल की रेलिंग टूटी है, कोई गिर सकता है"
 HINDI = "hi-IN"
@@ -73,6 +73,23 @@ def test_an_unclear_answer_is_asked_once_more_and_then_left_to_the_manager(clien
     today = client.get("/").text
     assert "Could not be confirmed, please check now" in today and RAILING in today
     assert f"tel:{RAMESH}" in today and "data-loud" not in screen(client)
+
+
+@pytest.mark.parametrize("over", [False, True])
+def test_a_late_yes_still_sends_the_alert(client, danger, tell, tool, phones, db, over):
+    asked = danger(interaction=RESULT["interaction_id"])
+    for _ in range(2):
+        tool("confirm", interaction=RESULT["interaction_id"], draft_id=asked["draft_id"])
+    assert [alert.state for alert in rows(db, Alert)] == ["unconfirmed"]
+    if over:
+        send(client)
+    late = {"interaction": RESULT["interaction_id"], "draft_id": asked["draft_id"]}
+    assert tool("confirm", answer="no", **late)["say"] == say(HINDI, "danger_not_confirmed") and phones.calls == []
+    for _ in range(2):
+        heard = tool("confirm", answer="yes", **late)
+        assert (heard["status"], heard["say"]) == ("saved", say(HINDI, "danger"))
+    assert [alert.state for alert in rows(db, Alert)] == ["live"]
+    assert len(rows(db, Report)) == 1 and len(phones.calls) == 1
 
 
 def test_silence_on_the_browser_line(call, db):
@@ -243,6 +260,9 @@ def test_a_stranger_is_not_asked_and_waits_for_a_person(client, danger, phones, 
 def test_one_press_closes_a_false_alarm_and_it_is_counted(client, danger, tell, db):
     danger()
     tell("हाँ")
+    [alert] = rows(db, Alert)
+    alert.created_at = FRIDAY
+    db.commit()
     client.post("/issues/alerts/1", data={"decision": "false_alarm"})
     [alert], [report] = rows(db, Alert), rows(db, Report)
     assert alert.state == "false_alarm" and alert.handled_at and report.status == "cancelled"
@@ -279,6 +299,43 @@ def test_what_was_told_in_the_same_breath_comes_after_the_answer(danger, tell, d
     after = tell("हाँ", advance)
     assert after["say"].startswith(say(HINDI, "danger")) and "2000" in after["say"]
     assert [note["topic"] for note in rows(db, Call)[0].noted] == ["advance"] and rows(db, Review) == []
+
+
+HELMET = {"summary": "एक हेलमेट चाहिए", "summary_en": "Needs a helmet", "item": "Helmet", "name_said": "हेलमेट", "count": 1}
+
+
+@pytest.mark.parametrize("answer, state", [("yes", "live"), ("no", "taken_back")])
+def test_one_more_thing_in_the_answer_is_noted_after_it(danger, tell, phones, db, answer, state):
+    danger()
+    more = "मुझे एक हेलमेट भी चाहिए"
+    parts = [("safety", "रेलिंग वाला"), ("tools", more)]
+    after = tell(f"रेलिंग वाला, और {more}", HELMET, answer={answer: 0.97}, danger=0.9, tools=0.95, parts=parts)
+    assert after["say"].startswith(say(HINDI, "danger" if answer == "yes" else "danger_taken_back")) and "एक हेलमेट चाहिए" in after["say"]
+    [alert] = rows(db, Alert)
+    assert (alert.state, alert.said) == (state, RAILING) and len(phones.calls) == (answer == "yes")
+    [call] = rows(db, Call)
+    assert not call.danger and [(note["topic"], note["said"]) for note in call.noted] == [("tools", [more])]
+
+
+def test_a_long_yes_adds_nothing_else(danger, tell, db):
+    danger()
+    tell("हाँ, मैनेजर को जल्दी भेजो, काम रुका है", answer={"yes": 0.97}, danger=0.9, wish=0.95, help=0.95, work_update=0.95, safety=0.95)
+    [call] = rows(db, Call)
+    assert call.noted == call.waiting == [] and not call.danger and len(rows(db, Alert)) == 1
+
+
+@pytest.mark.parametrize("step", ["split", "extract"])
+def test_the_alert_goes_out_also_when_the_rest_of_the_answer_cannot_be_read(danger, tell, sarvam, phones, db, step):
+    danger()
+    sarvam.fail_on = {step}
+    said = "हाँ भेज दो, और मुझे एक हेलमेट भी चाहिए"
+    after = tell(said, HELMET, answer={"yes": 0.97}, tools=0.95, parts=[("tools", "मुझे एक हेलमेट भी चाहिए")])
+    assert after["say"].startswith(say(HINDI, "danger")) and rows(db, Alert)[0].state == "live" and len(phones.calls) == 1
+    [call] = rows(db, Call)
+    assert [item["topic"] for item in (*call.noted, *call.waiting)] == ["tools"]
+    sarvam.fail_on = set()
+    tell("बस, इतना ही", HELMET)
+    assert [note["topic"] for note in rows(db, Call)[0].noted] == ["tools"]
 
 
 @pytest.mark.parametrize("language", LANGUAGES)

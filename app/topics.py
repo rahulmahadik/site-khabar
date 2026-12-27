@@ -47,7 +47,7 @@ class IdentityShape(Shape):
 
 class AttendanceShape(Shape):
     day: Literal["today", "yesterday", "earlier_day"]
-    part: Literal["full", "half", "not_said"]
+    part: Literal["full", "half", "absent", "not_said"]
     overtime_said: bool
     overtime_hours: int
     overtime_minutes: int
@@ -263,7 +263,7 @@ HINTS = {
     "worker's, never the caller's. employee_id is digits only, such as 1001. Use an empty string for "
     "anything not said, and always for site.",
     "attendance": "part is full if they say they came, are present or worked without saying half. "
-    "part is not_said if they only mention overtime. overtime_said is true if they mention overtime, "
+    "part is absent if they say they did not come or did not work on that day. part is not_said if they only mention overtime. overtime_said is true if they mention overtime, "
     "including saying there was none. day is today if no day is said. day is yesterday for कल, काल, "
     "গতকাল, ગઈકાલે, ನಿನ್ನೆ, ଗତକାଲି, நேற்று, నిన్న, ਕੱਲ੍ਹ or ഇന്നലെ. Any day before that, such as परसों, is earlier_day. Half an hour is 30 overtime_minutes. Use 0 for numbers not said.",
     "times": CLOCK + "came is when they reached the site and left is when they left it. Use the word now if they say "
@@ -387,7 +387,9 @@ def changed(topic: str, before: dict, new: dict) -> dict:
             after |= {f"last_{part}": new[f"first_{part}"] for part in ("day", "date", "month")}
     for key in ("summary", "summary_en"):
         if key in before and after != before:
-            after[key] = " / ".join(filter(None, dict.fromkeys((before[key], new[key]))))
+            # The sum of an advance stands in its reason too, so the one that counts comes first.
+            told = (new[key], before[key]) if topic == "advance" else (before[key], new[key])
+            after[key] = " / ".join(filter(None, dict.fromkeys(told)))
     if topic == "tools" and before["count"] and after["count"] != before["count"] and new["item"]:
         # Read out together, "two helmets / three helmets" would sound like five.
         after |= {key: new[key] for key in ("summary", "summary_en") if new[key]}

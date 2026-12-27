@@ -5,6 +5,7 @@ import pytest
 
 from app.languages import LANGUAGES, say, ways
 from app.models import Attendance, Call, Report, Review, Worker
+from tests.conftest import FRIDAY
 from tests.test_tools import rows
 
 HI = "hi-IN"
@@ -70,6 +71,22 @@ def test_overtime_stays_when_only_the_day_is_told_again(worked, tell, db, langua
     worked()
     told = tell("पूरा दिन", FULL, topic="attendance")
     assert noted(db)["attendance"]["overtime_minutes"] == 120 and told["say"]
+
+
+def test_a_day_on_the_register_told_as_half_has_no_overtime_nobody_said(tell, db):
+    db.add(Attendance(worker_id=1, day=FRIDAY.date(), half_days=2, overtime_minutes=120, earned_paise=0))
+    db.commit()
+    told = tell("आज आधा दिन ही काम किया", FULL | {"part": "half"}, topic="attendance")
+    assert "पूरा दिन, ओवरटाइम 2 घंटे की जगह आज आधा दिन।" in told["say"]
+    assert (noted(db)["attendance"]["half_days"], noted(db)["attendance"]["overtime_minutes"]) == (1, 0)
+
+
+def test_a_half_day_that_was_wrong_leaves_the_day_on_the_register(tell, db):
+    db.add(Attendance(worker_id=1, day=FRIDAY.date(), half_days=2, overtime_minutes=120, earned_paise=0))
+    db.commit()
+    tell("आज आधा दिन काम किया", FULL | {"part": "half"}, topic="attendance")
+    told = tell("आज पूरा दिन काम किया", FULL, topic="attendance")
+    assert "पूरा दिन, ओवरटाइम 2 घंटे" in told["say"] and "attendance" not in noted(db)
 
 
 def test_overtime_told_later_does_not_ask_for_the_day_again(tool, tell, db):

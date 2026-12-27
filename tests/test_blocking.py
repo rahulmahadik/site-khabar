@@ -117,11 +117,11 @@ def test_nothing_a_blocked_caller_says_is_kept(client, tool, block, sarvam, db):
     assert rows(db, CallEnd)[0].transcript == [] and rows(db, Review) == []
 
 
-@pytest.mark.parametrize("path", ["safety", "request"])
+@pytest.mark.parametrize("path", ["safety", "request", "attendance", "identity", "message"])
 def test_a_danger_from_a_blocked_number_is_taken_and_marked(client, tool, block, sarvam, phones, db, path):
     block(RAMESH)
     sarvam.script = {"danger": 0.9}
-    said = {"summary": "आग लगी है"} if path == "safety" else {"words": "आग लगी है"}
+    said = {"summary": "आग लगी है"} if path in ("safety", "message") else {"words": "आग लगी है"}
     reply = tool(path, interaction="a", **said)
     assert (reply["status"], reply["say"]) == ("done", say("hi-IN", "hurt_to_check" if path == "safety" else "danger_to_check"))
     [alert] = rows(db, Alert)

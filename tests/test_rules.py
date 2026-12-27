@@ -47,6 +47,7 @@ def test_leave_dates(said, expected):
     [
         (dict(), "ask_leave_start"),
         (dict(first_day="date", first_date=31, first_month=2), "ask_leave_start"),
+        (dict(first_day="date", first_date=24, first_month=12, number_of_days=1), "ask_leave_start"),
         (dict(first_day="tomorrow"), "ask_leave_length"),
         (dict(first_day="tomorrow", last_day="today"), "ask_leave_length"),
         (dict(first_day="tomorrow", number_of_days=-2), "ask_leave_length"),
@@ -56,6 +57,17 @@ def test_leave_asks_for_what_is_missing(said, question):
     with pytest.raises(rules.Missing) as missing:
         rules.work_out_leave(leave(**said), FRIDAY)
     assert missing.value.question == question
+
+
+@pytest.mark.parametrize(
+    ("day", "month", "expected"),
+    [
+        (24, 12, None), (1, 12, None), (26, 10, None), (25, 10, date(2027, 10, 25)), (25, 12, FRIDAY),
+        (3, 1, date(2027, 1, 3)), (24, 0, date(2027, 1, 24)),
+    ],
+)
+def test_a_date_that_has_just_passed_is_not_one_of_next_year(day, month, expected):
+    assert rules.resolve_day("date", day, month, FRIDAY, FRIDAY) == expected
 
 
 @pytest.mark.parametrize(("hours", "minutes"), [(-1, 0), (17, 0)])

@@ -48,6 +48,15 @@ def test_known_english_needs_no_translation(client, db, sarvam):
     assert "[hi-IN] ଦୁଇଟି" in page and "Two helmets" not in page
 
 
+def test_words_of_a_person_are_never_put_half_into_hindi(client, db):
+    said = "The vehicle came late"
+    db.add(Report(draft_id="1", worker_id=6, topic="tools", routed_to="manager", said=said, summary=said, summary_en=said))
+    db.commit()
+    client.post("/language", data={"language": "hi", "back": "/issues"})
+    page = client.get("/issues").text
+    assert f"[hi-IN] {said}" in page and f'lang="en">{said}<' in page and "The vehicle came देर से" not in page
+
+
 def test_a_failing_translation_shows_the_words_and_is_not_asked_every_time(client, danger, sarvam, monkeypatch):
     sarvam.fail_on.add("translate")
     for _ in range(3):

@@ -39,7 +39,7 @@ INSTRUCTIONS = (
     "problems or two different items into one part, also when the topic is the same. So 'रस्सी चाहिए और बाल्टी भी चाहिए' "
     "is two tools parts, 'रस्सी चाहिए' and 'बाल्टी भी चाहिए', and 'छत में छेद है और बाहर आग लगी है' is two safety parts. "
     "But why it happened or what it could do to someone stays in the same part as the problem: 'गड्ढा खुला है, कोई गिर "
-    "सकता है' is one part, and so is one accident with what it did: 'वह छत से गिरा, हाथ टूट गया'. A day of work and its overtime are one part. A correction stays in one part "
+    "सकता है' is one part, and so is one accident with what it did: 'वह छत से गिरा, हाथ टूट गया'. A day of work and its overtime are one part, but a day they did not come and a day they worked are two. A correction stays in one part "
     "with the words it corrects. What they take back in the same breath is not a report: 'छुट्टी चाहिए थी, नहीं, छुट्टी नहीं, हज़ार "
     "रुपये एडवांस चाहिए' is one part, and its topic is advance. A question about something told or asked for earlier is my_records and not the topic it "
     "names: 'छुट्टी मंज़ूर हुई?', 'हाज़िरी लगी क्या?', 'एडवांस का क्या हुआ?'. A new request put as a question keeps its topic: "

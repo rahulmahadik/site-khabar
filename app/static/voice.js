@@ -11,6 +11,7 @@
   let player = null;
   let sentAt = 0;
   let sentAgain = false;
+  let sentWords = "";
   let heard = null;
   // Fetched while the agent works, so they can still be played when it does not.
   const ready = new Map();
@@ -48,7 +49,7 @@
     JSON.parse(reply.dataset.clips).map((clip) => `data:audio/${clip.startsWith("UklG") ? "wav" : "mpeg"};base64,${clip}`);
 
   async function speak(reply, then) {
-    status("speaking");
+    status("ended" in reply.dataset ? "ended" : "speaking");
     await play(clipsOf(reply));
     if (form()?.dataset.state === "speaking" && reply === lastReply() && (!player || player.paused)) status(then);
   }
@@ -125,6 +126,13 @@
       partBegan = now;
     }, 100);
 
+    function close() {
+      clearInterval(timer);
+      stream.getTracks().forEach((track) => track.stop());
+      context.close();
+      recording = null;
+    }
+
     async function finish() {
       part("mic").disabled = true;
       clearInterval(timer);
@@ -134,9 +142,7 @@
       parts.at(-1).stop();
       const files = new DataTransfer();
       for (const file of await Promise.all(parts.map((one) => one.file))) files.items.add(file);
-      stream.getTracks().forEach((track) => track.stop());
-      context.close();
-      recording = null;
+      close();
       if (talk !== form()) return;
       if (heardNobody) {
         part("mic").disabled = false;
@@ -149,14 +155,21 @@
       start();
     }
 
-    recording = { finish };
+    recording = { finish, close };
     status("listening");
   }
 
   function start() {
     form().elements.turn_id.value = crypto.randomUUID();
     sentAgain = false;
+    sentWords = form().elements.words?.value ?? "";
     send();
+  }
+
+  // Someone may write the next sentence while the agent thinks.
+  function emptyBox() {
+    const box = form().elements.words;
+    if (box && box.value === sentWords) box.value = "";
   }
 
   // What was said is on the screen at once, with three dots until the agent answers.
@@ -173,7 +186,9 @@
   const stopWaiting = () => document.querySelectorAll("[data-pending]").forEach((one) => one.remove());
 
   function sendWords(words) {
-    if (recording || part("mic").disabled || !words.trim()) return;
+    if (part("mic").disabled || !words.trim()) return;
+    // A ready sentence takes the place of what was being recorded.
+    if (recording) recording.close();
     stopPlaying();
     form().elements.audio.value = "";
     form().elements.words.value = words;
@@ -193,7 +208,10 @@
   document.addEventListener("click", (event) => {
     if (event.target.closest("[data-retry]")) {
       stopPlaying();
-      send();
+      const words = form().elements.words?.value ?? "";
+      // A recording goes again as it was, and the words stay in the box for the next turn.
+      if (words.trim() && words !== sentWords && !form().elements.audio.files.length) sendWords(words);
+      else send();
     }
     if (event.target.closest("[data-replay]") && !recording) speak(lastReply(), part("mic").disabled ? "ended" : "ready");
     if (event.target.closest("[data-mic]")) recording ? recording.finish() : record();
@@ -209,6 +227,11 @@
     if (event.key !== "Enter" || event.target.name !== "words") return;
     event.preventDefault();
     sendWords(event.target.value);
+  });
+
+  // The box can have newer words by now, but the turn id belongs to the ones that were sent.
+  document.addEventListener("htmx:configRequest", (event) => {
+    if (event.target.id === "talk" && form().elements.words) event.detail.parameters.words = sentWords;
   });
 
   document.addEventListener("htmx:beforeRequest", (event) => {
@@ -232,6 +255,12 @@
     status("ready");
     if (heard) keepReady(heard);
   }
+
+  // On a phone the menu bar lies over the page. The microphone and the words under it start above the bar.
+  document.addEventListener("DOMContentLoaded", () => {
+    const bar = document.querySelector("[data-shows-mic]") && document.querySelector("body > nav").getBoundingClientRect();
+    if (bar?.height) scrollBy(0, Math.max(0, part("status").getBoundingClientRect().bottom + 8 - bar.top));
+  });
 
   // A card on the start page was pressed. Opened again, the page does not say it a second time.
   document.addEventListener("DOMContentLoaded", () => {
@@ -263,15 +292,15 @@
     if (ended && clock) clock.dataset.stopped = "yes";
     if (reply.dataset.voiceAt) {
       status(ended ? "ended" : "ready");
-      if (form().elements.words) form().elements.words.value = "";
+      emptyBox();
       part("replay").hidden = true;
       keepReady(reply);
       return fetchVoice(reply, ended);
     }
     const rest = ended ? "ended" : "limit" in reply.dataset ? "limit" : clips.length || "read" in reply.dataset ? "ready" : "silent";
     status(rest);
-    if (form().elements.words) form().elements.words.value = "";
-    part("replay").hidden = !clips.length;
+    if (rest !== "limit") emptyBox();
+    if (part("replay")) part("replay").hidden = !clips.length;
     if (clips.length) speak(reply, rest);
     else playReady(reply.dataset.noVoice);
     keepReady(reply);

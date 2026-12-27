@@ -1,5 +1,6 @@
 """The one question that does not wait for the end of the call: shall the alert go out now?"""
 
+from contextlib import suppress
 from textwrap import shorten
 
 from sqlmodel import Session, select
@@ -20,6 +21,8 @@ SURELY_NOT = 0.2
 # Something added for nothing does no harm. Something left out could.
 TELLS_MORE = 0.3
 TRIES = 2
+# In an answer about a danger these are the answer or the danger itself, and nothing beside it.
+ABOUT_THE_DANGER = ("safety", "wish", "help", "work_update", "cancel", "correction")
 
 DANGER_QUESTION = {
     "type": "noul",
@@ -100,6 +103,9 @@ class DangerTalk:
 
     def alert_about(self, dangers: list[str]) -> None:
         """The whole sentence may already be on the console. Now it holds only the words about the danger."""
+        if self.beside:
+            # They have just answered about this one.
+            return
         new = [words for words in dangers if not self.told_before(words)]
         if not new:
             return
@@ -144,7 +150,9 @@ class DangerTalk:
         try:
             state = {"worker_said": said, "phone_line_asked": ASKED}
             questions = {"answer": ANSWER_QUESTION, "hurt": HURT_QUESTION, "more": MORE_QUESTION, "danger": DANGER_QUESTION}
-            answers = self.sarvam.decide(state, questions)
+            others = self.topic_questions() if self.call.state == "listening" else {}
+            answers = self.sarvam.decide(state, others | questions)
+            self.beside = answers if others else None
         except SarvamUnavailable:
             if names_a_danger(said):
                 self.add_to_danger(said, hurt=True)
@@ -191,11 +199,21 @@ class DangerTalk:
     def after_danger(self, line: str) -> str:
         # Someone can say only with the answer that a person is hurt.
         call_112 = "" if line == "danger_taken_back" else self.say_112()
-        self.call.danger = None
+        hurt, self.call.danger = self.call.danger["hurt"], None
         # The answer is written before a model is asked about the rest of the sentence.
         self.session.add(self.call)
         self.session.commit()
+        if self.beside:
+            self.hear_beside_the_danger(hurt)
         return f"{call_112} {self.say(line)} {self.go_on_after_danger()}".strip()
+
+    def hear_beside_the_danger(self, hurt: bool) -> None:
+        """'Yes, send it, and I also need a helmet.' The helmet waits until the alert is out. A car for somebody who is hurt
+        is no ride to work."""
+        with suppress(SarvamUnavailable):
+            self.take_beside(self.beside, (*ABOUT_THE_DANGER, "transport") if hurt else ABOUT_THE_DANGER)
+        self.session.add(self.call)
+        self.session.commit()
 
     def told_before(self, words: str) -> bool:
         """The phone agent can pass on one danger twice, with two tools. The console then keeps one report."""

@@ -29,6 +29,10 @@ READY_AT_HOUR = 6
 MAX_TEXT = 900
 
 SMALL_WORDS = frozenset("a an and are at has have in is of on the was were".split())
+# A line of these words and a material says only that the material is low.
+ONLY_LOW = SMALL_WORDS | set("no not low short run ran running out finished gone over left needed need stock enough more very been there soon today now almost since noon morning yesterday".split())
+
+ORDINALS = "first second third fourth fifth sixth seventh eighth ninth tenth".split()
 
 
 def work_lines(record: dict) -> list[str]:
@@ -36,7 +40,7 @@ def work_lines(record: dict) -> list[str]:
     for line in record["work"]:
         amount = f"{line['quantity']:.10g}"
         parts = [line["work_en"], line["place_en"]]
-        if line["quantity"] and amount not in line["work_en"]:
+        if line["quantity"] and amount not in numbers(line["work_en"]):
             parts.append(f"{amount} {line['unit_en']}")
         lines.append(", ".join(part.strip(" .") for part in parts if part))
     return lines
@@ -56,6 +60,10 @@ def mentions(line: str, material: str) -> bool:
     return any(word.rstrip("s") in said for word in re.findall(r"\w{4,}", material.lower()))
 
 
+def only_says_low(line: str, material: str) -> bool:
+    return all(word in ONLY_LOW or mentions(word, material) for word in re.findall(r"\w+", line.lower()))
+
+
 def say_once(urgent: list[str], stuck: list[str], low: list[dict]) -> tuple[list, list, list]:
     """Names each low material in one line only, and adds how much is left to that line."""
     urgent = without_repeats(urgent)
@@ -65,13 +73,14 @@ def say_once(urgent: list[str], stuck: list[str], low: list[dict]) -> tuple[list
         item = level["item"]
         left = f"{level['left'] / 1000:.10g} {item.unit} of {item.name} left"
         about = [line for line in urgent + stuck if mentions(line, item.name)]
+        about.sort(key=lambda line: line not in urgent and not only_says_low(line, item.name))
         if not about:
             low_stock.append(left)
             continue
         only_this = sum(mentions(about[0], other["item"].name) for other in low) == 1
         longer = f"{about[0]}, {left.replace(f' of {item.name}', '') if only_this else left}"
         urgent = [longer if line == about[0] else line for line in urgent]
-        repeated = [line for line in about[1:] if not re.search(r",| and ", line)]
+        repeated = [line for line in about[1:] if only_says_low(line, item.name)]
         stuck = [longer if line == about[0] else line for line in stuck if line not in repeated]
     return urgent, stuck, low_stock
 
@@ -101,7 +110,7 @@ def gather(session: Session, today: date) -> dict:
         for report in session.exec(select(Report).where(Report.status == "noted").order_by(Report.id))
         if rules.site_day(report.created_at) == yesterday
     ]
-    urgent = [record["urgent_en"] for record in records if record["urgent_en"]]
+    urgent = [line for record in records for line in record["urgent_en"].splitlines()]
     stuck = [reason for record in records for reason in record["blocked_by_en"]]
     low = [level for level in levels(session) if level["low"]]
     urgent, stuck, low_stock = say_once(urgent, stuck, low)
@@ -113,7 +122,8 @@ def gather(session: Session, today: date) -> dict:
     return {
         "date": f"{yesterday:%d %B}",
         "workers_who_came": len(came),
-        "workers_on_the_list": len(session.exec(rules.working()).all()),
+        # Someone who left since then was still on the list yesterday.
+        "workers_on_the_list": len({worker.id for worker in session.exec(rules.working())} | {row.worker_id for row in came}),
         "half_days": sum(row.half_days == 1 for row in came),
         "overtime": rules.hours_text(sum(row.overtime_minutes for row in came)),
         "work_done": without_repeats([line for record in records for line in work_lines(record)] + progress),
@@ -250,6 +260,10 @@ def listen(
         text = summary.text_hi if language == HINDI and summary.text_hi else summary.text
         if language != "en-IN" and text == summary.text:
             text = sarvam.translate(text, "en-IN", language)
+            # "Third floor" can become "3rd floor".
+            in_words = {str(number) for number, word in enumerate(ORDINALS, 1) if word in summary.text.lower()}
+            if numbers(text) - numbers(summary.text) - in_words:
+                raise SarvamUnavailable("The translation has numbers that the summary does not have")
         sound = b"".join(b64decode(clip) for clip in sarvam.speak(text, language, codec="mp3"))
         summary.spoken = summary.spoken | {language: b64encode(sound).decode()}
         session.add(summary)

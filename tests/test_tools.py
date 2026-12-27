@@ -9,8 +9,9 @@ from app.config import Settings
 from app.deps import site_now
 from app.languages import say
 from app.main import create_app
-from app.models import Alert, Attendance, Call, Report, Worker
-from tests.conftest import BEARER, FRIDAY, RAMESH
+from app.models import Alert, Attendance, Call, Report, Site, Worker
+from app.passwords import hash_password
+from tests.conftest import BEARER, FRIDAY, OTHER_PHONE, RAMESH
 
 
 def rows(db, table):
@@ -183,11 +184,106 @@ def test_what_the_agent_sends_together_with_a_danger_is_noted(tool, db):
     assert "2000" in tool("request", finished=True)["say"]
 
 
+FELL = "राजू छत से गिर गया है, बहुत खून बह रहा है"
+
+
+@pytest.mark.parametrize("phone", [RAMESH, OTHER_PHONE])
+@pytest.mark.parametrize(
+    ("name", "fields"),
+    [
+        ("attendance", {"words": FELL, "day": "today", "part": "full"}),
+        ("times", {"words": FELL, "day": "today", "came": "8", "came_part": "morning"}),
+        ("transport", {"words": FELL, "way": "to_site", "status": "waiting"}),
+        ("advance", {"summary": FELL, "amount_rupees": 2000}),
+        ("advance", {"summary": FELL, "amount_rupees": 2000, "for_employee_id": "9999"}),
+        ("leave", {"summary": FELL, "first_day": "tomorrow", "number_of_days": 1}),
+        ("material", {"summary": FELL, "material": "Cement", "quantity": 5, "unit": "bags"}),
+        ("equipment", {"summary": FELL, "item": "Helmet", "count": 1}),
+        ("work-update", {"summary": FELL}),
+        ("wages", {"summary": FELL}),
+        ("identity", {"words": FELL, "employee_id": "9999"}),
+        ("message", {"summary": FELL}),
+    ],
+)
+def test_a_danger_is_heard_whichever_tool_the_agent_takes(tool, sarvam, db, name, fields, phone):
+    sarvam.script = {"danger": 0.95, "hurt": 0.95}
+    heard = tool(name, phone=phone, **fields)
+    [alert] = rows(db, Alert)
+    assert (alert.said, alert.hurt) == (FELL, True)
+    if phone == RAMESH:
+        assert alert.state == "asking" and heard["status"] == "confirm" and heard["draft_id"]
+        assert heard["say"].startswith(say("hi-IN", "call_112")) and heard["say"].endswith(say("hi-IN", "ask_danger", said=FELL))
+    else:
+        assert alert.state == "to_confirm" and heard["say"].startswith(say("hi-IN", "hurt_to_check"))
+    tool(name, phone=phone, **fields)
+    assert len(rows(db, Alert)) == 1
+
+
+def test_a_danger_told_with_an_id_and_a_pin_is_asked_about_first(tool, sarvam, db):
+    db.get(Worker, 1).pin_hash, db.get(Site, 1).worker_pins = hash_password("4729"), True
+    db.commit()
+    sarvam.script = {"danger": 0.95, "hurt": 0.95}
+    heard = tool("identity", phone=OTHER_PHONE, words=FELL, employee_id="1001")
+    assert heard["status"] == "confirm" and heard["say"].endswith(say("hi-IN", "ask_danger", said=FELL))
+    after = tool("confirm", phone=OTHER_PHONE, draft_id=heard["draft_id"], answer="yes")
+    assert after["say"].endswith(say("hi-IN", "ask_pin")) and [alert.state for alert in rows(db, Alert)] == ["live"]
+
+
+def test_two_callers_who_tell_a_danger_with_their_id_are_two_alerts(tool, sarvam, db):
+    sarvam.script = {"danger": 0.95, "hurt": 0.95}
+    for at, (number, words) in enumerate([("1001", FELL), ("1002", "यहाँ आग लग गई है")]):
+        asked = tool("identity", phone=f"+1555010777{at}", interaction=f"{at}", words=words, employee_id=number)
+        assert asked["status"] == "confirm" and words in asked["say"]
+    assert [alert.said for alert in rows(db, Alert)] == [FELL, "यहाँ आग लग गई है"]
+
+
+def test_a_danger_told_in_english_words_only_is_kept_when_nothing_can_be_sorted(tool, sarvam, db):
+    sarvam.fail_on = {"decide"}
+    tool("work-update", summary="राजू ऊपर से नीचे आ गया", summary_en="Raju fell down from the roof")
+    assert [alert.said for alert in rows(db, Alert)] == ["राजू ऊपर से नीचे आ गया"]
+
+
+def test_an_old_injury_in_the_words_is_no_danger(tool, sarvam, db):
+    sarvam.script = {"danger": 0.05, "now": {"over": 0.95}}
+    assert tool("advance", summary="पिछले महीने मैं गिर गया था, दवा के लिए पैसे चाहिए", amount_rupees=2000)["status"] == "done"
+    assert rows(db, Alert) == [] and [note["topic"] for note in rows(db, Call)[0].noted] == ["advance"]
+
+
+def test_the_same_danger_with_another_tool_is_no_answer_to_the_question(tool, sarvam, db):
+    sarvam.script = {"danger": 0.95, "hurt": 0.95}
+    asked = tool("safety", summary=FELL)
+    for _ in range(2):
+        also = tool("attendance", words=FELL, day="today", part="full")
+        assert (also["status"], also["draft_id"]) == ("confirm", asked["draft_id"])
+    assert [(alert.state, alert.said) for alert in rows(db, Alert)] == [("asking", FELL)]
+    assert [note["topic"] for note in rows(db, Call)[0].noted] == ["attendance"]
+
+
 def test_safety_without_danger_raises_no_alert(tool, db, yes):
     draft = tool("safety", summary="रास्ता गंदा है", danger="false")
     yes(draft)
     assert rows(db, Alert) == []
     assert rows(db, Report)[0].routed_to == "supervisor"
+
+
+def test_an_accident_is_asked_about_even_if_the_agent_says_it_is_no_danger(tool, sarvam, db):
+    sarvam.script = {"danger": 0.95, "hurt": 0.95}
+    assert tool("safety", summary=FELL, danger="false")["status"] == "confirm"
+    assert [alert.said for alert in rows(db, Alert)] == [FELL]
+
+
+def test_a_danger_told_as_a_question_about_pay_is_kept_when_nothing_can_be_sorted(tool, sarvam, db):
+    sarvam.fail_on = {"decide"}
+    assert tool("wages", summary=FELL)["status"] == "confirm"
+    assert [alert.said for alert in rows(db, Alert)] == [FELL]
+
+
+def test_a_new_worker_hears_what_to_do_in_a_danger(tool, sarvam, db):
+    sarvam.script = {"danger": 0.95, "hurt": 0.95}
+    db.get(Worker, 1).verified = False
+    db.commit()
+    assert "1 1 2" in tool("identity", employee_id="1001", words=FELL, phone="+910000099999", interaction="9")["say"]
+    assert [alert.said for alert in rows(db, Alert)] == [FELL]
 
 
 def test_unknown_caller_registers_then_reports(tool, db):

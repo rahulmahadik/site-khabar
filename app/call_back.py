@@ -3,6 +3,7 @@
 The person is checked before a word about the request. What a call could not tell is told once, when the worker calls next.
 """
 
+import re
 import secrets
 from datetime import datetime, time, timedelta
 
@@ -16,6 +17,7 @@ from app.danger_talk import keep_heard
 from app.languages import NAMES, language_of, names_a_danger, say
 from app.models import Alert, Answer, Call, Emergency, EmergencyCall, Report, Review, Site, Turn, Worker
 from app.outbound import CallsNotSent, Outbound, TooManyCalls
+from app.passwords import is_password
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.site_words import only_a_filler
 from app.spoken_numbers import digit_runs
@@ -117,6 +119,19 @@ def was_heard(session: Session, answer: Answer) -> bool:
 # The answer itself
 
 
+def with_the_same_numbers(spoken: str, words: str) -> str:
+    """Nothing if the translation names a number that is not in the manager's words, such as another hour or sum.
+    One of them can write it as a word and the other in digits."""
+    # The daily report belongs to the pages, which ask this module for news, so it cannot be loaded first.
+    from app.morning import numbers
+    from app.report_lines import FLOORS, named, numbers_said
+
+    known = numbers_said(words) | set(map(float, named(words, FLOORS)))
+    # Half past nine is one word in Hindi, and 9:30 in digits.
+    known |= {float(part) for time in re.findall(r"\b(\d{1,2}):(\d\d)\b", spoken) if int(time[0]) + int(time[1]) / 60 in known for part in time}
+    return spoken if set(map(float, numbers(spoken))) <= known else ""
+
+
 def for_the_worker(sarvam: Sarvam, words: str, reads: str, language: str) -> str:
     """The manager's words in the language of the worker, or nothing if they could not be translated. `reads` is the
     language of the console, which tells Marathi and Hindi apart."""
@@ -124,7 +139,7 @@ def for_the_worker(sarvam: Sarvam, words: str, reads: str, language: str) -> str
     if not words or source == language:
         return words
     try:
-        return sarvam.translate(words, source, language).strip()
+        return with_the_same_numbers(sarvam.translate(words, source, language).strip(), words)
     except SarvamUnavailable:
         return ""
 
@@ -453,7 +468,16 @@ def tell(session: Session, answer: Answer, now: datetime) -> tuple[str, str]:
     return "ask" if answer.kind == QUESTION else "done", message(session, answer, now)
 
 
+def is_the_proof(worker: Worker, said: str) -> bool:
+    """Their ID or their PIN and nothing else."""
+    given = "".join(digit_runs(said))
+    return only_digits(said) and (given == str(worker.number) or (len(given) == pins.LENGTH and is_password(given, worker.pin_hash)))
+
+
 def hear_answer(session: Session, sarvam: Sarvam, answer: Answer, worker: Worker, said: str, now: datetime) -> tuple[str, str]:
+    if is_the_proof(worker, said):
+        # It was sent once more, because the line that came back got lost.
+        return "ask" if answer.kind == QUESTION else "done", message(session, answer, now)
     if (not said or only_a_filler(said) or wants_it_again(sarvam, said)) and not answer.misses:
         answer.misses = 1
         session.add(answer)

@@ -121,7 +121,15 @@ def test_the_reason_of_an_advance_stays_with_the_new_amount(tell, yes, db):
     tell("दवा के लिए 2000 एडवांस", advance(2000), topic="advance")
     yes(tell("तीन हज़ार कर दो", advance(3000) | {"wants_money_now": False}, does={"changes": 0.95}))
     [report] = rows(db, Report)
-    assert report.amount_paise == 300000 and report.summary_en == "Advance of 2000 / Advance of 3000"
+    assert report.amount_paise == 300000 and report.summary_en == "Advance of 3000 / Advance of 2000"
+
+
+def test_the_new_reason_of_an_advance_comes_first(tell, yes, db):
+    tell("घर जाने के लिए 500 एडवांस", advance(500) | {"summary_en": "₹500 to go home"}, topic="advance")
+    medicine = {"wants_money_now": False, "summary_en": "₹1000 for the son's medicine"}
+    yes(tell("नहीं, 1000, बेटे की दवा के लिए", advance(1000) | medicine, does={"changes": 0.95}))
+    [report] = rows(db, Report)
+    assert report.amount_paise == 100000 and report.summary_en == "₹1000 for the son's medicine / ₹500 to go home"
 
 
 def test_a_change_that_names_nothing_new_is_asked_about_and_then_noted(tell, db):
@@ -195,6 +203,72 @@ def test_what_is_unclear_is_asked_twice_in_other_words_and_then_noted(tell, db):
 def test_a_question_only_the_site_can_answer_is_noted_once(tell, db):
     asked = tell("सीमेंट की गाड़ी कब आएगी?", asks=0.95)
     assert asked["say"].count("मैनेजर") == 1 and noted(db) == ["message"]
+
+
+HELMET = {"item": "Helmet", "name_said": "हेलमेट", "count": 1, "summary": "एक हेलमेट चाहिए", "summary_en": "One helmet is needed"}
+
+
+def test_an_answer_and_one_more_thing_are_both_noted(tell, yes, db):
+    tell("एडवांस चाहिए", advance(0), topic="advance")
+    parts = [("advance", "पाँच हज़ार एडवांस"), ("tools", "एक हेलमेट भी चाहिए")]
+    both = tell("पाँच हज़ार एडवांस, और एक हेलमेट भी चाहिए", advance(5000), HELMET, advance=0.95, tools=0.95, parts=parts)
+    assert both["status"] == "done" and "5000" in both["say"] and "हेलमेट" in both["say"]
+    yes()
+    assert [(report.topic, report.amount_paise) for report in rows(db, Report)] == [("advance", 500000), ("tools", None)]
+
+
+@pytest.mark.parametrize("topic", ["advance", "not_clear"])
+def test_a_sum_next_to_something_new_is_not_asked_for_again(tell, sarvam, db, topic):
+    tell("एडवांस चाहिए", advance(0), topic="advance")
+    parts = [(topic, "5000 रुपये"), ("tools", "एक हेलमेट भी चाहिए")]
+    both = tell("5000 रुपये, और एक हेलमेट भी चाहिए", HELMET, advance(5000), advance=0.2, tools=0.95, parts=parts)
+    assert sarvam.said_to_extract == "एडवांस चाहिए\n5000 रुपये"
+    assert both["status"] == "done" and noted(db) == ["tools", "advance"]
+
+
+def test_what_is_taken_out_does_not_take_a_new_request_with_it(tell, db):
+    tell("मुझे एक नया हेलमेट चाहिए", HELMET, topic="tools")
+    parts = [("cancel", "हेलमेट हटा दो"), ("advance", "3000 एडवांस लिख दो")]
+    after = tell("हेलमेट हटा दो और 3000 एडवांस लिख दो", advance(3000), does={"removes": 0.95}, advance=0.95, tools=0.95, parts=parts)
+    [note] = rows(db, Call)[-1].noted
+    assert (note["topic"], note["fields"]["amount_rupees"]) == ("advance", 3000)
+    assert "3000" in after["say"] and "हटा दिया: एक हेलमेट" in after["say"]
+
+
+def test_a_question_that_is_left_does_not_take_a_new_request_with_it(tell, db):
+    tell("एडवांस चाहिए", advance(0), topic="advance")
+    parts = [("cancel", "एडवांस रहने दो"), ("tools", "एक हेलमेट चाहिए")]
+    after = tell("एडवांस रहने दो, एक हेलमेट चाहिए", HELMET, cancel=0.95, tools=0.95, parts=parts)
+    assert after["status"] == "done" and noted(db) == ["tools"]
+    assert after["say"].startswith(say("hi-IN", "dropped")) and "हेलमेट" in after["say"]
+
+
+def test_what_the_manager_shall_not_hear_stays_out_next_to_something_new(tell, db):
+    tell("खाना ख़राब है", {"title_en": "Bad food", "summary_en": "The food is bad.", "read_back": "आप कहते हैं कि खाना ख़राब है"}, topic="wish")
+    parts = [("wish", "खाने की बात मैनेजर को मत बताओ"), ("attendance", "आज पूरा दिन लिख लो")]
+    words = "खाने की बात मैनेजर को मत बताओ, और आज पूरा दिन लिख लो"
+    after = tell(words, FULL, does={"removes": 0.95}, wish=0.95, attendance=0.95, trouble=0.8, parts=parts)
+    assert after["say"].startswith(say("hi-IN", "not_told")) and noted(db) == ["attendance"]
+
+
+@pytest.mark.parametrize("wish", [0.7, 0.95])
+def test_a_complaint_next_to_what_is_taken_out_is_kept(tell, db, wish):
+    tell("मुझे एक नया हेलमेट चाहिए", HELMET, topic="tools")
+    hit = {"title_en": "Hit by the supervisor", "summary_en": "The supervisor hit me.", "read_back": "आप कहते हैं कि सुपरवाइज़र ने मारा"}
+    parts = [("cancel", "हेलमेट हटा दो"), ("wish", "सुपरवाइज़र ने मुझे मारा")]
+    tell("हेलमेट हटा दो, सुपरवाइज़र ने मुझे मारा", hit, does={"removes": 0.95}, wish=wish, trouble=0.95, wronged=0.95, parts=parts)
+    assert noted(db) == ["wish"]
+
+
+def test_a_second_thing_without_a_part_of_its_own_is_not_lost(tell, db):
+    tell("एडवांस चाहिए", advance(0), topic="advance")
+    both = "पाँच हज़ार एडवांस, और कल छुट्टी भी चाहिए"
+    leave = {
+        "first_day": "tomorrow", "first_date": 0, "first_month": 0, "last_day": "not_said", "last_date": 0, "last_month": 0,
+        "number_of_days": 1, "summary": "कल छुट्टी चाहिए", "summary_en": "Leave tomorrow",
+    }
+    tell(both, advance(5000), leave, advance=0.95, leave=0.95, parts=[("advance", both)])
+    assert "leave" in [*noted(db), *(item["topic"] for item in rows(db, Call)[-1].waiting), (rows(db, Call)[-1].draft or {}).get("topic")]
 
 
 def test_silence_gets_one_reminder_and_then_the_summary(call, db):

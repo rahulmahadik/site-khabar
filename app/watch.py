@@ -41,7 +41,8 @@ def health(request: Request):
     except Exception:
         log.exception("The database cannot be written")
         room = False
-    answer = {"records": "ok" if room else "failing", "sarvam": "failing" if state.health.trouble() == "sarvam" else "ok"}
+    sarvam = "off" if not state.sarvam.ready else "failing" if state.health.trouble() == "sarvam" else "ok"
+    answer = {"records": "ok" if room else "failing", "sarvam": sarvam}
     return JSONResponse(answer, 200 if room else 503)
 
 

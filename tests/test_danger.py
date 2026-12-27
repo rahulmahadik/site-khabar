@@ -1,7 +1,9 @@
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 
+from app.danger import message_for
 from app.models import Alert, utc_now
 from app.watch import look
 from tests.conftest import BEARER
@@ -39,6 +41,19 @@ def test_a_browser_report_rings_only_after_the_yes(call, phones):
 def test_another_language_is_translated_for_the_manager(report, phones):
     report("রেলিং ভেঙে গেছে", phone="+910000000004")
     assert "[hi-IN] রেলিং ভেঙে গেছে" in phones.calls[0]["message"]
+
+
+@pytest.mark.parametrize(
+    ("said", "translated"), [("தடுப்பு உடைந்துள்ளது", True), ("The railing is broken", True), ("रेलिंग टूटी है", False)]
+)
+def test_words_in_another_language_than_the_worker_has_are_translated_too(report, phones, said, translated):
+    report(said)
+    assert ("[hi-IN]" in phones.calls[0]["message"]) == translated
+
+
+def test_hindi_in_latin_letters_is_translated_for_an_english_manager(db, sarvam):
+    alert = Alert(turn_id="a", worker_id=1, phone="", said="railing toot gayi hai")
+    assert "[en-IN]" in message_for(db, sarvam, SimpleNamespace(manager_language="en-IN"), alert)
 
 
 def test_a_failed_call_is_tried_with_the_next_report(report, phones, client):

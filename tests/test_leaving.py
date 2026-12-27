@@ -1,12 +1,24 @@
 import json
 
+import pytest
 from sqlmodel import Session, SQLModel, select
 
-from app.models import Attendance, EmergencyCall, PlanLine, Report, Review, Site, Worker
+from app.models import Alert, Attendance, Change, Emergency, EmergencyCall, PlanLine, Report, Review, Site, Translation, Worker
 from app.sample_week import fill
-from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as
+from tests.conftest import FRIDAY, OTHER_PHONE, PIN, SUPERVISOR, sign_in_as
+from tests.test_callers import danger  # noqa: F401
+from tests.test_corrections import SIXTH, WALL, save
+from tests.test_worker_line import TOOLS
 
 FULL = {"day": "today", "part": "full", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
+
+
+def everything(db):
+    db.expire_all()
+    return json.dumps(
+        [list(row) for table in SQLModel.metadata.sorted_tables for row in db.connection().execute(select(table))],
+        default=str, ensure_ascii=False,
+    )
 
 
 def test_someone_who_left_is_not_counted_planned_or_called(client, db):
@@ -52,17 +64,109 @@ def test_removing_details_leaves_no_trace_of_the_person(client, call, db):
     client.post("/workers/1/left")
     page = client.post("/workers/1/erase").text
     assert "Removed worker" in page and client.get("/wages/1").text.count("₹") == owed
-    db.expire_all()
-    everything = json.dumps(
-        [list(row) for table in SQLModel.metadata.sorted_tables for row in db.connection().execute(select(table))],
-        default=str, ensure_ascii=False,
-    )
+    kept = everything(db)
     for trace in ("Ramesh", "+910000000001", "बुखार", "fever"):
-        assert trace not in everything, trace
+        assert trace not in kept, trace
     assert db.get(Worker, 1).number == 1001 and db.exec(select(Attendance).where(Attendance.worker_id == 1)).all()
     assert db.exec(select(Report).where(Report.worker_id == 2)).first().summary_en == "I want to send it home"
     for path in ("/", "/issues", "/calls", "/changes", "/print/week", "/workers?show=left", "/search?q=Removed"):
         assert client.get(path).status_code == 200
+
+
+def erase(client, worker_id=1):
+    assert client.post(f"/workers/{worker_id}/left").status_code == 200
+    assert client.post(f"/workers/{worker_id}/erase").status_code == 200
+
+
+def test_their_words_go_from_dangers_the_roll_call_and_the_change_log(client, call, db, tool, yes, danger):  # noqa: F811
+    save(call(), WALL, "work_update")
+    phone = call()
+    phone.speak("पाँचवीं नहीं, छठी मंज़िल", SIXTH, topic="correction", work_update=0.7)
+    phone.yes()
+    save(call(), TOOLS, "tools")
+    phone = call()
+    phone.speak("रेलिंग टूटी है", danger=0.9)
+    phone.yes()
+    handled = db.exec(select(Alert)).one().id
+    danger("Wire is open", interaction="t")
+    yes(tool("identity", phone=OTHER_PHONE, interaction="t", employee_id="1001"), phone=OTHER_PHONE, interaction="t")
+    db.add(Emergency(id="e", site_id=1, text="Gas leak", texts={}))
+    db.flush()
+    db.add(EmergencyCall(emergency_id="e", worker_id=1, language="hi-IN", status="answered", answer="needs_help", said="मेरा पैर फँसा है", floor="Second floor"))
+    db.add(Translation(said="मेरा पैर फँसा है", language="en-IN", text="My leg is trapped"))
+    db.commit()
+    client.post(f"/issues/alerts/{handled}", data={"decision": "handled"})
+    traces = ("floor is stuck", "हेलमेट", "रेलिंग", "Wire is open", OTHER_PHONE, "फँसा", "trapped", "Second floor")
+    before = everything(db)
+    assert all(trace in before for trace in traces) and "Marked a danger report as handled: " in before
+    erase(client)
+    after = everything(db)
+    assert [trace for trace in traces if trace in after] == []
+    assert "Marked a danger report as handled: Removed worker" in after
+    assert "Changed for Removed worker, ID 1001: …. Now: …" in after
+
+
+@pytest.mark.parametrize(
+    ("line", "kept"),
+    [
+        ("Changed for {}: The wall is stuck. Now: The lift is stuck", "Changed for {}: …. Now: …"),
+        ("Cancelled for {}: The wall is stuck", "Cancelled for {}: …"),
+        ("Undid: Approved a report for {}: The wall is stuck", "Undid: Approved a report for {}: …"),
+        ("Asked {}: The wall is stuck. Which wall?", "Asked {}: …"),
+        ("Changed for {}: ₹2,000 advance. Now: ₹1,000 advance", ""),
+        ("Refused a report for {}: Leave, 26 Dec to 28 Dec", ""),
+        ("Approved a report for {}: Full day on 25 Dec, 2 h 30 min overtime", ""),
+        ("Paid {}: ₹2,000 advance", ""),
+    ],
+)
+def test_days_and_money_stay_in_the_change_log(client, db, line, kept):
+    sunita = line.format("Sunita Devi, ID 1002")
+    db.add_all([Change(who="Manager", what=line.format("Ramesh Yadav, ID 1001")), Change(who="Manager", what=sunita)])
+    db.commit()
+    erase(client)
+    db.expire_all()
+    lines = db.exec(select(Change.what)).all()
+    assert (kept or line).format("Removed worker, ID 1001") in lines and sunita in lines
+
+
+def test_the_words_of_someone_else_stay_with_their_danger(client, db):
+    others = "Confirmed a danger: The wire is open on the roof"
+    db.add(Alert(turn_id="a", worker_id=1, phone="", said="The wire is open"))
+    db.add_all(Change(who="Manager", what=what) for what in (others, "Closed a danger as not real: The wire is open / Come. Reason: Seen"))
+    db.commit()
+    erase(client)
+    db.expire_all()
+    lines = db.exec(select(Change.what)).all()
+    assert others in lines and "Closed a danger as not real: Removed worker / Come. Reason: Seen" in lines
+
+
+def test_after_a_move_nothing_stays_in_the_log_of_the_old_site(client, db, engine):
+    db.add(Site(name="Peepal House"))
+    db.add(Alert(turn_id="a", worker_id=1, phone="", said="Fire near the wall"))
+    db.add(Change(who="Manager", what="Marked a danger report as handled: Fire near the wall"))
+    db.add(Change(who="By voice", what="Cancelled for Ramesh Yadav, ID 1001: The wall is stuck"))
+    db.commit()
+    client.post("/workers/1/move", data={"site_id": 2})
+    client.post("/site", data={"site_id": 2})
+    erase(client)
+    with Session(engine) as anywhere:
+        lines = [(change.site_id, change.what) for change in anywhere.exec(select(Change))]
+    assert "Ramesh" not in str(lines) and "wall" not in str(lines)
+    assert (1, "Moved Removed worker, ID 1001 to Peepal House") in lines and lines[-1] == (2, "Removed the details of worker ID 1001")
+
+
+def test_someone_with_the_same_name_on_another_site_keeps_their_log(client, db, engine):
+    db.add(Site(name="Peepal House"))
+    db.commit()
+    with Session(engine) as anywhere:
+        anywhere.add(Worker(name="Ramesh Yadav", phone="+15550100001", site_id=2, number=1001))
+        anywhere.add(Change(site_id=2, who="Manager", what="Added worker Ramesh Yadav, ID 1001"))
+        anywhere.add(Change(site_id=1, who="Manager", what="Added worker Ramesh Yadav, ID 1001"))
+        anywhere.commit()
+    erase(client)
+    with Session(engine) as anywhere:
+        lines = [(change.site_id, change.what) for change in anywhere.exec(select(Change))]
+    assert (2, "Added worker Ramesh Yadav, ID 1001") in lines and (1, "Added worker Removed worker, ID 1001") in lines
 
 
 def test_only_the_manager_may_do_this(visitor):

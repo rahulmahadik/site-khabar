@@ -6,9 +6,9 @@ from sqlmodel import Session, select
 
 from app.db import make_engine
 from app.languages import say
-from app.models import Alert, Attendance, Change, Report, Review, Worker
+from app.models import Alert, Attendance, Call, Change, Report, Review, Worker
 from app.watch import look
-from tests.conftest import BEARER, OTHER_PHONE, PIN, RAMESH, sign_in_as
+from tests.conftest import BEARER, FRIDAY, OTHER_PHONE, PIN, RAMESH, sign_in_as
 from tests.test_tools import rows
 
 HALF = {"day": "2026-12-25", "half_days": 1, "overtime_minutes": 0}
@@ -182,6 +182,20 @@ def test_refusing_a_new_worker_takes_them_off_the_list(client, ratan, danger, db
     assert [review.status for review in rows(db, Review)] == ["refused"]
     assert [(alert.state, alert.worker_id) for alert in rows(db, Alert)] == [("to_confirm", None)]
     assert "Danger to confirm" in client.get("/review").text
+
+
+@pytest.mark.parametrize("named", ["speaks_for", "about_id", "reported_by"])
+def test_a_new_worker_named_by_someone_else_can_be_refused(client, ratan, db, named):
+    db.add({
+        "speaks_for": Call(id="c", phone=RAMESH, worker_id=1, speaks_for=ratan),
+        "about_id": Alert(turn_id="a", phone=RAMESH, worker_id=1, about_id=ratan, said="Wire is open"),
+        "reported_by": Attendance(worker_id=1, day=FRIDAY.date(), half_days=2, reported_by=ratan),
+    }[named])
+    db.commit()
+    assert client.post(f"/workers/{ratan}/refuse", follow_redirects=False).status_code == 303
+    worker = db.get(Worker, ratan, populate_existing=True)
+    # Who told something that counts stays named.
+    assert worker.left_on == FRIDAY.date() if named == "reported_by" else worker is None
 
 
 def test_an_approved_worker_cannot_be_refused(client, db):

@@ -11,7 +11,7 @@ GUIDES = {
     "user-guide.md": "User guide", "what-it-does.md": "What it does", "troubleshooting.md": "Troubleshooting", "limits.md": "Good to know",
     "emergency-calls.md": "Emergency calls", "privacy-and-security.md": "Privacy and security", "sales.md": "Sales",
 }
-MOST_PARTS, MOST_LETTERS = 3, 1500
+MOST_PARTS, MOST_LETTERS = 3, 2500
 SMALL_WORDS = set("a an and are at be by can do does for from how i in is it my of on or that the this to what when where who will with you your".split())
 
 

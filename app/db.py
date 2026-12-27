@@ -16,7 +16,10 @@ def make_engine(url: str, **options):
     if "poolclass" not in options and make_url(url).database not in (None, "", ":memory:"):
         # A call keeps its connection while it waits for Sarvam. The server's threads are the limit, not the connections.
         options = {"pool_size": KEPT_OPEN, "max_overflow": -1} | options
-    engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": WAIT_FOR_LOCK}, **options)
+    # An error with its parameters would put a caller's words and phone number into the log.
+    engine = create_engine(
+        url, connect_args={"check_same_thread": False, "timeout": WAIT_FOR_LOCK}, hide_parameters=True, **options
+    )
 
     @event.listens_for(engine, "connect")
     def set_up(connection, _record):

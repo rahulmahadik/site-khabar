@@ -18,6 +18,8 @@ DAY = 24 * 60
 SLACK = 10
 # Someone who was there for less than this has most likely not had the break.
 LONG_ENOUGH_FOR_A_BREAK = 5 * 60
+# Two at night is as near to eight as two in the afternoon. A time in the night, this far from the usual one, is asked about.
+END_OF_NIGHT, FAR_FROM_USUAL = 5 * 60, 3 * 60
 SPOKEN = re.compile(r"(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?")
 
 FROM_A_FORM = r"^(([01]\d|2[0-3]):[0-5]\d)?$"
@@ -88,7 +90,10 @@ def work_out_time(
         if first <= (found := hour * 60 + int(spoken[2] or 0) + later) <= min(last, latest + SLACK)
     ]
     if usual is not None and fits:
-        return min(fits, key=lambda found: abs(found - usual))
+        nearest = min(fits, key=lambda found: abs(found - usual))
+        if part == "not_said" and len(fits) > 1 and nearest < END_OF_NIGHT and usual - nearest > FAR_FROM_USUAL:
+            raise Missing("ask_part_of_day")
+        return nearest
     if after is None:
         fits = [found for found in fits if found < DAY]
     if not fits:
@@ -120,8 +125,8 @@ def from_console(said: str) -> int | None:
 
 
 def on_shift(site: Site | None, came: int | None, left: int | None) -> tuple[int | None, int | None]:
-    """Clock times typed for one shift. After midnight they belong to the night before."""
-    start, end = site_hours(site) or (0, DAY - 1)
+    """Clock times typed for one shift. After midnight they belong to the shift before. Without site hours, a leaving time alone stays on its day."""
+    start, end = site_hours(site) or (0, 0)
     if came is not None:
         came = min(came, came + DAY, key=lambda at: abs(at - start))
     if left is not None and came is None:

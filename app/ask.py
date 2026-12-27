@@ -116,7 +116,7 @@ def with_language(question: str, language: str) -> str:
 
 def made_up(answer: str, told: str, question: str) -> set[float]:
     """Numbers that stand in no tool result and not in the question. The numbering of steps does not count."""
-    steps = re.compile(r"^\s*\d+[.)]\s", re.MULTILINE)
+    steps = re.compile(r"^\s*\d[.)]\s", re.MULTILINE)
     return numbers_in(steps.sub("", answer)) - numbers_in(f"{told} {question} {AN_EMERGENCY}")
 
 
@@ -136,7 +136,7 @@ def is_emergency(answer: str, looked: list) -> bool:
 
 def laid_out(answer: str, today: str, is_manager: bool) -> list[dict]:
     """Lines of text and links. Only pages of this app become a link, and any other address is left out."""
-    lines = []
+    lines, linked = [], set()
     for line in (line.strip() for line in answer.replace("**", "").splitlines() if re.search(r"\w", line)):
         pieces = []
         for at, piece in enumerate(re.split(r"\s*[(\[]?((?:https?://|(?<![\w.])/)[^\s()\[\]|।,;]*[\w/])[)\]]?", line.lstrip("-•* "))):
@@ -144,6 +144,10 @@ def laid_out(answer: str, today: str, is_manager: bool) -> list[dict]:
                 pieces.append((piece, ""))
             elif piece in PAGES and (is_manager or piece != "/suppliers"):
                 pieces.append((PAGES[piece], today if piece == "/today" else piece))
+        # A line that only names pages again says nothing new.
+        if linked.issuperset(piece for piece in pieces if re.search(r"\w", piece[0])):
+            continue
+        linked.update(piece for piece in pieces if piece[1])
         lines.append({"step": line[0] in "-•*", "pieces": [piece for piece in pieces if piece[0]]})
     return lines
 
@@ -153,6 +157,8 @@ def laid_out(answer: str, today: str, is_manager: bool) -> list[dict]:
 
 def shown(request: Request, question: str = "", language: str = "", **page):
     page |= {"question": question, "asked_in": language or asked_in(question)}
+    if page.get("problem") and names_a_danger(question):
+        page["danger"] = in_danger(question, language)
     return templates.TemplateResponse(request, "_answer.html", page)
 
 
@@ -166,7 +172,7 @@ def ask(
     if not ask_is_on(request):
         return shown(request, problem="off")
     if state.asked_now.is_too_many("", monotonic()) or state.asked_today.is_too_many("", monotonic()):
-        return shown(request, problem="often")
+        return shown(request, " ".join(words.split()), problem="often")
     question, spoken = " ".join(words.split()), None
     try:
         if not question and audio:
@@ -180,7 +186,7 @@ def ask(
     except LimitReached:
         return shown(request, question, problem="limit")
     except SarvamUnavailable:
-        return shown(request, question, problem="slow", danger=in_danger(question) if names_a_danger(question) else "")
+        return shown(request, question, problem="slow")
     if answer and is_emergency(answer, looking.looked):
         return shown(request, question, language, danger=in_danger(question, language))
     page = {"looked": list(dict.fromkeys(looking.looked)), "now": now}

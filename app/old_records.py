@@ -2,7 +2,7 @@
 
 from datetime import datetime, timedelta
 
-from sqlmodel import Session, delete, or_, select
+from sqlmodel import Session, delete, or_, select, update
 
 from app import sites
 from app.models import (
@@ -86,6 +86,14 @@ def remove_from_site(session: Session, before: datetime, with_unknown: bool) -> 
     asks = ids(SupplyAsk, SupplyAsk.report_id.in_(reports))
     drop(SupplierCall, SupplierCall.ask_id, asks)
     drop(SupplyAsk, SupplyAsk.id, asks)
+    # An entry that was opened again and a danger told later can still name what goes now.
+    session.exec(update(Visit).where(Visit.report_id.in_(reports)).values(report_id=None))
+    # Whoever told the same can be on another site by now.
+    here = sites.this_site(session).id
+    sites.any_site(session)
+    for table, gone in ((Alert, alerts), (Report, reports)):
+        session.exec(update(table).where(table.same_as.in_(gone)).values(same_as=None))
+    sites.work_in(session, here)
     drop(Report, Report.id, reports)
     drop(Alert, Alert.id, alerts)
     drop(Review, Review.id, reviews)

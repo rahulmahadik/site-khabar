@@ -39,6 +39,19 @@ def test_incident_has_its_timeline(client, db, call):
     assert "Marked as handled" in client.get(f"/print/incident/{report.id}").text
 
 
+def test_each_incident_has_the_times_of_its_own_danger(client, db, call):
+    phone = call()
+    for said in ("रेलिंग टूटी है", "बेसमेंट में आग लगी है"):
+        phone.speak(said, danger=0.99)
+        phone.yes()
+        if said.startswith("रेलिंग"):
+            client.post("/issues/alerts/1")
+    first, second = db.exec(select(Report).order_by(Report.id)).all()
+    assert "Marked as handled" in client.get(f"/print/incident/{first.id}").text
+    page = client.get(f"/print/incident/{second.id}").text
+    assert "बेसमेंट में आग लगी है" in page and "On the console" in page and "Marked as handled" not in page
+
+
 def test_only_safety_reports_are_incidents(client, db):
     db.add(Report(draft_id="1", worker_id=1, topic="tools", routed_to="manager", said="x"))
     db.commit()

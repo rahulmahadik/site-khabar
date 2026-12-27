@@ -133,3 +133,33 @@ def test_two_calls_keep_their_own_language(tool, speaks, db):
     tool("attendance", "Tamil", interaction_id="2", **DAY)
     assert is_day(tool("attendance", **DAY), "mr-IN")
     assert {call.id: call.language for call in db.exec(select(Call))} == {"1": "mr-IN", "2": "ta-IN"}
+
+
+def test_an_english_caller_on_an_unknown_phone_is_answered_in_english(tool):
+    assert tool("caller", phone=OTHER_PHONE)["first_language"] == "Hindi"
+    tool("identity", "English", OTHER_PHONE, words="My employee ID is one zero zero one", employee_id="1001")
+    danger = tool("safety", "English", OTHER_PHONE, words="Someone has fallen, he is hurt", danger=True, hurt=True, summary="Someone has fallen")
+    assert danger["say"].startswith("Call 1 1 2 now.") and danger["say"].isascii()
+
+
+@pytest.mark.parametrize("code", ["mr-IN", "hi-IN"])
+def test_a_word_of_english_changes_nothing(tool, speaks, code):
+    speaks(code)
+    language = {"mr-IN": "Marathi", "hi-IN": "Hindi"}[code]
+    tool("caller", language)
+    tool("attendance", language, **DAY)
+    asked = tool("request", "English", words="ok", finished=True)
+    assert is_day(asked, code)
+    assert not tool("confirm", "English", draft_id=asked["draft_id"], answer="yes")["say"].isascii()
+
+
+def test_a_short_cry_for_help_in_english_is_answered_in_english(tool, speaks):
+    speaks("mr-IN")
+    tool("caller")
+    assert tool("safety", "English", danger=True, hurt=True, summary="Fire, help")["say"].isascii()
+
+
+def test_a_sentence_in_english_changes_the_language(tool, speaks):
+    speaks("mr-IN")
+    tool("caller")
+    assert is_day(tool("attendance", "English", words="I worked the full day today", **DAY), "en-IN")

@@ -121,6 +121,28 @@ def test_urgent_news_is_on_the_front_page(client, speak):
     assert "Repair the crane today" in client.get("/").text
 
 
+def test_a_second_urgent_matter_is_added_and_the_same_one_is_replaced(client, speak):
+    page = speak("कल सीमेंट भेजो।", heard(urgent=("Send cement tomorrow", "कल सीमेंट भेजो"))).text
+    page = speak("क्रेन आज ठीक करो", heard(urgent=("Repair the crane today", "क्रेन आज ठीक करो")), draft_id=draft_of(page)).text
+    assert "Send cement tomorrow" in page and "Repair the crane today" in page and "into no line" not in page
+    page = speak("सीमेंट आज भेजो", heard(urgent=("Send cement today", "सीमेंट आज भेजो")), draft_id=draft_of(page)).text
+    assert "Send cement today" in page and "Repair the crane today" in page and "Send cement tomorrow" not in page
+
+
+def test_an_urgent_matter_without_a_material_can_be_corrected():
+    said = ["Repair the crane today.", "Not today, repair the crane tomorrow.", "Repair the lift today."]
+    lines_en = ("Repair the crane today", "Repair the crane tomorrow", "Repair the lift today")
+    answers = [heard(urgent=(line, words.strip("."))) for line, words in zip(lines_en, ("Repair the crane today", "repair the crane tomorrow", "Repair the lift today"), strict=True)]
+    assert report_of(said[:2], *answers[:2])["urgent_en"] == "Repair the crane tomorrow"
+    record = report_of(said, *answers)
+    assert record["urgent_en"].splitlines() == ["Repair the crane tomorrow.", "Repair the lift today"]
+    assert "crane today" not in record["told"]
+
+
+def test_the_page_says_that_a_new_number_replaces_the_old_one(client):
+    assert "A new number replaces the old one, so say the total." in client.get("/reports/new").text
+
+
 def test_day_filter_and_export(client, speak):
     client.post(f"/reports/{draft_of(speak().text)}")
     assert "Brick laying, Third floor, 200 bricks" in client.get("/reports?day=2026-12-25").text
@@ -197,6 +219,20 @@ def test_an_amount_goes_to_the_work_it_was_said_with():
     assert lines(record) == [("Plaster", "", 0), ("Flooring", "", 40)]
 
 
+@pytest.mark.parametrize(
+    ("said", "amount", "unit", "shown"),
+    [
+        ("पहली मंज़िल पर 200 स्क्वेयर फ़ुट टाइल लगाई", "200 स्क्वेयर फ़ुट", "square metres", ""),
+        ("पहली मंज़िल पर 200 स्क्वेयर फ़ुट टाइल लगाई", "200 स्क्वेयर फ़ुट", "square feet", "square feet"),
+        ("முதல் மாடியில் 200 சதுர அடி டைல் போட்டோம்", "200 சதுர அடி", "square metres", ""),
+        ("200 ചാക്ക് സിമന്റ് ടൈൽ പണിക്ക്", "200 ചാക്ക്", "bags", "bags"),
+    ],
+)
+def test_another_unit_than_said_is_left_out(said, amount, unit, shown):
+    [line] = report_of(said, heard([work("Tiling", said, quantity=200, unit_en=unit, quantity_said=amount)]))["work"]
+    assert (line["quantity"], line["unit_en"]) == (200, shown)
+
+
 def test_a_floor_that_is_quoted_wrong_is_found_beside_the_work():
     quoted = [work("Brick laying", "तीसरी मंज़िल पर 200 ईंटें लगीं", floor, "तिसरी मंजल") for floor in ("Third floor", "Second floor")]
     assert [lines(report_of(SAID, heard([one])))[0][1] for one in quoted] == ["Third floor", ""]
@@ -249,6 +285,73 @@ def test_a_new_number_is_only_taken_for_the_old_one():
     assert people(record) == {"Mason": 6, "Helper": 4} and record["left_out"] == [later]
 
 
+def at_a_place(quantity, place, said=None, work_en="Brick laying"):
+    unit_en = "tiles" if work_en == "Tiling" else "bricks"
+    said = said or f"{quantity} {unit_en}"
+    return work(work_en, said, place.capitalize(), place, quantity, unit_en if quantity else "", said if quantity else "")
+
+
+TILES = [at_a_place(40, "block A", "Tiles in block A, 40", "Tiling"), at_a_place(60, "block B", "Tiles in block B, 60", "Tiling")]
+
+
+@pytest.mark.parametrize(
+    ("said", "answers", "places"),
+    [
+        ("200 bricks on the first floor and 300 bricks on the second floor.", [heard([at_a_place(200, "first floor"), at_a_place(300, "second floor")])], [("First floor", 200), ("Second floor", 300)]),
+        (
+            "Plaster is done on the first floor and on the second floor.",
+            [heard([at_a_place(0, "first floor", "Plaster is done", "Plaster"), at_a_place(0, "second floor", "Plaster is done", "Plaster")])],
+            [("First floor", 0), ("Second floor", 0)],
+        ),
+        ("Tiles in block A, 40. Tiles in block B, 60.", [heard(TILES)], [("Block a", 40), ("Block b", 60)]),
+        (["Tiles in block A, 40.", "Tiles in block B, 60."], [heard([one]) for one in TILES], [("Block a", 40), ("Block b", 60)]),
+        (
+            ["Tiles in block A third floor, 40.", "Tiles in block B third floor, 60."],
+            [heard([at_a_place(40, "block A third floor", "Tiles in block A third floor, 40", "Tiling")]), heard([at_a_place(60, "block B third floor", "Tiles in block B third floor, 60", "Tiling")])],
+            [("Block a third floor", 40), ("Block b third floor", 60)],
+        ),
+        (
+            ["300 bricks on the third floor.", "100 bricks on the first floor and 50 bricks on the third floor."],
+            [heard([at_a_place(300, "third floor")]), heard([at_a_place(100, "first floor"), at_a_place(50, "third floor")])], [("Third floor", 50), ("First floor", 100)],
+        ),
+    ],
+)
+def test_the_same_work_at_two_places_is_two_lines(said, answers, places):
+    record = report_of(said, *answers)
+    assert [(place, quantity) for _, place, quantity in lines(record)] == places and record["left_out"] == []
+
+
+def test_work_told_twice_in_one_recording_is_one_line():
+    """Once with its amount and once with its floor."""
+    said = "300 bricks laid. The brick work is on the third floor."
+    record = report_of(said, heard([work("Brick laying", "300 bricks laid", quantity=300, unit_en="bricks", quantity_said="300 bricks"), work("Brick work", "The brick work", "Third floor", "third floor")]))
+    assert lines(record) == [("Brick laying", "Third floor", 300)]
+
+
+def test_a_second_look_adds_the_other_floor():
+    answers = [heard([at_a_place(200, "first floor")]), heard([at_a_place(300, "second floor")])]
+    record = read(lambda _: DailyReportShape(**answers.pop(0)), ["200 bricks on the first floor. Then 300 bricks on the second floor."])
+    assert lines(record) == [("Brick laying", "First floor", 200), ("Brick laying", "Second floor", 300)]
+
+
+def test_a_block_that_was_wrong_is_put_right():
+    record = report_of(["Tiles in block A, 40.", "Not in block A, the tiles are in block B."], heard(TILES[:1]), heard([at_a_place(0, "block B", "tiles", "Tiling")]))
+    assert lines(record) == [("Tiling", "Block b", 40)]
+
+
+def test_a_wrong_floor_is_put_right_beside_other_work_on_that_floor():
+    said = ["300 bricks on the third floor.", "The bricks were on the second floor, not on the third floor. Plaster is done on the third floor."]
+    plaster = work("Plaster", "Plaster is done", "Third floor", "third floor")
+    record = report_of(said, heard([at_a_place(300, "third floor")]), heard([at_a_place(0, "second floor"), plaster]))
+    assert lines(record) == [("Brick laying", "Second floor", 300), ("Plaster", "Third floor", 0)]
+
+
+def test_a_place_said_with_other_small_words_is_put_right():
+    said = ["बालकनी में 40 टाइल लगी।", "बालकनी नहीं, टाइल छत पर लगी।"]
+    first = work("Tiling", "टाइल लगी", "Balcony", "बालकनी में", quantity=40, unit_en="tiles", quantity_said="40 टाइल")
+    assert lines(report_of(said, heard([first]), heard([work("Tiling", "टाइल", "Roof", "छत पर")]))) == [("Tiling", "Roof", 40)]
+
+
 def test_what_stands_in_no_line_is_shown(speak):
     page = speak(f"{SAID} लिफ्ट वाला आदमी आज नहीं आया।").text
     assert "I put this into no line of the report" in page and ">लिफ्ट वाला आदमी आज नहीं आया</p>" in page
@@ -279,7 +382,7 @@ def test_the_ready_example_shows_only_what_its_words_say():
 
 
 @pytest.mark.parametrize(
-    ("words", "number"), [("ढाई सौ", 250), ("साढ़े चार मीटर", 4.5), ("सवा दो सौ", 225), ("पौने दो सौ", 175), ("साडेचारशे", 450), ("2,500 bricks", 2500), ("ছয়জন", 6), ("eighteen metres", 18), ("ముగ్గురు", 3), ("two and a half", 2.5)]
+    ("words", "number"), [("ढाई सौ", 250), ("साढ़े चार मीटर", 4.5), ("सवा दो सौ", 225), ("पौने दो सौ", 175), ("साडेचारशे", 450), ("2,500 bricks", 2500), ("ছয়জন", 6), ("eighteen metres", 18), ("ముగ్గురు", 3), ("two and a half", 2.5), ("two hundred and fifty bricks", 250)]
 )
 def test_numbers_in_words(words, number):
     assert number in numbers_said(words)

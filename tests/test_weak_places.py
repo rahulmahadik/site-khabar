@@ -36,6 +36,19 @@ def test_one_named_day_of_leave_is_one_day(tell, yes, db, one_day, longer):
     assert report.leave_from == report.leave_to
 
 
+FROM_MONDAY = {
+    "hi-IN": "सोमवार से छुट्टी चाहिए", "mr-IN": "सोमवारपासून सुट्टी पाहिजे", "bn-IN": "সোমবার থেকে ছুটি লাগবে",
+    "od-IN": "ସୋମବାରଠାରୁ ଛୁଟି ଦରକାର", "ta-IN": "திங்கட்கிழமையிலிருந்து லீவு வேண்டும்", "te-IN": "సోమవారం నుంచి సెలవు కావాలి",
+    "kn-IN": "ಸೋಮವಾರದಿಂದ ರಜೆ ಬೇಕು", "pa-IN": "ਸੋਮਵਾਰ ਤੋਂ ਛੁੱਟੀ ਚਾਹੀਦੀ ਹੈ", "gu-IN": "સોમવારથી રજા જોઈએ છે",
+    "ml-IN": "തിങ്കളാഴ്ച മുതൽ ലീവ് വേണം", "en-IN": "I need leave from Monday", "kn-IN date": "ಡಿಸೆಂಬರ್ 28ರಿಂದ ರಜೆ ಬೇಕು",
+}
+
+
+@pytest.mark.parametrize("words", FROM_MONDAY.values(), ids=FROM_MONDAY)
+def test_leave_from_a_named_day_on_is_asked_how_long(tell, words):
+    assert tell(words, LEAVE | {"first_day": "monday", "number_of_days": 0}, topic="leave")["status"] == "ask"
+
+
 @pytest.mark.parametrize("words, state", [("हाँ", "live"), ("नहीं", "taken_back")])
 def test_a_plain_answer_about_a_danger_needs_no_model(tell, tool, sarvam, db, words, state):
     tell(WIRE, danger=0.9, safety=0.9)

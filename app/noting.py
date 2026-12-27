@@ -298,7 +298,7 @@ class Notes:
             text = shorten(fields["summary"], 120, placeholder="").strip(" .।,")
             if fields.get("finished_plan_id"):
                 text = f"{text}; {self.say('task_done')}"
-        if fields.get("replaces") and topic not in ("cancel", "correction"):
+        if (fields.get("replaces") or (topic == "attendance" and fields.get("old"))) and topic not in ("cancel", "correction"):
             old = records.target(self.session, self.person(item), topic, fields)
             text = self.say("in_place_of", old=self.aloud(old), new=text) if old else text
         other = self.person(item)
@@ -547,6 +547,9 @@ class Notes:
 
     def sum_up(self) -> str:
         """Everything that is noted, once, with the one question that saves it."""
+        if self.call.waiting and self.worker and self.sarvam and not self.call.danger:
+            # Something they told is still in line behind a question.
+            return self.go_through()
         if not self.call.noted:
             return self.say_goodbye()
         if all(note["topic"] == "wish" for note in self.call.noted) and not self.maybe_taken_back():
@@ -698,10 +701,15 @@ class Notes:
             found = self.topics_in(answers)
             # Better one question too many than something told and lost.
             more = self.trouble or (found and (answers["beside_yes"] >= MAYBE_MORE or answers[found[0]] >= SURE))
+            asks = not (more or self.turn.alerted) and answers["asks"] >= LIKELY and answers["beside_yes"] >= MAYBE_MORE
             text = self.save_all()
-            if not (more or self.turn.alerted):
+            if not (more or asks or self.turn.alerted):
                 return f"{text} {self.say_goodbye()}"
             self.answers.append(text)
+            if asks:
+                self.note_words([said], quiet=True)
+                self.answers.append(self.say("ask_the_manager"))
+                return self.tell()
             self.take_found(answers)
             return self.go_through()
         if answer.get("wait", 0) >= LIKELY:
@@ -710,7 +718,7 @@ class Notes:
             return self.whole_list_again()
         self.call.state, self.call.draft = "listening", None
         misses = self.call.misses
-        if does or self.topics_in(answers) or self.turn.alerted or self.trouble:
+        if does or self.topics_in(answers) or self.turn.alerted or self.trouble or answers["asks"] >= LIKELY:
             return self.hear_among_notes(answers, does)
         self.call.misses = misses
         self.call.draft = draft

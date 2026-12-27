@@ -15,6 +15,8 @@ MAX_OVERTIME_MINUTES = 16 * 60
 MAX_ADVANCE_RUPEES = 10_000_000
 MAX_LEAVE_DAYS = 366
 CLOSED_IS_NEWS = timedelta(days=7)
+# A day of a named month that is further away than this has most likely just passed.
+FAR_AHEAD = timedelta(days=304)
 SOURCES = {
     "phone": "By phone",
     "browser": "By browser voice",
@@ -49,7 +51,7 @@ def mask_phone(phone: str) -> str:
 
 
 def resolve_day(word: str, day: int, month: int, today: date, after: date) -> date | None:
-    """Turns a spoken day into the first matching date on or after `after`."""
+    """Turns a spoken day into the first matching date on or after `after`. A date that has just passed is none."""
     offsets = {"today": 0, "tomorrow": 1, "day_after_tomorrow": 2}
     if word in offsets:
         return today + timedelta(days=offsets[word])
@@ -64,7 +66,7 @@ def resolve_day(word: str, day: int, month: int, today: date, after: date) -> da
             continue
         found = date(year, candidate_month, day)
         if found >= after:
-            return found
+            return None if month and found - today > FAR_AHEAD else found
     return None
 
 
@@ -101,7 +103,7 @@ def find_attendance(session: Session, worker_id: int, day: date) -> Attendance |
 def work_out_attendance(shape: AttendanceShape, existing: Attendance | None) -> tuple[int, int]:
     if shape.day == "earlier_day":
         raise NotAllowed("too_old")
-    if shape.part != "not_said":
+    if shape.part in ("full", "half"):
         half_days = 2 if shape.part == "full" else 1
     elif existing:
         half_days = existing.half_days

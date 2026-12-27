@@ -60,7 +60,8 @@ def test_the_instructions_name_every_tool_without_a_prefix():
     }
     assert [name for name in names - needed if not re.search(rf"\b{name}\b", FOR_MORE_TOOLS)] == []
     assert "tool:" not in INSTRUCTIONS + FOR_MORE_TOOLS
-    assert all(name in GUIDE for name in NAMES.values())
+    allowed = re.search(r"^\| Languages allowed \| (.*) \|$", GUIDE, re.M)[1]
+    assert sorted(allowed.split(", ")) == sorted(NAMES.values())
 
 
 def test_the_agent_has_the_lines_for_an_app_that_does_not_answer():

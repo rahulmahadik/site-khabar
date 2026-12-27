@@ -34,6 +34,13 @@ Shuttering = "shuttering formwork शटरिंग শাটারিং ଶ�
 Digging = "digging excavation खुदाई खोदाई खोदकाम খনন খোঁড়া ଖୋଳା தோண்ட తవ్వ ಅಗೆತ ਖੁਦਾਈ ખોદકામ കുഴി"
 Curing = "curing तराई क्युरिंग কিউরিং କ୍ୟୁରିଂ கியூரிங் క్యూరింగ్ ಕ್ಯೂರಿಂಗ್ ਤਰਾਈ ક્યોરિંગ ക്യൂറിംഗ് ക്യൂറിങ്"
 
+# Of two units, the line may not name another one than the words do.
+[units]
+Foot = "foot feet ft sqft फ़ुट फुट फ़ीट फीट फूट ফুট ଫୁଟ அடி అడుగు ಅಡಿ ਫੁੱਟ ਫੁਟ ફૂટ ફુટ അടി"
+Metre = "metre meter sqm मीटर মিটার ମିଟର மீட்டர் మీటర్ ಮೀಟರ್ ਮੀਟਰ મીટર മീറ്റർ മീറ്റ"
+Bag = "bag sack बोरी बोरि बोरा बोरे बैग गोणी गोण्या पोत বস্তা ବସ୍ତା மூட்டை బస్తా ಚೀಲ ಮೂಟೆ ਬੋਰੀ ਬੋਰੇ ਬੈਗ બોરી થેલી ગૂણ ചാക്ക്"
+Trip = "trip ट्रिप ট্রিপ ଟ୍ରିପ டிரிப் ట్రిప్ ಟ್ರಿಪ್ ਟਰਿੱਪ ટ્રીપ ട്രിപ്പ്"
+
 # Something that is used up is not only low. If the two differ, the spoken words stand in the report.
 [states]
 low = "low कम कमी थोड़ा थोड़ी कमतर কম কমে କମ குறை తక్కువ ಕಡಿಮೆ ਘੱਟ ઓછ കുറവ കുറഞ്ഞ"

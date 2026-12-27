@@ -106,6 +106,8 @@ def save_attendance(
     day = date.fromisoformat(fields["day"])
     old = rules.find_attendance(session, worker.id, day)
     before, after = describe(old) if old else "", describe(Attendance(**values))
+    if before == after:
+        values["earned_paise"] = old.earned_paise
     session.exec(
         insert(Attendance)
         .values(worker_id=worker.id, day=day, **values)

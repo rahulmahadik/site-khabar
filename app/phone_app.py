@@ -184,7 +184,7 @@ def begin(session: Db, sarvam: Voice, now: Now, worker: Me) -> dict:
 
 @router.post("/calls/{call_id}/turns", dependencies=[Depends(like_a_phone), Depends(follow_up)])
 def speak(
-    session: Db, sarvam: Voice, now: Now, worker: Me, call_id: UUID,
+    request: Request, session: Db, sarvam: Voice, now: Now, worker: Me, call_id: UUID,
     turn_id: Annotated[UUID, Form()],
     answer: Annotated[Literal["yes", "no", ""], Form()] = "",
     to: Annotated[Literal["danger", "safe", "all", ""], Form()] = "",
@@ -206,7 +206,7 @@ def speak(
     words = SITE_WORDS[answer][call.language][0] if answer else " ".join(typed.split())
     recording = [] if words else read_parts(audio)
     try:
-        turn = take_turn(session, sarvam, call, str(turn_id), recording, said_at, words)
+        turn = take_turn(session, sarvam, call, str(turn_id), recording, said_at, words, request.app.state.demo)
     except TurnInProgress:
         raise HTTPException(425, "This recording is already being handled") from None
     except CallEnded:

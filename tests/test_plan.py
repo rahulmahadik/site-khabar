@@ -27,9 +27,15 @@ def test_only_changed_lines_are_translated(client, sarvam):
 
 
 def test_emptied_line_is_removed(client, db, call):
-    client.post("/plan?day=2026-12-25", data={})
+    client.post("/plan?day=2026-12-25", data={f"work-{worker_id}": "" for worker_id in lines(db, "2026-12-25")})
     assert lines(db, "2026-12-25") == {}
     assert "अभी दर्ज नहीं है" in call().speak("आज क्या काम है", topic="todays_work")
+
+
+def test_a_page_opened_before_a_worker_was_added_keeps_their_line(client, db):
+    client.post(TOMORROW, data={"work-1": "Plaster", "work-2": "Carry bricks"})
+    client.post(TOMORROW, data={"work-1": "Paint"})
+    assert {worker_id: line.text for worker_id, line in lines(db, "2026-12-26").items()} == {1: "Paint", 2: "Carry bricks"}
 
 
 def test_failed_translation_can_be_tried_again(client, db, sarvam):
@@ -39,6 +45,13 @@ def test_failed_translation_can_be_tried_again(client, db, sarvam):
     sarvam.fail_on = set()
     client.post(TOMORROW, data={"work-4": "Tie steel"})
     assert lines(db, "2026-12-26")[4].spoken == "[bn-IN] Tie steel"
+
+
+def test_a_translation_with_another_room_is_not_told(client, db, call, sarvam, monkeypatch):
+    monkeypatch.setattr(sarvam, "translate", lambda *_: "पाँचवीं मंज़िल पर प्लास्टर, कमरा 502")
+    page = client.post("/plan?day=2026-12-25", data={"work-1": "Plaster, second floor, room 204"}).text
+    assert "Not translated yet" in page and lines(db, "2026-12-25")[1].spoken == ""
+    assert "आपका काम: Plaster, second floor, room 204।" in call().speak("आज क्या काम है", topic="todays_work")
 
 
 def test_guests_only_look(client):

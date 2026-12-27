@@ -115,6 +115,9 @@ class OwnQuestions:
             return
         elif not self.worker.daily_wage_paise:
             self.answers.append(self.say("wages_unknown", pay_day=self.pay_day()).strip())
+        elif rules.work_out_wages(self.session, self.worker, self.today)["balance_paise"] < 0:
+            # The answer names what is left. Who was paid too much talks about it with the manager.
+            self.answers.append(self.say("wages_noted"))
         else:
             if self.may_tell("wages"):
                 self.tell_wages()

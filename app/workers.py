@@ -37,14 +37,14 @@ from app.models import (
 )
 from app.phones import NOT_FULL, other_country, typed_phone
 from app.sample_numbers import only_a_sample, sample_phone
-from app.sites import this_site
+from app.sites import any_site, this_site, work_in
 from app.templating import templates
 
 router = APIRouter(prefix="/workers", dependencies=[Depends(signed_in)])
 
 MAX_RUPEES = 1_000_000
 # These can name someone who called and was then refused.
-NAMED_IN = (Alert.worker_id, Alert.claimed_by, Call.worker_id, Review.worker_id, Review.reporter_id)
+NAMED_IN = (Alert.worker_id, Alert.about_id, Alert.claimed_by, Call.worker_id, Call.speaks_for, Review.worker_id, Review.reporter_id)
 
 
 class WorkerForm(ConsoleForm):
@@ -285,6 +285,10 @@ def refuse(session: Db, now: Now, who: Who, worker: Found):
     waiting = update(Review).where(Review.worker_id == worker.id, Review.status == "waiting")
     session.exec(waiting.values(status="refused", decided_at=now, decided_by=who))
     note(session, who, f"Refused the new worker {worker.label}")
+    session.flush()
+    # Someone on another site can have named them.
+    here = this_site(session).id
+    any_site(session)
     if has_records(session, worker):
         worker.left_on = now.date()
         session.add(worker)
@@ -294,12 +298,14 @@ def refuse(session: Db, now: Now, who: Who, worker: Found):
             session.exec(update(column.class_).where(column == worker.id).values({column.key: None}))
         session.delete(worker)
     session.commit()
+    work_in(session, here)
     return RedirectResponse("/workers?show=new", 303)
 
 
 def has_records(session: Session, worker: Worker) -> bool:
     kept = (Attendance.worker_id, DayTimes.worker_id, Payment.worker_id, PlanLine.worker_id, Report.worker_id, Ride.worker_id,
-            GearIssue.worker_id, EmergencyCall.worker_id, NoticeHeard.worker_id, Answer.worker_id)
+            GearIssue.worker_id, EmergencyCall.worker_id, NoticeHeard.worker_id, Answer.worker_id,
+            Attendance.reported_by, DayTimes.reported_by, Report.reported_by, Ride.reported_by)
     return any(session.exec(select(column).where(column == worker.id)).first() for column in kept)
 
 

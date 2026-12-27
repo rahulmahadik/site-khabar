@@ -2,7 +2,7 @@
 
 STEPS = [
     ("/today", "A worker saw a loose railing and told the agent. It asked at once if it should alert you, and the yes put it here, before anything else."),
-    ("/help", "Ask Site Khabar anything about the site in your own words, such as: is there enough cement? It looks into the records and shows you where."),
+    ("/help", "Ask Site Khabar in your own words about today's attendance, open requests and dangers, stock and flat enquiries, such as: is there enough cement? It looks into the records and shows you where."),
     ("/voice", "This is the worker's side. Pick a worker and start the call. Speak, type or tap a ready sentence. The agent notes each thing. Days, money, leave and material are saved after a yes."),
     ("/calls", "Every call keeps its words, and shows which records came out of it."),
     ("/issues", "Two workers reported the same railing. It became one issue. When it is closed, both hear so on their next call."),

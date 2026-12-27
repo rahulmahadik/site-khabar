@@ -1,9 +1,11 @@
 """The API pages: every public endpoint is described, and nothing else is."""
 
 import json
+from pathlib import Path
 
 import pytest
 from fastapi.routing import APIRoute
+from sqlmodel import SQLModel
 
 from app import api_docs, hooks, manager_app, phone_app, tools
 from app.agent_input import understand
@@ -65,6 +67,11 @@ def test_every_example_of_a_result_is_understood(path):
 
 def test_the_guide_says_the_same():
     assert api_docs.GUIDE.read_text("utf-8") == api_docs.guide(), "Run: uv run python -m app.api_docs"
+
+
+def test_every_table_is_in_the_guide():
+    guide = Path("docs/api-and-data.md").read_text("utf-8")
+    assert [name for name in SQLModel.metadata.tables if f"`{name}`" not in guide] == []
 
 
 def test_the_schema_has_no_console_page_and_no_secret(client):

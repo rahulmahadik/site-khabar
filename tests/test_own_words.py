@@ -285,6 +285,16 @@ def test_todays_work_and_cancelling(tell, yes, db):
     assert tell("एडवांस रद्द करो वापस", {"what": "advance"}, topic="cancel")["status"] == "not_saved"
 
 
+def test_a_cancellation_that_waits_for_a_check_says_what_it_is(tell, tool, yes, db):
+    yes(tell("दो हज़ार एडवांस चाहिए", ADVANCE, topic="advance", interaction="1"), interaction="1")
+    tell("एडवांस रद्द करो", {"what": "advance"}, topic="cancel", interaction="2")
+    # The next call takes the one before it as over.
+    tool("caller", interaction="3")
+    told = tell("आज मैंने क्या बताया?", {"what": "everything", "day": "today"}, topic="my_records", interaction="3")
+    assert [review.topic for review in rows(db, Review)] == ["cancel"]
+    assert "2000 रुपये का एडवांस रद्द। सुपरवाइज़र" in told["say"]
+
+
 def test_goodbye_does_not_close_the_line(tell):
     assert tell("बस इतना ही", finished=0.99)["status"] == "done"
     assert tell("आज पूरा दिन काम किया", FULL, topic="attendance")["status"] == "done"

@@ -81,7 +81,8 @@ def message_for(session: Session, sarvam: Sarvam, settings: Settings, alert: Ale
     told_by = alert.worker_id or alert.claimed_by
     worker = session.get(Worker, told_by) if told_by else None
     said = alert.said
-    if worker is None or worker.language != language:
+    # Words in Latin letters count as English, also when they are Hindi.
+    if worker is None or worker.language != language or language_of(said, worker.language) != language:
         try:
             said = sarvam.retell(said, "auto", language)
         except SarvamUnavailable:

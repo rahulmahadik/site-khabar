@@ -77,6 +77,14 @@ def starts_with_no(words: str) -> bool:
     return first in NO
 
 
+def starts_with_yes(words: str) -> bool:
+    """Such as "yes, but after five" or "all right, but after five", as an answer to a question. "जी नहीं" is a polite no."""
+    first, second, *rest = [*plain_words(words), "", ""]
+    if f"{first} {second}" in {*YES, "all right"}:
+        return not takes_back(" ".join(rest))
+    return first in YES and second not in NO and not takes_back(" ".join([second, *rest]))
+
+
 def takes_back(words: str) -> bool:
     """Such as "no, do not tell him" or "leave it", and nothing else beside it."""
     said, found = plain_words(words), False

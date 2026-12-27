@@ -14,13 +14,16 @@ from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
 from app.forms import Typed, read_parts
 from app.languages import DEFAULT, LANGUAGES
-from app.models import Call, Turn, Worker
+from app.models import Call, Review, Turn, Worker
 from app.own_voice import speak_with_own_voice
+from app.reading import Words
 from app.records import waits_to_be_confirmed
+from app.review import describe, told, words
 from app.samples import in_time_for
 from app.sarvam import BACKUP, STORED, Sarvam, SarvamUnavailable, noticed, within
 from app.sites import any_site, this_site
 from app.templating import templates
+from app.topics import LABELS
 
 router = APIRouter(prefix="/voice", dependencies=[Depends(signed_in)])
 
@@ -42,6 +45,19 @@ def speak(sarvam: Sarvam, text: str, language: str) -> list[str]:
 def notes(call: Call) -> list[tuple[str, dict]]:
     """What waits for the yes, as the page shows it."""
     return [(note["topic"], note.get("shown", {})) for note in call.noted if call.state != "ended"]
+
+
+def to_check(request: Request, session: Session, call: Call) -> list[tuple[str, str, Words | None]]:
+    """What this call told that a person still has to check, shown like what is saved."""
+    held = select(Review).where(Review.call_id == call.id, Review.status == "waiting").order_by(Review.id)
+    return [
+        (
+            LABELS.get(review.topic, "Message"),
+            "" if describe(review) in told(review) else describe(review),
+            words(request, review, session.get(Worker, review.worker_id) if review.worker_id else None),
+        )
+        for review in session.exec(held)
+    ]
 
 
 # Seconds until an answer in the demo stays without a voice.
@@ -98,7 +114,7 @@ def begin_call(
     if caller == "unknown":
         phone = unused_phone(session)
     else:
-        worker = session.get(Worker, int(caller)) if caller.isdecimal() else None
+        worker = session.get(Worker, int(caller)) if caller.isdecimal() and len(caller) < 10 else None
         if worker is None:
             raise HTTPException(404, "No such worker")
         phone = worker.phone
@@ -129,13 +145,14 @@ def add_turn(
     audio: Annotated[list[UploadFile], File()] = (),
 ):
     call = session.get(Call, str(call_id))
-    if call is None:
+    # A call of the phone line or of the app goes on only where it began.
+    if call is None or call.source != "browser":
         raise HTTPException(404, "No such call")
     stay_on_their_sites(request, session, call.phone)
     recording = [] if typed else read_parts(audio)
     try:
         with noticed() as answered, in_time_for(typed):
-            turn: Turn = take_turn(session, sarvam, call, str(turn_id), recording, now, typed)
+            turn: Turn = take_turn(session, sarvam, call, str(turn_id), recording, now, typed, request.app.state.demo)
     except TurnInProgress:
         raise HTTPException(409, "This recording is already being handled") from None
     except CallEnded:
@@ -156,6 +173,7 @@ def add_turn(
             "clips": clips,
             "notes": notes(call),
             "saved": saved_records(session, request.state.reader, call.id, call.language),
+            "to_check": to_check(request, session, call),
         },
     )
 

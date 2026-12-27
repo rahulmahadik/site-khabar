@@ -219,11 +219,38 @@ def test_a_question_is_said_again_once(desk):
     assert desk.answer.status == "asked" and "Heard the question, no answer yet" in desk.page
 
 
+def test_an_id_sent_twice_is_not_the_answer(desk):
+    desk.asks().decides("question", QUESTION)
+    desk.presses()
+    asked = desk.says("2001")
+    assert desk.says("2 0 0 1") == asked and (desk.answer.status, desk.answer.said) == ("asked", "")
+    desk.says("पाँच सौ")
+    assert (desk.answer.status, desk.answer.said) == ("answered", "पाँच सौ")
+
+
 def test_words_that_cannot_be_translated_are_said_as_written(desk):
     desk.sarvam.fail_on = {"translate"}
     assert "could not be translated" in desk.asks("ta-IN").decides("approved", WORDS)
     desk.presses()
     assert WORDS in desk.says("2001")[1]
+
+
+@pytest.mark.parametrize(
+    ("words", "translated", "is_used"),
+    [
+        ("Come to the office at 9, you get 1,500", "9 बजे ऑफ़िस आना, 1500 मिलेंगे", True),
+        ("Come at nine to the second floor", "9 बजे 2री मंज़िल पर आना", True),
+        ("Come at 9", "नौ बजे आना", True),
+        ("Come at 9.5", "9:30 बजे आना", True),
+        ("Come at 9.5", "9:45 बजे आना", False),
+        ("Come to the office at 9, you get 1,500", "10 बजे ऑफ़िस आना, 500 मिलेंगे", False),
+    ],
+)
+def test_a_translation_with_another_number_is_not_told(desk, words, translated, is_used):
+    desk.monkeypatch.setattr(desk.sarvam, "translate", lambda *_: translated)
+    assert ("could not be translated" in desk.asks().decides("approved", words)) != is_used
+    desk.presses()
+    assert (translated if is_used else words) in desk.says("2001")[1]
 
 
 def test_a_question_needs_words(desk):
@@ -271,6 +298,7 @@ def test_with_pins_on_the_pin_is_needed_too(desk, language):
     assert desk.says("1111") == ("ask", say(language, "pin_wrong"))
     status, line = desk.says("4 7 2 9")
     assert status == "done" and "2000" in line
+    assert desk.says("4 7 2 9") == (status, line) and desk.answer.said == ""
     assert "4729" not in str(desk.answer.model_dump())
 
 

@@ -17,7 +17,7 @@
   {{ form.choose("language", "Language", languages.items(), given, problems) }}
   {{ form.text("home_state", "Home state", given, problems, maxlength=40) }}
   {% endcall %}
-  {% call part("Work and pay", "A new wage counts from today. Old days keep their old rate.") %}
+  {% call part("Work and pay", "A new wage counts for days saved from now on. If you change an old day, it gets the new wage too.") %}
   <div class="sm:col-span-2">{{ form.text("trade", "Trade", given, problems, maxlength=40) }}</div>
   {{ form.text("daily_wage", "Daily wage in ₹", given, problems, type="number", required=true) }}
   {% if "daily_wage" in problems and given.daily_wage %}<div class="sm:order-last sm:col-span-2">{{ form.tick("wage_is_right", "This is right for one day", given) }}</div>{% endif %}

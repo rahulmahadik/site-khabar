@@ -84,7 +84,7 @@ ml-IN = ["വാങ്ങി", "എടുത്തു"]
 en-IN = ["took", "taken", "already got", "was given"]
 
 [wanted]
-hi-IN = ["चाहिए", "चाहिये", "चाहता", "चाहती", "दे दो", "दे दीजिए", "दीजिए", "दिला"]
+hi-IN = ["चाहिए", "चाहिये", "चाहता", "चाहती", "दे दो", "दे देना", "दे दीजिए", "दीजिए", "दीजिये", "दिला", "मिल जाए", "मिल जाये", "मिल सकत"]
 mr-IN = ["पाहिजे", "हवा", "हवे", "हवी", "हवं", "द्या", "द्याल"]
 bn-IN = ["চাই", "দরকার", "লাগবে", "দিন", "দেবেন"]
 od-IN = ["ଦରକାର", "ଚାହ", "ଦିଅନ୍ତୁ"]
@@ -94,7 +94,7 @@ kn-IN = ["ಬೇಕು", "ಕೊಡಿ", "ಬೇಕಾ"]
 pa-IN = ["ਚਾਹੀਦ", "ਦੇ ਦਿਓ", "ਦਿਓ"]
 gu-IN = ["જોઈએ", "આપો", "જોઇએ"]
 ml-IN = ["വേണം", "തരണം", "തരൂ", "തരുമോ"]
-en-IN = ["need", "want", "give me", "please give", "can i get an advance"]
+en-IN = ["need", "want", "give me", "please give", "can i get", "can i have", "could i get", "could i have"]
 
 # How a word for one begins, such as one bag.
 [one]
@@ -181,7 +181,7 @@ en-IN = ["do not tell", "dont tell", "don't tell", "do not say", "dont say", "do
 
 # What may stand beside them, with a no in front or behind.
 [beside_taking_back]
-hi-IN = "उनको उन्हें उसको उसे मैनेजर साहब सर को से यह ये इसे वो वह अब भी कुछ जी प्लीज़ ठीक है अच्छा सॉरी माफ़ करो भाई unko manager sahab ko se kuch"
+hi-IN = "उनको उन्हें उसको उसे मैनेजर साहब सर को से यह ये इसे वो वह अब भी कुछ जी प्लीज़ ठीक है अच्छा सॉरी माफ़ करो भाई unko manager sahab ko se kuch धन्यवाद शुक्रिया"
 mr-IN = "त्यांना त्याला मॅनेजरला मॅनेजर साहेबांना हे ते ते आता काही ठीक आहे प्लीज सॉरी भाऊ tyanna manager la"
 bn-IN = "ওনাকে উনাকে তাকে ওঁকে ম্যানেজারকে এটা ওটা এখন কিছু ঠিক আছে প্লিজ সরি দাদা onake manager ke eta"
 od-IN = "ତାଙ୍କୁ ମ୍ୟାନେଜରଙ୍କୁ ଏହା ଏଇଟା ସେଇଟା ଏବେ କିଛି ଠିକ ଅଛି ପ୍ଲିଜ୍ tanku manager"
@@ -191,7 +191,7 @@ kn-IN = "ಅವರಿಗೆ ಅವನಿಗೆ ಮ್ಯಾನೇಜರ್‌ಗ
 pa-IN = "ਉਹਨਾਂ ਉਨ੍ਹਾਂ ਉਹਨੂੰ ਉਸਨੂੰ ਨੂੰ ਮੈਨੇਜਰ ਸਾਹਿਬ ਇਹ ਉਹ ਹੁਣ ਕੁਝ ਜੀ ਠੀਕ ਹੈ ਪਲੀਜ਼ ਸੌਰੀ manager nu"
 gu-IN = "એમને તેમને એને તેને મેનેજરને સાહેબને આ તે હવે કંઈ ઠીક છે પ્લીઝ સોરી emne manager ne"
 ml-IN = "അദ്ദേഹത്തോട് അയാളോട് മാനേജരോട് മാനേജറോട് അത് ഇത് ഇപ്പോൾ ഒന്നും ശരി പ്ലീസ് സോറി manager odu"
-en-IN = "him her them the to manager boss it that this now anything okay ok please sorry just about all"
+en-IN = "him her them the to manager boss it that this now anything okay ok please sorry just about all thank you thanks"
 
 # The sound of someone who is still thinking.
 [filler]
@@ -215,7 +215,7 @@ bn-IN = "থেকে দিন দিনের সপ্তাহ মাস প
 od-IN = "ରୁ ଠାରୁ ଦିନ ସପ୍ତାହ ମାସ ପର୍ଯ୍ୟନ୍ତ"
 ta-IN = "இருந்து லிருந்து முதல் நாள் நாட்கள் வாரம் மாதம் வரை"
 te-IN = "నుంచి నుండి రోజు రోజులు వారం నెల వరకు"
-kn-IN = "ಇಂದ ನಿಂದ ಯಿಂದ ದಿನ ದಿನಗಳು ವಾರ ತಿಂಗಳು ವರೆಗೆ"
+kn-IN = "ಇಂದ ಿಂದ ದಿನ ದಿನಗಳು ವಾರ ತಿಂಗಳು ವರೆಗೆ"
 pa-IN = "ਤੋਂ ਦਿਨ ਦਿਨਾਂ ਹਫ਼ਤਾ ਹਫ਼ਤੇ ਮਹੀਨਾ ਤੱਕ"
 gu-IN = "થી દિવસ અઠવાડિયું મહિનો સુધી"
 ml-IN = "മുതൽ ദിവസം ആഴ്ച മാസം വരെ"

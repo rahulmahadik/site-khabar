@@ -5,10 +5,12 @@ Names of workers and buyers, phone numbers, IDs, wages and sums of advances are 
 import re
 from collections import Counter
 from datetime import datetime
+from unicodedata import normalize
 
 from sqlmodel import Session, select
 
 from app import adverts, alarms, partners, rules, stock, suppliers
+from app.attendance import on_leave
 from app.languages import ENGLISH
 from app.models import Alert, Attendance, Enquiry, PlanLine, Report, Supplier, SupplyAsk, Translation, Worker
 from app.sales import STATUS, clock
@@ -17,6 +19,8 @@ from app.supplier_talk import STEPS, ask_text
 from app.topics import LABELS, NEED_ANSWER
 
 MOST = 30
+# The vowel signs of Indian letters belong to a word, the full stop । does not.
+LETTER = r"[\w\u0900-\u0963\u0966-\u0d7f]"
 # Four digits or more can be an ID, a PIN or a sum, and seven or more a phone number.
 ANY_NUMBER, PHONE_NUMBER = (re.compile(rf"[+₹]?\d(?:[ ,.\-]?\d){{{more},}}") for more in (3, 6))
 
@@ -25,19 +29,23 @@ def without_numbers(words: str, pattern: re.Pattern = ANY_NUMBER) -> str:
     return pattern.sub("(number left out)", words)
 
 
+def leave_out(names: set[str], words: str) -> str:
+    if not names:
+        return words
+    parts = "|".join(re.escape(normalize("NFC", name)) for name in names)
+    return re.sub(rf"(?<!{LETTER})(?:{parts})(?!\w)", "(name left out)", normalize("NFC", words), flags=re.IGNORECASE)
+
+
 def without_names(session: Session, words: str) -> str:
     """A name that is written as on the list. One that someone spells in another way cannot be found."""
     parts = {part for name in session.exec(select(Worker.name)) for part in name.split() if len(part) > 2}
-    return re.sub(rf"\b(?:{'|'.join(map(re.escape, parts))})\b", "(name left out)", words, flags=re.IGNORECASE) if parts else words
+    return leave_out(parts, words)
 
 
 def cleaned(session: Session, question: str) -> str:
     """What the manager typed, before it goes to an assistant: without names of workers and buyers and without long numbers."""
     buyers = {part for name in session.exec(select(Enquiry.name)) for part in (name or "").split() if len(part) > 2}
-    words = without_names(session, question)
-    if buyers:
-        words = re.sub(rf"\b(?:{'|'.join(map(re.escape, buyers))})\b", "(name left out)", words, flags=re.IGNORECASE)
-    return without_numbers(words)
+    return without_numbers(leave_out(buyers, without_names(session, question)))
 
 
 def said_in_english(session: Session, words: str) -> str:
@@ -60,12 +68,14 @@ def today_on_site(session: Session, now: datetime) -> dict:
     day = rules.site_day(now)
     marked = session.exec(select(Attendance.half_days).where(Attendance.day == day)).all()
     plan = session.exec(select(PlanLine.done_at).where(PlanLine.day == day)).all()
-    none_yet, done = len(not_marked(session, day)), sum(at is not None for at in plan)
+    none_yet, done = not_marked(session, day), sum(at is not None for at in plan)
+    away = len(on_leave(session, day) & {worker.id for worker in none_yet})
     # Whole sentences, because a model mixes up numbers that stand next to each other.
     return {
         "day": f"{day:%d %b %Y}",
         "came_today": f"{len(marked)} people have attendance today: {marked.count(2)} full days and {marked.count(1)} half days.",
-        "not_told_yet": f"{none_yet} approved workers have no attendance yet today. They may be on the site or not.",
+        "not_told_yet": f"{len(none_yet)} approved workers have no attendance yet today. "
+        + (f"On approved leave today: {away} of them. The others may be on the site or not." if away else "They may be on the site or not."),
         "plan": f"Today's plan has {len(plan)} lines. Done: {done}. Not done yet: {len(plan) - done}." if plan else "There is no plan for today.",
         "waiting": f"{len(waiting(session))} requests wait for an answer. {len(dangers(session))} dangers are open.",
     }

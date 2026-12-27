@@ -7,7 +7,7 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 from unicodedata import normalize
 
-from app.amounts import FOUND, NUMBERS, numbers
+from app.amounts import AND, FOUND, NUMBERS, numbers
 from app.morning import SMALL_WORDS, without_repeats, work_lines
 from app.sarvam import SarvamUnavailable
 from app.site_words import plain_words, says_one
@@ -26,6 +26,11 @@ FLOOR = re.compile(r"\b([a-z]+|\d+(?:st|nd|rd|th)?)[ -]+(?:floor|storey|story|le
 # "Brick work", "Brick laying" and "Bricks laid" are one thing.
 NOTHING_NEW = frozenset("work done laid laying lay completed complete finished job construction activity".split())
 PART = {"half": 0.5, "quarter": 0.25}
+# Two urgent lines can share these and still be about two things.
+WHAT_AND_WHEN = frozenset(
+    "the by to for be must need needed should will please today tomorrow tonight now soon morning noon evening night before after until hour day time urgent "
+    "urgently immediately quickly again repair repaired fix fixed send sent bring order call check come get new more not no it floor block site".split()
+)
 
 
 def letters(text: str) -> str:
@@ -43,7 +48,7 @@ PEOPLE = {letters(word): int(number) for number, words in WORDS["people"].items(
 COUNTING = as_starts(WORDS["counting"]["endings"])
 PARTS = {letters(word): (how[0], float(how[1:])) for how, words in WORDS["parts"].items() for word in words.split()}
 GOODS = {name: as_starts(f"{FOUND['things'][name]} {more}") for name, more in WORDS["goods"].items()}
-TRADES, WORKS, STATES, FLOORS = ({name: as_starts(words) for name, words in WORDS[kind].items()} for kind in ("trades", "works", "states", "floors"))
+TRADES, WORKS, STATES, FLOORS, UNITS = ({name: as_starts(words) for name, words in WORDS[kind].items()} for kind in ("trades", "works", "states", "floors", "units"))
 
 
 def named(text: str, names: dict[str, tuple[str, ...]]) -> set[str]:
@@ -93,7 +98,7 @@ def with_parts(words: list[str]) -> set[float]:
 
 def numbers_said(words: str) -> set[float]:
     """Numbers in words or digits, also 2.5 and 3rd."""
-    spoken = plain_words(letters(words))
+    spoken = plain_words(letters(AND.sub(r"\1 ", words)))
     digits = {float(one) for one in re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d)", "", words))}
     return digits | set(map(float, numbers(" ".join(map(in_digits, spoken))))) | with_parts(spoken)
 
@@ -327,6 +332,7 @@ def the_work(lines: list[WorkLine], words: Said, people: dict[int, frozenset[str
         if amount and (not quantity or set(amount) <= counted or not true_to(line.unit_en, words.whole)):
             unsure += [words.quote(amount)] if line.quantity > 0 and not quantity else []
             amount = None
+        unit = line.unit_en if amount and not another_name(line.unit_en, words.text(amount), UNITS) else ""
         if place and not amount and numbers_said(words.text(place)) and not set(place) & people.keys():
             # There is a number in these words that the line does not show.
             unsure.append(words.quote(place))
@@ -334,7 +340,7 @@ def the_work(lines: list[WorkLine], words: Said, people: dict[int, frozenset[str
         used |= set(place or ())
         kept.append({
             "work_en": tidy(line.work_en) if place else "", "place_en": tidy(line.place_en) if where else "",
-            "quantity": quantity if amount else 0, "unit_en": line.unit_en if amount else "",
+            "quantity": quantity if amount else 0, "unit_en": unit,
             "said": {key: words.quote(one) for key, one in (("work", place), ("place", where), ("amount", amount)) if one},
         })
         places.append((place, amount))
@@ -372,11 +378,36 @@ def backed(shape: DailyReportShape, said: str, turn: int) -> dict:
     }
 
 
-def puts_right(new: dict, line: dict, said: str) -> bool:
-    """The same work again. Another place is a second line, unless the words name the old place too: not the third floor, the second."""
+# Words around a place. A quote can hold them, and the next sentence says them in another way.
+BESIDE_A_PLACE = frozenset(plain_words(letters("in on at the of में पर के की का मध्ये वर এ তে માં પર ਵਿੱਚ ਤੇ ରେ")))
+
+
+def names_the_place(line: dict, new: dict, said: str) -> bool:
+    """A floor can be named in other words. Two blocks differ only in the words themselves."""
+    if floors_in(line["place_en"]) - floors_in(new["place_en"]):
+        return true_to(line["place_en"], said)
+    words, quote = Said([said]), line.get("said", {}).get("place", [0, ""])[1]
+    needed = [word for word in plain_words(letters(quote)) if word not in BESIDE_A_PLACE]
+    found = words.find(" ".join(needed)) if needed else None
+    spoken = plain_words(letters(words.text(found))) if found else []
+    return bool(found) and all(any(same(one, word) for one in spoken) for word in needed)
+
+
+def is_same_matter(line: str, other: str) -> bool:
+    """Whether two urgent lines are about one thing, so that the newer one counts."""
+    here = GOODS | WORKS
+    return bool(named(line, here) & named(other, here) or (words := one_thing(line) - WHAT_AND_WHEN) and words == one_thing(other) - WHAT_AND_WHEN)
+
+
+def puts_right(new: dict, line: dict, said: str, turn: int) -> bool:
+    """The same work again. Another place is a second line, unless later words name the old place too: not the third floor, the second."""
     if new["work_en"] and not same_thing(new["work_en"], line["work_en"]):
         return False
-    return new["place_en"] in ("", line["place_en"]) or not line["place_en"] or true_to(line["place_en"], said)
+    one_place = new["place_en"] in ("", line["place_en"]) or not line["place_en"]
+    if line.get("said", {}).get("work", [None])[0] == turn:
+        # In one recording, two amounts are two lines.
+        return one_place and (not new["quantity"] or line["quantity"] in (0, new["quantity"]))
+    return one_place or names_the_place(line, new, said)
 
 
 def another_number(said: str, before: float) -> float:
@@ -404,10 +435,16 @@ def by_plain_code(record: dict, new: dict, said: str, turn: int) -> dict:
     return new
 
 
-def joined(before: dict, new: dict, said: str) -> dict:
+def joined(before: dict, new: dict, said: str, turn: int) -> dict:
     """What was said later adds to the report or puts a line of it right. All other lines stay as they were."""
     work, people = [dict(line) for line in before["work"]], [dict(line) for line in before["people"]]
     gone = list(before.get("put_right", []))
+
+    def stands(line: dict) -> bool:
+        """A place told in these words, for this work, is not corrected by them."""
+        if line.get("said", {}).get("place", [None])[0] == turn:
+            return True
+        return any(one["work_en"] and one["place_en"] == line["place_en"] and same_thing(one["work_en"], line["work_en"]) for one in new["work"])
 
     def put(line: dict, given: dict, quotes: dict) -> None:
         old = line.get("said", {})
@@ -415,7 +452,7 @@ def joined(before: dict, new: dict, said: str) -> dict:
         line |= given | {"said": old | quotes}
 
     for line in new["work"]:
-        same_work = [other for other in work if puts_right(line, other, said)]
+        same_work = [other for other in work if puts_right(line, other, "" if stands(other) else said, turn)]
         if not line["work_en"] and line["quantity"]:
             same_work = [other for other in same_work if other["quantity"]] or same_work
         if len(same_work) == 1:
@@ -430,8 +467,13 @@ def joined(before: dict, new: dict, said: str) -> dict:
         else:
             people.append(line)
     both = {key: [*before.get(key, []), *new[key]] for key in ("blocked_by_en", "blocked_said")}
-    urgent = new if new["urgent_en"] else before
-    return {"work": work, "people": people, **both, "unsure": new["unsure"], "urgent_en": urgent["urgent_en"], "urgent_said": urgent.get("urgent_said"), "put_right": gone}
+    # Another matter stays. Each has its own line, so the morning summary can tell them apart.
+    urgent = before.get("urgent_lines") or ([[before["urgent_en"], before.get("urgent_said")]] if before["urgent_en"] else [])
+    if new["urgent_en"]:
+        gone.extend(quote for line, quote in urgent if quote and is_same_matter(line, new["urgent_en"]))
+        urgent = [*(one for one in urgent if not is_same_matter(one[0], new["urgent_en"])), [new["urgent_en"], new["urgent_said"]]]
+    words = ".\n".join(without_repeats([line for line, _ in urgent])) if len(urgent) > 1 else "".join(line for line, _ in urgent)
+    return {"work": work, "people": people, **both, "unsure": new["unsure"], "urgent_en": words, "urgent_lines": urgent, "put_right": gone}
 
 
 def in_english(record: dict) -> str:
@@ -461,13 +503,13 @@ def checked(shape: DailyReportShape, said: list[str], before: dict | None = None
     turn = len(said) - 1
     before = before or {"work": [], "people": [], "blocked_by_en": [], "urgent_en": ""}
     new = backed(shape, said[-1], turn)
-    record = joined(before, new if again else by_plain_code(before, new, said[-1], turn), said[-1])
+    record = joined(before, new if again else by_plain_code(before, new, said[-1], turn), said[-1], turn)
     words = Said(said)
 
     def places(quotes: list) -> set[int]:
         return {place for quote in quotes if quote for place in words.find(quote[1], turn=quote[0]) or ()}
 
-    behind = places([*(quote for line in [*record["work"], *record["people"]] for quote in line.get("said", {}).values()), *record["blocked_said"], record["urgent_said"]])
+    behind = places([*(quote for line in [*record["work"], *record["people"]] for quote in line.get("said", {}).values()), *record["blocked_said"], *(quote for _, quote in record["urgent_lines"])])
     held = words.with_small_words(behind) if behind else behind
     # Words that were put right later are not read back again, and nobody has to say them again.
     old = places(record["put_right"]) - behind

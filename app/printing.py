@@ -3,14 +3,14 @@
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlmodel import Session, func, or_, select
+from sqlmodel import Session, func, select
 
 from app import alarms, rules
 from app.attendance import Day, week_of, week_register
 from app.auth import signed_in
 from app.callers import given_by, with_giver
 from app.deps import Db, Now
-from app.models import Alert, DailyReport, Payment, Report, Turn, Worker
+from app.models import Alert, DailyReport, Payment, Report, Worker
 from app.morning import without_repeats, work_lines
 from app.sites import this_site
 from app.stock import levels
@@ -96,8 +96,8 @@ def incident_page(request: Request, session: Db, now: Now, report_id: int):
         .where(Report.same_as == report.id)
         .order_by(Report.id)
     )
-    turns = select(Turn.id).where(Turn.call_id == report.call_id)
-    alert = session.exec(select(Alert).where(or_(Alert.turn_id.in_(turns), Alert.call_id == report.call_id), Alert.state == "live")).first() if report.call_id else None
+    # A call can tell of more than one danger.
+    alert = next((one for one in session.exec(select(Alert).where(Alert.state == alarms.LIVE)) if alarms.report_id_of(one) == report.draft_id), None)
     page = {
         "report": report,
         "worker": given_by(report, session.get(Worker, report.worker_id) if report.worker_id else None),

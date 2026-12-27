@@ -122,7 +122,7 @@ def test_a_sheet_never_starts_with_a_formula(client, engine, start):
         session.add(Report(draft_id="a", topic="safety", worker_id=1, routed_to="manager", said=start, summary=start, summary_en=start))
         session.commit()
     sheet = client.get("/issues/export.csv").text
-    assert not re.search(r"(^|[,\"\n])[\t\r]*[=@]", sheet)
+    assert not re.search(r"(^|[,\"\n])[\t\r]*[=+\-@]", sheet)
 
 
 def test_a_form_on_a_foreign_page_changes_nothing(client, engine):

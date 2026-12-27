@@ -326,6 +326,21 @@ def test_words_about_one_kind_become_one_part():
     ]
 
 
+@pytest.mark.parametrize("words, is_past", [
+    ("पिछले हफ़्ते 1000 एडवांस लिया था, अब 2000 और दे दीजिये", False),
+    ("पिछले हफ़्ते 1000 एडवांस लिया था, 2000 और दे देना", False),
+    ("पिछले हफ़्ते 1000 एडवांस लिया था, अब 2000 एडवांस मिल जाएगा?", False),
+    ("पिछले हफ़्ते 1000 एडवांस लिया था, अब 2000 और मिल सकता है क्या", False),
+    ("I took 1000 last week, can I get 2000 more?", False),
+    ("I took 1000 last week, could I have 2000 more please", False),
+    ("मैंने पिछले हफ़्ते 300 एडवांस लिया था", True),
+    ("300 एडवांस लिया था, अब कितना मिलेगा", True),
+    ("I took 300 last week, how much could it be now", True),
+])
+def test_an_advance_from_before_does_not_hide_a_new_request(words, is_past):
+    assert tells_of_a_past_advance(words) is is_past
+
+
 def test_site_material_is_never_a_tool():
     parts = [PartShape(words=words, topic="tools", for_other=False) for words in ("खिळे पाहिजेत", "एक ड्रिल पाहिजे", "ड्रिल खराब आहे")]
     assert [part.topic for part in joined(parts)] == ["material", "tools"]

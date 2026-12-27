@@ -3,6 +3,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from pydantic import StringConstraints
 from sqlmodel import Session, select
 
 from app import alerting, roll_call
@@ -124,7 +125,7 @@ def write(
     sarvam: Voice,
     outbound: Phones,
     now: Now,
-    text: Annotated[str, Form(min_length=1, max_length=300)],
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300), Form()],
     language: Annotated[str, Form()],
 ):
     if language not in VOICES:

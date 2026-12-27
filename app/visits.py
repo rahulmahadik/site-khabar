@@ -146,6 +146,7 @@ def remove(session: Db, who: Who, visit: Found):
             session.add(turn)
         if call := session.get(Call, call_id):
             call.guest = call.before = call.draft = None
+            call.waiting, call.noted, call.last_line = [], [], ""
             session.add(call)
         session.exec(delete(CallEnd).where(CallEnd.call_id == call_id))
     forget(session, said)

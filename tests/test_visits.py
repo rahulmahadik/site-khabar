@@ -1,7 +1,7 @@
 from datetime import timedelta
 
 import pytest
-from sqlmodel import Session
+from sqlmodel import Session, SQLModel
 
 from app.languages import LANGUAGES, say
 from app.models import (
@@ -19,7 +19,9 @@ from app.models import (
     Turn,
     Visit,
     Worker,
+    utc_now,
 )
+from app.noting import end_quiet_calls
 from app.old_records import remove_old
 from tests.conftest import FRIDAY, OTHER_PHONE, PIN, RAMESH, SUPERVISOR, person, sign_in_as
 from tests.test_tools import rows
@@ -153,8 +155,11 @@ def test_a_visitor_hears_nothing_about_the_site(tool, tell, answer):
         assert reply["status"] == "ask" and "कर्मचारी आईडी" not in reply["say"] and "₹" not in reply["say"]
 
 
-def test_a_registered_worker_is_never_a_visitor(tell, db):
-    assert tell("आज पूरा दिन", phone=RAMESH, attendance=0.95)["status"] != "confirm" or rows(db, Visit) == []
+def test_a_registered_worker_is_never_a_visitor(tool, tell, db):
+    reply = tell("आज पूरा दिन", SAND, phone=RAMESH, attendance=0.95)
+    if reply["status"] == "confirm":
+        tool("confirm", phone=RAMESH, interaction="v", draft_id=reply["draft_id"], answer="yes")
+    assert rows(db, Visit) == [] and "राजू" not in reply["say"]
 
 
 def test_the_browser_line_takes_a_visitor(call, db):
@@ -219,6 +224,15 @@ def test_deleting_removes_the_words_of_the_call_too(tell, answer, client, db):
     assert rows(db, Visit) == rows(db, CallEnd) == rows(db, Translation) == []
     assert {(turn.said, turn.reply, turn.record) for turn in rows(db, Turn)} == {("", "", None)}
     assert "राजू" not in client.get("/calls/v").text and "Deleted what visitor 1 told" in client.get("/changes").text
+
+
+def test_deleting_leaves_nothing_of_a_call_that_ended_without_a_yes(tell, client, db):
+    assert tell("मैं राजू, रेत का ट्रक लाया", SAND)["status"] == "confirm"
+    end_quiet_calls(db, utc_now() + timedelta(days=1))
+    client.post("/visitors/1/delete")
+    db.rollback()
+    kept = {table.name: repr(db.connection().execute(table.select()).all()) for table in SQLModel.metadata.sorted_tables}
+    assert [name for name, words in kept.items() if "राजू" in words or "का ट्रक" in words] == []
 
 
 def test_who_may_see_and_delete(client, visit):

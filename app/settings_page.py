@@ -1,6 +1,7 @@
 """What the manager can change here, and what is set up in the .env file."""
 
 import secrets
+from pathlib import Path
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Request
@@ -11,7 +12,7 @@ from sqlmodel import Session
 
 from app import hours, old_records, visitor_info
 from app.audit import Who, note
-from app.auth import manager_only, show_site, signed_in
+from app.auth import MIN_PIN, manager_only, show_site, signed_in
 from app.blocking import everyone_blocked
 from app.config import Settings
 from app.deps import Config, Db, Phones, Voice
@@ -55,11 +56,12 @@ def set_up(settings: Settings, can_hear: bool, can_call: bool, can_fetch: bool) 
         ("Phone agent", bool(settings.agent_secret.get_secret_value()), "AGENT_SECRET"),
         ("End of phone calls", bool(settings.webhook_signing_secret.get_secret_value()), "WEBHOOK_SIGNING_SECRET"),
         ("Fetching missed phone calls", can_fetch, "FETCH_MISSED_CALLS and VOICE_AGENTS_APP_ID"),
-        ("Guest login", bool(settings.guest_pin.get_secret_value()), "GUEST_PIN"),
+        ("Guest login", len(settings.guest_pin.get_secret_value()) >= MIN_PIN, "GUEST_PIN"),
         ("Calling workers", can_call, "OUTBOUND_CALLS and the settings below it"),
         ("Calling workers back", can_call and settings.call_backs == "on", "CALL_BACKS"),
         ("Test list, only these numbers are called", bool(settings.outbound_test_numbers.strip()), "OUTBOUND_TEST_NUMBERS"),
         ("Ringing the manager about danger", can_call and is_full(settings.manager_phone), "MANAGER_PHONE"),
+        ("Daily copy of the records", bool(settings.backup_folder) and Path(settings.backup_folder).is_dir(), "BACKUP_FOLDER"),
     ]
 
 

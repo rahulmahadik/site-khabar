@@ -1,5 +1,6 @@
 """What was saved earlier today: said once more, changed, put right or cancelled."""
 
+import re
 from datetime import date
 from textwrap import shorten
 
@@ -7,6 +8,7 @@ from app import parts as parts_of
 from app import records, rules
 from app.languages import say_date, say_overtime, say_time, with_day
 from app.models import Attendance, DayTimes, Report, Ride
+from app.own_records import as_sentence
 from app.repeats import same_problem, text_of
 from app.topics import CORRECTED
 
@@ -57,6 +59,8 @@ class Earlier:
             record
             for record in records.told_today(self.session, self.worker, self.shift_day)
             if isinstance(record, Report) and record.topic == topic and (not item or record.item.lower() == item.lower())
+            # A day they did not come stays when they ask for leave on a day to come.
+            and (same or topic != "leave" or record.leave_to >= self.today)
         ]
         alike = (record for record in told if same and all(getattr(record, key) == value for key, value in same.items()))
         found = next(alike, None)
@@ -72,7 +76,7 @@ class Earlier:
 
     def already_saved(self, record: records.Record) -> rules.NotAllowed:
         """Says what is recorded, so nothing the worker said is passed over in silence."""
-        about = self.aloud(record)
+        about = as_sentence(self.aloud(record))
         if isinstance(record, Attendance) and record.day == self.today:
             part = self.say("full" if record.half_days == 2 else "half")
             overtime = say_overtime(self.call.language, record.overtime_minutes)
@@ -142,12 +146,17 @@ class Earlier:
             raise rules.NotAllowed("nothing_to_cancel")
         earlier, summary, english = self.corrected.summary.strip(" .।"), shape.summary.strip(" .।")[:600], shape.summary_en
         wrong, right = shape.wrong_detail.strip(" .।"), shape.right_detail.strip(" .।")
-        if wrong and right and wrong in earlier and (wrong in summary or right not in summary):
+        # A 2 in 20 is no 2.
+        whole = re.compile(rf"(?<!\d)(?<!\d[,.]){re.escape(wrong)}(?!\d|[,.]\d)")
+        times = len(whole.findall(earlier)) if wrong else 0
+        kept = len(whole.findall(summary)) - len(whole.findall(right)) >= times
+        if right and times and (kept or right not in summary):
             # The model names the two details well, and sometimes still keeps the wrong one in the sentence.
-            summary, english = earlier.replace(wrong, right), ""
+            # If it stands there twice, as in 2 masons and 2 helpers, only the caller knows which one is wrong.
+            summary, english = whole.sub(lambda _: right, earlier) if times == 1 else "", ""
+        if summary in ("", earlier):
+            raise rules.Missing("say_again")
         self.set_fields(
             {"what": self.corrected.topic, "summary": summary, "summary_en": english}, {"Details": summary}
         )
-        if summary in ("", earlier):
-            raise rules.Missing("say_again")
         self.in_place_of_old(self.corrected, same=False)

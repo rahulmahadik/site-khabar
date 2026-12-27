@@ -1,11 +1,14 @@
 """A caller changes or takes back what they said today. What is settled waits for a person."""
 
+import re
+from datetime import timedelta
+
 import pytest
 from sqlmodel import select
 
 from app.languages import LANGUAGES, say
 from app.models import Alert, Attendance, Change, Payment, PlanLine, Report, Review, Worker
-from tests.conftest import FRIDAY, PIN, person, sign_in_as
+from tests.conftest import FRIDAY, PASSWORD, PIN, SUPERVISOR, person, sign_in_as
 from tests.test_worker_line import ADVANCE, FULL, HALF, TOOLS
 
 LESS = {**ADVANCE, "amount_rupees": 1000}
@@ -56,6 +59,23 @@ def test_a_changed_day_leaves_the_old_value_in_the_log(call, db, client):
     assert "overtime 2 h 30 min. Now: half day" in client.get("/changes").text
 
 
+def test_a_day_in_place_of_a_saved_one_names_both(call, tool, client, db):
+    db.add(Attendance(worker_id=1, day=FRIDAY.date() - timedelta(days=1), half_days=2, overtime_minutes=120))
+    db.commit()
+    phone = call()
+    page = phone.speak("कल सिर्फ़ आधा दिन", {**HALF, "day": "yesterday"}, topic="attendance")
+    assert "24 दिसंबर की हाज़िरी, पूरा दिन, ओवरटाइम 2 घंटे की जगह 24 दिसंबर: आधा दिन" in page
+    assert re.search(r"In place of</dt><dd[^>]*>full day, overtime 2 h<", page)
+    assert "की जगह" in phone.that_is_all()
+    phone.yes()
+    assert "Half day on 24 Dec, in place of full day, overtime 2 h" in client.get("/review").text
+    page = call().speak("आज आधा दिन", HALF, topic="attendance")
+    assert "In place of" not in page and "की जगह" not in page
+    # Another phone does not hear what is on the register.
+    other = tool("attendance", phone="+15550107777", interaction="other", day="yesterday", part="half")
+    assert "24" not in other["say"]
+
+
 @pytest.mark.parametrize(
     ("topic", "first", "second", "old", "new"),
     [
@@ -89,6 +109,25 @@ def test_the_same_thing_said_in_another_call_is_told_and_not_saved_twice(call, d
     save(call(), record, topic)
     assert told in call().speak("...", record, topic=topic)
     assert len(rows(db, Report)) + len(rows(db, Attendance)) == 1
+
+
+def test_every_english_sentence_begins_with_a_capital_letter(call, db):
+    db.get(Worker, 1).language = "en-IN"
+    db.add(Attendance(worker_id=1, day=FRIDAY.date() - timedelta(days=1), half_days=2))
+    db.commit()
+    yesterday = {**HALF, "day": "yesterday", "part": "full"}
+    phone = call()
+    phone.speak("I need two thousand as an advance", ADVANCE, topic="advance")
+    told = [phone.speak("I worked the full day yesterday", yesterday, topic="attendance")]
+    phone.yes()
+    for what in ("attendance", "advance", "everything"):
+        told.append(call().speak("What did I tell you?", {"what": what, "day": "yesterday"}, topic="my_records"))
+    replies = [re.search(r"<p[^>]*>([^<]*)</p>\s*<section", re.sub(r"<(audio|div|/div|template)[^>]*>", "", page)) for page in told]
+    assert all(replies), told[0][:1500]
+    assert "Attendance for 24 December, full day, no overtime. This is already saved." in told[0]
+    assert "An advance of 2000 rupees. The manager has not answered yet." in told[2]
+    for reply in replies:
+        assert not re.search(r"(^|[.?] )[a-z]", reply[1].strip()), reply[1]
 
 
 def test_another_material_is_another_request(call, db):
@@ -191,6 +230,33 @@ def test_an_approved_or_paid_request_waits_for_a_check(call, db, client):
     assert (report.amount_paise, report.status) == (100_000, "approved")
     assert ("Manager", "Changed for Ramesh Yadav, ID 1001: ₹2,000 advance. Now: ₹1,000 advance") in changes(db)
     assert [payment.amount_paise for payment in rows(db, Payment)] == [200_000]
+
+
+@pytest.mark.parametrize("change", [{**ADVANCE, "amount_rupees": 9000}, None])
+def test_only_the_manager_changes_what_the_manager_approved(call, db, client, change):
+    save(call(), ADVANCE, "advance")
+    client.post("/requests/1", data={"decision": "approved"})
+    phone = call()
+    phone.speak("...", change, topic="advance") if change else take_back(phone, "advance")
+    phone.yes()
+    sign_in_as(client, SUPERVISOR)
+    refused = client.post("/review/1", data={"decision": "approved"}, headers={"accept": "text/html"})
+    assert refused.status_code == 403 and "Only the manager can do this" in refused.text
+    assert [(report.amount_paise, report.status) for report in rows(db, Report)] == [(200_000, "approved")]
+    assert rows(db, Review)[0].status == "waiting"
+    sign_in_as(client, PASSWORD)
+    assert client.post("/review/1", data={"decision": "approved"}, follow_redirects=False).status_code == 303
+    assert (rows(db, Report)[0].amount_paise, rows(db, Report)[0].status) == ((900_000, "approved") if change else (200_000, "cancelled"))
+
+
+def test_a_supervisor_still_approves_a_change_to_an_open_request(call, db, client):
+    save(call(), ADVANCE, "advance")
+    draft = {"id": "held", "topic": "advance", "said": ["x"], "danger": False, "fields": {"amount_rupees": 1000, "replaces": 1}}
+    db.add(Review(draft_id="held", topic="advance", draft=draft, worker_id=1, phone="+910000000001", source="phone"))
+    db.commit()
+    sign_in_as(client, SUPERVISOR)
+    assert client.post("/review/1", data={"decision": "approved"}, follow_redirects=False).status_code == 303
+    assert [(report.amount_paise, report.status) for report in rows(db, Report)] == [(100_000, "open")]
 
 
 def test_cancelling_a_paid_advance_waits_and_guests_do_not_see_it(call, db, client):
@@ -406,3 +472,37 @@ def test_a_correction_that_changes_nothing_is_asked_again(call, db):
     save(call(), WALL, "work_update")
     same = {"wrong_detail": "", "right_detail": ""} | {key: WALL[key] for key in ("summary", "summary_en")}
     assert say("hi-IN", "say_again") in call().speak("वो वाली बात", same, topic="correction")
+
+
+@pytest.mark.parametrize(
+    ("earlier", "wrong", "right", "now"),
+    [
+        ("2 मज़दूर नहीं आए, 12 आए", "2", "3", "3 मज़दूर नहीं आए, 12 आए"),
+        ("2 मज़दूर नहीं आए, 14 आए", "2", "12", "12 मज़दूर नहीं आए, 14 आए"),
+        ("2री मंज़िल पर 20 बोरी सीमेंट गीला है", "2", "3", "3री मंज़िल पर 20 बोरी सीमेंट गीला है"),
+        ("दो नंबर ब्लॉक में दोपहर से पानी नहीं है", "दो", "तीन", "तीन नंबर ब्लॉक में दोपहर से पानी नहीं है"),
+        ("2 मिस्त्री और 2 हेल्पर नहीं आए", "2", "3", "3 मिस्त्री और 2 हेल्पर नहीं आए"),
+    ],
+)
+def test_a_correction_leaves_the_other_numbers_and_words(call, db, earlier, wrong, right, now):
+    save(call(), WALL | {"summary": earlier, "summary_en": "As before"}, "work_update")
+    phone = call()
+    put_right = {"wrong_detail": wrong, "right_detail": right, "summary": now, "summary_en": "Put right"}
+    assert f"लिख लिया: {now}।" in phone.speak("गलत लिखा है, ठीक करो", put_right, topic="correction", work_update=0.7)
+    phone.yes()
+    assert [(report.summary, report.summary_en) for report in rows(db, Report)] == [(now, "Put right")]
+
+
+def test_a_detail_inside_a_longer_number_is_another_one(call, db):
+    save(call(), WALL | {"summary": "दूसरी मंज़िल पर 20 बोरी सीमेंट गीला है"}, "work_update")
+    right = "तीसरी मंज़िल पर 20 बोरी सीमेंट गीला है"
+    reply = call().speak("दूसरी नहीं, तीसरी मंज़िल", {"wrong_detail": "2", "right_detail": "3", "summary": right, "summary_en": ""}, topic="correction", work_update=0.7)
+    assert right in reply and "30 बोरी" not in reply
+
+
+def test_a_detail_that_stands_there_twice_is_asked_again(call, db):
+    earlier = "2 मिस्त्री और 2 हेल्पर नहीं आए"
+    save(call(), WALL | {"summary": earlier}, "work_update")
+    unchanged = {"wrong_detail": "2", "right_detail": "3", "summary": earlier, "summary_en": ""}
+    reply = call().speak("गलत लिखा है, ठीक करो", unchanged, topic="correction", work_update=0.7)
+    assert say("hi-IN", "say_again") in reply and "3 मिस्त्री" not in reply

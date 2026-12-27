@@ -150,6 +150,9 @@ async def add_safety_headers(request: Request, call_next):
     response.headers.update(HEADERS)
     if "static" not in request.url.path:
         response.headers.setdefault("Cache-Control", "no-store")
+    elif "v" in request.query_params and response.status_code < 400:
+        # This address changes with the content.
+        response.headers["Cache-Control"] = "public, max-age=86400"
     return response
 
 
@@ -179,6 +182,11 @@ def add_error_pages(app: FastAPI) -> None:
             return await request_validation_exception_handler(request, error)
         page = {"title": "That did not work", "advice": "Something in the link or the form is not right."}
         return await error_page(request, page, 422)
+
+    @app.exception_handler(OverflowError)
+    async def out_of_range(request: Request, _error: OverflowError):
+        """A number or a day in the address that no record can have."""
+        return await refused(request, HTTPException(404, "Not found"))
 
     @app.exception_handler(500)
     def broken(request: Request, _error: Exception):

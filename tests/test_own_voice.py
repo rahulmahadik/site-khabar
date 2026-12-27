@@ -14,7 +14,7 @@ from app.own_voice import CONSENT, agrees
 from app.sarvam import Sarvam
 from app.templating import LANGUAGE_COOKIE
 from app.watch import look
-from tests.conftest import PIN, sign_in_as
+from tests.conftest import FRIDAY, PIN, sign_in_as
 from tests.test_logins import give, sign_in  # noqa: F401
 from tests.test_notices import announce, check  # noqa: F401
 
@@ -142,7 +142,8 @@ def test_it_is_deleted_on_request_and_when_the_announcement_stops(client, db, re
     assert client.get("/announcements/1/voice/hi-IN.mp3").status_code == 404
 
 
-def test_it_is_deleted_after_the_last_day(client, db, record):
+def test_it_is_deleted_after_the_last_day(client, db, record, monkeypatch):
+    monkeypatch.setattr("app.watch.utc_now", lambda: FRIDAY)
     record()
     look(client.app.state, 1)
     assert rows(db, OwnVoice)

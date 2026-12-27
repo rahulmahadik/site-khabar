@@ -1,7 +1,7 @@
-// Shows the message with id "<element id>-problem" while that element's requests fail.
+// Shows the message with id "<element id>-problem" while that element's requests fail. Without an id, the place of the answer counts.
 (() => {
   const toggle = (event, failed) => {
-    const problem = document.getElementById(`${event.detail.elt.id}-problem`);
+    const problem = document.getElementById(`${event.detail.elt.id || event.detail.target?.id}-problem`);
     if (problem) problem.hidden = !failed;
   };
   document.addEventListener("htmx:sendError", (event) => toggle(event, true));
@@ -58,6 +58,8 @@ document.addEventListener("focusout", hideTip);
 document.addEventListener("scroll", hideTip, true);
 document.addEventListener("keydown", (event) => event.key === "Escape" && hideTip());
 
+const opening = document.getElementById("edit-body")?.innerHTML;
+
 // The theme and the menu are kept in this browser.
 document.addEventListener("click", (event) => {
   if (event.target.closest("[data-theme-toggle]")) {
@@ -80,6 +82,11 @@ document.addEventListener("click", (event) => {
   }
   if (event.target.closest("[data-print]")) window.print();
   const opener = event.target.closest("[data-open]");
+  // The form of another worker must not stay while the next one is on its way.
+  if (opener?.dataset.open === "edit") {
+    document.getElementById("edit-body").innerHTML = opening;
+    document.getElementById("edit-body-problem").hidden = true;
+  }
   if (opener) document.getElementById(opener.dataset.open).showModal();
   const dialog = event.target.closest("dialog");
   if (dialog && (event.target === dialog || event.target.closest("[data-close]"))) dialog.close();
@@ -129,9 +136,35 @@ for (const field of document.querySelectorAll("[data-keep]")) {
 // A form with a mistake opens again with its message.
 document.querySelectorAll("dialog[data-start-open]").forEach((dialog) => dialog.showModal());
 
+// An empty date is left out of the address.
+let sending = false;
+function sendChoice(field) {
+  // A field that is switched off also loses the focus, and that would send the form once more.
+  if (sending) return;
+  sending = true;
+  field.disabled = !field.value;
+  field.form.submit();
+  field.disabled = sending = false;
+}
+
+// A typed date counts as whole after every digit, so it is sent with Enter or when the field is left.
+let typed = null;
+document.addEventListener("keydown", (event) => {
+  if (event.target.type !== "date" || !("sendOnChange" in event.target.dataset)) return;
+  if (!event.altKey && /^(\d|ArrowUp|ArrowDown|Backspace|Delete)/.test(event.key)) typed = event.target;
+  if (event.key === "Enter" && typed) {
+    event.preventDefault();
+    sendChoice(typed);
+  }
+});
+document.addEventListener("focusout", (event) => {
+  if (event.target === typed && typed.value !== typed.defaultValue) sendChoice(typed);
+  typed = null;
+});
+
 // The summary can be heard in any language, and says so if the sound fails.
 document.addEventListener("change", (event) => {
-  if ("sendOnChange" in event.target.dataset) return event.target.form.submit();
+  if ("sendOnChange" in event.target.dataset) return event.target === typed || sendChoice(event.target);
   const { listen } = event.target.dataset;
   if (!listen) return;
   const audio = document.querySelector("audio");

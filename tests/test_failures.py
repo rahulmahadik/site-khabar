@@ -1,5 +1,7 @@
 """Calls that drop, silence, noise, and a voice service or an app that does not answer."""
 
+import sqlite3
+from contextlib import closing
 from datetime import timedelta
 from uuid import uuid4
 
@@ -9,6 +11,7 @@ from sqlmodel import select
 from app.languages import LANGUAGES, names_a_danger, say
 from app.models import Alert, Attendance, Call, Report, Review
 from app.watch import look
+from tests.conftest import OTHER_PHONE
 from tests.test_hooks import send
 from tests.test_worker_line import ADVANCE, FULL, HALF, ONLY_OVERTIME
 
@@ -135,6 +138,15 @@ def test_the_agent_always_gets_a_line_to_say(tool, client, monkeypatch, code):
     monkeypatch.setattr("app.tools.prepare", broken)
     answer = tool("advance", amount_rupees=500, language_name=LANGUAGES[code]["name"])
     assert (answer["status"], answer["say"]) == ("failed", say(code, "try_again"))
+
+
+def test_a_record_that_cannot_be_saved_leaves_no_words_in_the_log(tool, engine, caplog):
+    tool("caller", phone=OTHER_PHONE)
+    with closing(sqlite3.connect(engine.url.database)) as busy:
+        busy.execute("BEGIN IMMEDIATE")
+        answer = tool("safety", phone=OTHER_PHONE, summary="मेरी बेटी बीमार है, रेलिंग टूटी है")
+    assert answer["status"] == "failed" and "database is locked" in caplog.text
+    assert "बेटी" not in caplog.text and OTHER_PHONE not in caplog.text
 
 
 def test_a_call_that_was_cut_short_is_marked(call, db, client):

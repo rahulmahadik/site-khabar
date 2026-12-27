@@ -11,7 +11,7 @@ from typing import NamedTuple
 from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, delete
 
-from app.hindi import phrase
+from app.hindi import PHRASES, phrase
 from app.languages import ENGLISH, LANGUAGES, language_of
 from app.models import Report, Translation, Worker
 from app.sarvam import Sarvam, SarvamUnavailable
@@ -48,12 +48,12 @@ class Reader:
         self.ready = ready
         self.missing: dict[str, str] = {}
 
-    def read(self, said: str, english: str = "", spoken: str = "") -> Words:
+    def read(self, said: str, english: str = "", spoken: str = "", known=PHRASES.get) -> Words:
         said = said or english
         said_in = language_of(said, spoken)
         if said_in == self.language or not any(letter.isalpha() for letter in said):
             return Words(said, html(said_in))
-        own = english if self.language == ENGLISH else phrase(said)
+        own = english if self.language == ENGLISH else known(said)
         if not own and (kept := self.session.get(Translation, (said, self.language))):
             own = kept.text
         if own:
@@ -70,7 +70,7 @@ class Reader:
 
     def line(self, text: str) -> Words:
         """For words the app wrote itself, which have no original to show."""
-        return self.read(text)._replace(original="")
+        return self.read(text, known=phrase)._replace(original="")
 
 
 def translate_missing(engine, sarvam: Sarvam, tried: dict, missing: dict[str, str], language: str) -> None:

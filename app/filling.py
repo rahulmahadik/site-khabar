@@ -6,16 +6,20 @@ from sqlmodel import select
 
 from app import parts as parts_of
 from app import records, rules
+from app.amounts import amounts, has_a_half, numbers
 from app.earlier import in_place_of
 from app.models import PlanLine, Report, Review
 from app.noting import LIKELY, SURE, UNCLEAR_TWICE, without_wording
 from app.repeats import same_problem, text_of
 from app.sarvam import SarvamUnavailable
 from app.site_words import (
+    NO,
     count_said,
+    is_only_a_number,
     item_named,
     names_more_than_a_day,
     numbers_in,
+    plain_words,
     says_one,
     tells_of_a_past_advance,
     without_ending,
@@ -29,6 +33,8 @@ FINISHED_QUESTION = {
 }
 # These are answered at once, and there is nothing to save.
 ANSWERED = ("todays_work", "help", "my_records")
+# A smaller number next to an advance is a day or a count.
+A_SUM = 100
 
 
 def without_doubles(items: list[dict], amount: str) -> list[dict]:
@@ -62,6 +68,21 @@ def own_words(name: str, *said: str) -> str:
     """The first of these that is not in English. The name in English is for the console."""
     spoken = (words.strip(" .।,") for words in said)
     return next((words for words in spoken if words and not words.isascii()), name)
+
+
+BESIDE_A_SUM = set(plain_words("only just make it sorry rs rupees सिर्फ सिर्फ़ केवल बस जी रुपये फक्त"))
+
+
+def sum_after_a_no(said: str, noted: bool = False) -> int:
+    """The one sum in "five thousand, no no, three thousand" that counts. Nothing if it is not clear."""
+    words = plain_words(said)
+    last = max((at for at, word in enumerate(words) if word in NO), default=len(words))
+    before, rest = " ".join(words[:last]), " ".join(words[last + 1 :])
+    found = amounts(rest)
+    # "I have no money, my rent is 4000" puts no sum right. It takes one sum before the no, or one that is noted, and the other right behind it.
+    behind = next((word for word in words[last + 1 :] if word not in BESIDE_A_SUM), "")
+    is_put_right = (noted or max(amounts(before), default=0) >= A_SUM) and numbers(behind)
+    return min(found) if is_put_right and len(found) == 1 and min(found) >= A_SUM and not has_a_half(rest) else 0
 
 
 class Filling:
@@ -172,10 +193,13 @@ class Filling:
 
     def fill_advance(self, shape) -> None:
         # New words for one that is noted are about the same money, also if they only name the sum.
-        if not self.told_again and (not shape.wants_money_now or tells_of_a_past_advance(" ".join(self.call.draft["said"]))):
+        draft = self.call.draft
+        noted = any((note["topic"], note["about"]) == ("advance", draft["about"]) for note in self.call.noted)
+        told_again = self.told_again or (noted and is_only_a_number(draft["said"][-1]))
+        if not told_again and (not shape.wants_money_now or tells_of_a_past_advance(" ".join(draft["said"]))):
             self.ask_about_it()
             return
-        amount = rules.check_advance(shape.amount_rupees)
+        amount = rules.check_advance(shape.amount_rupees or sum_after_a_no(draft["said"][-1], noted))
         self.set_fields(
             {"amount_rupees": amount, "summary": shape.summary, "summary_en": shape.summary_en},
             {"Amount": rules.money(amount * 100), "Status": "Request only"},

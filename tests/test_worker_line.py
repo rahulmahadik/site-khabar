@@ -5,13 +5,18 @@ import pytest
 from sqlmodel import select
 
 from app.languages import say
-from app.models import Alert, Attendance, Payment, Report, Review, Turn, Worker
+from app.models import Alert, Attendance, Call, Payment, Report, Review, Turn, Worker
 from app.sarvam import Heard, SarvamUnavailable
 from tests.conftest import person
 
 FULL = {"day": "today", "part": "full", "overtime_said": True, "overtime_hours": 2, "overtime_minutes": 30}
 HALF = {"day": "today", "part": "half", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
 ONLY_OVERTIME = {**FULL, "part": "not_said", "overtime_hours": 1, "overtime_minutes": 0}
+ABSENT = {**HALF, "day": "yesterday", "part": "absent"}
+VILLAGE = {
+    "first_day": "wednesday", "first_date": 0, "first_month": 0, "last_day": "not_said", "last_date": 0,
+    "last_month": 0, "number_of_days": 4, "summary": "गाँव जाना है", "summary_en": "I am going to my village",
+}
 TOOLS = {"summary": "दो हेलमेट चाहिए", "summary_en": "Needs two helmets", "item": "Helmet", "name_said": "हेलमेट", "count": 2}
 ADVANCE = {"amount_rupees": 2000, "summary": "घर भेजना है", "summary_en": "I want to send it home"}
 
@@ -122,6 +127,100 @@ def test_yesterday_told_late_waits_for_a_check(call, db, client):
     assert (row.day, row.half_days, row.overtime_minutes) == (date(2026, 12, 24), 2, 150)
 
 
+def on_the_register(db, half_days=2, minutes=0, day=date(2026, 12, 24)):
+    db.add(Attendance(worker_id=1, day=day, half_days=half_days, overtime_minutes=minutes))
+    db.commit()
+
+
+@pytest.mark.parametrize("is_on_the_register", [True, False])
+def test_a_day_they_did_not_come_goes_to_the_manager_as_leave(call, db, is_on_the_register):
+    if is_on_the_register:
+        on_the_register(db)
+    phone = call()
+    reply = phone.speak(
+        "कल नहीं आया था, तबियत ख़राब थी। आज आधा दिन किया।", ABSENT, HALF, topic="attendance",
+        parts=[("attendance", "कल नहीं आया था, तबियत ख़राब थी"), ("attendance", "आज आधा दिन किया")],
+    )
+    assert "24 दिसंबर की छुट्टी; आज आधा दिन" in reply and "पहले से दर्ज" not in reply
+    assert "24 दिसंबर की छुट्टी" in phone.that_is_all()
+    phone.yes()
+    assert [(row.day.day, row.half_days) for row in rows(db, Attendance)] == [(24, 2)] * is_on_the_register + [(25, 1)]
+    [report] = rows(db, Report)
+    assert (report.topic, report.status, report.routed_to) == ("leave", "open", "manager")
+    assert report.leave_from == report.leave_to == date(2026, 12, 24)
+    assert report.summary == "कल नहीं आया था, तबियत ख़राब थी"
+    assert "24 दिसंबर की छुट्टी. यह पहले से दर्ज है।" in call().speak("कल नहीं आया था", ABSENT, topic="attendance")
+
+
+@pytest.mark.parametrize("leave_comes_first", [True, False])
+def test_a_day_they_did_not_come_leaves_the_other_leave_alone(call, db, leave_comes_first):
+    told = [("कल नहीं आया था", ABSENT, "attendance"), ("बुधवार से चार दिन", VILLAGE, "leave")]
+    for words, record, topic in reversed(told) if leave_comes_first else told:
+        phone = call()
+        assert "की जगह" not in phone.speak(words, record, topic=topic)
+        phone.yes()
+    assert {(report.leave_from.day, report.leave_to.day) for report in rows(db, Report)} == {(30, 2), (24, 24)}
+
+
+def test_a_leave_that_holds_the_day_they_did_not_come_keeps_all_its_days(call, db):
+    phone = call()
+    phone.speak("आज से चार दिन छुट्टी", {**VILLAGE, "first_day": "today"}, topic="leave")
+    assert "अब यह लिखा है: 25 दिसंबर से 28 दिसंबर तक" in phone.speak("आज नहीं आया", {**ABSENT, "day": "today"}, topic="attendance")
+    phone.yes()
+    assert "28 दिसंबर तक की छुट्टी. यह पहले से दर्ज है।" in call().speak("आज नहीं आया", {**ABSENT, "day": "today"}, topic="attendance")
+    [report] = rows(db, Report)
+    assert (report.leave_from.day, report.leave_to.day) == (25, 28)
+
+
+def test_a_day_is_worked_or_not_and_the_newer_words_count(call, db):
+    phone = call()
+    phone.speak("कल पूरा दिन", {**HALF, "day": "yesterday", "part": "full"}, topic="attendance")
+    assert "हटा दिया: 24 दिसंबर: पूरा दिन" in phone.speak("कल तो आया ही नहीं था", ABSENT, topic="attendance")
+    assert "हटा दिया: 24 दिसंबर की छुट्टी" in phone.speak("कल आधा दिन किया", {**HALF, "day": "yesterday"}, topic="attendance")
+    phone.speak("नहीं, कल नहीं आया", {**ABSENT, "day": "not_said"}, does={"changes": 0.95})
+    end = phone.that_is_all()
+    assert "24 दिसंबर की छुट्टी" in end and "आधा दिन" not in end.split("Noted so far")[0]
+    assert "सिर्फ़ आज" in phone.speak("परसों नहीं आया", {**ABSENT, "day": "earlier_day"}, topic="attendance")
+
+
+def test_what_waits_for_a_check_stands_beside_what_is_saved(call, db, client):
+    def box(page):
+        return page.split("Saved from this call" if "Saved from this call" in page else "इस कॉल से सेव हुआ")[1]
+
+    phone = call()
+    assert "To check" not in box(phone.speak("कल आधा दिन", {**HALF, "day": "yesterday"}, topic="attendance"))
+    phone.speak("दो हेलमेट चाहिए", TOOLS, topic="tools")
+    phone.that_is_all()
+    more = {"answer": {"yes": 0.97}, "beside_yes": 0.9}
+    page = box(phone.speak("हाँ, सही है, और दो हज़ार एडवांस भी चाहिए", ADVANCE, topic="advance", **more))
+    assert page.count("To check") == 1 and "Half day on 24 Dec" in page and "Tools and gear" in page
+    client.post("/language", data={"language": "hi"})
+    assert box(phone.speak("ज़रा रुको", turn={"wait": 0.95})).count("जाँच बाक़ी") == 1
+    client.post("/language", data={"language": "en"})
+    client.post(f"/review/{rows(db, Review)[0].id}", data={"decision": "approved"})
+    page = box(phone.speak("ज़रा रुको", turn={"wait": 0.95}))
+    assert "To check" not in page and page.count("Attendance") == 1 and "Half day, overtime none" in page
+
+
+def test_a_day_without_a_word_about_the_work_is_not_already_saved(call, db):
+    on_the_register(db)
+    reply = call().speak("कल का तो ऐसा था", {**HALF, "day": "yesterday", "part": "not_said"}, topic="attendance")
+    assert "पहले से दर्ज" not in reply and say("hi-IN", "say_again").split("।")[0] in reply
+    on_the_register(db, day=date(2026, 12, 25))
+    reply = call().speak("आज का तो ऐसा था", {**HALF, "part": "not_said"}, topic="attendance")
+    assert "पहले से दर्ज" not in reply and say("hi-IN", "ask_part") in reply
+
+
+def test_the_phone_can_pass_on_a_day_they_did_not_come(tool, yes, db):
+    on_the_register(db)
+    told = tool("attendance", day="yesterday", part="absent", words="कल नहीं आया था, बुखार था")
+    assert told["status"] == "done" and "24 दिसंबर की छुट्टी" in told["say"]
+    yes()
+    [report] = rows(db, Report)
+    assert (report.topic, report.leave_from, report.summary) == ("leave", date(2026, 12, 24), "कल नहीं आया था, बुखार था")
+    assert [row.half_days for row in rows(db, Attendance)] == [2]
+
+
 def test_older_attendance_is_not_taken(call, db):
     reply = call().speak("कल पूरा दिन", {**FULL, "day": "earlier_day"}, topic="attendance")
     assert "सिर्फ़ आज" in reply
@@ -169,6 +268,52 @@ def test_advance_is_routed_and_never_approved(call, db):
     assert say("hi-IN", "sent") in phone.yes()
     [report] = rows(db, Report)
     assert (report.amount_paise, report.routed_to, report.status) == (200_000, "manager", "open")
+
+
+NO_SUM = {**ADVANCE, "amount_rupees": 0}
+
+
+@pytest.mark.parametrize(
+    ("words", "amount"),
+    [
+        ("पाँच हज़ार एडवांस चाहिए, नहीं नहीं तीन हज़ार", 3000),
+        ("5000 एडवांस चाहिए, नहीं नहीं 3,000 रुपये", 3000),
+        ("I need 5000 as an advance, no, fifteen hundred", 1500),
+        ("I need 5000 as an advance, no, only 3000", 3000),
+        ("पाँच हज़ार एडवांस चाहिए, नहीं, सिर्फ़ तीन हज़ार", 3000),
+        ("एडवांस चाहिए, नहीं नहीं साढ़े तीन हज़ार", None),
+        ("पाँच हज़ार एडवांस चाहिए, नहीं नहीं तीन हज़ार या चार हज़ार", None),
+        ("एडवांस चाहिए, आज नहीं, 15 तारीख को", None),
+        ("पाँच हज़ार एडवांस चाहिए, तीन हज़ार नहीं", None),
+        ("मेरे पास पैसे नहीं हैं, कमरे का किराया 4000 है, एडवांस चाहिए", None),
+        ("I have no money, my rent is 5000, I need an advance", None),
+        ("My employee no 1001, I need an advance", None),
+        ("पगार नहीं मिली, 15 हज़ार बाक़ी है, थोड़ा एडवांस चाहिए", None),
+        ("किराया 5000 है, पैसे नहीं हैं, दवा के 3000 लगे, एडवांस चाहिए", None),
+    ],
+)
+def test_the_one_sum_after_a_no_is_not_asked_for_again(call, db, words, amount):
+    phone = call()
+    phone.speak(words, NO_SUM, topic="advance")
+    notes = [note["fields"]["amount_rupees"] for note in rows(db, Call)[-1].noted]
+    assert (notes, phone.state) == (([amount], "listening") if amount else ([], "clarifying"))
+
+
+@pytest.mark.parametrize("heard", [ADVANCE | {"amount_rupees": 3000, "wants_money_now": False}, NO_SUM])
+def test_a_new_sum_in_a_part_of_its_own_is_about_the_same_advance(call, db, heard):
+    phone = call()
+    first, second = "पाँच हज़ार एडवांस चाहिए", "नहीं नहीं तीन हज़ार"
+    phone.speak(f"{first}, {second}", {**ADVANCE, "amount_rupees": 5000}, heard, topic="advance", parts=[("advance", first), ("advance", second)])
+    assert [(note["topic"], note["fields"]["amount_rupees"]) for note in rows(db, Call)[-1].noted] == [("advance", 3000)]
+
+
+def test_leave_behind_an_open_question_is_noted_after_the_answer(call, db):
+    phone = call()
+    parts = [("advance", "एडवांस चाहिए"), ("leave", "बुधवार से चार दिन गाँव जाना है")]
+    reply = phone.speak("एडवांस चाहिए, और बुधवार से चार दिन गाँव जाना है", NO_SUM, advance=0.95, leave=0.95, parts=parts)
+    assert say("hi-IN", "ask_amount") in reply and "छुट्टी" not in reply
+    reply = phone.speak("तीन हज़ार", {**ADVANCE, "amount_rupees": 3000}, VILLAGE)
+    assert "3000 रुपये का एडवांस; 30 दिसंबर से 2 जनवरी तक की छुट्टी" in reply
 
 
 def test_leave_dates_are_worked_out_in_code(call, db):
@@ -265,6 +410,51 @@ def test_two_topics_in_one_breath_need_one_yes(call, db):
     [report] = rows(db, Report)
     assert (report.topic, report.item, report.item_count) == ("tools", "Helmet", 2)
     assert len(rows(db, Attendance)) == 1
+
+
+def test_what_waited_behind_an_open_question_is_noted_when_that_was_all(call, db):
+    phone = call()
+    parts = [("advance", "एडवांस चाहिए"), ("tools", "दो हेलमेट चाहिए")]
+    asked = phone.speak("एडवांस चाहिए और दो हेलमेट चाहिए", ADVANCE | {"amount_rupees": 0}, parts=parts, advance=0.95, tools=0.95)
+    assert "कितने रुपये" in asked
+    assert "दो हेलमेट चाहिए" in phone.speak("बस, इतना ही", TOOLS)
+    phone.yes()
+    assert [report.topic for report in rows(db, Report)] == ["tools"]
+    assert [review.draft["fields"]["summary"] for review in rows(db, Review)] == ["एडवांस चाहिए"]
+
+
+TRUCK = "सीमेंट की गाड़ी कब आएगी?"
+
+
+def test_a_yes_with_a_question_saves_and_keeps_the_question(call, db):
+    phone = call()
+    phone.speak("दो हेलमेट चाहिए", TOOLS, topic="tools")
+    phone.that_is_all()
+    said = f"हाँ सब सही है, और {TRUCK}"
+    reply = phone.speak(said, answer={"yes": 0.95}, beside_yes=0.95, asks=0.95)
+    assert say("hi-IN", "all_saved") in reply and say("hi-IN", "ask_the_manager") in reply
+    assert [report.topic for report in rows(db, Report)] == ["tools"]
+    phone.yes()
+    assert [(review.topic, review.draft["fields"]["summary"]) for review in rows(db, Review)] == [("message", said)]
+
+
+def test_a_yes_that_only_sounds_a_little_like_a_question_ends_the_call(call, db):
+    phone = call()
+    phone.speak("दो हेलमेट चाहिए", TOOLS, topic="tools")
+    phone.that_is_all()
+    phone.speak("हाँ सब सही है ना", answer={"yes": 0.95}, beside_yes=0.1, asks=0.7)
+    assert phone.state == "ended" and rows(db, Review) == []
+
+
+def test_a_question_instead_of_the_last_yes_is_kept(call, db):
+    phone = call()
+    phone.speak("दो हेलमेट चाहिए", TOOLS, topic="tools")
+    phone.that_is_all()
+    assert say("hi-IN", "ask_the_manager") in phone.speak(TRUCK, answer={"unclear": 0.95}, asks=0.95)
+    assert rows(db, Report) == []
+    phone.yes()
+    assert [report.topic for report in rows(db, Report)] == ["tools"]
+    assert [(review.topic, review.draft["fields"]["summary"]) for review in rows(db, Review)] == [("message", TRUCK)]
 
 
 def test_unknown_number_is_asked_then_saved_as_unverified(call, db, sarvam):

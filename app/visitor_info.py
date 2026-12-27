@@ -107,5 +107,12 @@ def answer(session: Session, sarvam: Sarvam | None, parts: list[str], said: str,
     return " ".join(lines)
 
 
+def covers(session: Session, parts: list[str], said: str) -> bool:
+    """If every part has words. A general question is answered by what there is."""
+    asked = [part for part in parts if "what" not in parts or part not in GENERAL]
+    sites = sites_with_words(session, said)
+    return all(any(site.for_visitors.get(part) for site in sites) for part in asked)
+
+
 def stop(language: str) -> str:
     return "।" if language in ("hi-IN", "bn-IN", "od-IN", "pa-IN") else "."

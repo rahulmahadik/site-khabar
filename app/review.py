@@ -10,13 +10,13 @@ from sqlmodel import Session, func, select, update
 from app import call_back, hours, records, rules, to_confirm, undo
 from app.attendance import on_leave
 from app.audit import Who, note
-from app.auth import signed_in, staff_only
+from app.auth import manager_only, signed_in, staff_only
 from app.callers import waits_for_approval
 from app.deps import Db, Now, follow_up
-from app.models import DayTimes, Review, Ride, Worker
+from app.models import DayTimes, Report, Review, Ride, Worker
 from app.reading import Words
 from app.templating import templates
-from app.topics import LABELS
+from app.topics import LABELS, NEED_ANSWER
 
 router = APIRouter(prefix="/review", dependencies=[Depends(signed_in)])
 
@@ -148,6 +148,12 @@ def flags_for(session: Session, review: Review, worker: Worker | None) -> list[s
     return flags
 
 
+def changes_an_approval(session: Session, worker: Worker, review: Review) -> bool:
+    """Whether it changes or cancels a request that the manager has approved."""
+    old = records.target(session, worker, review.topic, review.draft["fields"])
+    return isinstance(old, Report) and old.topic in NEED_ANSWER and old.status == "approved"
+
+
 @router.get("")
 def review_page(request: Request, session: Db, show: Show = "waiting"):
     found = session.exec(select(Review).order_by(Review.id.desc())).all()
@@ -197,6 +203,8 @@ def decide(
         raise HTTPException(422, "Choose the worker and what it is about")
     if decision == "approved" and waits_for_approval(worker):
         raise HTTPException(409, "Approve the worker first, under Workers")
+    if decision == "approved" and changes_an_approval(session, worker, review):
+        manager_only(request)
     step = undo.Step(session)
     step.watch((Review, Review.id == review_id))
     claimed = session.exec(

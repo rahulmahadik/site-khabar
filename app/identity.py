@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from unicodedata import category, normalize
 
 from sqlmodel import Session, func, select
 
@@ -21,6 +22,12 @@ class Match:
 
 def plain(text: str) -> str:
     return " ".join(re.findall(r"\w+", text.lower()))
+
+
+def name_of(text: str) -> str:
+    """Most vowels of Indian letters are marks. Without them रामू and रीमा would be one name."""
+    letters = normalize("NFC", re.sub("[\u200c\u200d]", "", text.lower()))
+    return " ".join("".join(one if one.isalnum() or category(one).startswith("M") else " " for one in letters).split())
 
 
 def with_phone(session: Session, phone: str) -> list[Worker]:
@@ -51,8 +58,8 @@ def recognise(session: Session, phone: str, names: list[str], site: str, spoken_
         return Match("which_site" if found else "no_such_id")
     if sharing:
         return Match("shared_phone")
-    said = {plain(name) for name in names} - {""}
-    if said and any(plain(worker.name) in said for worker in session.exec(select(Worker))):
+    said = {name_of(name) for name in names} - {""}
+    if said and any(name_of(worker.name) in said for worker in session.exec(select(Worker))):
         return Match("name_taken")
     return Match("new" if said and site.strip() else "incomplete")
 

@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from sqlmodel import select
 
-from app.models import Attendance, Report, Worker
+from app.models import Attendance, Report, Site, Worker
 from tests.conftest import PIN, sign_in_as
 
 FULL = {"half_days": "2", "overtime_minutes": "90"}
@@ -108,3 +108,25 @@ def test_a_corrected_day_no_longer_names_who_told_it(client, db):
     assert "told by Sunita Devi" in client.get("/attendance/1/edit?day=2026-12-24").text
     client.post("/attendance/1?day=2026-12-24", data=FULL)
     assert "told by" not in client.get("/attendance/1/edit?day=2026-12-24").text
+
+
+def test_the_export_works_after_the_one_who_told_has_moved_to_another_site(client, db):
+    db.add(Attendance(worker_id=2, day=date(2026, 12, 24), half_days=2, source="phone", reported_by=1))
+    db.add(Site(id=2, name="Peepal Court"))
+    db.flush()
+    db.get(Worker, 1).site_id = 2
+    db.commit()
+    response = client.get("/attendance/export.csv?start=2026-12-24&end=2026-12-24")
+    assert response.status_code == 200 and "2026-12-24,Sunita Devi,1002" in response.text
+
+
+def test_a_day_saved_again_as_it_was_keeps_its_pay(client, db):
+    client.post("/attendance/1?day=2026-12-24", data=FULL)
+    before = rows(db)[0].earned_paise
+    worker = db.get(Worker, 1)
+    worker.daily_wage_paise += 20_000
+    db.commit()
+    client.post("/attendance/1?day=2026-12-24", data=FULL)
+    assert rows(db)[0].earned_paise == before
+    client.post("/attendance/1?day=2026-12-24", data=FULL | {"overtime_minutes": "0"})
+    assert rows(db)[0].earned_paise == worker.daily_wage_paise

@@ -5,7 +5,7 @@ from sqlmodel import select
 
 from app import morning
 from app.config import SITE_TIMEZONE
-from app.models import Attendance, DailyReport, MorningSummary, Report, StockItem, StockUpdate
+from app.models import Attendance, DailyReport, MorningSummary, Report, StockItem, StockUpdate, Worker
 from tests.conftest import FRIDAY, PIN, sign_in_as
 from tests.test_reports import RECORD
 
@@ -130,6 +130,13 @@ def low(name, left, unit="bags"):
             [low("Cement", 5_000)],
             (["Send cement, 5 bags left"], ["Rain and no cement"], []),
         ),
+        (
+            [],
+            ["No cement since noon", "Cement has run out", "Cement mixer is broken", "Two men are hurt at the cement mixer"],
+            [low("Cement", 5_000)],
+            ([], ["No cement since noon, 5 bags left", "Cement mixer is broken", "Two men are hurt at the cement mixer"], []),
+        ),
+        ([], ["Cement mixer is broken", "No cement"], [low("Cement", 5_000)], ([], ["Cement mixer is broken", "No cement, 5 bags left"], [])),
         ([], ["Rain"], [low("Bricks", 400_000, "pieces")], ([], ["Rain"], ["400 pieces of Bricks left"])),
         (
             [],
@@ -156,6 +163,8 @@ def test_plain_summary_does_not_repeat_itself(db, busy_day):
 def test_an_amount_already_in_the_work_is_not_added():
     line = {"work_en": "Laid 200 bricks", "place_en": "Third floor", "quantity": 200.0, "unit_en": "bricks"}
     assert morning.work_lines({"work": [line]}) == ["Laid 200 bricks, Third floor"]
+    line = {"work_en": "Fixing 12 mm steel", "place_en": "Third floor", "quantity": 2.0, "unit_en": "tonnes"}
+    assert morning.work_lines({"work": [line]}) == ["Fixing 12 mm steel, Third floor, 2 tonnes"]
 
 
 def test_the_same_news_in_another_order_is_said_once():
@@ -181,3 +190,31 @@ def test_hindi_with_other_numbers_is_not_used(sarvam, monkeypatch):
     assert morning.in_hindi(sarvam, text) == ""
     monkeypatch.setattr(sarvam, "translate", lambda *given: "8 में से 2 कामगार आए।")
     assert morning.in_hindi(sarvam, text) == "8 में से 2 कामगार आए।"
+
+
+@pytest.mark.parametrize("language", ["hi-IN", "ta-IN"])
+def test_a_translation_with_other_numbers_is_not_spoken(client, db, sarvam, monkeypatch, language):
+    db.add_all(Attendance(worker_id=who, day=THURSDAY, half_days=2) for who in (1, 2))
+    db.commit()
+    monkeypatch.setattr(sarvam, "translate", lambda *given: "24 दिसंबर को 8 में से 1 कामगार आया।")
+    client.post("/summary")
+    address = f"/summary/2026-12-25/audio.mp3?language={language}"
+    assert client.get(address).status_code == 503 and "speak" not in sarvam.calls
+    # A number that became a word is no wrong number.
+    monkeypatch.setattr(sarvam, "translate", lambda *given: "24 दिसंबर को आठ में से 2 कामगार आए।")
+    assert client.get(address).status_code == 200
+
+
+def test_someone_who_left_since_still_counts_for_yesterday(db):
+    workers = db.exec(select(Worker).where(Worker.verified)).all()
+    db.add_all(Attendance(worker_id=worker.id, day=THURSDAY, half_days=2) for worker in workers)
+    workers[0].left_on = FRIDAY.date()
+    db.commit()
+    assert f"{len(workers)} of {len(workers)} workers came" in morning.plain_text(morning.gather(db, FRIDAY.date()))
+
+
+def test_two_urgent_matters_of_one_report_are_two_lines(db, busy_day):
+    urgent = "Send cement tomorrow.\nRepair the crane today"
+    db.add(DailyReport(id="3", day=THURSDAY, record=RECORD | {"blocked_by_en": [], "urgent_en": urgent}, saved_at=FRIDAY))
+    db.commit()
+    assert morning.gather(db, FRIDAY.date())["urgent"] == ["Send cement tomorrow, 5 bags left", "Repair the crane today"]

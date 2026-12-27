@@ -6,9 +6,9 @@ import pytest
 from sqlmodel import select
 
 from app.languages import LANGUAGES, say, ways
-from app.models import Attendance, Call, Report, Review, Turn, Worker
+from app.models import Attendance, Call, Payment, Report, Review, Turn, Worker
 from app.site_words import SITE_WORDS, plain_yes, takes_back
-from tests.conftest import OTHER_PHONE, PIN, sign_in_as
+from tests.conftest import FRIDAY, OTHER_PHONE, PIN, sign_in_as
 from tests.test_own_words import ADVANCE, FULL, known
 from tests.test_tools import rows
 
@@ -231,6 +231,16 @@ def test_the_pay_is_not_read_twice_unless_they_ask_for_it(tell, db):
     assert words in tell("मेरी मज़दूरी कितनी है", wages=0.95)["say"]
     assert words not in tell("मज़दूरी वाली बात", wages=0.7)["say"]
     assert words in tell("मज़दूरी फिर से बताओ", wages=0.96)["say"]
+
+
+@pytest.mark.parametrize(("paid", "key"), [(50_000, "wages"), (130_000, "wages_noted")])
+def test_who_was_paid_too_much_hears_no_minus(tell, db, paid, key):
+    db.add(Attendance(worker_id=1, day=FRIDAY.date(), half_days=2, earned_paise=80_000))
+    db.add(Payment(worker_id=1, day=FRIDAY.date(), amount_paise=paid))
+    db.commit()
+    told = tell("मेरी मज़दूरी कितनी है", topic="wages")["say"]
+    assert ("भुगतान काटकर 300 रुपये बाकी हैं" in told, say(HI, "wages_noted") in told) == (key == "wages", key == "wages_noted")
+    assert "500" not in told and bool(last_call(db).noted) == (key == "wages_noted")
 
 
 def test_a_wish_sent_with_the_pay_tool_is_a_wish(tool, sarvam, db):

@@ -29,6 +29,11 @@ def decision(language: str, report: Report, status: str = "") -> str:
     return say(language, f"{report.topic}_{status or report.status}", **values)
 
 
+def as_sentence(text: str) -> str:
+    """What is recorded is told as part of a list, and here it begins a sentence."""
+    return text[:1].upper() + text[1:]
+
+
 def tell(talk, shape) -> str:
     if shape.what == "attendance":
         return about_attendance(talk, talk.day_of(shape.day))
@@ -43,7 +48,10 @@ def waiting_checks(talk) -> list[Review]:
 
 
 def in_check(talk, reviews: list[Review]) -> str:
-    return " ".join(talk.say("in_check", about=talk.aloud(as_record(review.draft))) for review in reviews)
+    return " ".join(
+        as_sentence(talk.say("in_check", about=talk.phrase(review.draft) if review.topic == "cancel" else talk.aloud(as_record(review.draft))))
+        for review in reviews
+    )
 
 
 def as_record(draft: dict) -> records.Record:
@@ -73,7 +81,7 @@ def as_record(draft: dict) -> records.Record:
 def about_attendance(talk, day: date) -> str:
     saved = rules.find_attendance(talk.session, talk.worker.id, day)
     if saved:
-        return f"{talk.aloud(saved)}. {talk.say('already_saved')}"
+        return f"{as_sentence(talk.aloud(saved))}. {talk.say('already_saved')}"
     checks = [
         review
         for review in waiting_checks(talk)
@@ -118,6 +126,7 @@ def status_of(talk, report: Report) -> str:
     about = talk.aloud(report)
     if report.status == "closed":
         return talk.say("issue_closed", summary=about)
+    about = as_sentence(about)
     if report.status == "noted":
         return f"{about}. {talk.say('already_saved')}"
     if report.status == "in_progress":

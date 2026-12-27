@@ -14,7 +14,7 @@ from app.guides import look_in, parts
 from app.health import AGENT
 from app.help import QUESTIONS
 from app.languages import LANGUAGES
-from app.models import Alert, Attendance, Change, Enquiry, Report, Worker
+from app.models import Alert, Attendance, Change, Enquiry, Report, StockItem, StockUpdate, Worker
 from app.sarvam import AGENTS_AT, MOST_ROUNDS, Sarvam, SarvamUnavailable, within
 from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as
 from tests.test_public_demo import HTMX, clock, records, service, site, spend_all, stranger  # noqa: F401
@@ -79,6 +79,16 @@ def test_people_with_attendance_are_not_on_the_list(question, db):
     assert "Ramesh Yadav" not in question("Who is missing?", "See the page.", looks=TODAY)
 
 
+def test_a_worker_on_approved_leave_is_told_apart(db):
+    before = facts.today_on_site(db, FRIDAY)["not_told_yet"]
+    assert "leave" not in before
+    day = FRIDAY.date()
+    db.add(Report(draft_id="a", worker_id=1, topic="leave", routed_to="manager", said="x", status="approved", leave_from=day, leave_to=day, created_at=FRIDAY))
+    db.commit()
+    told = facts.today_on_site(db, FRIDAY)["not_told_yet"]
+    assert told.split(".")[0] == before.split(".")[0] and "On approved leave today: 1 of them. The others may be on the site or not." in told
+
+
 def test_a_spoken_question(client, question, sarvam):
     sarvam.script, sarvam.answers = {"said": "आज किती लोक आले?", "language": "mr-IN"}, ["ठीक आहे"]
     page = client.post("/ask", files={"audio": ("speech", b"sound", "audio/webm")}).text
@@ -141,6 +151,7 @@ def test_a_number_that_stays_made_up_is_not_shown(question, sarvam):
     [
         ("15 bags are left", set()), ("१५ बैग बचे हैं", set()), ("௧௫ பைகள்", set()), ("16 bags are left", {16}), ("₹45,000 and 2.5 tonnes", set()),
         ("₹45,001", {45001}), ("At 11:30 on 26 Dec", set()), ("At 11:45", {45}), ("1. Open it\n2. Press\n7. Done", set()), ("Call 112", set()), ("१६", {16}),
+        ("13. people came", {13}), ("१३. लोग आए", {13}), ("777. That is how many came", {777}),
         ("about 50 as you said", set()),
     ],
 )
@@ -172,6 +183,28 @@ def test_an_accident_when_the_agent_does_not_answer(question, sarvam):
     assert "112 पर कॉल कीजिए" in page and "takes too long" in page
 
 
+def test_an_accident_after_too_many_questions(question):
+    for _ in range(ask.IN_A_MINUTE):
+        question("Hello", "Fine.", looks=TODAY)
+    page = question("एक मज़दूर गिर गया, खून बह रहा है")
+    assert "many questions just now" in page and "112 पर कॉल कीजिए" in page and 'href="tel:112"' in page
+    assert "tel:112" not in question("How much cement is left?")
+
+
+def test_an_accident_with_a_number_that_nobody_told(question):
+    page = question("एक मज़दूर गिर गया, खून बह रहा है", "777 came.", "778 came.", looks=TODAY)
+    assert "not in the records" in page and "112 पर कॉल कीजिए" in page and 'href="tel:112"' in page
+
+
+def test_112_bags_are_no_accident(question, db):
+    db.add(StockItem(site_id=1, name="Cement", unit="bags"))
+    db.flush()
+    db.add(StockUpdate(item_id=db.exec(select(StockItem.id).where(StockItem.name == "Cement")).one(), change=112_000, source="browser"))
+    db.commit()
+    page = question("How much cement is left?", "112 bags of cement are left.", looks=[("stock_and_suppliers", {})])
+    assert "112 bags of cement are left." in page and "tel:112" not in page
+
+
 # What leaves this machine
 
 
@@ -188,6 +221,26 @@ def test_private_things_do_not_leave(question, sarvam, db):
         assert private not in sent, private
     for one in db.exec(select(Worker)):
         assert one.name not in sent and one.phone not in sent
+
+
+def test_names_in_indian_letters_do_not_leave(question, sarvam, db):
+    db.add(Worker(name="सुनीता देवी", phone="+910000000098", site_id=1))
+    db.add(Enquiry(site_id=1, phone="+910000100297", language="ta-IN", name="ரமேஷ் குமாரி"))
+    db.commit()
+    question("सुनीता देवी ने कितने दिन काम किया? ரமேஷ் குமாரி எப்போது வந்தார்?", "I cannot say.")
+    assert sarvam.asked[0].count("(name left out)") == 4
+    assert not any(name in sarvam.asked[0] for name in ("सुनीता", "देवी", "ரமேஷ்", "குமாரி"))
+
+
+def test_only_whole_names_are_left_out(question, sarvam, db):
+    db.add_all(Worker(name=name, phone=f"+91000000009{number}", site_id=1) for number, name in enumerate(("रानी", "फिरो\u095b")))
+    db.commit()
+    question("पुरानी सूची में रानी। फिरोज\u093c कब आए?", "I cannot say.")
+    assert "पुरानी सूची में (name left out)। (name left out) कब" in sarvam.asked[0]
+
+
+def test_a_name_with_an_ending_is_left_out():
+    assert facts.leave_out({"রমেশ"}, "রমেশের হাজিরা কত?") == "(name left out)ের হাজিরা কত?"
 
 
 def test_a_supervisor_gets_no_supplier_offers(client, question, sarvam):
@@ -207,6 +260,13 @@ def test_a_tool_it_does_not_have(question, sarvam, db):
 def test_only_pages_of_this_app_become_links():
     [line] = ask.laid_out("See [/wages], https://evil.example/x or /settings/supervisors/9 (/workers/new)", "/today", True)
     assert [path for _, path in line["pieces"] if path] == ["/wages", "/workers/new"] and "evil" not in str(line)
+
+
+def test_a_page_is_linked_once():
+    lines = ask.laid_out("4 requests wait, see /today\n/requests\n/today.\n- /requests", "/today", True)
+    assert [piece for line in lines for piece in line["pieces"]] == [("4 requests wait, see", ""), ("Today", "/today"), ("Requests", "/requests")]
+    [_, step] = ask.laid_out("/stock\n- Open /stock and press Order", "/today", True)
+    assert step["pieces"][1] == ("Stock", "/stock")
 
 
 def test_signs_without_words_are_left_out():
@@ -258,6 +318,8 @@ def test_the_demo_pays_for_each_question_and_stops(site, service):  # noqa: F811
     spend_all(site, client)
     page = client.post("/ask", data={"words": "Hello"}, headers=HTMX)
     assert page.status_code == 200 and "free questions of this demo are used up" in page.text and len(service.asked) == 1
+    page = client.post("/ask", data={"words": "एक मज़दूर गिर गया, खून बह रहा है"}, headers=HTMX).text
+    assert "free questions of this demo are used up" in page and "112 पर कॉल कीजिए" in page and 'href="tel:112"' in page
 
 
 # The guides
@@ -269,6 +331,15 @@ def test_the_demo_pays_for_each_question_and_stops(site, service):  # noqa: F811
 )
 def test_the_guides_have_the_answer(words, about):
     assert about in [part["about"] for part in look_in(words)]
+
+
+@pytest.mark.parametrize(("words", "answer"), [("add another site", "another site"), ("change the pay day", "pay day")])
+def test_the_agent_gets_the_sentence_that_answers(words, answer):
+    assert answer in " ".join(part["text"] for part in look_in(words)).lower()
+
+
+def test_the_guide_says_which_numbers_are_checked():
+    assert "in what the functions returned or in your question." in Path("docs/helper.md").read_text("utf-8")
 
 
 def test_nothing_in_the_guides():

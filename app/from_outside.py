@@ -20,10 +20,10 @@ from app.about_line import (
 )
 from app.amounts import brings_something, got_lost
 from app.languages import ENGLISH, say, ways
-from app.models import Call, Site, Worker
+from app.models import Call, Site, Worker, new_id
 from app.noting import LIKELY, REPLY_QUESTION, SURE
 from app.parts import words_of
-from app.site_words import has_grown, is_only_a_number, nothing_more, numbers_in, plain_no, plain_yes
+from app.site_words import has_grown, is_only_a_number, nothing_more, numbers_in, plain_no, plain_yes, starts_with_yes
 from app.spoken_numbers import digit_runs, spoken_id
 from app.topics import LATER, TOPICS, IdentityShape, VisitShape, instructions
 
@@ -148,7 +148,9 @@ class FromOutside(Tour):
             if answers is None:
                 self.remember(said=self.so_far())
             return open_question if visiting else self.ask_who_it_is()
-        if self.names_a_worker(said):
+        # "I brought 1001 bricks" is an amount, unless they also say that they work here.
+        if self.names_a_worker(said) and (answers["worker"] >= LIKELY or not brings_something(said)):
+            self.remember(why=self.guest["why"] or not is_only_a_number(said))
             return self.find_worker()
         is_visitor = answers["visitor"] >= LIKELY and answers["visitor"] >= answers["starts"]
         is_visitor |= brings_something(said) and max(answers["worker"], answers["starts"]) < LIKELY
@@ -195,13 +197,20 @@ class FromOutside(Tour):
         if not told:
             return self.note_question()
         self.settled = "done"
+        if not visitor_info.covers(self.session, wants, self.turn.said):
+            # A visit that is still open stays as it is.
+            question = {"id": new_id(), "said": [self.turn.said], "fields": self.question_fields()}
+            visits.keep(self.session, self.call, question, self.now, call_back=self.guest["call_back"])
+            self.settled, told = "saved", f"{told} {once(self.call, 'question_noted')}".strip()
         return f"{told} {self.once('more')}".strip()
+
+    def question_fields(self) -> dict:
+        return self.visit_fields("question", shorten(self.turn.said, 600, placeholder=""))
 
     def note_question(self) -> str:
         """Kept also without a yes. The yes is only for being called back."""
-        words = shorten(self.turn.said, 600, placeholder="")
         self.start_draft("question", [self.turn.said])
-        self.set_fields(self.visit_fields("question", words), {"About": visits.ABOUT["question"]})
+        self.set_fields(self.question_fields(), {"About": visits.ABOUT["question"]})
         can = "" if visitor_info.sites_with_words(self.session) else once(self.call, "visitor_can")
         offer = "" if self.call.phone.startswith("hidden:") else once(self.call, "site_not_known")
         if offer:
@@ -304,15 +313,23 @@ class FromOutside(Tour):
         if answers is None or self.turn.alerted or self.call.danger:
             return asked
         reply, wants = answers["answer"], visitor_info.wanted(answers["asks"], answers["wants"])
-        if reply["yes"] >= SURE:
-            return self.save()
         if topic == "question":
+            agrees = reply["yes"] >= SURE or (starts_with_yes(said) and reply["no"] < LIKELY)
+            if agrees and wants in ([], ["other"]) and not brings_something(said):
+                # What comes after the yes can say when to call.
+                draft = self.call.draft
+                told = [*draft["said"], said]
+                words = shorten(" / ".join(told), 600, placeholder="")
+                self.call.draft = {**draft, "said": told, "fields": draft["fields"] | {"summary": words}}
+                return self.save()
             if reply["no"] >= LIKELY:
                 return self.drop()
-            # They go on with something else. The question is kept, and nobody has to call back.
-            self.keep_question(False, "")
+            # They go on with something else. The question is kept, and nobody has to call back without a yes.
+            self.keep_question(agrees, "")
             self.settled = ""
             return self.hear_unknown()
+        if reply["yes"] >= SURE and not got_lost([said], asked):
+            return self.save()
         if wants and (told := visitor_info.answer(self.session, self.sarvam, wants, said, self.call.language)):
             return f"{told} {self.say('yes_or_no')}"
         if reply["no"] >= LIKELY:

@@ -209,6 +209,89 @@ def test_something_else_instead_of_the_yes_keeps_the_question_too(line, db):
     assert [row.about for row in rows(db, Visit)] == ["question"]
 
 
+@pytest.mark.parametrize("sure", [{"yes": 0.95}, {"yes": 0.45, "change": 0.55}])
+@pytest.mark.parametrize(
+    ("code", "answer", "when"),
+    [("en-IN", "Yes, but please after five in the evening", "after five"), ("hi-IN", "हाँ, लेकिन पाँच बजे के बाद", "पाँच बजे के बाद"),
+     ("hi-IN", "ठीक है, लेकिन पाँच बजे के बाद", "पाँच बजे के बाद"), ("en-IN", "All right, but after five", "after five")],
+)
+def test_a_yes_to_the_call_back_keeps_the_time(line, db, code, answer, when, sure):
+    call = line(code)
+    call.says(ASKED[code][0], wants={"other": 0.9})
+    assert call.says(answer, answer=sure)["say"] == call.line("call_back_yes")
+    [told] = rows(db, Visit)
+    assert told.call_back and ASKED[code][0] in told.summary and when in told.summary and when in told.said
+
+
+def test_okay_leave_it_is_no_yes_to_the_call_back(line, db):
+    call = line("en-IN")
+    call.says("when will it be ready?", wants={"other": 0.9})
+    call.says("Okay, leave it, thank you", answer={"yes": 0.3, "no": 0.45, "unclear": 0.25})
+    assert not any(told.call_back for told in rows(db, Visit))
+
+
+def test_a_yes_to_the_call_back_with_a_delivery_keeps_both(line, db):
+    call = line("en-IN")
+    call.says("when will it be ready?", wants={"other": 0.9})
+    read = call.says("Yes, and I brought sand", visit("Brought sand", "Sonu"), visitor=0.9, answer={"yes": 0.95})
+    assert read["status"] == "confirm" and "brought sand" in read["say"].lower()
+    call.yes(read)
+    assert [(row.about, row.call_back) for row in rows(db, Visit)] == [("question", True), ("delivery", False)]
+
+
+def test_a_yes_that_asks_for_the_call_is_no_second_question(line, db):
+    call = line("en-IN")
+    call.says("when will it be ready?", wants={"other": 0.9})
+    assert call.says("Yes, can they call me after five?", wants={"other": 0.9}, answer={"yes": 0.7})["say"] == call.line("call_back_yes")
+    assert ["after five" in row.summary for row in rows(db, Visit)] == [True]
+
+
+@pytest.mark.parametrize(
+    ("code", "words", "sure"),
+    [("en-IN", "I brought sand", {"change": 0.8, "yes": 0.1}), ("hi-IN", "जी नहीं, मैं रेत लाया हूँ", {"change": 0.6, "no": 0.4})],
+)
+def test_a_delivery_instead_of_the_yes_is_no_call_back(line, db, code, words, sure):
+    call = line(code)
+    call.says(ASKED[code][0], wants={"other": 0.9})
+    call.says(words, visit("Brought sand", "Sonu"), visitor=0.9, answer=sure)
+    assert [(row.about, row.call_back) for row in rows(db, Visit)] == [("question", False)]
+
+
+def test_more_goods_after_the_yes_are_read_back_first(line, db):
+    call = line("en-IN")
+    call.says("I am Sonu, I brought sand", visit("Brought sand", "Sonu"), visitor=0.95)
+    both = visit("Brought sand and 20 bags of cement", "Sonu")
+    read = call.says("Yes, and I also brought twenty bags of cement", both, answer={"yes": 0.95})
+    assert read["status"] == "confirm" and "cement" in read["say"]
+    call.yes(read)
+    [told] = rows(db, Visit)
+    assert "cement" in told.summary and "cement" in told.said
+
+
+def test_a_longer_yes_without_anything_new_saves_at_once(line, db):
+    call = line("en-IN")
+    call.says("I am Sonu, I brought sand", visit("Brought sand", "Sonu"), visitor=0.95)
+    assert call.says("Yes, I brought sand, it is right", answer={"yes": 0.95})["status"] == "saved"
+    assert len(rows(db, Visit)) == 1
+
+
+@pytest.mark.parametrize(
+    ("code", "words", "brought"),
+    [("en-IN", "I am Sonu, I brought 1001 bricks", "Brought 1001 bricks"), ("hi-IN", "मैं सोनू, 1001 ईंटें लाया हूँ", "1001 ईंटें लाया")],
+)
+def test_an_amount_that_is_also_an_id_stays_an_amount(line, db, code, words, brought):
+    call = line(code)
+    read = call.says(words, visit(brought, WORDS[code]["name"]), visitor=0.95)
+    assert read["status"] == "confirm" and "1001" in read["say"] and "Ramesh" not in read["say"]
+    call.yes(read)
+    assert [row.about for row in rows(db, Visit)] == ["delivery"]
+
+
+def test_a_worker_with_an_id_who_brought_something_is_still_found(line, db):
+    told = line("en-IN").says("My ID is 1001, I brought two helmets back", person(employee_id="1001"), worker=0.9, visitor=0.7)
+    assert told["status"] == "identified" and "Ramesh" in told["say"]
+
+
 @pytest.mark.parametrize("asked", ["workers", "wages", "plans", "dangers"])
 def test_nothing_about_workers_pay_plans_or_dangers_is_told(line, db, asked):
     for_visitors(db, what="Flats")
@@ -219,6 +302,21 @@ def test_nothing_about_workers_pay_plans_or_dangers_is_told(line, db, asked):
 def test_a_part_the_manager_left_empty_is_not_made_up(line, db):
     for_visitors(db, what="Flats")
     assert say("hi-IN", "site_not_known") in line().says("गेट कब खुलता है?", wants={"hours": 0.9})["say"]
+
+
+@pytest.mark.parametrize("wants", [{"place": 0.5, "hours": 0.45}, {"place": 0.5, "other": 0.45}])
+def test_of_two_questions_the_open_one_is_noted(line, db, wants):
+    for_visitors(db, place="Lake road")
+    call = line("en-IN")
+    told = call.says("where is the site and when does the gate open?", wants=wants)
+    assert told["status"] == "saved" and told["say"].startswith(f"Lake road. {call.line('question_noted')}")
+    assert [(row.about, row.summary) for row in rows(db, Visit)] == [("question", "where is the site and when does the gate open?")]
+
+
+def test_a_general_question_needs_no_note(line, db):
+    for_visitors(db, what="Flats")
+    assert line("en-IN").says("tell me about the site", wants={"general": 0.9})["say"].startswith("Flats. ")
+    assert rows(db, Visit) == []
 
 
 def test_a_delivery_with_a_question_gets_both(line, db):

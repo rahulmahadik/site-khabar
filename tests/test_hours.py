@@ -82,6 +82,10 @@ def test_a_night_shift_belongs_to_the_day_it_began(site, now, expected):
         (DAY_SITE, "5:10 PM", "not_said", 485, at(18), "left 17:10"),
         (DAY_SITE, "now", "not_said", 485, at(17, 58), "left 17:58"),
         (DAY_SITE, "8", "not_said", None, at(7, 55), "came 08:00"),
+        (DAY_SITE, "12", "not_said", None, at(18), "came 12:00"),
+        (DAY_SITE, "1", "not_said", None, at(18), "came 13:00"),
+        (DAY_SITE, "5", "not_said", None, at(18), "came 05:00"),
+        (DAY_SITE, "2", "night", None, at(18), "came 02:00"),
     ],
 )
 def test_a_spoken_time_is_placed_on_the_day(site, said, part, after, now, expected):
@@ -120,10 +124,30 @@ def test_a_time_that_does_not_fit_is_asked_again(said, part, after, question):
     assert missing.value.question == question
 
 
+@pytest.mark.parametrize("said", ["2", "2:30", "3", "4"])
+def test_a_time_that_would_be_at_night_is_asked(said):
+    with pytest.raises(Missing) as missing:
+        hours.work_out_time(said, "not_said", TODAY, at(18), hours.site_hours(DAY_SITE)[0])
+    assert missing.value.question == "ask_part_of_day"
+
+
 @pytest.mark.parametrize(("left", "on_site"), [(480 + 540, 480), (480 + 300, 300), (480 + 301, 241)])
 def test_a_break_is_taken_off_a_long_day(left, on_site):
     site = Site(name="x", break_minutes=60)
     assert hours.compare(site, DayTimes(came=480, left=left)) == {"on_site": on_site}
+
+
+@pytest.mark.parametrize(
+    ("site", "came", "left", "expected"),
+    [
+        (NO_HOURS, None, 660, (None, 660)),
+        (NO_HOURS, 1200, 300, (1200, 1740)),
+        (DAY_SITE, None, 660, (None, 660)),
+        (NIGHT_SITE, None, 300, (None, 1740)),
+    ],
+)
+def test_a_typed_leaving_time_goes_to_the_next_day_only_in_a_night_shift(site, came, left, expected):
+    assert hours.on_shift(site, came, left) == expected
 
 
 def test_without_site_hours_nothing_is_late():
@@ -209,6 +233,15 @@ def test_a_missing_or_doubtful_time_is_asked(call, db):
     assert "जाने का समय शाम 6" in phone.speak("शाम", told(left="6", left_part="evening"))
     phone.yes()
     assert rows(db, DayTimes)[0].left == 1080
+
+
+def test_who_came_at_two_is_asked_which_two(day_shift, call, db, clock):
+    clock(at(18))
+    phone = call()
+    assert "सुबह का था या शाम का" in phone.speak("दो बजे आया, पाँच बजे गया", told("2", "5"), topic="times")
+    phone.speak("दोपहर का", told("2", "5", came_part="afternoon"))
+    phone.yes()
+    assert [(times.came, times.left) for times in rows(db, DayTimes)] == [(14 * 60, 17 * 60)]
 
 
 def test_yesterday_and_times_set_in_the_console_wait_for_a_check(day_shift, call, db, client):

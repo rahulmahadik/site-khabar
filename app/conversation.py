@@ -6,7 +6,7 @@ from functools import cached_property
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 
-from app import call_back, callers, hours, records, roll_call
+from app import call_back, callers, hours, pins, records, roll_call, samples
 from app.about_line import SAFETY_QUESTION
 from app.danger_talk import DANGER_QUESTIONS, DangerTalk, is_danger, is_no_danger, sounds_hurt
 from app.day_reports import DayReports
@@ -21,8 +21,9 @@ from app.own_questions import OwnQuestions
 from app.sarvam import Heard, Sarvam, SarvamUnavailable
 from app.site_words import language_in, plain_no, plain_yes
 from app.sorting import BESIDE_A_DAY, WENT_WRONG, Sorting, topic_questions
+from app.spoken_numbers import digit_runs
 from app.topics import PAY
-from app.who_is_talking import WhoIsTalking
+from app.who_is_talking import WhoIsTalking, without_digits
 
 # What the rest of the app and the checks take from here.
 __all__ = ["CallEnded", "Conversation", "LIKELY", "SURE", "TurnInProgress", "after_a_failure", "claim_turn", "greet", "open_call", "start_call", "take_turn", "topic_questions"]
@@ -65,7 +66,7 @@ def claim_turn(session: Session, call: Call, turn_id: str) -> Turn | None:
 
 
 def take_turn(
-    session: Session, sarvam: Sarvam, call: Call, turn_id: str, parts: list[tuple[bytes, str]], now: datetime, typed: str = ""
+    session: Session, sarvam: Sarvam, call: Call, turn_id: str, parts: list[tuple[bytes, str]], now: datetime, typed: str = "", demo: bool = False
 ) -> Turn:
     finished = claim_turn(session, call, turn_id)
     if finished:
@@ -81,6 +82,8 @@ def take_turn(
         for audio, mime in parts:
             more = sarvam.transcribe(audio, mime, known)
             heard = heard.then(more) if heard else more
+        if demo:
+            heard = samples.without_a_real_number(heard, bool(call.danger))
         if heard.text:
             known_now = call.language if call.worker_id else spoken_now(heard.language, heard.text, call.language)
             call.language = language_in(heard.text, known_now)
@@ -117,7 +120,8 @@ def was_alerted(session: Session, turn_id: str) -> bool:
 
 def keep_only_the_danger(session: Session, call: Call, turn: Turn, said: str, now: datetime) -> Turn:
     """The words were heard and then something failed. The danger in them is still asked about."""
-    turn.said = said
+    # A PIN is never kept or said.
+    turn.said = said = without_digits(said) if call.state == "pin" else said
     conversation = Conversation(session, None, call, turn, now)
     conversation.alert(hurt=names_a_danger(said))
     turn.reply, turn.done = conversation.danger_heard(), True
@@ -141,7 +145,7 @@ class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Ear
         self.refused = ""
         self.begin_notes()
         self.not_sorted, self.no_danger, self.trouble = None, "", ""
-        self.corrected = self.heard = None
+        self.corrected = self.heard = self.beside = None
         self.worker = session.get(Worker, call.worker_id) if call.worker_id else None
 
     @property
@@ -353,6 +357,17 @@ class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Ear
         if self.worker is None:
             return self.danger_first(self.hear_unknown())
         before = self.call.state
+        beside = without_digits(self.turn.said)
+        is_own_id = str(self.worker.number) in digit_runs(self.turn.said)
+        only_digits = not is_own_id and (not beside or plain_yes(beside) or plain_no(beside))
+        if before == "pin" and only_digits:
+            return self.danger_first(self.hear_pin())
+        if before == "listening" and self.call.pin_was_right and only_digits and pins.told_with(self.turn.said, self.worker):
+            # The phone agent can send it twice.
+            self.turn.said = "•" * pins.LENGTH
+            return self.say("pin_right")
+        if before == "pin" and names_a_danger(self.turn.said):
+            self.turn.said = pins.not_repeated(self.turn.said, self.worker)
         handler = {
             "confirming": self.hear_confirmation,
             "clarifying": self.hear_missing_detail,

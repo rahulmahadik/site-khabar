@@ -130,7 +130,9 @@ def remember_page(request: Request, status: int) -> None:
     is_page = request.method == "GET" and status == 200 and "HX-Request" not in request.headers
     has_a_place = request.app.state.demo and request.app.state.last_page is not None
     if is_page and has_a_place and getattr(request.state, "role", ""):
-        request.app.state.last_page = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+        # A card on the start page says its sentence once, not each time someone comes back.
+        query = "" if "say" in request.query_params else request.url.query
+        request.app.state.last_page = request.url.path + (f"?{query}" if query else "")
 
 
 @cache

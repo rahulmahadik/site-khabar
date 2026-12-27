@@ -1,17 +1,22 @@
 """Who is talking: the welcome, the PIN on another phone, a new worker, and a report for a coworker."""
 
+from contextlib import suppress
+
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import select
+
 from app import callers, identity, pins, records
 from app import parts as parts_of
 from app.about_line import SAFETY_QUESTION, TOUR_QUESTION
 from app.from_outside import are_alike
 from app.greeting import ask_if_safe
 from app.languages import names_a_danger, supported
-from app.models import Worker
+from app.models import Alert, Turn, Worker
 from app.notices import news_for
 from app.noting import LIKELY, MAX_MISSES, SURE, UNCLEAR_TWICE, id_after, in_own_words
 from app.site_words import nothing_more
 from app.spoken_numbers import digit_runs, one_by_one, spoken_id
-from app.topics import IdentityShape, instructions
+from app.topics import IN_WORDS, TOPICS, IdentityShape, instructions
 
 CANCEL_QUESTION = {
     "type": "noul",
@@ -19,8 +24,15 @@ CANCEL_QUESTION = {
 }
 
 
+def without_digits(said: str) -> str:
+    return " ".join(word for word in said.split() if not digit_runs(word))
+
+
 class WhoIsTalking:
     """The part of a conversation that settles who the caller is, and whose report it is."""
+
+    # What the caller told together with the ID, before anybody asked for it.
+    told_pin = ""
 
     def now_talking_to(self, worker: Worker) -> str:
         self.worker, self.call.worker_id = worker, worker.id
@@ -35,6 +47,9 @@ class WhoIsTalking:
             return ("" if told else ask_if_safe(self.session, self.call, worker)) or self.welcome("")
         if not pins.in_use(self.session, worker):
             return self.welcome(self.say("other_phone") + " ")
+        self.told_pin = pins.told_with(". ".join([*self.guest["said"], self.turn.said]), worker)
+        if self.told_pin:
+            self.forget_pin(self.told_pin)
         if pins.is_locked(worker, self.now):
             return self.go_on_without_pin("pin_locked")
         self.call.state = "pin"
@@ -46,8 +61,9 @@ class WhoIsTalking:
         self.worker, self.call.worker_id, self.call.pin_was_right = None, None, False
         self.call.state, self.call.draft, self.call.misses, self.call.guest = "identity", None, 0, None
         if wrong.number is None and not wrong.verified and wrong.phone == self.call.phone:
-            self.session.flush()
-            self.session.delete(wrong)
+            # Someone who has called before stays on it.
+            with suppress(IntegrityError), self.session.begin_nested():
+                self.session.delete(wrong)
         return self.say("ask_identity")
 
     @property
@@ -57,7 +73,7 @@ class WhoIsTalking:
     def hear_pin(self) -> str:
         """Code compares the digits. They are never sent on to a model or kept with the words."""
         given = "".join(digit_runs(self.turn.said))
-        words = " ".join(word for word in self.turn.said.split() if not digit_runs(word))
+        words = without_digits(self.turn.said)
         self.turn.said = words or "•" * pins.LENGTH
         if words and (not given or names_a_danger(words)):
             self.hear_safety_first()
@@ -73,11 +89,29 @@ class WhoIsTalking:
     def check_pin(self, given: str) -> str:
         if pins.is_right(self.session, self.worker, given, self.now):
             self.call.pin_was_right = True
+            self.forget_pin(given)
             self.clear()
             return self.welcome(self.say("pin_right") + " ")
         if pins.is_locked(self.worker, self.now):
             return self.go_on_without_pin("pin_locked")
         return self.say("pin_wrong")
+
+    def forget_pin(self, pin: str) -> None:
+        """They may have said it together with the ID, before anybody asked for it."""
+
+        def left_out(words: str) -> str:
+            return pins.left_out(words, pin, self.worker.number)
+
+        self.remember(said=[words for words in (left_out(said) for said in self.guest["said"]) if words])
+        self.call.before = None
+        for turn in self.session.exec(select(Turn).where(Turn.call_id == self.call.id)):
+            if (said := left_out(turn.said)) != turn.said:
+                turn.said = said or "•" * pins.LENGTH
+            turn.reply = left_out(turn.reply)
+        for alert in self.session.exec(select(Alert).where(Alert.call_id == self.call.id)):
+            alert.said = left_out(alert.said)
+        if self.call.danger:
+            self.call.danger = self.call.danger | {"said": left_out(self.call.danger["said"])}
 
     def go_on_without_pin(self, *reason: str) -> str:
         self.clear()
@@ -166,7 +200,7 @@ class WhoIsTalking:
         return self.tell(self.ask_for("ask_other_id"))
 
     def hear_whose(self) -> str:
-        answers = self.ask({"cancel": CANCEL_QUESTION}, self.call.draft["read_back"])
+        answers = self.ask({**self.topic_questions(), "cancel": CANCEL_QUESTION}, self.call.draft["read_back"])
         if self.call.danger:
             return ""
         if answers["cancel"] >= SURE:
@@ -175,7 +209,22 @@ class WhoIsTalking:
             self.clear()
             self.answers.append(self.say("dropped"))
             return self.go_through()
-        return self.find_whose([*self.call.draft["said"], self.turn.said])
+        told = [item["topic"] for item in self.call.waiting if item["topic"] not in (*IN_WORDS, "material")]
+        self.take_beside(answers, (*told, "cancel", "correction"), self.call.draft)
+        if all(item["about"] != "ask" for item in self.call.waiting):
+            self.clear()
+            return self.go_through()
+        return "" if self.call.danger else self.find_whose([*self.call.draft["said"], self.turn.said])
+
+    def take_beside(self, answers: dict, known: tuple, asked: dict | None = None) -> None:
+        """Puts in line what was told in the same breath as an answer, if it is surely something else."""
+        new, before = [topic for topic in TOPICS if answers[topic] >= SURE and topic not in known], len(self.call.waiting)
+        if not (new or self.trouble):
+            return
+        self.heard = answers
+        self.take_parts(new, answers["for_other"] >= LIKELY, asked, new)
+        more = [item for item in self.call.waiting[before:] if item["topic"] not in (*known, parts_of.NOT_CLEAR)]
+        self.call.waiting = [*self.call.waiting[:before], *more]
 
     def ask_if_other(self, other: Worker) -> str:
         """Someone gave another ID on a phone that is known. The phone stays theirs, but the next report can be for the other."""

@@ -16,7 +16,7 @@
     <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
       <div class="min-w-0 flex-1 basis-64">
         {{ ui.danger_words(alert, workers) }}
-        <p class="mt-0.5 text-sm text-muted">{{ ui.danger_from(group, workers) }}. <span>{{ alert.created_at | when }}</span>{% if wanted == "live" %}. <span>{% if group | selectattr("called_at") | list %}Call to the manager placed {{ (group | selectattr("called_at") | list)[0].called_at | when }}{% else %}Nobody has been called{% endif %}</span>{% endif %}</p>
+        <p class="mt-0.5 text-sm text-muted">{{ ui.danger_from(group, workers) }}. <span>{{ alert.created_at | when }}</span>{% set called = group | selectattr("called_at") | list %}{% if wanted == "live" and (called or not request.app.state.demo) %}. <span>{% if called %}Call to the manager placed {{ called[0].called_at | when }}{% else %}Nobody has been called{% endif %}</span>{% endif %}</p>
       </div>
       {% if request.state.can_edit %}
       <div class="flex flex-wrap items-center gap-2">

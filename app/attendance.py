@@ -170,9 +170,11 @@ def mark(
     row = rules.find_attendance(session, worker_id, day)
     half_days = int(form.half_days)
     if half_days:
-        row = row or Attendance(worker_id=worker_id, day=day, half_days=half_days)
-        row.half_days, row.overtime_minutes = half_days, form.overtime_minutes
-        row.earned_paise = rules.day_pay(worker, half_days, form.overtime_minutes)
+        worked = half_days, form.overtime_minutes
+        if row is None or (row.half_days, row.overtime_minutes) != worked:
+            row = row or Attendance(worker_id=worker_id, day=day, half_days=half_days)
+            row.half_days, row.overtime_minutes = worked
+            row.earned_paise = rules.day_pay(worker, *worked)
         row.source, row.call_id, row.reported_by, row.updated_at = "console", None, None, now
         row.edited_by = who
         session.add(row)
@@ -221,7 +223,8 @@ def set_times(session: Db, now: Now, who: Who, day: Day, worker_id: int, given: 
 def register_cells(row: Attendance | None, workers: dict[int, Worker]) -> list:
     if row is None:
         return [""] * 4
-    told_by = workers[row.reported_by].label if row.reported_by else ""
+    # Whoever told it may be on another site by now.
+    told_by = workers[row.reported_by].label if row.reported_by in workers else ""
     return [row.half_days / 2, round(row.overtime_minutes / 60, 2), rules.SOURCES[row.source], told_by]
 
 

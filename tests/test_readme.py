@@ -51,3 +51,14 @@ def test_each_of_the_sarvam_products_has_its_row():
 def test_the_coverage_is_checked_by_the_workflow():
     assert re.search(r"!\[Coverage \d+%\]", README)
     assert "Coverage-" in Path(".github/workflows/tests.yml").read_text("utf-8")
+
+
+def test_the_guides_say_what_the_workflow_measures():
+    workflow = Path(".github/workflows/tests.yml").read_text("utf-8")
+    told = [guide.name for guide in Path("docs").glob("*.md") if re.search("lines and branches|--cov-branch", guide.read_text("utf-8"))]
+    assert "--cov-branch" in workflow or told == []
+
+
+def test_the_guide_never_writes_over_the_settings():
+    copied = re.findall(r"^cp .*\.env$", Path("docs/setup.md").read_text("utf-8"), re.MULTILINE)
+    assert copied == ["cp -n .env.example .env"]

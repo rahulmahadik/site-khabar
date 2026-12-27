@@ -3,15 +3,17 @@ from datetime import timedelta
 import pytest
 from sqlmodel import Session, select, text
 
-from app import identity
+from app import identity, visits
 from app.db import make_engine
 from app.from_outside import is_named
 from app.languages import NAMES, say
 from app.models import Alert, Attendance, Call, Payment, Report, Review, Site, Worker, utc_now
 from app.noting import end_call
+from app.passwords import hash_password
 from app.sites import any_site
 from app.topics import IdentityShape
 from tests.conftest import BEARER, FRIDAY, OTHER_PHONE, PIN, person, sign_in_as
+from tests.test_hooks import RESULT, send
 from tests.test_plain_talk import WISH
 from tests.test_worker_line import ADVANCE, FULL, HALF, rows
 
@@ -72,6 +74,26 @@ def test_a_known_name_from_an_unknown_phone_is_asked_for_the_id(stranger, db):
     reply = stranger.speak("मैं रमेश यादव", person("रमेश यादव", "नीम टावर", name_en="Ramesh Yadav"))
     assert "इस नाम का कोई पहले से दर्ज है" in reply and "1001" not in reply
     assert len(rows(db, Worker)) == 8
+
+
+@pytest.mark.parametrize(
+    ("listed", "said", "kind"),
+    [("रामू", "रीमा", "new"), ("रामू", "रामू।", "name_taken"), ("फिरोज़", "फिरो\u095b", "name_taken"), ("முருகன்", "மாரிகன்", "new")],
+)
+def test_a_name_in_indian_letters_is_compared_with_its_vowels(db, listed, said, kind):
+    worker = db.get(Worker, 2)
+    worker.name = listed
+    db.add(worker)
+    db.commit()
+    assert identity.recognise(db, OTHER_PHONE, [said], "Neem Tower", "").kind == kind
+
+
+def test_a_site_is_found_with_another_vowel_sign(db):
+    site = db.get(Site, 1)
+    site.name = "नीम टावर"
+    db.add_all([site, Site(name="नदी प्लाज़ा")])
+    db.commit()
+    assert visits.site_named(db, "नीम टॉवर") == 1
 
 
 def test_wrong_ids_are_never_guessed_and_end_in_a_message(stranger, db, client):
@@ -229,6 +251,64 @@ def test_reporting_for_a_coworker_is_recorded_as_such(call, db, client):
     assert "told by Ramesh Yadav, ID 1001" in client.get("/workers/7").text
 
 
+@pytest.mark.parametrize("before", ["ring", "danger"])
+def test_the_name_is_wrong_and_the_worker_with_it_has_called_before(call, db, before):
+    db.add(Worker(name="Suresh", phone="+15550100123", language="hi-IN", verified=False))
+    db.commit()
+    phone = call("Suresh")
+    if before == "ring":
+        phone.speak("हैलो")
+        phone.ring()
+    else:
+        phone.speak("सीढ़ी टूटी है", danger=0.95, safety=0.95)
+    assert say("hi-IN", "ask_identity") in phone.speak("मैं सुरेश नहीं हूँ", not_me=0.97)
+    assert phone.state == "identity"
+    assert [worker.name for worker in rows(db, Worker)].count("Suresh") == 1
+
+
+def test_a_worker_who_was_only_just_signed_up_under_a_wrong_name_is_taken_off(stranger, db):
+    stranger.speak("मैं सुरेश, नीम टावर", person("सुरेश", "नीम टावर", name_en="Suresh"))
+    count = len(rows(db, Worker))
+    assert say("hi-IN", "ask_identity") in stranger.speak("मैं सुरेश नहीं हूँ", not_me=0.97)
+    assert len(rows(db, Worker)) == count - 1
+
+
+HELMET = {"summary": "एक हेलमेट चाहिए", "summary_en": "Needs a helmet", "item": "Helmet", "name_said": "हेलमेट", "count": 1}
+
+
+def ask_the_id(call):
+    phone = call()
+    assert "उनकी कर्मचारी आईडी बोलिए" in phone.speak("मेरे साथी की आज पूरी हाज़िरी लगा दो", person(), topic="attendance", for_other=0.9)
+    return phone
+
+
+def test_one_more_thing_next_to_the_id_of_a_coworker_is_noted_too(call, db):
+    phone = ask_the_id(call)
+    parts = [("attendance", "1002"), ("tools", "और उसको एक हेलमेट भी चाहिए", True)]
+    reply = phone.speak("1002, और उसको एक हेलमेट भी चाहिए", person(employee_id="1002"), FULL, HELMET, tools=0.95, for_other=0.9, parts=parts)
+    assert "आज पूरा दिन" in reply and "एक हेलमेट चाहिए" in reply
+    phone.yes()
+    assert [(review.topic, review.worker_id) for review in rows(db, Review)] == [("attendance", 2), ("tools", 2)]
+
+
+def test_ones_own_wish_next_to_the_id_of_a_coworker_stays_ones_own(call, db):
+    phone = ask_the_id(call)
+    parts = [("not_clear", "1002"), ("tools", "और मुझे एक हेलमेट चाहिए")]
+    phone.speak("1002, और मुझे एक हेलमेट चाहिए", person(employee_id="1002"), FULL, HELMET, tools=0.95, for_other=0.1, parts=parts)
+    [noted] = [row.noted for row in rows(db, Call)]
+    assert [(note["topic"], note["about"]) for note in noted] == [("attendance", 2), ("tools", None)]
+
+
+def test_one_more_thing_waits_until_the_id_of_the_coworker_is_known(call, db):
+    phone = ask_the_id(call)
+    parts = [("tools", "उसको एक हेलमेट भी चाहिए", True)]
+    asked = phone.speak("उसको एक हेलमेट भी चाहिए", person(), person(), tools=0.95, for_other=0.9, parts=parts)
+    assert "आईडी" in asked
+    phone.speak("1002", person(employee_id="1002"), FULL, HELMET)
+    [noted] = [row.noted for row in rows(db, Call)]
+    assert [(note["topic"], note["about"]) for note in noted] == [("attendance", 2), ("tools", 2)]
+
+
 def test_coworker_needs_an_id(call):
     phone = call()
     asked = phone.speak("कमला का पूरा दिन", person("कमला", name_en="Kamla"), topic="attendance", for_other=0.9)
@@ -378,3 +458,19 @@ def test_the_agent_goes_on_with_a_new_worker(tool):
     known = tool("identity", name="आशा", name_en="Asha", site="नीम टावर")
     assert known["status"] == "identified" and "?" not in known["say"]
     assert tool("attendance", day="today", part="full")["status"] == "done"
+
+
+NEEDS = "सीमेंट ख़त्म हो गया है और पचास बोरी चाहिए"
+
+
+@pytest.mark.parametrize(("tool_name", "number"), [("identity", "9999"), ("identity", "1001"), ("request", "1001")])
+def test_what_was_told_with_the_id_waits_if_the_line_drops(tool, sarvam, client, db, tool_name, number):
+    db.get(Worker, 1).pin_hash, db.get(Site, 1).worker_pins = hash_password("4729"), True
+    db.commit()
+    words = f"मेरी आईडी {number} है, {NEEDS}"
+    sarvam.records = [person(employee_id=number)]
+    given = {"employee_id": number} if tool_name == "identity" else {}
+    tool(tool_name, interaction=RESULT["interaction_id"], phone=OTHER_PHONE, words=words, **given)
+    assert send(client, user_phone_number=OTHER_PHONE).status_code == 200
+    [review] = rows(db, Review)
+    assert (review.status, review.draft["said"]) == ("waiting", [words])

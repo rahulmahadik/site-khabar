@@ -1,6 +1,6 @@
 """The console in Hindi. A finished English page is put into Hindi just before it is sent.
 
-What is marked data-as-is is left alone, such as a poster in several languages. Only text people read is changed, never the value of a form field, so nothing that is saved changes.
+What is marked data-as-is is left alone, such as a poster in several languages, and so are the words of a person, which say their language. Only text people read is changed, never the value of a form field, so nothing that is saved changes.
 """
 
 import re
@@ -12,9 +12,9 @@ from pathlib import Path
 WORDS = tomllib.loads((Path(__file__).parent / "words" / "console_hindi.toml").read_text())
 PHRASES, DATES = WORDS["phrases"], WORDS["dates"]
 
-READ_ALOUD = "aria-label|title|placeholder|data-tip|data-label|data-confirm|data-busy"
+READ_ALOUD = "aria-label|title|placeholder|data-tip|data-label|data-confirm|data-busy|data-opening"
 PARTS = re.compile(
-    r"(?P<skip><(script|style|textarea|svg)\b.*?</\2>|<section data-as-is.*?</section>)"
+    r"(?P<skip><(script|style|textarea|svg)\b.*?</\2>|<section data-as-is.*?</section>|<span[^>]* lang=\"[^\"]+\">[^<]*</span>)"
     rf'|(?P<before>\s(?:{READ_ALOUD})=")(?P<label>[^"]*)(?=")'
     r"|(?<=>)(?P<text>[^<>]+)(?=<)",
     re.DOTALL,
