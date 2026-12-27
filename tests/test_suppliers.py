@@ -377,7 +377,7 @@ TAXES = {
     "on_top": [
         "450 plus GST", "haan sahi hai, but GST 18 percent extra lagega", "450 रुपये, जीएसटी अलग", "450 + G.S.T.", "450, ஜிஎஸ்டி தனி", "450 and tax on top", "450, జీఎస్టీ అదనం", "450, ಜಿಎಸ್‌ಟಿ ಬೇರೆ",
         "450, ജിഎസ്ടി വേറെ", "गाड़ी फ्री, जीएसटी अलग", "GST not included", "जीएसटी शामिल नहीं है", "450 plus GST now", "450 without GST", "बिना जीएसटी के 450", "GST isn't included", "जीएसटी इसमें नहीं है",
-        "पक्का बिल चाहिए तो जीएसटी अलग", "₹450 (GST extra)", "GST@18%", "जी.एस.टी. अलग", "18% कर अलग",
+        "पक्का बिल चाहिए तो जीएसटी अलग", "₹450 (GST extra)", "GST@18%", "जी.एस.टी. अलग", "18% कर अलग", "450, GST नहीं जोड़ा है", "450 excluding GST",
     ],
     "open": ["₹450 और 18% जीएसटी", "GST 18 percent", "GST bill, 18% extra"],
     "": [
@@ -410,6 +410,21 @@ FULL_WITH_TAX = ("है, 385 रुपये बोरी, कल, गाड़
 def test_a_yes_that_repeats_the_known_tax_orders(demo, play, db, condition):
     _, order = order_after(demo, play, db, FULL_WITH_TAX, ("हाँ", {}))
     assert play("हाँ ठीक है, GST अलग से", call_id=order, right="yes", condition=condition).status == "ordered"
+
+
+@pytest.mark.parametrize("condition", ["none", "other"])
+@pytest.mark.parametrize("said", ["हाँ, GST अलग, पर पूरा पैसा पहले कैश में", "Yes, GST extra, but you must unload it yourself", "होय, जीएसटी वेगळा, पण रोख", "சரி, ஜிஎஸ்டி தனி, ஆனால் பணம் முதலில்"])
+def test_a_new_condition_beside_the_known_tax_is_not_lost(demo, play, db, said, condition):
+    _, order = order_after(demo, play, db, FULL_WITH_TAX, ("हाँ", {}))
+    call = play(said, call_id=order, right="yes", condition=condition)
+    assert call.status == "calling" and said in call.heard["condition"]["said"] and "गाड़ी 500, जीएसटी अलग" in call.heard["condition"]["said"]
+    assert play(said, call_id=order, right="yes", condition=condition).status == "ordered"
+
+
+@pytest.mark.parametrize("said", ["हाँ, बस एक बात, गेट खुला रखना", "Yes, just one thing, keep the gate open", "हाँ, बस 2 ट्रक में आएगा", "Yes, just 2 trucks", "हाँ, बस एक फोन कर देना", "हाँ, 385 only"])
+def test_a_small_word_beside_a_yes_does_not_stop_the_order(demo, play, db, said):
+    _, order = order_after(demo, play, db, ("है, 385 रुपये बोरी, कल, गाड़ी 500", FULL_ANSWER | TRUCK), ("हाँ", {}))
+    assert play(said, call_id=order, right="yes").status == "ordered"
 
 
 def test_a_late_tap_in_a_finished_order_call_changes_nothing(demo, play, db):

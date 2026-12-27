@@ -183,14 +183,14 @@ def understood(shape: SupplierShape, said: str, today: date, step: str, known: d
     return {step: given | {"said": said} for step, given in found.items()}
 
 
-def only_a_few(said: str, asked: float) -> bool:
-    """"Only 30 bags" where 50 are asked for. A model does not always see it."""
+def only_a_few(said: str, asked: float, sums: tuple[float, ...] = ()) -> bool:
+    """"Only 30 bags" where 50 are asked for. A model does not always see it. "Just one thing" and a price are no quantity."""
     words = plain_words(said)
     for at, word in enumerate(words):
         if any(word == start or (not start.isascii() and word.startswith(start)) for start in FEW["only"]):
             for place in (at + 1, at - 1, at - 2):
                 behind = words[place + 1 : place + 2] if place >= 0 else []
-                if 0 <= place < len(words) and any(0 < one < asked for one in numbers(words[place])) and not any(one.startswith(FEW["other"]) for one in behind):
+                if 0 <= place < len(words) and any(1 < one < asked and one not in sums for one in numbers(words[place])) and not any(one.startswith(FEW["other"]) for one in behind):
                     return True
     return False
 
@@ -203,7 +203,8 @@ def heard_now(call: SupplierCall, said: str, shape: SupplierShape | None, today:
 
     found = understood(shape, said, today, call.step, call.heard) if shape else {}
     has_it = shape.has_it if shape else "no"
-    if only_a_few(said, asked) and found.get(STOCK, {}).get("is") != "no":
+    sums = [(call.heard.get(step, {}).get("paise") or 0) / 100 for step in (PRICE, CHARGE)] + ([shape.price_rupees, shape.charge_rupees] if shape else [])
+    if only_a_few(said, asked, tuple(sums)) and found.get(STOCK, {}).get("is") != "no":
         if call.step in (STOCK, RIGHT):
             return found | {STOCK: {"is": "some", "said": said}}, False
         has_it = "some"
@@ -321,16 +322,25 @@ def tax_in_part(words: list[str]) -> str:
     return "on_top" if on_top else "bill" if bill else "open"
 
 
+def says_more(said: str) -> bool:
+    """Whether something stands beside a yes and the tax. "Yes, GST extra, but in cash" is more than the known tax."""
+    parts = [part.split() for part in re.split(r"[,;।.!?\n]+", said.lower())]
+    return any(is_in(words, "but") or (len(words) > 3 and not tax_in(" ".join(words))) for words in parts)
+
+
 def condition_in(call: SupplierCall, shape: SupplierShape | None, tax: str, said: str) -> dict:
     """What they want beside the price, in their own words. A tax and another condition both stay."""
     kind, before = shape.condition if shape else "none", call.heard.get(CONDITION, {})
+    is_known = tax and kind in ("none", "other") and before.get(TAX) in (tax, "on_top")
+    is_more = is_known and says_more(said) and said.rstrip(" .।") not in before["said"]
     if tax and kind in ("none", "other"):
-        kind = TAX
-    if kind == "none" or (kind == TAX and before.get(TAX) in (tax, "on_top")):
+        kind = "other" if is_more else TAX
+    if kind == "none" or (is_known and not is_more):
         # A tax that is known already is no new condition.
         return {}
-    flag = {TAX: tax or before[TAX]} if tax or before.get(TAX) else {}
-    if before and before["is"] != kind and (before.get(TAX) or tax):
+    known = {tax, before.get(TAX)}
+    flag = {TAX: "on_top" if "on_top" in known else "open"} if any(known) else {}
+    if before and flag and (before["is"], kind) != (TAX, TAX):
         return {CONDITION: {"is": "other", "said": f"{before['said'].rstrip(' .।')}, {said}"[:LONGEST]} | flag}
     return {CONDITION: {"is": kind, "said": said} | flag}
 
