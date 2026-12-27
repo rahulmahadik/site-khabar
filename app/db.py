@@ -1,6 +1,7 @@
+import re
 from contextlib import contextmanager
 
-from sqlalchemy import UniqueConstraint, event, inspect, text
+from sqlalchemy import JSON, UniqueConstraint, event, inspect, null, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.schema import CreateTable
 from sqlmodel import SQLModel, create_engine
@@ -10,6 +11,8 @@ from app import models  # noqa: F401
 # A caller is waiting, and the phone agent gives up after ten seconds.
 WAIT_FOR_LOCK = 2
 KEPT_OPEN = 10
+# The default that marks a column as made optional by an older version, which did not know what to write there.
+UNKNOWN_HERE = "NULL"
 
 
 def make_engine(url: str, **options):
@@ -43,19 +46,15 @@ def all_or_nothing(engine):
 
 
 def match_columns(engine) -> None:
-    """Brings a database made by an older version up to date and keeps its records."""
+    """Brings a database made by an older version up to date and keeps its records, also what a newer version has added."""
     with all_or_nothing(engine) as connection:
         for table in SQLModel.metadata.sorted_tables:
-            present = {column["name"] for column in inspect(connection).get_columns(table.name)}
-            gone = present - set(table.columns.keys())
-            for index in inspect(connection).get_indexes(table.name):
-                # SQLite does not drop a column that an index still uses.
-                if gone & set(index["column_names"]):
-                    connection.execute(text(f"DROP INDEX {index['name']}"))
-            for name in gone:
-                connection.execute(text(f"ALTER TABLE {table.name} DROP COLUMN {name}"))
+            present = {column["name"]: column for column in inspect(connection).get_columns(table.name)}
             for column in table.columns:
                 if column.name in present:
+                    # Two empty ones would be the same where each has to be different.
+                    if present[column.name]["default"] == UNKNOWN_HERE and not column.nullable and not column.unique:
+                        fill(connection, column)
                     continue
                 kind = column.type.compile(engine.dialect)
                 of_site = column.name == "site_id"
@@ -67,31 +66,55 @@ def match_columns(engine) -> None:
                     connection.execute(text(first))
 
 
+def fill(connection, column) -> None:
+    """An older version that did not know this column has left it empty in the records it wrote."""
+    default = column.default
+    if default is None:
+        value = [] if isinstance(column.type, JSON) else ""
+    else:
+        value = default.arg(None) if default.is_callable else default.arg
+    connection.execute(column.table.update().where(column.is_(null())).values({column.name: value}))
+
+
 def keys_of(table) -> set[frozenset[str]]:
     unique = [rule for rule in table.constraints if isinstance(rule, UniqueConstraint)]
     return {frozenset(rule.columns.keys()) for rule in (table.primary_key, *unique)}
 
 
 def match_keys(engine) -> None:
-    """SQLite cannot change a key or make a column optional, so such a table is copied into a new one."""
-    present = inspect(engine)
+    """SQLite cannot change a key or make a column optional, so such a table is copied into a new one.
+    Columns that only a newer version knows go with it. They have to be optional, because nothing is written into them here."""
+    present, quoted = inspect(engine), engine.dialect.identifier_preparer.quote
     for table in SQLModel.metadata.sorted_tables:
         name = table.name
         old = [present.get_pk_constraint(name)["constrained_columns"]]
         old += [rule["column_names"] for rule in present.get_unique_constraints(name)]
-        optional = {column["name"] for column in present.get_columns(name) if column["nullable"]}
+        columns = present.get_columns(name)
+        optional = {column["name"] for column in columns if column["nullable"]}
+        newer = {column["name"]: column["type"] for column in columns if column["name"] not in table.columns}
+        needed = {column.name for column in table.columns if column.nullable} | set(newer)
         same_keys = {frozenset(columns) for columns in old} == keys_of(table)
-        if same_keys and optional >= {column.name for column in table.columns if column.nullable}:
+        if same_keys and optional >= needed:
             continue
         create = str(CreateTable(table).compile(engine)).replace(f"TABLE {name} ", f"TABLE new_{name} ", 1)
-        columns = ", ".join(table.columns.keys())
+        for column in optional & set(table.columns.keys()):
+            # Some records may have nothing there already.
+            create = re.sub(rf'(\n\t"?{column}"? .*) NOT NULL', r"\1", create)
+        leads_to = {
+            key["constrained_columns"][0]: f" REFERENCES {quoted(key['referred_table'])} ({quoted(key['referred_columns'][0])})"
+            for key in present.get_foreign_keys(name) if len(key["constrained_columns"]) == 1
+        }
+        kept = ", ".join(map(quoted, [*table.columns.keys(), *newer]))
         with engine.connect() as connection:
             connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
             connection.commit()
             with connection.begin():
                 connection.exec_driver_sql("BEGIN IMMEDIATE")
                 connection.exec_driver_sql(create)
-                connection.exec_driver_sql(f"INSERT INTO new_{name} ({columns}) SELECT {columns} FROM {name}")
+                for column, kind in newer.items():
+                    added = f"{quoted(column)} {kind.compile(engine.dialect)} DEFAULT {UNKNOWN_HERE}{leads_to.get(column, '')}"
+                    connection.exec_driver_sql(f"ALTER TABLE new_{name} ADD COLUMN {added}")
+                connection.exec_driver_sql(f"INSERT INTO new_{name} ({kept}) SELECT {kept} FROM {name}")
                 connection.exec_driver_sql(f"DROP TABLE {name}")
                 connection.exec_driver_sql(f"ALTER TABLE new_{name} RENAME TO {name}")
             connection.exec_driver_sql("PRAGMA foreign_keys=ON")
