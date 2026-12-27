@@ -101,7 +101,10 @@ class Api {
   }
 }
 
-/// The key of this phone, kept by Android in its own safe place.
+/// What the manager sees in the list of added phones.
+String get phoneName => defaultTargetPlatform == TargetPlatform.iOS ? 'iPhone' : 'Android';
+
+/// The key of this phone, kept by the phone in its own safe place.
 class Kept {
   static const _safe = FlutterSecureStorage();
 

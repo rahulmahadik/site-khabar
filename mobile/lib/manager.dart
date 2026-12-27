@@ -186,7 +186,7 @@ class _DemoScreenState extends State<DemoScreen> {
         await api.openDemo();
         home = ManagerHome(api: api);
       } else {
-        final added = await api.post('/api/worker-session', {'worker_id': worker['id'], 'phone': 'Android'});
+        final added = await api.post('/api/worker-session', {'worker_id': worker['id'], 'phone': phoneName});
         api.token = added['token'] as String;
         language = worker['language'] as String;
         home = WorkerHome(api: api, name: worker['name'] as String);

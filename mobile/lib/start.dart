@@ -46,7 +46,7 @@ class _FirstScreenState extends State<FirstScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Padding(padding: EdgeInsets.fromLTRB(6, 0, 6, room.maxHeight * .24), child: _title()),
+                        Padding(padding: EdgeInsets.fromLTRB(6, 0, 6, room.maxHeight * .185), child: _title()),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -187,7 +187,7 @@ class _ScanScreenState extends State<ScanScreen> {
     if (given == null) return;
     final api = Api(given.server);
     try {
-      final added = await api.post('/api/worker-session', {'code': given.code, 'phone': 'Android'});
+      final added = await api.post('/api/worker-session', {'code': given.code, 'phone': phoneName});
       api.token = added['token'] as String;
       await Kept.write(api, manager: false);
       final me = added['me'] as Map;

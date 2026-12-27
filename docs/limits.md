@@ -11,7 +11,7 @@ It is not an emergency service. In an emergency call 112.
 - It keeps records, not legal documents. Wages have no tax, provident fund or other deductions.
 - Asking suppliers is only in the demo, with sample suppliers and demo calls. No phone line is connected to it.
 - Sales: the agent knows only the facts sheet. Its sentences for buyers have not been checked by native speakers, and no real buyer has used it.
-- It suits a few sites, not a large company. There is no iPhone app.
+- It suits a few sites, not a large company.
 - Ask Site Khabar can be wrong in its words. The app checks that every number in an answer stands in the records or the guides, not that it stands in the right place, and not the words around it. A place can be translated wrongly. Look at the page named under the answer before you act.
 - Now and then it shows no answer, because a number in it was not in the records. It can mix in English words, and an answer can take more than 10 seconds.
 
@@ -20,7 +20,7 @@ It is not an emergency service. In an emergency call 112.
 - All testing is my own. No worker on a real site has used it yet.
 - Real phone calls: attendance with overtime, and a danger, in Hindi and Marathi.
 - The ten Indian languages: in the browser with the real models, but with computer-made speech. Real voices and a noisy site will be harder.
-- The [Android app](mobile.md): only on an emulator, with sample data. The pages: at phone and tablet sizes in a browser on a computer.
+- The [phone app](mobile.md): on an Android emulator and an iPhone simulator, with sample data. The pages: at phone and tablet sizes in a browser on a computer.
 
 **What has not been tried for real**
 

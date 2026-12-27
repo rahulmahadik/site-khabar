@@ -7,7 +7,7 @@
 | [Setup](setup.md) | Running it yourself, and changing the words |
 | [Phone agent](phone-agent.md) | Connecting your own Sarvam Voice Agent |
 | [Emergency calls](emergency-calls.md) | Setting them up, and trying them with only your own number |
-| [The Android app](mobile.md) | What the small app does, and how to build it |
+| [The phone app](mobile.md) | What the small app does, and how to build it |
 | [Calling a worker back](call-back.md) | Telling a worker the manager's answer by phone, and what it never does |
 | [Sales](sales.md) | Buyers who ask for a flat, in the browser or by phone |
 | [Ask Site Khabar](helper.md) | The managed agent that answers the manager's questions, and how to switch it on |

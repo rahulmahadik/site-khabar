@@ -1,8 +1,8 @@
-# The Android app
+# The phone app
 
 A small app for the few people who want one. Most workers need none: they call Site Khabar or use the browser. The app holds no rules of its own. It shows what the server says.
 
-There is no iPhone app. [Known limits](limits.md) says what is not tried yet.
+It is an Android app. The same code also runs in Apple's iPhone simulator, not yet on a real iPhone.
 
 ![Five screens of the app in front of a construction site at sunset](images/app-wide.webp)
 
@@ -37,7 +37,7 @@ The buttons are in the language chosen on the first page. What the server writes
 
 ## Safety
 
-- The key of a phone is kept in Android's own safe storage. The server keeps only a hash of it.
+- The key of a phone is kept in the safe storage of the phone. The server keeps only a hash of it.
 - The app talks only to a server with HTTPS, unless it is a test build.
 - A worker's phone sees the records of that one worker and nothing of the manager.
 - The app asks for the microphone and the camera, and for nothing else.

@@ -8,7 +8,7 @@
 ![Python 3.15](https://img.shields.io/badge/Python-3.15-1d2a45)
 ![FastAPI](https://img.shields.io/badge/FastAPI-1d2a45)
 ![SQLite](https://img.shields.io/badge/SQLite-1d2a45)
-![Flutter Android app](https://img.shields.io/badge/Flutter-Android%20app-1d2a45)
+![Flutter phone app](https://img.shields.io/badge/Flutter-phone%20app-1d2a45)
 [![MIT license](https://img.shields.io/badge/License-MIT-586679)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/rahulmahadik/site-khabar/main?label=Last%20commit&color=586679)](https://github.com/rahulmahadik/site-khabar/commits/main)
 
@@ -122,9 +122,9 @@ To speak freely, put a Sarvam API key in `.env`. [Setup](docs/setup.md) has the 
 
 My own small check in ten languages, with computer voices and typed words, on 25 and 26 December 2026. [How it was checked, and every miss](docs/how-well-it-works.md) · [Every claim with its limit](docs/proof.md)
 
-## Android app
+## Phone app
 
-For the worker and the manager. [What it does](docs/mobile.md)
+For the worker and the manager, on Android. An iPhone version runs in Apple's simulator. [What it does](docs/mobile.md)
 
 ![Five screens of the app: start, a talk, the worker's requests, Today and a request to answer](docs/images/app-wide.webp)
 
@@ -140,7 +140,7 @@ For the worker and the manager. [What it does](docs/mobile.md)
 
 **Tech stack:** Python, FastAPI, SQLite, HTMX, Tailwind CSS, Flutter and Sarvam AI.
 
-**Folders:** `app` the server and its pages · `mobile` the Android app · `docs` the guides · `evals` the checks of the models · `tests` the tests
+**Folders:** `app` the server and its pages · `mobile` the phone app · `docs` the guides · `evals` the checks of the models · `tests` the tests
 
 ## Limits
 

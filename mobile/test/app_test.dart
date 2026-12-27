@@ -475,57 +475,62 @@ void main() {
     expect(find.text('Safe'), findsNWidgets(2));
   });
 
+  /// Every page of the app with much on it, in the chosen language.
+  Map<String, Widget> fullPages() {
+    final answer = {
+      'kind': 'approved', 'words': 'Come on Monday', 'will_hear': t('scan'), 'can_call': true, 'why_not': t('swipe'), 'pretended': false,
+      'call': 'Not called', 'call_key': '', 'tries': 0, 'said': {'text': 'All right', 'original': t('say_need')},
+    };
+    final api = Api(
+      'https://a.example',
+      client: MockClient(
+        (request) async => json(switch (request.url.path) {
+          '/api/me/requests' => {
+            'requests': [
+              {...wish(1, amount: 200000), 'text': 'x', 'seen': true, 'status': 'refused', 'reason': t('say_need')},
+              {...wish(2, days: 3), 'text': 'x', 'seen': false, 'question': t('scan')},
+            ],
+          },
+          '/api/me/pay' => {
+            'known': true, 'month': '2026-12-01', 'today': '2026-12-26', 'pay_day': '2027-01-07', 'earned_paise': 123456700, 'balance_paise': 103450000,
+            'days': [for (var day = 1; day < 25; day++) {'day': '2026-12-${'$day'.padLeft(2, '0')}', 'half_days': day % 7 == 0 ? 1 : 2, 'overtime_minutes': day.isEven ? 90 : 0}],
+            'leave': [{'from': '2026-12-25', 'to': '2026-12-25'}],
+            'advances': [{'day': '2026-12-12', 'amount_paise': 200000}],
+          },
+          '/api/requests' => {'requests': [wish(1, amount: 200000), wish(2, days: 3, question: t('scan')), wish(3, amount: 50000, status: 'approved')]},
+          '/api/requests/1' => {'id': 1, 'status': 'approved', 'answer': answer},
+          '/api/dangers' => {
+            'dangers': [{'id': 1, 'state': 'live', 'hurt': false, 'words': {'text': t('not_reached'), 'original': ''}, 'told_by': ['Venkateswaran, ID 2001']}],
+            'to_confirm': [1],
+          },
+          '/api/today' => {
+            'day': '2026-12-26', 'site': 'Site 1', 'workers': 8, 'here': [{'id': 1, 'name': 'A', 'half_days': 2}], 'roll_call_is_on': true,
+            'numbers': [for (final about in ['present', 'issues', 'requests', 'overtime']) {'about': about, 'values': [90, 630]}],
+          },
+          _ => {
+            'alert': {'text': t('scan'), 'on': false, 'at': '2026-12-26T04:00:00'},
+            'people': [for (final (i, state) in ['needs_help', 'unclear', 'no_answer', 'waiting', 'safe'].indexed) {'id': i + 1, 'name': 'Venkateswaran', 'status': state, 'said': t('say_need'), 'floor': '2'}],
+          },
+        }),
+      ),
+    );
+    return {
+      'start': FirstScreen(message: t('switched_off')),
+      'sign in': const ManagerSignIn(),
+      'demo': DemoScreen(server: 'https://a.example', workers: [wish(1)..addAll({'name': 'Venkateswaran', 'language_name': 'Malayalam'})]),
+      'my requests': RequestsScreen(api: api, play: (_) async {}),
+      'my pay': PayScreen(api: api),
+      'requests': AskedScreen(api: api, dictation: Dictation(api)),
+      'answer': AnswerScreen(api: api, request: wish(1, amount: 200000)),
+      'roll call': RollCallScreen(api: api),
+      'today': TodayScreen(api: api, onEveryone: () {}),
+    };
+  }
+
   for (final code in ['en-IN', 'hi-IN', 'mr-IN', 'bn-IN', 'gu-IN', 'pa-IN', 'od-IN', 'ta-IN', 'te-IN', 'kn-IN', 'ml-IN']) {
     testWidgets('every page fits a small phone with large letters in $code', (tester) async {
       language = code;
-      final answer = {
-        'kind': 'approved', 'words': 'Come on Monday', 'will_hear': t('scan'), 'can_call': true, 'why_not': t('swipe'), 'pretended': false,
-        'call': 'Not called', 'call_key': '', 'tries': 0, 'said': {'text': 'All right', 'original': t('say_need')},
-      };
-      final api = Api(
-        'https://a.example',
-        client: MockClient(
-          (request) async => json(switch (request.url.path) {
-            '/api/me/requests' => {
-              'requests': [
-                {...wish(1, amount: 200000), 'text': 'x', 'seen': true, 'status': 'refused', 'reason': t('say_need')},
-                {...wish(2, days: 3), 'text': 'x', 'seen': false, 'question': t('scan')},
-              ],
-            },
-            '/api/me/pay' => {
-              'known': true, 'month': '2026-12-01', 'today': '2026-12-26', 'pay_day': '2027-01-07', 'earned_paise': 123456700, 'balance_paise': 103450000,
-              'days': [for (var day = 1; day < 25; day++) {'day': '2026-12-${'$day'.padLeft(2, '0')}', 'half_days': day % 7 == 0 ? 1 : 2, 'overtime_minutes': day.isEven ? 90 : 0}],
-              'leave': [{'from': '2026-12-25', 'to': '2026-12-25'}],
-              'advances': [{'day': '2026-12-12', 'amount_paise': 200000}],
-            },
-            '/api/requests' => {'requests': [wish(1, amount: 200000), wish(2, days: 3, question: t('scan')), wish(3, amount: 50000, status: 'approved')]},
-            '/api/requests/1' => {'id': 1, 'status': 'approved', 'answer': answer},
-            '/api/dangers' => {
-              'dangers': [{'id': 1, 'state': 'live', 'hurt': false, 'words': {'text': t('not_reached'), 'original': ''}, 'told_by': ['Venkateswaran, ID 2001']}],
-              'to_confirm': [1],
-            },
-            '/api/today' => {
-              'day': '2026-12-26', 'site': 'Site 1', 'workers': 8, 'here': [{'id': 1, 'name': 'A', 'half_days': 2}], 'roll_call_is_on': true,
-              'numbers': [for (final about in ['present', 'issues', 'requests', 'overtime']) {'about': about, 'values': [90, 630]}],
-            },
-            _ => {
-              'alert': {'text': t('scan'), 'on': false, 'at': '2026-12-26T04:00:00'},
-              'people': [for (final (i, state) in ['needs_help', 'unclear', 'no_answer', 'waiting', 'safe'].indexed) {'id': i + 1, 'name': 'Venkateswaran', 'status': state, 'said': t('say_need'), 'floor': '2'}],
-            },
-          }),
-        ),
-      );
-      final pages = {
-        'start': FirstScreen(message: t('switched_off')),
-        'sign in': const ManagerSignIn(),
-        'demo': DemoScreen(server: 'https://a.example', workers: [wish(1)..addAll({'name': 'Venkateswaran', 'language_name': 'Malayalam'})]),
-        'my requests': RequestsScreen(api: api, play: (_) async {}),
-        'my pay': PayScreen(api: api),
-        'requests': AskedScreen(api: api, dictation: Dictation(api)),
-        'answer': AnswerScreen(api: api, request: wish(1, amount: 200000)),
-        'roll call': RollCallScreen(api: api),
-        'today': TodayScreen(api: api, onEveryone: () {}),
-      };
+      final pages = fullPages();
       for (final MapEntry(key: name, value: page) in pages.entries) {
         await open(tester, page, width: 320, letters: 1.5);
         expect(tester.takeException(), isNull, reason: '$name in $code');
@@ -541,4 +546,28 @@ void main() {
       }
     });
   }
+
+  testWidgets('no page stands under the clock or the bar of an iPhone', (tester) async {
+    // An iPhone of 393 by 852 points with an island above and a bar below.
+    const above = 59.0, below = 34.0;
+    for (final MapEntry(key: name, value: page) in fullPages().entries) {
+      tester.view.physicalSize = const Size(393 * 3, 852 * 3);
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = tester.view.viewPadding = const FakeViewPadding(top: above * 3, bottom: below * 3);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: look(),
+          home: Builder(builder: (context) => MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: Scaffold(body: page))),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: name);
+      for (final words in find.byType(Text).hitTestable().evaluate()) {
+        final box = words.renderObject! as RenderBox;
+        expect(box.localToGlobal(Offset.zero).dy, greaterThanOrEqualTo(above), reason: '$name: ${words.widget}');
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 }

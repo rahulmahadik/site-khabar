@@ -234,9 +234,17 @@ class TalkScreen extends StatelessWidget {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
                     children: [
-                      Padding(
-                        padding: EdgeInsets.only(left: 4, right: corner == null ? 0 : 62, bottom: 10),
-                        child: now == null ? _Hello(part, name) : _said(now['said'] as String),
+                      // The button moves with the talk, so it never lies over the words.
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            alignment: Alignment.topLeft,
+                            padding: EdgeInsets.only(left: 4, right: corner == null ? 0 : 62, bottom: 10),
+                            child: now == null ? _Hello(part, name) : _said(now['said'] as String),
+                          ),
+                          if (corner != null) Positioned(top: 0, right: -4, child: corner!),
+                        ],
                       ),
                       if (now != null) _Reply(now['reply'] as String, danger: talk.danger),
                       if (now != null) ..._records(now),
@@ -262,7 +270,6 @@ class TalkScreen extends StatelessWidget {
               ],
             ),
           ),
-          if (corner != null) Positioned(top: MediaQuery.paddingOf(context).top + 10, right: 14, child: corner!),
         ],
       );
     },
