@@ -4,13 +4,16 @@ import re
 
 from playwright.sync_api import expect
 
+from app.deps import site_now
 from tests.test_phone_screens import MICROPHONE, chrome, open_at, site  # noqa: F401
 from tests.test_phone_talk import WRONG
 
 FULL_DAY = {"day": "today", "part": "full", "overtime_said": True, "overtime_hours": 2, "overtime_minutes": 0}
 
 
-def test_what_was_noted_is_in_sight_and_home_asks_before_it_leaves(open_at, site):  # noqa: F811
+def test_what_was_noted_is_in_sight_and_home_asks_before_it_leaves(open_at, site, monkeypatch):  # noqa: F811
+    # Just after midnight "today" is the day before, and that one is already in the book of the sample.
+    monkeypatch.setitem(site[1].dependency_overrides, site_now, lambda: site_now().replace(hour=15, minute=0))
     site[1].state.sarvam.script = {"said": "पूरा दिन और दो घंटे ओवरटाइम", "attendance": 0.95}
     site[1].state.sarvam.records = [FULL_DAY]
     page = open_at(360, 640)
