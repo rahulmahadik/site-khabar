@@ -216,7 +216,7 @@ def show_ask(request: Request, session: Session, report: Report, pick: int = 0, 
     orders = [call for call in calls if call.kind == "order"]
     for one in cards:
         # They were asked for the order later than this answer, and said something else then.
-        one["since"] = next((news(request, call) for call in reversed(orders) if call.supplier_id == one["call"].supplier_id and call.id > one["call"].id), None)
+        one["since"] = next((news(request, call) for call in reversed(orders) if call.supplier_id == one["call"].supplier_id and call.created_at >= one["call"].created_at), None)
     page = {
         "report": report, "worker": session.get(Worker, report.worker_id), "ask": ask, "cards": cards, "chosen": chosen,
         "order": orders[-1] if orders else None, "order_state": order_state(ask, orders[-1]) if orders else None,
@@ -513,7 +513,7 @@ def play(
     """The visitor plays the supplier in their own words. It takes the same way as every call, only the phone is missing."""
     ask = session.get(SupplyAsk, call.ask_id)
     if act == "again" and call.kind == "ask" and ask.state == "asking" and call.step == OVER and call.status != "no_calls":
-        call.status, call.step, call.heard, call.talk, call.confirmed = "waiting", "", {}, [], False
+        call.status, call.step, call.heard, call.talk, call.confirmed, call.created_at = "waiting", "", {}, [], False, now
     elif act == "pick_up" and call.status == "waiting":
         supplier_talk.begin(session, call)
     elif (act in ("no_answer", "busy") and call.status == "waiting") or (act == "hang_up" and call.status == "calling"):
@@ -556,6 +556,12 @@ def same_thing(one: str, other: str) -> bool:
 
 def orders_of(session: Session, names: list[str]) -> list[SupplyAsk]:
     return [ask for ask in waiting_orders(session) if any(same_thing(ask.item, name) for name in names)]
+
+
+def on_order(session: Session, name: str) -> list[SupplyAsk]:
+    """For a line of the stock only the very same name counts. White cement is not cement."""
+    plain = name.strip().lower().removesuffix("s")
+    return [ask for ask in waiting_orders(session) if ask.item.strip().lower().removesuffix("s") == plain]
 
 
 def order_for(session: Session, supplier: str, names: list[str]) -> SupplyAsk | None:

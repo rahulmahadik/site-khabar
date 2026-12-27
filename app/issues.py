@@ -12,7 +12,7 @@ from app.auth import signed_in, staff_only
 from app.callers import given_by, names_of, with_giver
 from app.deps import Db, Now, follow_up
 from app.export import csv_file
-from app.models import Alert, Report, Worker
+from app.models import Alert, Answer, Report, Worker
 from app.rules import site_day
 from app.templating import templates, today_at
 from app.topics import ISSUES, LABELS
@@ -129,6 +129,13 @@ def decide_alert(
     return undo.offer(request, step, what, today_at(request))
 
 
+def step_of(session: Session, report_id: int) -> undo.Step:
+    """The issue, the same one told by others, and what was written to the worker before. That stays when this is undone."""
+    step, joined = undo.Step(session), select(Report.id).where(or_(Report.id == report_id, Report.same_as == report_id))
+    step.watch((Report, Report.id.in_(joined)), (Answer, Answer.report_id.in_(joined)))
+    return step
+
+
 @router.post("/{report_id}", dependencies=[Depends(staff_only)])
 def move(request: Request, session: Db, now: Now, who: Who, report_id: int, status: Annotated[Status, Form()], topic: Topic = "all", show: Status = "open"):
     report = session.get(Report, report_id)
@@ -137,8 +144,7 @@ def move(request: Request, session: Db, now: Now, who: Who, report_id: int, stat
     # Back to the list that the person was in.
     back = f"/issues?topic={topic}&show={show}"
     if report.status != status:
-        step = undo.Step(session)
-        step.watch((Report, or_(Report.id == report_id, Report.same_as == report_id)))
+        step = step_of(session, report_id)
         worker = given_by(report, session.get(Worker, report.worker_id) if report.worker_id else None)
         teller = session.get(Worker, report.reported_by) if report.reported_by else None
         label = f"{TOPICS[report.topic].lower()} issue from {names_of(teller, worker)}"
@@ -163,8 +169,7 @@ def never_an_issue(request: Request, session: Db, now: Now, who: Who, report_id:
     report = session.get(Report, report_id)
     if report is None or report.topic not in TOPICS or report.danger or report.status != "open" or not report.worker_id:
         raise HTTPException(404, "No such issue")
-    step = undo.Step(session)
-    step.watch((Report, or_(Report.id == report_id, Report.same_as == report_id)))
+    step = step_of(session, report_id)
     records.cancel(session, session.get(Worker, report.worker_id), report, now, who)
     session.commit()
     return undo.offer(request, step, f"Took an issue off the list: {records.describe(report)}", "/issues")

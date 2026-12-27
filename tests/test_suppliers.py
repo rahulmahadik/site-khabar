@@ -3,7 +3,7 @@
 import json
 import re
 import tomllib
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -329,7 +329,7 @@ def test_nothing_is_ordered_when_it_has_run_out(demo, play, db):
     assert play("कल माल नहीं है", call_id=order.id, has_it="no", day="tomorrow").status == "changed"
 
 
-GONE = ["अरे रुको, सीमेंट तो ख़त्म हो गया, अभी नहीं है", "माल ख़त्म हो गया", "सिमेंट संपलं", "Sorry, the cement is finished", "Wait, we have run out of cement", "అయ్యో, సిమెంట్ అయిపోయింది", "সিমেন্ট শেষ হয়ে গেছে"]
+GONE = ["अरे रुको, सीमेंट तो ख़त्म हो गया, अभी नहीं है", "माल ख़त्म हो गया", "सिमेंट संपलं", "Sorry, the cement is finished", "Wait, we have run out of cement", "सीमेंट नहीं बचा", "स्टॉक खाली है", "The cement is out of stock", "అయ్యో, సిమెంట్ అయిపోయింది", "সিমেন্ট শেষ হয়ে গেছে"]
 
 
 @pytest.mark.parametrize("said", GONE)
@@ -342,10 +342,47 @@ def test_it_can_run_out_at_any_question(play, said, before):
 @pytest.mark.parametrize("said", [
     "सीमेंट ख़त्म हो गया क्या?", "अगर माल ख़त्म हो गया तो बताऊँगा", "रेत ख़त्म हो गई", "जल्दी लो, माल ख़त्म हो जाएगा", "काम ख़त्म हो गया", "सीमेंट की कमी नहीं है",
     "सीमेंट ख़त्म हो गया था, अब आ गया", "It has not run out", "सीमेंट का अलग चार्ज नहीं है", "सीमेंट ख़त्म है, कल आएगा",
+    "सीमेंट का पुराना रेट खत्म हो गया, अब 400 है", "माल अभी यहाँ नहीं है, गोदाम में है", "సరే, అయిపోయింది", "சரி, முடிஞ்சிடுச்சு", "सिमेंट संपलं नाही, पाठवतो", "Yes, the cement loading is finished",
+    "સિમેન્ટ ખલાસ થઈ ગયો નથી", "सीमेंट खत्म हो गया ऐसा नहीं है", "cement never ran out here", "सीमेंट की लोडिंग खत्म हो गई", "दूसरों का माल खत्म हो गया, मेरे पास है", "सीमेंट आज नहीं है, परसों दे दूँगा",
 ])
 def test_what_only_sounds_like_run_out_does_not_end_the_call(play, said):
     play("है", has_it="yes")
     assert not has_run_out(said, "सीमेंट, 50 बोरी") and play(said, has_it="no").status == "calling"
+
+
+@pytest.mark.parametrize(("said", "has_it"), [("पुराना माल खत्म हो गया, नया 400 का है", "not_said"), ("सीमेंट आज नहीं है, परसों दे दूँगा", "no"), ("We have no cement", "no")])
+def test_what_may_mean_none_left_is_asked(play, said, has_it):
+    play("है, कल", has_it="yes", day="tomorrow")
+    call = play(said, has_it=has_it, vague=True)
+    assert (call.status, call.step, "stock" in call.heard) == ("calling", "stock", False)
+    call = play("हाँ")
+    assert (call.step, call.heard["stock"]["is"], "day" in call.heard) == ("price", "yes", True)
+
+
+def test_a_yes_beside_run_out_is_asked_again_before_anything_is_ordered(demo, play, db):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ")
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    assert play("हाँ, पर माल ख़त्म हो गया", call_id=order.id, right="yes").status == "calling"
+    assert play("हाँ", call_id=order.id).status == "ordered"
+
+
+def test_a_newer_answer_takes_the_difference_away(demo, need, play, db):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ")
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    play("अब 400 की बोरी है", call_id=order.id, right="no", price_rupees=400, price_for="one")
+    assert demo.get(f"/suppliers/ask/{need.id}").text.count("Different in the order call") == 2
+    order = db.get(SupplierCall, order.id)
+    order.created_at -= timedelta(minutes=5)
+    db.add(order)
+    db.commit()
+    play(act="again")
+    assert demo.get(f"/suppliers/ask/{need.id}").text.count("Different in the order call") == 1
 
 
 def test_the_order_page_says_what_changed(demo, need, play, db):
@@ -371,7 +408,7 @@ def test_the_order_call_can_hear_that_it_has_run_out(demo, play, db):
 
 
 def test_an_order_is_seen_in_stock_and_in_the_khabar(demo, play, db):
-    db.add(StockItem(name="Cement", unit="bags", low_at=20))
+    db.add_all([StockItem(name=name, unit="bags", low_at=20) for name in ("Cement", "White cement")])
     db.commit()
     play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
     call = play("हाँ")
@@ -380,7 +417,8 @@ def test_an_order_is_seen_in_stock_and_in_the_khabar(demo, play, db):
     order = rows(db, SupplierCall)[-1]
     play(act="pick_up", call_id=order.id)
     assert play("हाँ", call_id=order.id).status == "ordered"
-    assert "Ordered</span>: <span>Cement, 50 bags" in demo.get("/stock").text and "50 bags ordered" in demo.get("/khabar").text
+    assert "Ordered</span>: <span>Cement, 50 bags" in demo.get("/stock").text
+    assert demo.get("/stock").text.count("Ordered</span>") == 1 and demo.get("/khabar").text.count("50 bags ordered") >= 1
 
 
 def test_a_new_price_as_high_as_the_delivery_is_still_a_new_price(demo, play, db):

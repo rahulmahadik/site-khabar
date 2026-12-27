@@ -76,7 +76,7 @@ gu-IN = ["ખલાસ"]
 
 # A supplier has none left. It is only looked for in their words, beside the material, so the words for "finished" count too.
 [sold_out]
-hi-IN = ["खत्म हो गय", "खत्म हो गई", "खत्म हो गए", "खत्म हो चुक", "खत्म है", "खत्म हुआ", "खतम हो गय", "खतम हो गई", "खतम हो गए", "खतम है", "बिक गय", "बिक गई", "khatam ho gaya", "khatam ho gayi", "khatam hai", "khatm ho gaya"]
+hi-IN = ["खत्म हो गय", "खत्म हो गई", "खत्म हो गए", "खत्म हो चुक", "खत्म है", "खत्म हुआ", "खतम हो गय", "खतम हो गई", "खतम हो गए", "खतम है", "बिक गय", "बिक गई", "नही बचा", "नही बची", "बचा नही है", "बची नही है", "खाली है", "khatam ho gaya", "khatam ho gayi", "khatam hai", "khatm ho gaya"]
 mr-IN = ["संपल"]
 bn-IN = ["শেষ হয়ে গেছে", "শেষ হয়ে গেল", "শেষ হয়ে গিয়েছে", "ফুরিয়ে গেছে", "ফুরিয়ে গেল"]
 od-IN = ["ସରିଗଲା", "ସରି ଗଲା", "ସରିଯାଇଛି", "ସରି ଯାଇଛି", "ଶେଷ ହୋଇଗଲା", "ଶେଷ ହୋଇଯାଇଛି"]
@@ -86,7 +86,11 @@ kn-IN = ["ಖಾಲಿ ಆಯ್ತ", "ಖಾಲಿ ಆಗಿದೆ=", "ಖಾ�
 pa-IN = ["ਮੁੱਕ ਗ", "ਖਤਮ ਹੋ ਗ"]
 gu-IN = ["ખલાસ થઈ ગ", "ખતમ થઈ ગ", "ખૂટી ગ", "પતી ગ"]
 ml-IN = ["തീർന്നു=", "തീർന്നുപോയി=", "തീർന്നു പോയി="]
-en-IN = ["ran out", "has run out", "have run out", "ve run out", "s run out", "sold out", "is finished", "all gone"]
+en-IN = ["ran out", "has run out", "have run out", "ve run out", "s run out", "sold out", "is finished", "all gone", "is over", "out of stock"]
+
+# Behind "it has run out" these turn it around.
+[not]
+words = "नही नाही नथी নেই না হয়নি ਨਹੀ નથી નહી இல்ல இல்லை లేదు కాలేదు ಇಲ್ಲ ഇല്ല ନାହି not never"
 
 # What a supplier calls the goods, beside their names.
 [stock]

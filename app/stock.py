@@ -88,7 +88,7 @@ def show(request: Request, session: Session, status: int = 200, **more):
         select(Challan).where(Challan.state.in_(("reading", "ready"))).order_by(Challan.created_at)
     ).all()
     listed = levels(session)
-    ordered = {level["item"].id: [supplier_talk.ask_text(ask) for ask in suppliers.orders_of(session, [level["item"].name])] for level in listed}
+    ordered = {level["item"].id: [supplier_talk.ask_text(ask) for ask in suppliers.on_order(session, level["item"].name)] for level in listed}
     page = {"levels": listed, "ordered": ordered, "recent": recent, "waiting": waiting, "deliveries": deliveries(session), "given": {}, "problems": {}}
     return templates.TemplateResponse(request, "stock.html", page | more, status_code=status)
 

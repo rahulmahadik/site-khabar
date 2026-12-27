@@ -4,7 +4,7 @@ import pytest
 from sqlmodel import select
 
 from app import undo
-from app.models import Alert, Attendance, Change, DayTimes, PlanLine, Report, Review, Ride
+from app.models import Alert, Answer, Attendance, Change, DayTimes, PlanLine, Report, Review, Ride
 from tests.conftest import FRIDAY, PASSWORD, PIN, SUPERVISOR, sign_in_as
 
 TODAY = FRIDAY.date()
@@ -52,6 +52,19 @@ def test_a_closed_issue_opens_again_and_the_older_undo_is_gone(client, db):
     assert "to closed" in page and "Marked a danger report as handled" not in page
     client.post("/undo")
     assert everything(db) == before
+
+
+@pytest.mark.parametrize("step", ["", "/mistake"])
+def test_what_the_manager_wrote_before_stays(client, db, step):
+    db.add(Report(draft_id="1", worker_id=1, topic="tools", summary="The drill is broken", routed_to="manager", said="x", compared=True))
+    db.commit()
+    number = db.exec(select(Report.id)).one()
+    client.post(f"/answers/report/{number}", data={"decision": "question", "words": "Which drill?"})
+    written = len(db.exec(select(Answer)).all())
+    client.post(f"/issues/{number}{step}", data={"status": "in_progress"})
+    assert client.post("/undo").status_code == 200
+    db.expire_all()
+    assert written == 1 and len(db.exec(select(Answer)).all()) == 1
 
 
 @pytest.mark.parametrize("decision", ["approved", "refused"])

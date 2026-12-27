@@ -179,15 +179,24 @@ def understood(shape: SupplierShape, said: str, today: date, step: str, known: d
     return {step: given | {"said": said} for step, given in found.items()}
 
 
-def heard_now(call: SupplierCall, said: str, shape: SupplierShape | None, today: date) -> dict:
-    """That it has run out counts at every step, not only when the stock is asked about, and without a model too."""
-    # The words for goods need the reports, and those need this page's orders.
-    from app.missing import has_run_out
+def heard_now(call: SupplierCall, said: str, shape: SupplierShape | None, today: date) -> tuple[dict, bool]:
+    """What they answered, and whether it can also mean that nothing is left. That can come at every step, not only when the
+    stock is asked about. It counts if plain code hears it and the model does not see it differently. Else it is asked."""
+    # The words for goods need the reports, and those need the orders.
+    from app.missing import has_run_out, may_have_run_out
 
     found = understood(shape, said, today, call.step, call.heard) if shape else {}
-    if not (shape and shape.has_it in ("yes", "some")) and has_run_out(said, call.what):
-        found[STOCK] = {"is": "no", "said": said}
-    return found
+    has_it = shape.has_it if shape else "no"
+    if has_it in ("yes", "some") or STOCK in found:
+        return found, False
+    if has_run_out(said, call.what):
+        return (found, True) if has_it == "not_said" else (found | {STOCK: {"is": "no", "said": said}}, False)
+    return found, bool(shape) and has_it == "no" and call.step not in found and may_have_run_out(said, call.what)
+
+
+def without_a_yes(shape: SupplierShape) -> SupplierShape:
+    """"Yes, but the cement is finished" orders nothing and confirms nothing. It is read out once more."""
+    return shape.model_copy(update={"right": "not_said"}) if shape.right == "yes" else shape
 
 
 def is_for_the_truck(shape: SupplierShape, said: str, step: str, price: dict) -> bool:
@@ -263,12 +272,17 @@ def answer(session: Session, call: SupplierCall, said: str, shape: SupplierShape
             # It is said once, in the question that follows.
             refused = ""
         return refused + hear_order(session, call, said, shape, today)
-    found = heard_now(call, said, shape, today)
+    found, may_be_gone = heard_now(call, said, shape, today)
     if call.step == RIGHT:
+        shape = without_a_yes(shape) if may_be_gone else shape
         return refused + hear_right(call, said, shape, found, sums_of(session, call))
     if found.get(STOCK, {}).get("is") == "no":
         call.heard = call.heard | {STOCK: found[STOCK]}
         return over(call, "no_stock", "no_stock")
+    if may_be_gone and call.step != STOCK:
+        call.heard = {step: given for step, given in (call.heard | found).items() if step != STOCK}
+        call.step, call.misses = STOCK, 0
+        return refused + line(call.language, STOCK)
     if call.step in found:
         call.misses = 0
     elif not (refused and not call.misses):
@@ -312,7 +326,8 @@ def differs(given: dict, before: dict) -> bool:
 
 def hear_order(session: Session, call: SupplierCall, said: str, shape: SupplierShape | None, today: date) -> str:
     """Ordered only on a clear yes to exactly what the manager picked."""
-    found = heard_now(call, said, shape, today)
+    found, may_be_gone = heard_now(call, said, shape, today)
+    shape = without_a_yes(shape) if may_be_gone else shape
     sums = sums_of(session, call)
     changed = changes(call, found, sums)
     if changed or (shape and (shape.right == "no" or shape.has_it == "no" or shape.vague or names_another_sum(shape, sums))):
