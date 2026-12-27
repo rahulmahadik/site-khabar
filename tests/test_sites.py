@@ -32,7 +32,7 @@ from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as
 TODAY = FRIDAY.date()
 MARK = "Peepal"
 PAGES = [
-    "/", "/board", "/summary", "/attendance", "/review", "/review?show=approved", "/plan", "/requests",
+    "/", "/board", "/summary", "/attendance", "/review", "/review?show=approved", "/plan", "/work-round", "/requests",
     "/requests?show=approved", "/workers", "/wages", "/issues", "/issues?status=closed", "/reports", "/stock",
     "/gear", "/announcements", "/sales", "/voice", "/calls", "/changes", "/print/week", "/search?q=peepal", "/emergency", "/help",
     "/issues/export.csv", "/reports/export.csv", "/gear/export.csv", "/attendance/export.csv?start=2026-12-01&end=2026-12-31", "/wages/export.csv",

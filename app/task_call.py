@@ -79,13 +79,15 @@ def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
     except SarvamUnavailable:
         return stored(one, said, has_danger_words)
     state = next((state for state, chance in answers["state"].items() if chance >= SURE and state != "unclear"), "")
-    # Neither a bare yes nor words that only sound like it are a finished task.
-    if state == DONE and (plain_yes(said) or sounds_unsure(said, language) or (one and one["is"] != DONE)):
+    # Words that only sound like it are no finished task.
+    # "The sand is finished" is not the work.
+    is_material = answers["material"] >= LIKELY
+    if state == DONE and (sounds_unsure(said, language) or is_material or (one and one["is"] != DONE)):
         state = ""
     return Heard(
         state, has_danger_words or is_danger(answers), sounds_hurt(answers, said) or has_danger_words,
         answers["no_calls"] >= SURE or bool(one and one["is"] == "no_calls"),
-        answers["again"] >= SURE, answers["material"] >= LIKELY, answers["why"] >= LIKELY,
+        answers["again"] >= SURE, is_material, answers["why"] >= LIKELY,
     )
 
 
@@ -257,7 +259,9 @@ def hear(session: Session, sarvam: Sarvam, call: TaskCall, said: str, now: datet
     if said and call_back.is_the_proof(worker, said):
         # It was sent once more, because the line that came back got lost.
         return "ask", the_task(call)
-    heard = Heard() if not said or only_a_filler(said) else understand(sarvam, said, call.language)
+    # A bare yes or no tells nothing about the work, and needs no model.
+    tells_nothing = not said or only_a_filler(said) or plain_yes(said) or plain_no(said)
+    heard = Heard() if tells_nothing else understand(sarvam, said, call.language)
     if heard.danger:
         return danger(session, sarvam, call, worker, said, heard, now)
     if heard.no_calls:
@@ -272,7 +276,8 @@ def turn_id(call: TaskCall, said: str) -> str:
 
 def the_task(call: TaskCall) -> str:
     key = {TELL: "tell", ASK: "ask", BOTH: "tell_and_ask"}[call.kind]
-    return line(call.language, key, task=call.spoken.strip(" .।"))
+    text = line(call.language, key, task=call.spoken.strip(" .।"))
+    return f"{text} {line(call.language, 'tell_question')}" if call.kind == TELL else text
 
 
 def tell(session: Session, call: TaskCall) -> tuple[str, str]:
@@ -311,6 +316,10 @@ def after_the_task(session, sarvam, call, worker, said, heard, now) -> tuple[str
     return over(session, call, line(call.language, "tell_bye"))
 
 
+def last_words(call: TaskCall, key: str, **values) -> str:
+    return f"{line(call.language, key, **values)} {line(call.language, 'bye')}"
+
+
 def hear_state(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]:
     if heard.state or heard.material:
         return settle(session, sarvam, call, worker, said, heard, now)
@@ -322,7 +331,7 @@ def hear_state(session, sarvam, call, worker, said, heard, now) -> tuple[str, st
         # From silence nothing is noted.
         return over(session, call, say(call.language, "goodbye", who=""))
     keep(call, "", TO_CHECK, now)
-    return over(session, call, line(call.language, TO_CHECK))
+    return over(session, call, last_words(call, TO_CHECK))
 
 
 def keep(call: TaskCall, said: str, state: str, now: datetime) -> None:
@@ -340,7 +349,7 @@ def settle(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]:
         same = (PlanLine.worker_id == call.worker_id, PlanLine.day == call.day, PlanLine.text == call.text)
         session.exec(update(PlanLine).where(*same, PlanLine.done_at.is_(None)).values(done_at=now, done_in_call=None))
         records.write_down(session, worker, BY_AGENT, f"{worker.label} said that their work is done")
-        return over(session, call, line(call.language, DONE))
+        return over(session, call, last_words(call, DONE))
     if heard.material and (offer := material_in(session, sarvam, call, worker, said, now)):
         call.offer, call.step = offer, "material"
         session.add(call)
@@ -348,7 +357,7 @@ def settle(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]:
         return "ask", line(call.language, "offer_material", what=what(call))
     if call.state == STUCK and not heard.why and not heard.material:
         return ask_why(session, call)
-    return over(session, call, line(call.language, call.state))
+    return over(session, call, last_words(call, call.state))
 
 
 def ask_why(session: Session, call: TaskCall) -> tuple[str, str]:
@@ -392,8 +401,8 @@ def hear_material(session, sarvam, call, worker, said, heard, now) -> tuple[str,
     """Only a clear yes makes a request. It then goes the normal way."""
     if not says_yes(sarvam, said):
         call.offer = []
-        return over(session, call, line(call.language, "material_not_asked"))
-    text = line(call.language, "material_asked", what=what(call))
+        return over(session, call, last_words(call, "material_not_asked"))
+    text = last_words(call, "material_asked", what=what(call))
     origin = records.Origin("phone", None, worker.phone)
     for number, fields in enumerate(call.offer):
         draft_id = str(uuid5(NAMESPACE_URL, f"task call {call.id} {len(call.tries)} {number}"))

@@ -11,7 +11,7 @@ from random import Random
 
 from sqlmodel import Session, delete, func, select, update
 
-from app import alarms, alerting, morning, rules, sample_week, sites, trends
+from app import alarms, alerting, morning, round_words, rules, sample_week, sites, trends
 from app.config import SITE_TIMEZONE
 from app.conversation import start_call, take_turn
 from app.languages import HINDI
@@ -45,6 +45,7 @@ from app.models import (
     StockItem,
     StockUpdate,
     Supplier,
+    TaskCall,
     Translation,
     Turn,
     Visit,
@@ -513,7 +514,29 @@ class Weeks:
                 self.session.add(PlanLine(**same, day=self.day(-1)))
             if line.worker_id in (2, 13):
                 line.done_at = self.at(0, 12)
+        self.add_round()
         self.noted(1, 18, f"Changed the plan for {self.day(-1):%d %b}, 9 lines", "supervisor")
+
+    def add_round(self) -> None:
+        """What came of the two calls about the work of today. Some tasks are left for the visitor to play."""
+        answers = {2: ("done", 0), 6: ("half", 0), SHIVANNA: ("stuck", 0), GANESH: ("not_started", 1), MURUGAN: ("unclear", 1)}
+        lines = {line.worker_id: line for line in self.session.exec(select(PlanLine).where(PlanLine.day == self.today))}
+        for minute, who in enumerate((2, IMRAN, 6, GANESH, MURUGAN, VENKAT, SHIVANNA)):
+            line, first, second = lines[who], self.at(0, 9, 10 + 3 * minute), self.at(0, 12 if who == 2 else 16, 3 * minute)
+            call = TaskCall(worker_id=who, day=self.today, text=line.text, spoken=line.spoken, language=self.workers[who].language, mode="demo", step="over", sent_at=first)
+            call.told, call.status = who != VENKAT, "no_answer" if who == VENKAT else "told"
+            call.tries = [{"at": first.isoformat(), "result": call.status}]
+            if who in answers:
+                kind, place = answers[who]
+                known = [[one for one in round_words.WORDS[language]["answers"] if one["is"] == kind][place] for language in (call.language, HINDI)]
+                call.kind, call.status, call.state = "ask", "answered", "to_check" if kind == "unclear" else kind
+                call.said, call.said_at = known[0]["says"], second
+                self.translate(known[0]["says"], known[1]["says"], known[0]["english"])
+            if who != IMRAN:
+                call.tries, call.sent_at = [*call.tries, {"at": second.isoformat(), "result": call.status}], second
+            if call.state == "done":
+                line.done_at = second
+            self.session.add(call)
 
     def add_blocked(self) -> None:
         self.session.add(Blocked(phone="+910000100088", blocked_by=WHO["manager"], created_at=self.at(21, 12)))

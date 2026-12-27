@@ -61,6 +61,7 @@ Everything is in one SQLite file.
 | `ownvoice` | Announcements in someone's own voice, with who agreed and when. Only while the announcement plays |
 | `emergency`, `emergencycall`, `emergencyattempt` | Alerts, and for each worker the result of the call, their words and the floor they named |
 | `answer` | What the manager answered or asked about a request, each try to call the worker, and what the worker said |
+| `taskcall` | For each task that was called about: the tries, how far it is, and what the worker said |
 | `translation` | A worker's words in the reader's language, so each is translated once |
 | `change` | Who changed what |
 | `alive`, `outage` | When the app was last running, and the times it was off or failing |

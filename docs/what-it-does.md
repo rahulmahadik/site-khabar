@@ -39,6 +39,7 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 - **Weekly and incident reports** to print.
 - **Emergency alert**, written once, checked in every language, then called out to approved workers, those on site first. Each one is asked "are you safe?", and only a clear yes counts. A test list can limit who is ever called. [Set it up](emergency-calls.md) and try it with your own phones first.
 - **Calling the worker back.** The manager adds a reason or a question to an answer and can press a button that lets the voice agent call the worker with it. It checks who picks up first. Off by default. [Set it up](call-back.md) and try it with your own phone first.
+- **The work round.** The supervisor says once who does what, in any of the eleven languages, and the agent reads it back before it saves. It can then tell each worker their task by phone, and call once more to ask how far it is. A task is done only if the worker says so. The calls are off by default. [Set it up](work-round.md) and try it with your own phone first.
 - **Workers who leave** are no longer counted or called, and their personal details can be removed.
 - **A login for each supervisor**, added, limited to a site or turned off by the manager. Every change shows who made it.
 - **Search as you type** from any page with `/` or Ctrl+K, and a menu that folds away and counts what waits.

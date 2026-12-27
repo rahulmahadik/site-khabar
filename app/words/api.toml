@@ -80,7 +80,7 @@ number_of_days = "How many days of leave"
 draft_id = "The question that is answered, from the last reply"
 answer = "The answer, or empty if it was not clear"
 emergency_call_id = "The id that came with the emergency call"
-call_back_id = "The number that came with the call back"
+call_back_id = "The number that came with the call back. In a call of the work round it begins with T"
 user_phone_number = "The caller's number"
 duration = "How long the call took, in seconds"
 end_datetime = "When it ended, with the time zone"
@@ -241,7 +241,7 @@ errors = ["404"]
 path = "/tools/call-back-answer"
 group = "Calling back"
 name = "What they said on a call back"
-does = "Everything the person says on a call that tells the manager's answer. The app first checks the employee ID, and the PIN if the worker has one. Only then the answer is in the reply to say."
+does = "Everything the person says on a call that tells the manager's answer, or on a call of the work round. The app first checks the employee ID, and the PIN if the worker has one. Only then the answer or the task is in the reply to say."
 example = { call_back_id = "17", language_name = "Hindi", words = "1001" }
 gives = { status = "done", say = "आपका 2000 रुपये का एडवांस मंज़ूर हो गया है।", draft_id = "", next_draft_id = "" }
 errors = ["404"]
@@ -276,7 +276,7 @@ errors = ["422"]
 path = "/hooks/call-back"
 group = "Results from Sarvam"
 name = "A call back has ended"
-does = "How one call back ended: connected, no_answer, busy or failed. It needs no secret, but the random key of that one call. The transcript is not read."
+does = "How one call back or one call of the work round ended: connected, no_answer, busy or failed. It needs no secret, but the random key of that one call. The transcript is not read."
 example = { attempt_id = "a-4", status = "no_answer", webhook_config = { metadata = { call_back_id = 17, proof = "the random key of this call" } } }
 fields = { status = "How the call ended" }
 errors = ["422"]

@@ -447,7 +447,7 @@ def end_all_calls(session: Session, call: Answer | TaskCall, worker: Worker) -> 
     session.add(call)
     records.write_down(session, worker, BY_AGENT, f"{worker.label} asked for no more calls")
     session.commit()
-    return round_words.line(call.language, "no_calls")
+    return f"{round_words.line(call.language, 'no_calls')} {round_words.line(call.language, 'bye')}"
 
 
 def warn(session: Session, answer: Answer, worker: Worker, said: str) -> None:

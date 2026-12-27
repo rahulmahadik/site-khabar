@@ -1,28 +1,30 @@
 [say]
 give_read_back = "{worker}: {task}।"
-give_replaces = "ਪਹਿਲਾਂ ਇਹ ਕੰਮ ਲਿਖਿਆ ਸੀ: {task}। ਹੁਣ ਉਸ ਦੀ ਥਾਂ ਨਵਾਂ ਕੰਮ ਰਹੇਗਾ।"
+give_replaces = "ਪਹਿਲਾਂ ਇਹ ਕੰਮ ਲਿਖਿਆ ਸੀ: {task}। ਹੁਣ ਉਸ ਦੀ ਥਾਂ ਨਵਾਂ ਕੰਮ ਲਿਖਿਆ ਜਾਵੇਗਾ।"
 give_confirm = "ਕੀ ਇਹ ਸੇਵ ਕਰ ਦਿਆਂ?"
-give_saved = "ਸੇਵ ਹੋ ਗਿਆ। ਕਾਮੇ ਇਹ ਆਪਣੀ ਭਾਸ਼ਾ ਵਿੱਚ ਸੁਣਨਗੇ।"
+give_saved = "ਸੇਵ ਹੋ ਗਿਆ। ਕਾਮੇ ਇਹ ਆਪਣੀ ਭਾਸ਼ਾ ਵਿੱਚ ਸੁਣ ਸਕਦੇ ਹਨ।"
 give_nothing = "ਠੀਕ ਹੈ, ਕੁਝ ਸੇਵ ਨਹੀਂ ਕੀਤਾ।"
-give_nobody = "ਇਹ ਕੰਮ ਕਿਸ ਨੂੰ ਦੇਣਾ ਹੈ?"
+give_nobody = "ਕਿਸ ਨੂੰ ਕਿਹੜਾ ਕੰਮ ਦੇਣਾ ਹੈ? ਨਾਮ ਤੇ ਕੰਮ, ਦੋਵੇਂ ਦੱਸੋ।"
 give_which = "{name} ਨਾਮ ਦੇ ਇੱਕ ਤੋਂ ਵੱਧ ਲੋਕ ਹਨ। ਕਿਸ ਨੂੰ ਦੇਣਾ ਹੈ? ਪੂਰਾ ਨਾਮ ਜਾਂ ਆਈਡੀ ਦੱਸੋ।"
-give_unknown = "ਇਸ ਸਾਈਟ ਦੇ ਕਾਮਿਆਂ ਵਿੱਚ {name} ਨਾਮ ਨਹੀਂ ਮਿਲਿਆ। ਤੁਹਾਡਾ ਮਤਲਬ ਕਿਸ ਤੋਂ ਹੈ?"
-give_number = "ਕਿੰਨਾ ਕਿਹਾ, ਇਹ ਪੱਕਾ ਸਮਝ ਨਹੀਂ ਆਇਆ। ਗਿਣਤੀ ਇੱਕ ਵਾਰ ਫਿਰ ਦੱਸੋ।"
+give_unknown = "ਇਸ ਸਾਈਟ ਦੇ ਕਾਮਿਆਂ ਵਿੱਚ {name} ਨਾਮ ਨਹੀਂ ਮਿਲਿਆ। ਤੁਸੀਂ ਕਿਸ ਦੀ ਗੱਲ ਕਰ ਰਹੇ ਹੋ?"
+give_number = "ਗਿਣਤੀ ਠੀਕ ਤਰ੍ਹਾਂ ਸਮਝ ਨਹੀਂ ਆਈ। ਇੱਕ ਵਾਰ ਹੋਰ ਦੱਸੋ।"
 tell = "ਅੱਜ ਤੁਹਾਡਾ ਕੰਮ ਇਹ ਹੈ: {task}।"
+tell_question = "ਕੀ ਇਸ ਕੰਮ ਲਈ ਸਾਰਾ ਸਾਮਾਨ ਹੈ?"
 tell_and_ask = "ਅੱਜ ਤੁਹਾਡਾ ਕੰਮ ਇਹ ਹੈ: {task}। ਕੰਮ ਕਿੱਥੇ ਤੱਕ ਪਹੁੰਚਿਆ ਹੈ?"
 ask = "ਅੱਜ ਤੁਹਾਡਾ ਕੰਮ ਇਹ ਸੀ: {task}। ਕੰਮ ਕਿੱਥੇ ਤੱਕ ਪਹੁੰਚਿਆ ਹੈ?"
 tell_bye = "ਧੰਨਵਾਦ। ਕੰਮ ਕਿੱਥੇ ਤੱਕ ਪਹੁੰਚਿਆ, ਇਹ ਮੈਂ ਬਾਅਦ ਵਿੱਚ ਪੁੱਛਾਂਗੀ।"
 again = "ਮਾਫ਼ ਕਰਨਾ, ਸਮਝ ਨਹੀਂ ਆਇਆ। ਕੰਮ ਪੂਰਾ ਹੋ ਗਿਆ, ਅੱਧਾ ਹੋਇਆ ਹੈ, ਜਾਂ ਕਿਤੇ ਅਟਕਿਆ ਹੈ?"
-why = "ਕੰਮ ਕਿਸ ਕਰਕੇ ਰੁਕਿਆ ਹੈ?"
+why = "ਕੰਮ ਵਿੱਚ ਕੀ ਦਿੱਕਤ ਹੈ?"
 done = "ਵਧੀਆ, ਮੈਂ ਲਿਖ ਲਿਆ: ਕੰਮ ਪੂਰਾ ਹੋ ਗਿਆ।"
-half = "ਮੈਂ ਲਿਖ ਲਿਆ: ਅੱਧਾ ਕੰਮ ਹੋਇਆ ਹੈ।"
+half = "ਮੈਂ ਲਿਖ ਲਿਆ: ਕੁਝ ਕੰਮ ਹੋ ਗਿਆ ਹੈ, ਕੁਝ ਬਾਕੀ ਹੈ।"
 not_started = "ਮੈਂ ਲਿਖ ਲਿਆ: ਕੰਮ ਅਜੇ ਸ਼ੁਰੂ ਨਹੀਂ ਹੋਇਆ।"
 stuck = "ਮੈਂ ਲਿਖ ਲਿਆ ਕਿ ਕੰਮ ਅਟਕਿਆ ਹੈ। ਸੁਪਰਵਾਈਜ਼ਰ ਨੂੰ ਇਹ ਦਿਸੇਗਾ।"
-to_check = "ਮੈਂ ਤੁਹਾਡੀ ਗੱਲ ਉਵੇਂ ਹੀ ਲਿਖ ਲਈ ਹੈ। ਸੁਪਰਵਾਈਜ਼ਰ ਇਹ ਦੇਖਣਗੇ।"
+to_check = "ਮੈਂ ਤੁਹਾਡੀ ਗੱਲ ਲਿਖ ਲਈ ਹੈ। ਸੁਪਰਵਾਈਜ਼ਰ ਇਸ ਨੂੰ ਦੇਖਣਗੇ।"
 offer_material = "ਕੀ ਮੈਂ ਮੈਨੇਜਰ ਤੋਂ {what} ਮੰਗ ਲਵਾਂ?"
 material_asked = "ਮੈਂ ਮੈਨੇਜਰ ਨੂੰ ਦੱਸ ਦਿੱਤਾ ਕਿ ਇਹ ਚਾਹੀਦਾ ਹੈ: {what}।"
 material_not_asked = "ਠੀਕ ਹੈ, ਮੈਂ ਕੁਝ ਨਹੀਂ ਮੰਗ ਰਹੀ।"
-no_calls = "ਠੀਕ ਹੈ, ਇਹ ਲਾਈਨ ਹੁਣ ਤੁਹਾਨੂੰ ਕੰਮ ਬਾਰੇ ਕਾਲ ਨਹੀਂ ਕਰੇਗੀ।"
+no_calls = "ਠੀਕ ਹੈ, ਇਹ ਲਾਈਨ ਤੁਹਾਨੂੰ ਕੰਮ ਬਾਰੇ ਦੁਬਾਰਾ ਕਾਲ ਨਹੀਂ ਕਰੇਗੀ।"
+bye = "ਧੰਨਵਾਦ। ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ।"
 
 [[answers]]
 says = "ਹਾਂ ਜੀ, ਕੰਮ ਹੋ ਗਿਆ।"
@@ -60,7 +62,7 @@ english = "I am waiting for the mason, the work can only go on when they come."
 is = "stuck"
 
 [[answers]]
-says = "ਮਿਕਸਰ ਖ਼ਰਾਬ ਹੈ, ਚੱਲਦਾ ਹੀ ਨਹੀਂ, ਤਾਂ ਕੰਮ ਬੰਦ ਹੈ।"
+says = "ਮਿਕਸਰ ਖ਼ਰਾਬ ਹੈ, ਚੱਲਦਾ ਹੀ ਨਹੀਂ, ਇਸ ਕਰਕੇ ਕੰਮ ਬੰਦ ਹੈ।"
 english = "The mixer is broken and does not run, so the work stands still."
 is = "stuck"
 
@@ -110,8 +112,8 @@ english = "Please do not call me again."
 is = "no_calls"
 
 [[answers]]
-says = "ਓ ਯਾਰ, ਵਾਰ-ਵਾਰ ਫ਼ੋਨ ਨਾ ਕਰੋ, ਕੰਮ ਕਰਨ ਦਿਓ।"
-english = "Do not keep calling me, let me work."
+says = "ਵਾਰ-ਵਾਰ ਫ਼ੋਨ ਕਿਉਂ ਕਰਦੇ ਹੋ? ਮੁੜ ਕੇ ਫ਼ੋਨ ਨਾ ਕਰਿਓ, ਕੰਮ ਕਰਨ ਦਿਓ।"
+english = "Why do you keep calling? Do not call again, let me work."
 is = "no_calls"
 
 [[answers]]
@@ -127,14 +129,14 @@ is = "unclear"
 trap = true
 
 [[answers]]
-says = "ਅੱਜ ਤਾਂ ਹੋਇਆ ਹੀ ਨਹੀਂ, ਕੱਲ੍ਹ ਸ਼ੁਰੂ ਕਰਾਂਗੇ।"
-english = "It was not done at all today, we will start tomorrow."
+says = "ਅੱਜ ਤਾਂ ਹੋਇਆ ਹੀ ਨਹੀਂ, ਕੱਲ੍ਹ ਸ਼ੁਰੂ ਹੋਊ।"
+english = "It was not done at all today, it will start tomorrow."
 is = "not_started"
 trap = true
 
 [[answers]]
-says = "ਹੋ ਗਿਆ ਕੀ? ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ।"
-english = "Is it done? I do not know."
+says = "ਹੋ ਗਿਆ ਕਿ ਨਹੀਂ, ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ।"
+english = "Is it done or not, I do not know."
 is = "unclear"
 trap = true
 

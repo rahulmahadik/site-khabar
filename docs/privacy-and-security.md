@@ -28,7 +28,7 @@ Workers trust the agent with their pay, their leave and what goes wrong on site.
 - What the manager asks under **Ask Site Khabar**, when it is switched on, and what the agent looks up to answer: counts of the day, open requests, open dangers in English, stock, supplier offers, counts of flat enquiries with the times of visits, and parts of these public guides. No names of buyers, no phone numbers, employee IDs, wages or sums of advances. Names on the worker list, names of buyers and long numbers are taken out of the question and of what people said. A name spelled in another way can stay in. A spoken question goes to Sarvam as a recording first, to be turned into text, so a name said aloud is heard there.
 - After each answer the app deletes that talk at Sarvam. If the deletion fails twice, the talk stays in your Sarvam account until you delete it there. The app itself keeps neither the question nor the answer.
 - The same facts go to your own Cowork chat, when `COWORK_KEY` is set. What is kept there is up to your Cowork workspace.
-- For a call back, when it is switched on: the worker's phone number, name and the name of the site, then the manager's answer once the worker has said their ID. The agent also hears the ID and the PIN.
+- For a call back, when it is switched on: the worker's phone number, name and the name of the site, then the manager's answer once the worker has said their ID. The agent also hears the ID and the PIN. For a call of the [work round](work-round.md): the same, with the task instead of the answer.
 - The manager's reason or question, to be translated for the worker.
 - For emergency calls, when they are switched on: the phone numbers of approved workers who agreed to be called, the message, and what they answer.
 

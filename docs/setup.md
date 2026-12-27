@@ -61,6 +61,7 @@ Open http://localhost:8000 and sign in with that password. If the port is taken,
 | `COWORK_KEY` | Optional: asking from your own Cowork chat | A long random value of your own, at least 32 characters and not the same as `AGENT_SECRET`. Off while it is empty. See [Your own Cowork chat](helper.md#your-own-cowork-chat) |
 | `OUTBOUND_CALLS` and the settings below it | Emergency calls to workers | Nobody is called unless this is `on` and the rest is filled in. See [Emergency calls](emergency-calls.md) |
 | `CALL_BACKS`, `CALL_BACKS_A_DAY` | Calling a worker with the manager's answer | Nobody is called back unless the first is `on`. At most 20 tries a day if the second is left out. See [Calling a worker back](call-back.md) |
+| `WORK_ROUND`, `WORK_ROUND_AT` | Telling workers their task by phone, and asking how far it is | Nobody is called about work unless the first is `on`. The second is `16:00` if left out. See [The work round](work-round.md) |
 | `OUTBOUND_TEST_NUMBERS` | Trying the calls safely | While it is filled in, no other number is ever called |
 | `MANAGER_PHONE` | Ringing the manager about a danger | With + and the country code. Needs calling to be set up |
 | `SITE_TIMEZONE` | The clock for days, times and greetings | A name such as `Asia/Kolkata`, which is used if this is empty. All sites share it |

@@ -36,6 +36,12 @@ def known(said: str) -> dict | None:
     return KNOWN.get(as_words(said))
 
 
+def english_of(said: str) -> str:
+    """The English of an answer, if all of its parts are known."""
+    parts = [known(part) for part in said.split(" / ")]
+    return " / ".join(part["english"] for part in parts) if all(parts) else ""
+
+
 def ready(language: str, kind: str) -> dict:
     """An answer of this kind for the demo. Half of the work is done, and a material is missing."""
     answers = [one for one in WORDS[language]["answers"] if one["is"] == kind]

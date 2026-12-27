@@ -26,7 +26,7 @@ from app.models import PlanLine, Report, TaskCall, Worker
 from app.outbound import Outbound
 from app.pins import in_use
 from app.plan import lines_for, note_change, write_line
-from app.round_words import line, ready
+from app.round_words import english_of, line, ready
 from app.samples import SAYINGS
 from app.sarvam import Heard, Sarvam, SarvamUnavailable, hear_parts
 from app.site_words import plain_no, plain_yes
@@ -82,7 +82,7 @@ def own_words(session: Session, task: PlanLine, call: TaskCall | None) -> tuple[
         same = (Report.worker_id == task.worker_id, Report.call_id == task.done_in_call, Report.topic == "work_update")
         if report := session.exec(select(Report).where(*same).order_by(Report.id.desc())).first():
             return report.summary, report.summary_en, task.done_at
-    return (call.said, "", call.said_at) if call and call.said else ("", "", task.done_at)
+    return (call.said, english_of(call.said), call.said_at) if call and call.said else ("", "", task.done_at)
 
 
 def reason_against(request: Request, session: Session, worker: Worker, outbound: Outbound) -> str:

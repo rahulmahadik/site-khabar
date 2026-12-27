@@ -820,11 +820,11 @@ Answer:
 
 `POST /tools/call-back-answer`
 
-Everything the person says on a call that tells the manager's answer. The app first checks the employee ID, and the PIN if the worker has one. Only then the answer is in the reply to say.
+Everything the person says on a call that tells the manager's answer, or on a call of the work round. The app first checks the employee ID, and the PIN if the worker has one. Only then the answer or the task is in the reply to say.
 
 | Field | Type | What it is |
 | --- | --- | --- |
-| `call_back_id` | string | The number that came with the call back |
+| `call_back_id` | string | The number that came with the call back. In a call of the work round it begins with T |
 | `language_name` | string | The language that the caller speaks now, in English, such as Hindi |
 | `words` | string | What the caller said, complete and in their own language |
 
@@ -976,7 +976,7 @@ Answer:
 
 `POST /hooks/call-back`
 
-How one call back ended: connected, no_answer, busy or failed. It needs no secret, but the random key of that one call. The transcript is not read.
+How one call back or one call of the work round ended: connected, no_answer, busy or failed. It needs no secret, but the random key of that one call. The transcript is not read.
 
 | Field | Type | What it is |
 | --- | --- | --- |

@@ -54,6 +54,7 @@ On a construction site the small jobs of the day are put off: attendance, an adv
 **Supervisors**
 - **Daily report:** speak it, and it is written down for you.
 - **Plan and checks:** set the work of the day, and check what was not certain.
+- **Work round:** say once who does what, and the agent asks each worker how far it is. Its phone calls are off until you switch them on.
 
 **Managers**
 - **Decisions:** approve requests, see the wages, and announce news in every worker's language.

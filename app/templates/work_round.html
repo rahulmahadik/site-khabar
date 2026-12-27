@@ -15,7 +15,7 @@
   {% if ready %}
   <div id="log" class="p-5" aria-live="polite">
     {% if demo %}<p class="mb-2 text-sm text-muted">Tap a ready sentence, or say your own:</p>
-    <div class="flex flex-col items-start gap-2">{% for code, words in example.items() %}<button type="button" data-say="{{ words }}" lang="{{ code | html_lang }}" class="min-h-11 cursor-pointer rounded-2xl border border-line px-4 py-2 text-left hover:bg-fill">{{ words }}</button>{% endfor %}</div>
+    <div class="flex flex-col items-start gap-2">{% for code, words in example.items() %}<button type="button" data-say="{{ words }}" class="min-h-11 cursor-pointer rounded-2xl border border-line px-4 py-2 text-left hover:bg-fill"><span lang="{{ code | html_lang }}">{{ words }}</span></button>{% endfor %}</div>
     {% else %}<p class="text-sm text-muted">What you give out appears here for you to check.</p>{% endif %}
   </div>
   {% set action, swap, longest_wait, typing, hang_up = "/work-round/turns", "innerHTML", 60000, "always", false %}

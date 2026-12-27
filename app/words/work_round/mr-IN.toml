@@ -1,28 +1,30 @@
 [say]
 give_read_back = "{worker}: {task}."
-give_replaces = "आधी हे काम लिहिलं होतं: {task}. आता त्याच्या जागी नवीन काम राहील."
+give_replaces = "यांच्यासाठी आधीच हे काम लिहिलेलं आहे: {task}. नवीन काम त्याच्या जागी येईल."
 give_confirm = "हे सेव्ह करू का?"
-give_saved = "सेव्ह झालं. कामगारांना हे त्यांच्या भाषेत ऐकायला मिळेल."
+give_saved = "सेव्ह झालं. कामगारांना हे त्यांच्या भाषेत ऐकता येईल."
 give_nothing = "ठीक आहे, काहीही सेव्ह केलं नाही."
-give_nobody = "हे काम कुणाला द्यायचं?"
+give_nobody = "कुणाला कोणतं काम द्यायचं? नाव आणि काम, दोन्ही सांगा."
 give_which = "{name} नावाचे एकापेक्षा जास्त लोक आहेत. कुणाला द्यायचं? पूर्ण नाव किंवा आयडी सांगा."
-give_unknown = "या साइटच्या कामगारांमध्ये {name} हे नाव सापडलं नाही. तुम्हाला कोण म्हणायचं आहे?"
-give_number = "किती म्हणालात ते नक्की कळलं नाही. आकडा पुन्हा एकदा सांगा."
+give_unknown = "या साइटच्या कामगारांच्या यादीत {name} नाही. काम कुणाला द्यायचं, ते पुन्हा सांगा."
+give_number = "आकडा नीट समजला नाही. सगळं पुन्हा एकदा सांगा."
 tell = "आज तुमचं काम हे आहे: {task}."
+tell_question = "त्यासाठी सगळं सामान आहे का?"
 tell_and_ask = "आज तुमचं काम हे आहे: {task}. काम कुठपर्यंत आलं आहे?"
 ask = "आज तुमचं काम हे होतं: {task}. काम कुठपर्यंत आलं आहे?"
 tell_bye = "धन्यवाद. काम कुठपर्यंत आलं, ते मी नंतर विचारेन."
 again = "माफ करा, समजलं नाही. काम पूर्ण झालं, अर्धं झालं, की कुठे अडलं आहे?"
-why = "काम कशामुळे अडलं आहे?"
+why = "कामात काय अडचण आहे?"
 done = "छान, मी लिहून घेतलं: काम पूर्ण झालं."
-half = "मी लिहून घेतलं: अर्धं काम झालं आहे."
+half = "मी लिहून घेतलं: काही काम झालं आहे, काही बाकी आहे."
 not_started = "मी लिहून घेतलं: काम अजून सुरू झालेलं नाही."
 stuck = "काम अडलं आहे असं मी लिहून घेतलं. सुपरवायझरना ते दिसेल."
-to_check = "तुमचं बोलणं मी जसंच्या तसं लिहून घेतलं. सुपरवायझर ते बघतील."
-offer_material = "मॅनेजरकडे {what} मागू का?"
-material_asked = "मी मॅनेजरना सांगितलं की हे हवं आहे: {what}."
-material_not_asked = "ठीक आहे, मी काही मागत नाही."
-no_calls = "ठीक आहे, ही लाइन आता तुम्हाला कामाबद्दल कॉल करणार नाही."
+to_check = "तुमचं म्हणणं मी लिहून घेतलं. सुपरवायझर ते बघतील."
+offer_material = "मी मॅनेजरकडे हे सामान मागू शकते: {what}. मागू का?"
+material_asked = "मॅनेजरकडे मागणी पाठवली आहे: {what}."
+material_not_asked = "ठीक आहे, सामानाची मागणी पाठवली नाही."
+no_calls = "ठीक आहे, यापुढे ही लाइन तुम्हाला कामाबद्दल कॉल करणार नाही."
+bye = "धन्यवाद. नमस्कार."
 
 [[answers]]
 says = "हो, काम झालं."
@@ -35,7 +37,7 @@ english = "I finished all of it and cleaned up too."
 is = "done"
 
 [[answers]]
-says = "काम फिनिश आहे, येऊन बघा."
+says = "काम फिनिश झालंय, येऊन बघा."
 english = "The work is finished, come and look."
 is = "done"
 
@@ -55,8 +57,8 @@ english = "The sand ran out, the work has stopped."
 is = "stuck"
 
 [[answers]]
-says = "प्लंबर आल्याशिवाय पुढचं काम होत नाही, वाट बघणं चालू आहे."
-english = "The work cannot go on before the plumber comes, I am waiting."
+says = "प्लंबर अजून आले नाहीत, ते आल्याशिवाय पुढचं काम होत नाही."
+english = "The plumber has not come yet, and the work cannot go on before that."
 is = "stuck"
 
 [[answers]]
@@ -110,8 +112,8 @@ english = "Please do not call me again."
 is = "no_calls"
 
 [[answers]]
-says = "अहो, सारखा सारखा फोन करू नका, काम करू द्या."
-english = "Do not keep calling me, let me work."
+says = "अहो, सारखा सारखा फोन येतोय. आता फोन करू नका, काम करू द्या."
+english = "The phone keeps ringing. Do not call any more, let me work."
 is = "no_calls"
 
 [[answers]]

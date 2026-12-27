@@ -517,20 +517,20 @@ ml-IN = "2 BHK യുടെ വില എത്രയാണ്?"
 
 # Work that a supervisor gives out by speaking.
 [work.words]
-hi-IN = "गुरप्रीत चौथी मंज़िल पर सीमेंट चढ़ाएगा, और रमेश तीसरी मंज़िल पर प्लास्टर करेगा"
-en-IN = "Gurpreet lifts cement to the fourth floor, and Ramesh plasters the third floor"
-
-[[work.task]]
-names.hi-IN = { worker = "गुरप्रीत", worker_en = "Gurpreet" }
-names.en-IN = { worker = "Gurpreet", worker_en = "Gurpreet" }
-[work.task.words]
-en-IN = "Lift cement to the fourth floor"
-hi-IN = "चौथी मंज़िल पर सीमेंट चढ़ाना"
-pa-IN = "ਚੌਥੀ ਮੰਜ਼ਿਲ 'ਤੇ ਸੀਮਿੰਟ ਚੜ੍ਹਾਉਣਾ"
+hi-IN = "रमेश तीसरी मंज़िल पर प्लास्टर करेगा, और बिकाश सीढ़ियों का सरिया बाँधेगा"
+en-IN = "Ramesh plasters the third floor, and Bikash ties the steel for the stairs"
 
 [[work.task]]
 names.hi-IN = { worker = "रमेश", worker_en = "Ramesh" }
 names.en-IN = { worker = "Ramesh", worker_en = "Ramesh" }
 [work.task.words]
 en-IN = "Plaster the third floor"
-hi-IN = "तीसरी मंज़िल पर प्लास्टर करना"
+hi-IN = "तीसरी मंज़िल पर प्लास्टर"
+
+[[work.task]]
+names.hi-IN = { worker = "बिकाश", worker_en = "Bikash" }
+names.en-IN = { worker = "Bikash", worker_en = "Bikash" }
+[work.task.words]
+en-IN = "Tie the steel for the stairs"
+hi-IN = "सीढ़ियों का सरिया बाँधना"
+bn-IN = "সিঁড়ির রড বাঁধা"

@@ -1,28 +1,30 @@
 [say]
 give_read_back = "{worker}: {task}."
-give_replaces = "നേരത്തേ എഴുതിയിരുന്ന ജോലി: {task}. ഇനി അതിന് പകരം പുതിയ ജോലിയായിരിക്കും."
+give_replaces = "നേരത്തേ കൊടുത്തിരുന്ന ജോലി: {task}. അതിനു പകരമാണ് ഈ പുതിയ ജോലി."
 give_confirm = "ഇത് സേവ് ചെയ്യട്ടേ?"
-give_saved = "സേവ് ചെയ്തു. തൊഴിലാളികൾ ഇത് അവരുടെ ഭാഷയിൽ കേൾക്കും."
+give_saved = "സേവ് ചെയ്തു. അവർക്ക് ഇത് സ്വന്തം ഭാഷയിൽ കേൾക്കാം."
 give_nothing = "ശരി, ഒന്നും സേവ് ചെയ്തിട്ടില്ല."
-give_nobody = "ഈ ജോലി ആർക്കാണ് കൊടുക്കേണ്ടത്?"
+give_nobody = "ആർക്കാണ്, എന്ത് ജോലിയാണ് കൊടുക്കേണ്ടത്? പേരും ജോലിയും പറയൂ."
 give_which = "{name} എന്ന പേരിൽ ഒന്നിൽ കൂടുതൽ ആളുകളുണ്ട്. ആർക്കാണ് കൊടുക്കേണ്ടത്? മുഴുവൻ പേരോ ഐഡിയോ പറയൂ."
-give_unknown = "ഈ സൈറ്റിലെ തൊഴിലാളികളിൽ {name} എന്ന പേര് കണ്ടില്ല. ആരെയാണ് ഉദ്ദേശിച്ചത്?"
-give_number = "എത്രയെന്ന് ശരിക്ക് മനസ്സിലായില്ല. എണ്ണം ഒന്നുകൂടി പറയൂ."
-tell = "ഇന്ന് നിങ്ങളുടെ ജോലി: {task}."
-tell_and_ask = "ഇന്ന് നിങ്ങളുടെ ജോലി: {task}. ജോലി എവിടെ വരെയായി?"
+give_unknown = "ഈ സൈറ്റിലെ തൊഴിലാളികളിൽ {name} എന്ന പേര് കണ്ടില്ല. ഈ ജോലി ആർക്കാണ്? വീണ്ടും പറയൂ."
+give_number = "നിങ്ങൾ പറഞ്ഞ നമ്പർ ശരിക്ക് മനസ്സിലായില്ല. മുഴുവനും ഒന്നുകൂടി പറയൂ."
+tell = "നിങ്ങളുടെ ഇന്നത്തെ ജോലി: {task}."
+tell_question = "അതിനുള്ള സാധനങ്ങളെല്ലാം ഉണ്ടോ?"
+tell_and_ask = "നിങ്ങളുടെ ഇന്നത്തെ ജോലി: {task}. ജോലി എവിടെ വരെയായി?"
 ask = "ഇന്ന് നിങ്ങൾക്ക് തന്ന ജോലി: {task}. ജോലി എവിടെ വരെയായി?"
 tell_bye = "നന്ദി. ജോലി എവിടെ വരെയായെന്ന് ഞാൻ പിന്നീട് ചോദിക്കാം."
-again = "ക്ഷമിക്കണം, മനസ്സിലായില്ല. ജോലി തീർന്നോ, പകുതിയായോ, അതോ എവിടെയെങ്കിലും മുടങ്ങിയോ?"
-why = "ജോലി മുടങ്ങാൻ കാരണം എന്താണ്?"
+again = "ക്ഷമിക്കണം, മനസ്സിലായില്ല. ജോലി തീർന്നോ, പകുതിയായോ, അതോ എന്തെങ്കിലും പ്രശ്നം കൊണ്ട് മുടങ്ങിയോ?"
+why = "ജോലിക്ക് എന്താണ് പ്രശ്നം?"
 done = "നല്ലത്, ഞാൻ എഴുതി: ജോലി തീർന്നു."
-half = "ഞാൻ എഴുതി: പകുതി ജോലി കഴിഞ്ഞു."
+half = "ഞാൻ എഴുതി: കുറച്ച് ജോലി കഴിഞ്ഞു, കുറച്ച് ബാക്കിയുണ്ട്."
 not_started = "ഞാൻ എഴുതി: ജോലി ഇതുവരെ തുടങ്ങിയിട്ടില്ല."
 stuck = "ജോലി മുടങ്ങിയെന്ന് ഞാൻ എഴുതി. സൂപ്പർവൈസർ ഇത് കാണും."
-to_check = "നിങ്ങൾ പറഞ്ഞത് അതുപോലെ എഴുതിയിട്ടുണ്ട്. സൂപ്പർവൈസർ അത് നോക്കും."
-offer_material = "മാനേജരോട് {what} ചോദിക്കട്ടേ?"
-material_asked = "മാനേജരോട് പറഞ്ഞിട്ടുണ്ട്: {what} വേണം."
-material_not_asked = "ശരി, ഞാൻ ഒന്നും ചോദിക്കുന്നില്ല."
+to_check = "നിങ്ങൾ പറഞ്ഞത് ഞാൻ എഴുതി. സൂപ്പർവൈസർ അത് നോക്കും."
+offer_material = "മാനേജരോട് ഈ സാധനം ചോദിക്കാം: {what}. ചോദിക്കട്ടേ?"
+material_asked = "മാനേജർക്ക് അപേക്ഷ അയച്ചു: {what}."
+material_not_asked = "ശരി, മാനേജർക്ക് അപേക്ഷയൊന്നും അയച്ചിട്ടില്ല."
 no_calls = "ശരി, ഈ ലൈൻ ഇനി ജോലിക്കാര്യത്തിന് നിങ്ങളെ വിളിക്കില്ല."
+bye = "നന്ദി. നമസ്കാരം."
 
 [[answers]]
 says = "അതെ, പണി കഴിഞ്ഞു."
@@ -30,12 +32,12 @@ english = "Yes, the work is done."
 is = "done"
 
 [[answers]]
-says = "എല്ലാം തീർത്തു, വൃത്തിയാക്കുകയും ചെയ്തു."
+says = "എല്ലാം തീർത്തു, ക്ലീനും ചെയ്തു."
 english = "I finished all of it and cleaned up too."
 is = "done"
 
 [[answers]]
-says = "പണി കംപ്ലീറ്റായി, വന്ന് നോക്കിക്കോ."
+says = "പണി കംപ്ലീറ്റായി, വന്ന് നോക്കിക്കോളൂ."
 english = "The work is complete, come and look."
 is = "done"
 
@@ -48,11 +50,13 @@ is = "half"
 says = "പകുതിയേ ആയുള്ളൂ, സിമന്റ് തീർന്നു."
 english = "Only half is done, the cement ran out."
 is = "half"
+trap = true
 
 [[answers]]
 says = "മണൽ തീർന്നു, പണി നിന്നുപോയി."
 english = "The sand ran out, the work has stopped."
 is = "stuck"
+trap = true
 
 [[answers]]
 says = "ഇലക്ട്രീഷ്യനെ കാത്തിരിക്കുവാ, അവർ വന്നാലേ ബാക്കി പണി നടക്കൂ."
@@ -65,8 +69,8 @@ english = "The mixer is broken and does not run, so the work is stuck."
 is = "stuck"
 
 [[answers]]
-says = "ഇവിടെ വയർ തുറന്നു കിടക്കുവാ, ആർക്കെങ്കിലും ഷോക്ക് അടിക്കും."
-english = "A bare wire is lying here, somebody will get a shock."
+says = "ഇവിടെ കറന്റ് വയർ പൊട്ടിക്കിടക്കുവാ, ആർക്കെങ്കിലും ഷോക്ക് അടിക്കും."
+english = "A live wire is lying broken here, somebody will get a shock."
 is = "danger"
 
 [[answers]]
@@ -105,13 +109,13 @@ english = "No, leave it."
 is = "no"
 
 [[answers]]
-says = "ദയവായി എന്നെ ഇനി വിളിക്കരുത്."
+says = "ദയവുചെയ്ത് എന്നെ ഇനി വിളിക്കരുത്."
 english = "Please do not call me any more."
 is = "no_calls"
 
 [[answers]]
-says = "എപ്പോഴും ഇങ്ങനെ വിളിക്കല്ലേ, പണിയെടുക്കാൻ സമ്മതിക്ക്."
-english = "Do not keep calling me like this, let me work."
+says = "എപ്പോഴും ഇങ്ങനെ വിളിക്കുന്നതെന്തിനാ? ഇനി വിളിക്കരുത്, പണിയെടുക്കാൻ സമ്മതിക്ക്."
+english = "Why do you keep calling? Do not call any more, let me work."
 is = "no_calls"
 
 [[answers]]
@@ -139,7 +143,7 @@ is = "unclear"
 trap = true
 
 [[answers]]
-says = "മറ്റേയാളുടെ പണി കഴിഞ്ഞു, എന്റേത് ഇപ്പോഴും നടക്കുന്നു."
+says = "മറ്റേയാളുടെ പണി കഴിഞ്ഞു, എന്റേത് ഇപ്പോഴും നടക്കുന്നതേയുള്ളൂ."
 english = "The other worker has finished theirs, mine is still going on."
 is = "half"
 trap = true

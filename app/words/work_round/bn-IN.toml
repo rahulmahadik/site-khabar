@@ -2,27 +2,29 @@
 give_read_back = "{worker}: {task}।"
 give_replaces = "আগে এই কাজটা লেখা ছিল: {task}। এখন তার জায়গায় নতুন কাজটা থাকবে।"
 give_confirm = "এটা সেভ করব?"
-give_saved = "সেভ হয়ে গেছে। শ্রমিকরা এটা নিজের ভাষায় শুনবেন।"
+give_saved = "সেভ হয়ে গেছে। শ্রমিক এটা নিজের ভাষায় শুনতে পারবেন।"
 give_nothing = "ঠিক আছে, কিছু সেভ করিনি।"
-give_nobody = "এই কাজটা কাকে দেব?"
+give_nobody = "কাকে কোন কাজ দেব? নাম আর কাজ, দুটোই বলুন।"
 give_which = "{name} নামে একজনের বেশি লোক আছেন। কাকে দেব? পুরো নাম বা আইডি বলুন।"
 give_unknown = "এই সাইটের শ্রমিকদের মধ্যে {name} নামটা পেলাম না। আপনি কার কথা বলছেন?"
 give_number = "কত বললেন, ঠিক বুঝতে পারিনি। সংখ্যাটা আরেকবার বলুন।"
 tell = "আজ আপনার কাজ: {task}।"
+tell_question = "এই কাজের জন্য যা যা লাগবে, সব আছে কি?"
 tell_and_ask = "আজ আপনার কাজ: {task}। কাজ কতদূর এগিয়েছে?"
 ask = "আজ আপনার কাজ ছিল: {task}। কাজ কতদূর এগিয়েছে?"
 tell_bye = "ধন্যবাদ। কাজ কতদূর এগোল, আমি পরে জিজ্ঞাসা করব।"
 again = "মাফ করবেন, বুঝতে পারিনি। কাজ কি শেষ হয়েছে, অর্ধেক হয়েছে, না কোথাও আটকে আছে?"
-why = "কাজটা কীসের জন্য আটকে আছে?"
+why = "কাজে কী অসুবিধা হচ্ছে?"
 done = "বেশ, লিখে নিলাম: কাজ শেষ হয়েছে।"
-half = "লিখে নিলাম: অর্ধেক কাজ হয়েছে।"
+half = "লিখে নিলাম: কাজ কিছুটা হয়েছে, কিছুটা বাকি আছে।"
 not_started = "লিখে নিলাম: কাজ এখনও শুরু হয়নি।"
 stuck = "লিখে নিলাম যে কাজ আটকে আছে। সুপারভাইজার এটা দেখতে পাবেন।"
-to_check = "আপনি যা বললেন, ঠিক তাই লিখে নিলাম। সুপারভাইজার এটা দেখবেন।"
+to_check = "আপনার কথাটা লিখে নিলাম। সুপারভাইজার এটা দেখবেন।"
 offer_material = "ম্যানেজারের কাছে {what} চাইব?"
 material_asked = "ম্যানেজারকে জানিয়েছি: {what} লাগবে।"
 material_not_asked = "ঠিক আছে, কিছু চাইছি না।"
 no_calls = "ঠিক আছে, এই লাইন কাজের ব্যাপারে আপনাকে আর কল করবে না।"
+bye = "ধন্যবাদ। নমস্কার।"
 
 [[answers]]
 says = "হ্যাঁ, কাজ হয়ে গেছে।"
@@ -45,7 +47,7 @@ english = "Half is done, half is left."
 is = "half"
 
 [[answers]]
-says = "অর্ধেকই হয়েছে, সিমেন্ট ফুরিয়ে গেছে।"
+says = "মাত্র অর্ধেক হয়েছে, সিমেন্ট ফুরিয়ে গেছে।"
 english = "Only half is done, the cement ran out."
 is = "half"
 
@@ -65,7 +67,7 @@ english = "The mixer is broken and does not run, so the work is stuck."
 is = "stuck"
 
 [[answers]]
-says = "এখানে তার খোলা ঝুলছে, কেউ কারেন্ট খাবে।"
+says = "এখানে খোলা তার ঝুলছে, কারও কারেন্ট লেগে যাবে।"
 english = "A bare wire is hanging here, somebody will get a shock."
 is = "danger"
 
@@ -110,8 +112,8 @@ english = "Please do not call me again."
 is = "no_calls"
 
 [[answers]]
-says = "আরে, বারবার ফোন করবেন না তো, কাজ করতে দিন।"
-english = "Do not keep calling me, let me work."
+says = "বারবার ফোন করছেন কেন? আর ফোন করবেন না, কাজ করতে দিন।"
+english = "Why do you keep calling? Do not call any more, let me work."
 is = "no_calls"
 
 [[answers]]

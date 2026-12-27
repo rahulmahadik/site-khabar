@@ -25,7 +25,7 @@ from app.seed import seed
 from tests.conftest import PASSWORD, FakeOutbound, FakeSarvam
 
 PAGES = (
-    "/", "/summary", "/attendance", "/review", "/plan", "/requests", "/visitors", "/workers", "/workers/1", "/workers/new",
+    "/", "/summary", "/attendance", "/review", "/plan", "/work-round", "/requests", "/visitors", "/workers", "/workers/1", "/workers/new",
     "/wages", "/wages/1", "/issues", "/reports", "/reports/new", "/stock", "/gear", "/announcements", "/announcements/new",
     "/voice", "/calls", "/changes", "/print/week", "/print/incident/1", "/settings", "/settings/supervisors", "/help",
     "/emergency", "/search?q=railing", "/suppliers", "/sales", "/sales/project", "/sales/talk",
