@@ -45,6 +45,7 @@ def board(request: Request, session: Session, now: datetime) -> dict:
         "emergency": session.exec(select(Emergency).where(Emergency.state == "calling")).first(),
         "dangers": alarms.open_dangers(session),
         "taken_back": alarms.taken_back(session, now),
+        "handled": alarms.repair_still_open(session),
         "reports": session.exec(
             select(Report)
             .where(Report.status == "open", Report.same_as.is_(None))

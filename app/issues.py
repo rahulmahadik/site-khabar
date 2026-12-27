@@ -30,6 +30,8 @@ DANGER_STATES = {
     "false_alarm": ("False alarm", "off"), "not_real": ("Not real", "off"),
 }
 
+REPAIR_OPEN = ("Handled, repair still open", "wait")
+
 Topic = Literal["all", "safety", "tools", "work_update", "wages"]
 Status = Literal["open", "in_progress", "closed"]
 
@@ -52,6 +54,9 @@ def issues_page(request: Request, session: Db, now: Now, topic: Topic = "all", s
     others = {}
     for report, worker in everything:
         others.setdefault(report.same_as, []).append(worker)
+    dangers = session.exec(select(Alert).where(Alert.state != "joined").order_by(Alert.id.desc()).limit(MOST_DANGERS)).all()
+    handled = alarms.repair_still_open(session)
+    repairs = {report.draft_id for report, _ in everything if report.id in handled}
     page = {
         "workers": {worker.id: worker for worker in session.exec(select(Worker))},
         "issues": [pair for pair in found if pair[0].status == show],
@@ -62,8 +67,8 @@ def issues_page(request: Request, session: Db, now: Now, topic: Topic = "all", s
         "topic": topic,
         "show": show,
         "today": now.date(),
-        "dangers": session.exec(select(Alert).where(Alert.state != "joined").order_by(Alert.id.desc()).limit(MOST_DANGERS)).all(),
-        "ended": DANGER_STATES,
+        "dangers": [(alert, REPAIR_OPEN if alarms.report_id_of(alert) in repairs else DANGER_STATES[alert.state]) for alert in dangers],
+        "handled": handled,
     }
     return templates.TemplateResponse(request, "issues.html", page)
 

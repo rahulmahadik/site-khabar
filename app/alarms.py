@@ -144,5 +144,14 @@ def counted(alerts: list[Alert]) -> dict[str, int]:
     return ended
 
 
+def repair_still_open(session: Session) -> set[int]:
+    """The safety reports of dangers that a person has marked as handled, until somebody closes them. If one who told of
+    the same danger is not handled yet, neither is the danger."""
+    handled = {report_id_of(alert) for alert in session.exec(select(Alert).where(Alert.state == LIVE, Alert.handled_at.is_not(None)))}
+    still_open = session.exec(select(Report).where(Report.danger, Report.status.in_(("open", "in_progress")))).all()
+    not_yet = {report.same_as for report in still_open if report.draft_id not in handled}
+    return {report.id for report in still_open if report.draft_id in handled and report.id not in not_yet}
+
+
 def group_of(session: Session, alert_id: int) -> list[Alert]:
     return next((group for group in open_dangers(session) if alert_id in [alert.id for alert in group]), [])

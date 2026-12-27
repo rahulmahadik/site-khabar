@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 import pytest
 from sqlmodel import select
 
+from app import alarms
 from app.config import SITE_TIMEZONE
 from app.deps import site_now
 from app.models import Alert, Report
@@ -55,6 +56,30 @@ def test_handled_danger_leaves_the_front_page(client, report, db):
     page = client.post(f"/issues/alerts/{alert.id}").text
     assert "Danger reports" not in page
     assert "Marked a danger report as handled" in client.get("/changes").text
+
+
+def test_a_handled_danger_reads_the_same_everywhere_until_it_is_closed(client, report, db):
+    issue = report("safety", summary="रेलिंग टूटी है")
+    pages, open_repair, close = ("/", "/issues", "/khabar"), "repair still open", "Close in Issues"
+    assert [path for path in pages if open_repair in client.get(path).text] == []
+    client.post(f"/issues/alerts/{db.exec(select(Alert)).one().id}")
+    found = {path: client.get(path).text for path in pages}
+    assert all(open_repair in page and "रेलिंग टूटी है" in page for page in found.values())
+    assert close in found["/"] and close in found["/khabar"]
+    # On the list and under how danger reports ended.
+    assert found["/issues"].count("Handled, repair still open") == 2
+    client.post(f"/issues/{issue.id}", data={"status": "in_progress"})
+    assert open_repair in client.get("/issues?show=in_progress").text and open_repair in client.get("/khabar").text
+    client.post(f"/issues/{issue.id}", data={"status": "closed"})
+    assert [path for path in (*pages, "/issues?show=closed") if open_repair in client.get(path).text] == []
+
+
+def test_a_danger_that_somebody_tells_of_again_is_not_handled(client, report, db):
+    issue = report("safety", summary="रेलिंग टूटी है")
+    client.post(f"/issues/alerts/{db.exec(select(Alert)).one().id}")
+    db.add(Report(draft_id="again", topic="safety", danger=True, said="रेलिंग गिर गई", summary="रेलिंग गिर गई", same_as=issue.id, worker_id=2, routed_to=issue.routed_to))
+    db.commit()
+    assert alarms.repair_still_open(db) == set() and "repair still open" not in client.get("/issues").text
 
 
 def test_export(client, report):

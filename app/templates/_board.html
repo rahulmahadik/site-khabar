@@ -131,7 +131,7 @@
         {% set worker = given_by(report, workers.get(report.worker_id)) %}
         <li><a href="{{ '/requests' if report.topic in need_answer else '/issues' }}" class="flex items-center gap-3 px-5 py-3.5 transition hover:bg-fill/50">
           {{ ui.avatar(worker.name) }}
-          <span class="min-w-0 flex-1">{% if report.topic in need_answer %}<span class="block font-medium">{{ report | request }}</span>{% else %}{{ ui.words(reader.report(report, workers.get(report.reported_by, worker)), "font-medium") }}{% endif %}<span class="block text-xs text-muted"><span>{{ names_of(workers.get(report.reported_by), worker) }}</span>, {{ report.created_at | when }}</span></span>
+          <span class="min-w-0 flex-1">{% if report.topic in need_answer %}<span class="block font-medium">{{ report | request }}</span>{% else %}{{ ui.words(reader.report(report, workers.get(report.reported_by, worker)), "font-medium") }}{% endif %}<span class="block text-xs text-muted"><span>{{ names_of(workers.get(report.reported_by), worker) }}</span>, {{ report.created_at | when }}</span>{% if report.id in handled %}<span class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1"><span class="tag tag-wait">Handled, repair still open</span><span class="link text-sm">Close in Issues</span></span>{% endif %}</span>
           <span class="tag {{ tone['bad' if report.danger else 'wait'] }}">{{ "Danger" if report.danger else report.topic | topic }}</span>
         </a></li>
         {% else %}

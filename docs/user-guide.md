@@ -49,7 +49,7 @@ From top to bottom: dangers, reports that need checking, today's counts, and wha
 | New danger report | The worker said yes. Red, with a sound | Deal with it, then choose **Mark as handled** |
 | Could not be confirmed, please check now | No clear answer, or the call ended | Ring the worker or look, then choose **Confirm danger** or **False alarm** |
 
-If the worker says that it was a mistake, it goes away by itself. **Issues** keeps how each one ended, and the weekly report counts the false ones. Under **Settings** you can turn the sound off, or allow a notification that shows over other windows. Both work only while a page is open in a browser. After you close a danger, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake. It is refused if someone changed the record since.
+If the worker says that it was a mistake, it goes away by itself. A danger that is marked as handled stays on **Today**, in **Issues** and in **The Khabar** as "handled, repair still open", until you choose **Close** in **Issues**. **Issues** keeps how each one ended, and the weekly report counts the false ones. Under **Settings** you can turn the sound off, or allow a notification that shows over other windows. Both work only while a page is open in a browser. After you close a danger, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake. It is refused if someone changed the record since.
 
 ![A new danger shows on whichever page is open](images/danger-alert.webp)
 

@@ -293,10 +293,13 @@ class Desk:
                     settled.append(self.danger(group, "danger_settled"))
             elif self.is_today or any(self.happened(alert.created_at) for alert in group):
                 lines.append(self.danger(group, "" if group[0].state == alarms.LIVE else "danger_unsure"))
-        is_first = (Report.danger, Report.same_as.is_(None))
+        is_first, repair_open = (Report.danger, Report.same_as.is_(None)), alarms.repair_still_open(self.session)
         for report in self.reports(*is_first, Report.status.in_(NOT_CLOSED)):
             if report.id not in shown and (self.is_today or self.happened(report.created_at)):
-                lines.append(self.danger_line(self.with_repeats(report), report.created_at, "", "/issues", "Issues"))
+                key, place = ("danger_handled", "Close in Issues") if report.id in repair_open else ("", "Issues")
+                href = "/issues?show=in_progress" if key and report.status == "in_progress" else "/issues"
+                line = self.danger_line(self.with_repeats(report), report.created_at, key, href, place)
+                lines.append(replace(line, is_step=bool(key)))
         lines += [*(self.danger([alert], "danger_back") for alert in self.taken_back()), *settled]
         for report in self.reports(*is_first, Report.status == "closed", self.on_this_day(Report.created_at, Report.decided_at)):
             if report.id not in shown:

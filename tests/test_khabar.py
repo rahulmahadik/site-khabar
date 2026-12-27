@@ -371,7 +371,7 @@ def test_a_danger_that_was_marked_as_handled_stays_in_the_news_of_its_day(client
     quiet.commit()
     client.post(f"/issues/alerts/{alert.id}", data={"decision": "handled"})
     # A confirmed one has an issue, and that one is still open.
-    assert texts(quiet) == ["A danger that is settled now: A wire is open." if state == "unconfirmed" else "Danger, still open: A wire is open."]
+    assert texts(quiet) == ["A danger that is settled now: A wire is open." if state == "unconfirmed" else "Danger since 25 December, handled, repair still open: A wire is open."]
 
 
 @pytest.mark.parametrize(
