@@ -384,6 +384,11 @@ sells = "Cement, steel, tiles"
 answers_about = "cement"
 picks_up = false
 
+# "I have only 30", said of the goods. Not "only 30 rupees" and not "only two days".
+[few]
+only = "only just सिर्फ़ सिर्फ केवल बस फक्त শুধু মাত্র କେବଳ ମାତ୍ର மட்டும் మాత్రమే ಮಾತ್ರ ਸਿਰਫ਼ ਸਿਰਫ ਕੇਵਲ ફક્ત માત્ર മാത്രം sirf keval bas"
+other = "rupee rupees rs percent day days hour hours minute minutes km rupaye rupaiya din रुपय रुपए रु परसेंट प्रतिशत टक्के दिन दिवस घंट तास मिनट मिनिट बजे टका টাকা দিন ঘণ্টা ଟଙ୍କା ଦିନ ଘଣ୍ଟା ரூபா நாள் நாட்கள் மணி రూపాయ రోజు గంట ರೂಪಾಯ ದಿನ ಗಂಟೆ ਰੁਪ ਦਿਨ ਘੰਟ રૂપિય દિવસ કલાક രൂപ ദിവസ മണിക്കൂർ"
+
 # A tax beside the price. A word counts from its beginning, one in English letters as a whole.
 [tax]
 names = "gst tax taxes जीएसटी জিএসটি ଜିଏସଟି ஜிஎஸ்டி జీఎస్టీ జిఎస్టి ಜಿಎಸ್ಟಿ ಜಿಎಸ್‌ಟಿ ਜੀਐਸਟੀ જીએસટી ജിഎസ്ടി टैक्स टॅक्स ট্যাক্স ଟ୍ୟାକ୍ସ வரி టాక్స్ ట్యాక్స్ ತೆರಿಗೆ ಟ್ಯಾಕ್ಸ್ ਟੈਕਸ ટેક્સ ടാക്സ് നികുതി"

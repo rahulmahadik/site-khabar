@@ -29,6 +29,7 @@ TRIES = 2
 LONGEST = 300
 LAKH, MOST_RUPEES = 100_000, 10_000_000
 TAX_WORDS = {kind: tuple(words.split()) for kind, words in WORDS["tax"].items()}
+FEW = {kind: tuple(words.split()) for kind, words in WORDS["few"].items()}
 SAYS_LAKH = tuple(WORDS["lakh"]["starts"].split())
 
 
@@ -182,7 +183,19 @@ def understood(shape: SupplierShape, said: str, today: date, step: str, known: d
     return {step: given | {"said": said} for step, given in found.items()}
 
 
-def heard_now(call: SupplierCall, said: str, shape: SupplierShape | None, today: date) -> tuple[dict, bool]:
+def only_a_few(said: str, asked: float) -> bool:
+    """"Only 30 bags" where 50 are asked for. A model does not always see it."""
+    words = plain_words(said)
+    for at, word in enumerate(words):
+        if any(word == start or (not start.isascii() and word.startswith(start)) for start in FEW["only"]):
+            for place in (at + 1, at - 1, at - 2):
+                behind = words[place + 1 : place + 2] if place >= 0 else []
+                if 0 <= place < len(words) and any(0 < one < asked for one in numbers(words[place])) and not any(one.startswith(FEW["other"]) for one in behind):
+                    return True
+    return False
+
+
+def heard_now(call: SupplierCall, said: str, shape: SupplierShape | None, today: date, asked: float = 0) -> tuple[dict, bool]:
     """What they answered, and whether it can also mean that nothing is left. That can come at every step, not only when the
     stock is asked about. It counts if plain code hears it and the model does not see it differently. Else it is asked."""
     # The words for goods need the reports, and those need the orders.
@@ -190,6 +203,10 @@ def heard_now(call: SupplierCall, said: str, shape: SupplierShape | None, today:
 
     found = understood(shape, said, today, call.step, call.heard) if shape else {}
     has_it = shape.has_it if shape else "no"
+    if only_a_few(said, asked) and found.get(STOCK, {}).get("is") != "no":
+        if call.step in (STOCK, RIGHT):
+            return found | {STOCK: {"is": "some", "said": said}}, False
+        has_it = "some"
     if has_it == "yes" or STOCK in found:
         return found, False
     if has_it == "some":
@@ -228,6 +245,11 @@ def number_of(quantity: str) -> tuple[float, str]:
         return float(first.replace(",", "")), unit.strip().lower()
     except ValueError:
         return 0, ""
+
+
+def how_many(session: Session, call: SupplierCall) -> float:
+    ask = session.get(SupplyAsk, call.ask_id)
+    return number_of(ask.quantity)[0] if ask else 0
 
 
 def sums_of(session: Session, call: SupplierCall) -> set[int]:
@@ -333,7 +355,7 @@ def answer(session: Session, call: SupplierCall, said: str, shape: SupplierShape
             # It is said once, in the question that follows.
             refused = ""
         return refused + hear_order(session, call, said, shape, today)
-    found, may_be_gone = heard_now(call, said, shape, today)
+    found, may_be_gone = heard_now(call, said, shape, today, how_many(session, call))
     if call.step == RIGHT:
         shape = without_a_yes(shape, said, may_be_gone)
         return refused + hear_right(call, said, shape, found, sums_of(session, call))
@@ -387,7 +409,7 @@ def differs(given: dict, before: dict) -> bool:
 
 def hear_order(session: Session, call: SupplierCall, said: str, shape: SupplierShape | None, today: date) -> str:
     """Ordered only on a clear yes to exactly what the manager picked."""
-    found, may_be_gone = heard_now(call, said, shape, today)
+    found, may_be_gone = heard_now(call, said, shape, today, how_many(session, call))
     shape = without_a_yes(shape, said, may_be_gone)
     sums = sums_of(session, call)
     changed = changes(call, found, sums)

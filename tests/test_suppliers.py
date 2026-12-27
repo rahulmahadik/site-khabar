@@ -492,6 +492,24 @@ def test_who_has_only_a_part_never_gets_the_whole_order(demo, need, play, db):
     assert demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id}).status_code == 409
 
 
+@pytest.mark.parametrize(("said", "few"), [
+    ("मेरे पास सिर्फ़ 30 बोरी है", True), ("I have only 30", True), ("30 bags only", True), ("फक्त 30 गोणी आहेत", True), ("30 மூட்டை மட்டும்", True), ("केवल तीस बोरी", True),
+    ("गाड़ी का सिर्फ़ 30 रुपये", False), ("only 2 days", False), ("50 bags only", False), ("बस हो गया", False), ("30 बोरी कल, बाकी परसों", False),
+])
+def test_only_a_few_is_heard_without_a_model(said, few):
+    assert supplier_talk.only_a_few(said, 50) == few
+
+
+def test_a_model_that_misses_only_a_few_orders_nothing(demo, play, db):
+    _, order = order_after(demo, play, db, ("है, 385 रुपये बोरी, कल, गाड़ी 500", FULL_ANSWER | TRUCK), ("हाँ", {}))
+    assert play("हाँ, पर सिर्फ़ 30 बोरी", call_id=order, right="yes", has_it="yes").status == "changed"
+
+
+def test_a_model_that_misses_only_a_few_beside_the_price_asks(play):
+    play("है", has_it="yes")
+    assert play("370 की बोरी, पर मेरे पास सिर्फ़ 30 बोरी है", has_it="yes", price_rupees=370, price_for="one").step == "stock"
+
+
 def test_only_a_part_said_beside_the_price_is_asked_about(play):
     play("है", has_it="yes")
     call = play("370 की बोरी, पर मेरे पास सिर्फ़ 30 है", has_it="some", price_rupees=370, price_for="one")
