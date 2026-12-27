@@ -4,7 +4,7 @@
 {% block main %}
 {% if emergency %}
 <p id="emergency-problem" role="alert" hidden class="notice-bad mb-4">Not connected. What you see may be old. Trying again every few seconds.</p>
-<div id="emergency"{% if emergency.state == "calling" %} hx-get="/emergency/{{ emergency.id }}" hx-trigger="every 3s"{% endif %}>{% include "_emergency.html" %}</div>
+<div id="emergency" data-refreshes{% if emergency.state == "calling" %} hx-get="/emergency/{{ emergency.id }}" hx-trigger="every 3s"{% endif %}>{% include "_emergency.html" %}</div>
 {% else %}
 <div>
   {{ ui.header("Emergency alert", "Write it once. Each worker gets a call in their own language. You see every message before anyone is called.") }}

@@ -4,7 +4,41 @@
   const alarm = document.getElementById("alarm");
   const title = document.title;
 
+  // What refreshes by itself never moves what somebody reads. Safari does not see to that.
+  let movesUntil = 0;
+  for (const [type, wait] of Object.entries({ touchstart: 2000, touchmove: 2000, touchend: 300, scroll: 300 })) {
+    addEventListener(type, () => (movesUntil = Date.now() + wait), { passive: true });
+  }
+  const isMoving = () => Date.now() < movesUntil;
+  const topOf = (one) => one.getBoundingClientRect().top;
+  const lines = () => [...document.querySelectorAll("main :is(h1, h2, h3, p, a, li, tr, label, dt)")];
+  const same = (one) => lines().filter((other) => other.tagName === one.tagName && other.textContent === one.textContent);
+
+  // Remembers the lines in sight, and gives back what puts the first one that is still there where it was.
+  function keepPlace(isScrolling = isMoving()) {
+    if (scrollY < 1 || isScrolling) return () => {};
+    const root = document.documentElement;
+    root.style.overflowAnchor = "none";
+    const seen = lines().filter((one) => topOf(one) >= 0 && topOf(one) < innerHeight && one.getClientRects().length);
+    const known = seen.map((one) => [one, topOf(one), same(one).indexOf(one)]);
+    return () => {
+      for (const [one, top, number] of known) {
+        const still = one.isConnected ? one : same(one)[number];
+        if (!still) continue;
+        scrollBy({ top: topOf(still) - top, behavior: "instant" });
+        break;
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => (root.style.overflowAnchor = "")));
+    };
+  }
+
   live.addEventListener("htmx:afterSwap", () => {
+    const putBack = keepPlace();
+    showNews();
+    putBack();
+  });
+
+  function showNews() {
     for (const now of live.querySelectorAll("[data-now]")) {
       for (const badge of document.querySelectorAll(`[data-count="${now.dataset.now}"]`)) {
         badge.firstElementChild.textContent = now.textContent;
@@ -47,12 +81,15 @@
     alarm.querySelectorAll("[data-seen]").forEach((button) =>
       button.addEventListener("click", () => {
         localStorage.setItem(key, JSON.stringify([...seen, danger.dataset.key]));
+        // This finger only tapped.
+        const putBack = keepPlace(false);
         alarm.replaceChildren();
+        putBack();
         document.title = title;
         document.dispatchEvent(new Event("danger-seen"));
       }),
     );
-  });
+  }
 
   // A part of the page that refreshes itself keeps what is open, chosen and focused in it.
   const last = new WeakMap();
@@ -64,15 +101,18 @@
     if (!("refreshes" in panel.dataset)) return;
     const answer = event.detail.xhr.responseText;
     const choosing = [...panel.querySelectorAll("select, input:not([type=hidden])")].some((field) => field.value || field === document.activeElement);
-    if (choosing || last.get(panel) === answer) return (event.detail.shouldSwap = false);
+    // A finger on the page, or a page that still rolls, comes first. The next answer is a few seconds away.
+    if (choosing || isMoving() || last.get(panel) === answer) return (event.detail.shouldSwap = false);
     last.set(panel, answer);
     const focused = panel.contains(document.activeElement) ? document.activeElement : null;
     const twins = focused ? parts(panel).filter(sameAs(focused)).indexOf(focused) : 0;
+    const putBack = keepPlace();
     const open = [...panel.querySelectorAll("details")].map((details) => details.open);
     panel.addEventListener(
       "htmx:afterSwap",
       () => {
         panel.querySelectorAll("details").forEach((details, number) => (details.open = open[number] ?? false));
+        putBack();
         if (focused) parts(panel).filter(sameAs(focused))[twins]?.focus({ preventScroll: true });
       },
       { once: true },

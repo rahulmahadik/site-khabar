@@ -125,7 +125,7 @@ def decide_alert(
 
 
 @router.post("/{report_id}", dependencies=[Depends(staff_only)])
-def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Status, Form()]):
+def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Status, Form()], show: Status = "open"):
     report = session.get(Report, report_id)
     if report is None or report.topic not in TOPICS or report.status not in STATUSES:
         raise HTTPException(404, "No such issue")
@@ -142,7 +142,7 @@ def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Stat
             .values(status=status, decided_at=now, decided_by=who, told_in_call="")
         )
         session.commit()
-    return RedirectResponse("/issues", 303)
+    return RedirectResponse("/issues" if show == "open" else f"/issues?show={show}", 303)
 
 
 @router.post("/{report_id}/mistake", dependencies=[Depends(staff_only)])

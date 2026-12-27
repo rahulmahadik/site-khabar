@@ -1,6 +1,7 @@
 """The page moves only when the person moves it: on a phone, in the browser of an iPhone where it is installed, and in Chrome."""
 
 import os
+import re
 
 import pytest
 from playwright.sync_api import Error, expect, sync_playwright
@@ -98,3 +99,183 @@ def test_back_opens_the_start_page_where_it_was_left(phone, link):
     phone.wait_for_timeout(500)
     after = phone.evaluate(READING)
     assert after[0] == before[0] and abs(after[1] - before[1]) < 30
+
+
+# Every line of the page that can be seen, with its place.
+IN_SIGHT = """() => [...document.querySelectorAll("main :is(h2, p, a, td)")].filter((one) => one.getClientRects().length && one.textContent.trim())
+  .map((one) => [one.textContent.trim(), Math.round(one.getBoundingClientRect().top)]).filter(([, top]) => top > 130 && top < innerHeight - 130)"""
+
+
+def open_in_the_middle(page, path):
+    page.goto(path)
+    page.evaluate("scrollTo(0, (document.documentElement.scrollHeight - innerHeight) / 2)")
+
+
+def moved(page, before):
+    """How far the lines that are still there have moved. A line that stands twice on the screen is left out."""
+    now, was = page.evaluate(IN_SIGHT), {}
+    for words, top in before:
+        was[words] = None if words in was else top
+    once = [(words, top) for words, top in now if was.get(words) is not None and [one for one, _ in now].count(words) == 1]
+    assert once, "Nothing of what was in sight is still there"
+    return max(abs(top - was[words]) for words, top in once)
+
+
+def tell_a_danger(page):
+    """In a second tab, while the first one waits."""
+    other = page.context.new_page()
+    other.goto("/try?say=danger")
+    other.locator("#samples button").get_by_text(re.compile("^(Yes|हाँ)")).first.click()
+    other.wait_for_timeout(1000)
+    other.close()
+
+
+@pytest.mark.parametrize("language, size", [("en", "100%"), ("hi", "100%"), ("en", "200%")])
+@pytest.mark.parametrize("path", ["/today", "/wages"])
+def test_a_danger_that_comes_in_does_not_move_what_is_read(phone, path, language, size):
+    phone.goto("/today")
+    if language == "hi":
+        in_hindi(phone)
+    phone.goto(path)
+    phone.add_style_tag(content=f"html {{ font-size: {size} !important }}")
+    phone.evaluate("scrollTo(0, (document.documentElement.scrollHeight - innerHeight) / 2)")
+    before = phone.evaluate(IN_SIGHT)
+    tell_a_danger(phone)
+    expect(phone.locator("#alarm > div")).to_be_in_viewport(timeout=12_000)
+    phone.wait_for_timeout(5500)
+    assert moved(phone, before) <= 2
+    close = phone.locator("#alarm button[data-seen]").bounding_box()
+    phone.touchscreen.tap(close["x"] + close["width"] / 2, close["y"] + close["height"] / 2)
+    expect(phone.locator("#alarm > div")).to_have_count(0)
+    assert moved(phone, before) <= 2
+
+
+def test_nothing_is_swapped_under_a_moving_finger(phone):
+    open_in_the_middle(phone, "/today")
+    phone.evaluate("""() => { window.finger = setInterval(() => dispatchEvent(new Event("touchmove")), 100); document.querySelector("#board").firstElementChild.dataset.old = ""; }""")
+    tell_a_danger(phone)
+    phone.wait_for_timeout(6000)
+    expect(phone.locator("#board [data-old]")).to_have_count(1)
+    phone.evaluate("clearInterval(finger)")
+    expect(phone.locator("#board [data-old]")).to_have_count(0, timeout=12_000)
+
+
+@pytest.mark.parametrize("path, button", [
+    ("/requests", "form[action^='/requests/'] button"),
+    ("/requests?show=approved", "form[action$='/paid'] button"),
+    ("/issues", "form[action^='/issues/'] button.button"),
+    ("/issues?show=in_progress", "form[action^='/issues/'] button"),
+    ("/review", "form[action^='/review/'] button[value=refused]"),
+    ("/plan", "button[form^='done-']"),
+    ("/gear", "form[action^='/gear/'] button"),
+    ("/workers/1", "form[action$='/left'] button"),
+])
+def test_a_saving_tap_leaves_the_person_where_they_were(phone, path, button):
+    phone.goto(path)
+    at = phone.locator(f"main {button}").last
+    at.evaluate("(one) => scrollTo(0, one.getBoundingClientRect().top + scrollY - 300)")
+    before = phone.evaluate("scrollY")
+    assert before > 60
+    with phone.expect_navigation():
+        at.click()
+    phone.wait_for_timeout(300)
+    now, furthest = phone.evaluate("[scrollY, document.documentElement.scrollHeight - innerHeight]")
+    assert abs(now - min(before, furthest)) <= 2
+    if "?" in path:
+        assert phone.url.endswith(path)
+
+
+def test_a_form_that_is_not_accepted_shows_why(phone):
+    phone.goto("/stock")
+    form = phone.locator("form[action^='/stock/items/']").last
+    form.locator("input").first.evaluate("(one) => { one.removeAttribute('required'); one.type = 'text'; one.value = ''; }")
+    form.locator("button").click()
+    problem = phone.locator("main [role=alert]:visible")
+    expect(problem).to_have_text("Enter a number.")
+    expect(problem).to_be_in_viewport()
+
+
+def test_a_link_opens_a_page_at_its_top(browser, address):  # noqa: F811
+    # With a service worker, WebKit without a screen now and then opens a link at the place of the page before. That is not ours.
+    context = browser.new_context(base_url=address, viewport={"width": 393, "height": 660}, service_workers="block")
+    page = context.new_page()
+    page.goto("/today")
+    open_in_the_middle(page, "/requests")
+    with page.expect_navigation():
+        page.locator("nav[aria-label=Quick] a").nth(1).click()
+    assert page.evaluate("scrollY") == 0
+    context.close()
+
+
+def test_the_newest_sentence_of_a_played_call_is_in_sight(phone):
+    phone.goto("/work-round")
+    phone.locator("form[action$='/call'] button").last.click()
+    phone.get_by_role("button", name="Pick up").click()
+    expect(phone.locator("[data-as-worker] .bubble").last).to_be_in_viewport()
+    phone.set_viewport_size({"width": 393, "height": 420})
+    phone.locator("[data-as-worker] form:has(input[type=hidden]) button").last.click()
+    phone.wait_for_timeout(800)
+    expect(phone.locator("[data-as-worker] .bubble").last).to_be_in_viewport()
+
+
+def test_the_keyboard_does_not_move_the_page(phone):
+    phone.goto("/stock")
+    field = phone.locator("main input:not([type=hidden], [type=file]):visible").last
+    field.scroll_into_view_if_needed()
+    field.focus()
+    phone.wait_for_timeout(300)
+    before = phone.evaluate("scrollY")
+    for height in (360, 660):
+        phone.set_viewport_size({"width": 393, "height": height})
+        phone.wait_for_timeout(300)
+    assert abs(phone.evaluate("scrollY") - before) <= 2
+
+
+def test_a_place_that_was_kept_is_not_used_for_a_later_visit(phone):
+    phone.goto("/")
+    form = phone.locator("form[action^='/sales/talk']")
+    form.evaluate("(one) => scrollTo(0, one.getBoundingClientRect().top + scrollY - 300)")
+    # The next page may be one without this script, so nothing there throws the place away.
+    phone.route("**/place.js*", lambda one: one.abort())
+    with phone.expect_navigation():
+        form.locator("button").click()
+    phone.unroute("**/place.js*")
+    phone.evaluate("location.href = '/'")
+    phone.wait_for_url("**/")
+    phone.wait_for_timeout(500)
+    assert phone.evaluate("scrollY") == 0
+
+
+@pytest.mark.parametrize("seconds, stays", [(12, True), (40, False)])
+def test_a_place_is_kept_for_a_slow_line_but_not_for_long(phone, seconds, stays):
+    phone.goto("/")
+    phone.evaluate("scrollTo(0, 3000)")
+    phone.evaluate("""(seconds) => { addEventListener("submit", () => { const place = JSON.parse(sessionStorage.place); place.at -= seconds * 1000; sessionStorage.place = JSON.stringify(place); });
+      document.querySelector("form[action='/language'] button").click(); }""", seconds)
+    expect(phone.locator("header form button")).to_have_text("Read in English")
+    phone.wait_for_timeout(500)
+    assert (phone.evaluate("scrollY") > 1000) is stays
+
+
+def test_without_storage_nothing_breaks(phone):
+    phone.add_init_script("Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('No', 'SecurityError'); } })")
+    errors = []
+    phone.on("pageerror", lambda error: errors.append(str(error)))
+    phone.goto("/")
+    with phone.expect_navigation():
+        phone.locator("form[action='/language'] button").click()
+    expect(phone.locator("header form button")).to_have_text("Read in English")
+    phone.goto("/requests")
+    with phone.expect_navigation():
+        phone.locator("form[action^='/requests/'] button").first.click()
+    assert errors == []
+
+
+def test_the_end_of_a_long_part_stays_when_the_language_changes(phone):
+    phone.goto("/")
+    phone.evaluate("scrollTo(0, document.querySelectorAll('main > section')[7].getBoundingClientRect().top + scrollY - innerHeight * 0.4 - 30)")
+    phone.evaluate("document.querySelector(\"form[action='/language'] button\").click()")
+    expect(phone.locator("header form button")).to_have_text("Read in English")
+    phone.wait_for_timeout(500)
+    gap = phone.evaluate("document.querySelectorAll('main > section')[7].getBoundingClientRect().top - innerHeight * 0.4")
+    assert -5 <= gap <= 70
