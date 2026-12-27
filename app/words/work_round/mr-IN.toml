@@ -22,6 +22,7 @@ not_started = "मी लिहून घेतलं: काम अजून �
 stuck = "काम अडलं आहे असं मी लिहून घेतलं. सुपरवायझरना ते दिसेल."
 to_check = "तुमचं म्हणणं मी लिहून घेतलं. सुपरवायझर ते बघतील."
 offer_material = "मी मॅनेजरकडे हे सामान मागू शकते: {what}. मागू का?"
+offer_missing = "जे सामान आलं नाही, ते मी मॅनेजरकडे मागू शकते. मागू का?"
 material_asked = "मॅनेजरकडे मागणी पाठवली आहे: {what}."
 material_not_asked = "ठीक आहे, सामानाची मागणी पाठवली नाही."
 no_calls = "ठीक आहे, यापुढे ही लाइन तुम्हाला कामाबद्दल कॉल करणार नाही."
@@ -146,3 +147,12 @@ says = "दुसऱ्याचं काम झालं, माझं अज�
 english = "The other worker has finished theirs, mine is still going on."
 is = "half"
 trap = true
+
+[has_not_come]
+half = "अर्धंच झालं, {missing}."
+stuck = "{missing}, काम थांबलंय."
+Pipe = "पाइप अजून आला नाही"
+"Steel bars" = "सळई अजून आली नाही"
+Tiles = "टाइल अजून आली नाही"
+Paint = "पेंट अजून आला नाही"
+Material = "सामान अजून आलं नाही"

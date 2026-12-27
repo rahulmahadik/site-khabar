@@ -22,6 +22,7 @@ not_started = "రాసుకున్నాను: పని ఇంకా మ�
 stuck = "పని ఆగిందని రాసుకున్నాను. సూపర్‌వైజర్‌కు ఇది కనిపిస్తుంది."
 to_check = "మీరు చెప్పింది రాసుకున్నాను. సూపర్‌వైజర్ దాన్ని చూస్తారు."
 offer_material = "మేనేజర్‌ను {what} అడగమంటారా?"
+offer_missing = "రాని సామాను కోసం మేనేజర్‌ను అడగమంటారా?"
 material_asked = "మేనేజర్‌కు చెప్పాను: {what} కావాలి."
 material_not_asked = "సరే, మేనేజర్‌ను ఏమీ అడగను."
 no_calls = "సరే, ఈ లైన్ ఇక పని గురించి మీకు కాల్ చేయదు."
@@ -149,3 +150,12 @@ says = "వేరేవాళ్ళ పని అయిపోయింది, �
 english = "The other worker has finished theirs, mine is still going on."
 is = "half"
 trap = true
+
+[has_not_come]
+half = "సగమే అయింది, {missing}."
+stuck = "{missing}, పని ఆగిపోయింది."
+Pipe = "పైపు ఇంకా రాలేదు"
+"Steel bars" = "స్టీల్ ఇంకా రాలేదు"
+Tiles = "టైల్స్ ఇంకా రాలేదు"
+Paint = "పెయింట్ ఇంకా రాలేదు"
+Material = "సామాను ఇంకా రాలేదు"

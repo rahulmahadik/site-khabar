@@ -2,13 +2,14 @@
 
 Every answer has its English and what it `is`. One marked as a trap sounds like done, and is not.
 The ones that the demo offers have their Hindi beside them where it is not the same as the Hindi answer of this kind.
+What has not come depends on the work: whoever lays pipes waits for the pipe.
 """
 
 import tomllib
 import unicodedata
 from pathlib import Path
 
-from app.languages import HINDI
+from app.languages import ENGLISH, HINDI
 from app.site_words import plain_words
 
 FILES = Path(__file__).resolve().parent / "words" / "work_round"
@@ -33,7 +34,26 @@ def sounds_unsure(said: str, language: str) -> bool:
 
 # The kinds of answers that the demo offers.
 OFFERED = ("done", "half", "stuck", "danger", "no_calls")
-KNOWN = {as_words(one["says"]): one for words in WORDS.values() for one in words["answers"]}
+# In the usual ready answers the cement or the sand has run out. In these something else has not come.
+CEMENT = "Cement"
+
+
+def has_not_come(language: str, goods: str, kind: str) -> str:
+    words = WORDS[language]["has_not_come"]
+    text = words[kind].format(missing=words[goods])
+    return text[:1].upper() + text[1:]
+
+
+def not_come(language: str, goods: str, kind: str) -> dict:
+    english = has_not_come(ENGLISH, goods, kind)
+    return {"says": has_not_come(language, goods, kind), "english": english, "is": kind, "hindi": has_not_come(HINDI, goods, kind)}
+
+
+NOT_COME = {
+    (language, goods, kind): not_come(language, goods, kind)
+    for language, words in WORDS.items() for goods in words["has_not_come"] if goods not in ("half", "stuck") for kind in ("half", "stuck")
+}
+KNOWN = {as_words(one["says"]): one for one in (*(one for words in WORDS.values() for one in words["answers"]), *NOT_COME.values())}
 
 
 def without_dots(said: str) -> str:
@@ -68,8 +88,10 @@ def english_of(said: str) -> str:
     return " / ".join(part["english"] for part in parts) if all(parts) else ""
 
 
-def ready(language: str, kind: str) -> dict:
-    """An answer of this kind for the demo. In the one for half of the work the cement ran out."""
+def ready(language: str, kind: str, goods: str = CEMENT) -> dict:
+    """An answer of this kind for the demo. In the one for half of the work something is missing."""
+    if one := NOT_COME.get((language, goods, kind)):
+        return one
     return next(one for one in WORDS[language]["answers"] if one["is"] == kind and (kind != "half" or "cement" in one["english"]))
 
 
@@ -77,7 +99,13 @@ def ready_in_hindi(language: str, kind: str) -> str:
     return ready(language, kind).get("hindi") or ready(HINDI, kind)["says"]
 
 
-IN_HINDI = {as_words(ready(language, kind)["says"]): ready_in_hindi(language, kind) for language in WORDS for kind in OFFERED}
+def all_ready(language: str) -> list[dict]:
+    """Every answer that the demo can offer in this language, each with its Hindi."""
+    usual = [ready(language, kind) | {"hindi": ready_in_hindi(language, kind)} for kind in OFFERED]
+    return usual + [one for (code, _, _), one in NOT_COME.items() if code == language]
+
+
+IN_HINDI = {as_words(one["says"]): one["hindi"] for language in WORDS for one in all_ready(language)}
 
 
 def hindi_of(said: str) -> str:

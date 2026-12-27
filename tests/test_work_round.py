@@ -751,7 +751,8 @@ def test_what_is_never_done(work, said, script):
 def test_sand_that_is_finished_is_not_the_work(work, sarvam):
     work.is_asked()
     sarvam.records = [{"items": []}]
-    assert work.says("रेत पूरी हो गई", state={"done": 0.99}, material=0.9) == ("done", last("stuck"))
+    assert work.says("रेत पूरी हो गई", state={"done": 0.99}, material=0.9) == ("ask", round_words.line("hi-IN", "offer_material", what="रेत"))
+    assert work.says(NO) == ("done", last("material_not_asked"))
     assert work.line().done_at is None and work.call().state == "stuck"
 
 
@@ -1210,10 +1211,10 @@ def test_a_visitor_plays_both_calls(demo):
     page = plays(demo, path, act="pick_up")
     page = plays(demo, path, ready[0])
     assert round_words.line("hi-IN", "ask", task="पहली मंज़िल की दीवार पर पुट्टी लगाना") in page
-    half = round_words.ready("hi-IN", "half")["says"]
+    half = round_words.ready("hi-IN", "half", "Material")["says"]
     assert half in page
-    assert round_words.line("hi-IN", "offer_material", what="सीमेंट") in plays(demo, path, half)
-    assert round_words.line("hi-IN", "material_asked", what="सीमेंट") in plays(demo, path, YES)
+    assert round_words.line("hi-IN", "offer_missing") in plays(demo, path, half)
+    assert round_words.line("hi-IN", "material_asked", what="सामान") in plays(demo, path, YES)
     assert "Half done" in demo.get("/work-round").text
 
 

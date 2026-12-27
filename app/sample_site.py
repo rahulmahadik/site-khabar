@@ -541,9 +541,8 @@ class Weeks:
             self.session.add(call)
         for language in round_words.WORDS:
             # The ready answers of the played call, which the pages show in English and in Hindi, also as an alert.
-            for kind in round_words.OFFERED:
-                one = round_words.ready(language, kind)
-                self.translate(one["says"], round_words.ready_in_hindi(language, kind), one["english"])
+            for one in round_words.all_ready(language):
+                self.translate(one["says"], one["hindi"], one["english"])
         self.add_yesterday()
 
     def add_yesterday(self) -> None:

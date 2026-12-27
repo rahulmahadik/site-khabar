@@ -22,6 +22,7 @@ not_started = "મેં લખી લીધું: કામ હજી શર�
 stuck = "મેં લખી લીધું કે કામ અટક્યું છે. સુપરવાઇઝરને એ દેખાશે."
 to_check = "તમારી વાત મેં લખી લીધી છે. સુપરવાઇઝર એ જોશે."
 offer_material = "હું મેનેજર પાસે આ સામાન માંગી શકું છું: {what}. માંગી લઉં?"
+offer_missing = "જે સામાન નથી આવ્યો, તે હું મેનેજર પાસે માંગી શકું છું. માંગી લઉં?"
 material_asked = "મેનેજરને માંગણી મોકલી દીધી છે: {what}."
 material_not_asked = "ઠીક છે, સામાનની માંગણી મોકલી નથી."
 no_calls = "ઠીક છે, આ લાઇન હવે તમને કામ વિશે કૉલ નહીં કરે."
@@ -147,3 +148,12 @@ says = "બીજાનું કામ થઈ ગયું, મારું હ
 english = "The other worker has finished theirs, mine is still going on."
 is = "half"
 trap = true
+
+[has_not_come]
+half = "અડધું જ થયું છે, {missing}."
+stuck = "{missing}, કામ બંધ છે."
+Pipe = "પાઇપ હજી આવી નથી"
+"Steel bars" = "સળિયા હજી આવ્યા નથી"
+Tiles = "ટાઇલ્સ હજી આવી નથી"
+Paint = "પેઇન્ટ હજી આવ્યો નથી"
+Material = "સામાન હજી આવ્યો નથી"

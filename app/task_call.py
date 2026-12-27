@@ -18,9 +18,10 @@ from app.config import SITE_TIMEZONE
 from app.danger_talk import ANSWER_QUESTION as YES_OR_NO
 from app.danger_talk import DANGER_QUESTION, HURT_QUESTION, NOW_QUESTION, DangerTalk, is_danger, sounds_hurt
 from app.languages import ENGLISH, names_a_danger, say
+from app.missing import ANY, NAMES, is_for_others, is_named, missing_in, thing
 from app.models import Answer, PlanLine, Report, TaskCall, Turn, Worker
 from app.outbound import Outbound
-from app.report_lines import GOODS, named
+from app.report_lines import letters
 from app.round_words import as_words, is_no_calls, known, line, sounds_unsure
 from app.samples import SAYINGS
 from app.sarvam import Sarvam, SarvamUnavailable
@@ -37,8 +38,7 @@ ASK_AFTER = timedelta(hours=1)
 LONGEST_TALK = timedelta(minutes=10)
 # The ready answers that hold nothing to note, as a whole or only one half of them.
 POLITE = {as_words(part) for key in ("thanks", "yes", "no") for words in SAYINGS[key]["words"].values() for part in (words, *words.split(","))} | {"thanks"}
-# Building material that the list of items does not know in every language.
-MATERIAL = {"cement": "Cement", "sand": "Sand", "bricks": "Bricks", "steel": "Steel bars", "gravel": "Gravel"}
+READY_YES = {as_words(words) for words in SAYINGS["yes"]["words"].values()}
 STATUS = call_back.STATUS | {
     "told": ("Heard the task", "good"), "hung_up": ("Hung up", "bad"), "changed": ("The task changed during the call", "off"),
 }
@@ -57,8 +57,11 @@ STATE_QUESTION = {
 }
 MATERIAL_QUESTION = {
     "type": "noul",
-    "instructions": "Does the worker say that building material, such as cement, sand, bricks or paint, is missing, used up or needed?",
+    "instructions": "Does the worker say that something for their own work is missing, used up or needed? It can be material such as cement, "
+    "pipes, tiles or paint, or a tool. Also yes if it has not come yet, did not arrive, is not here or is still on the way. No if it is "
+    "there, if only a person has not come, or if it is for the work of somebody else.",
 }
+HAS_NOT_COME = "They were asked how far their work is. Whatever they say has not come, is not here, is on the way or has run out is material they ask for."
 WHY_QUESTION = {"type": "noul", "instructions": "Does the worker say what it is that stops or slows the work?"}
 QUESTIONS = {
     "state": STATE_QUESTION, "material": MATERIAL_QUESTION, "why": WHY_QUESTION, "no_calls": call_back.NO_MORE_CALLS,
@@ -76,6 +79,8 @@ class Heard:
     no_calls: bool = False
     again: bool = False
     material: bool = False
+    # What plain code found missing: its name in English and the word that was said.
+    missing: tuple[str, str] = ("", "")
     # They have said what stops the work.
     why: bool = False
     # Something was said that a person should look at, because neither a model nor plain code could tell what it means.
@@ -84,35 +89,41 @@ class Heard:
 
 def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
     """A danger that plain code knows counts whatever the model says. Without a model only words that somebody wrote down count."""
-    one, has_danger_words = known(said), names_a_danger(said)
+    one, has_danger_words, missing = known(said), names_a_danger(said), missing_in(said)
     try:
         answers = sarvam.decide({"worker_said": said}, QUESTIONS)
     except SarvamUnavailable:
-        return stored(one, said, has_danger_words)
+        return stored(one, said, has_danger_words, missing)
     state = next((state for state, chance in answers["state"].items() if chance >= SURE and state != "unclear"), "")
     # "The sand is finished" is not the work.
-    is_material = answers["material"] >= LIKELY
+    # If no material is named, such as with a broken mixer, the model has to be sure.
+    is_material = bool(missing[0]) or (answers["material"] >= (LIKELY if material_word(said)[0] else SURE) and not is_for_others(said))
     # Words that only sound like it are no finished task.
     unclear = state == DONE and bool(sounds_unsure(said, language) or is_material or (one and one["is"] != DONE))
     if unclear:
         state = ""
+    if missing[0] and state in ("", NOT_STARTED):
+        # Put off until tomorrow because something has not come.
+        state = STUCK
     return Heard(
         state, has_danger_words or is_danger(answers), sounds_hurt(answers, said) or has_danger_words,
-        answers["no_calls"] >= SURE or is_no_calls(said), answers["again"] >= SURE, is_material, answers["why"] >= LIKELY, unclear,
+        answers["no_calls"] >= SURE or is_no_calls(said), answers["again"] >= SURE, is_material, missing, is_material or answers["why"] >= LIKELY, unclear,
     )
 
 
-def stored(one: dict | None, said: str, has_danger_words: bool) -> Heard:
+def stored(one: dict | None, said: str, has_danger_words: bool, missing: tuple[str, str]) -> Heard:
     kind = one["is"] if one else ""
     state = {"danger": STUCK, "material": STUCK}.get(kind, kind if kind in (DONE, HALF, NOT_STARTED, STUCK) else "")
-    has_item = kind in (HALF, STUCK, "material") and bool(material_word(said)[0])
-    return Heard(state, has_danger_words or kind == "danger", has_danger_words, kind == "no_calls", False, has_item, kind != "", one is None)
+    if missing[0] and state in ("", NOT_STARTED):
+        state = STUCK
+    has_item = bool(missing[0]) or (kind in (HALF, STUCK, "material") and bool(material_word(said)[0]))
+    return Heard(state, has_danger_words or kind == "danger", has_danger_words, kind == "no_calls", False, has_item, missing, kind != "" or has_item, one is None and not has_item)
 
 
 def material_word(said: str) -> tuple[str, str]:
     """The first material in these words, by its English name and as it was said."""
     for word in plain_words(said):
-        if item := item_named(word) or MATERIAL.get(next(iter(named(word, GOODS)), "")):
+        if item := item_named(word) or thing(letters(word)):
             return item, word
     return "", ""
 
@@ -443,11 +454,12 @@ def settle(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]:
     if call.state == DONE:
         mark_done(session, call, worker, now)
         return over(session, call, last_words(call, DONE))
-    if heard.material and (offer := material_in(session, sarvam, call, worker, said, now)):
+    if heard.material and (offer := material_in(session, sarvam, call, worker, said, heard, now)):
         call.offer, call.step = offer, "material"
         session.add(call)
         session.commit()
-        return "ask", line(call.language, "offer_material", what=what(call))
+        is_unnamed = [fields["item"] for fields in offer] == [ANY]
+        return "ask", line(call.language, "offer_missing") if is_unnamed else line(call.language, "offer_material", what=what(call))
     if call.state == STUCK and not heard.why and not heard.material:
         return ask_why(session, call)
     return over(session, call, last_words(call, call.state))
@@ -471,19 +483,30 @@ def hear_why(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]
 # Missing material
 
 
-def material_in(session, sarvam, call, worker, said, now) -> list[dict]:
+def material_in(session, sarvam, call, worker, said, heard, now) -> list[dict]:
     """What a request for it would hold, worked out like any other request. What waits for an answer already is left out."""
+    # If the model names nothing, it is what plain code heard, and else just material.
+    item, word = heard.missing if heard.missing[0] else material_word(said)
+    if item in ("", ANY):
+        item, word = ANY, NAMES[call.language]
+    plain = Material(material=item, name_said=word, quantity=0, unit="", unit_said="", summary=said, summary_en="")
     talk = call_back.talk_for(session, call, now)
     talk.sarvam, talk.call.draft = sarvam, {"said": [said]}
     try:
-        items = sarvam.extract(instructions("material", talk.language_name()), said, SHAPES["material"]).items
+        items = sarvam.extract(f"{instructions('material', talk.language_name())} {HAS_NOT_COME}", said, SHAPES["material"]).items
     except SarvamUnavailable:
-        item, word = material_word(said)
-        items = [Material(material=item, name_said=word, quantity=0, unit="", unit_said="", summary=said, summary_en="")] if word else []
+        items = []
+    # A model can name something that nobody said, or the helper who has not come.
+    items = [plain if thing(letters(item.material.strip())) == ANY else item for item in items if item.material.strip() and is_named(item.name_said, said)] or [plain]
     waiting = select(Report.item).where(Report.worker_id == worker.id, Report.topic == "material", Report.status == "open")
-    asked = set(session.exec(waiting))
-    found = [talk.material(item)["fields"] for item in items if item.material.strip()]
-    return [fields for fields in found if fields["item"] not in asked]
+    asked = [in_one(item) for item in session.exec(waiting)]
+    found = {fields["item"]: fields for fields in (talk.material(item)["fields"] for item in items)}
+    return [fields for fields in found.values() if not any(in_one(fields["item"]) <= one or one <= in_one(fields["item"]) for one in asked)]
+
+
+def in_one(item: str) -> set[str]:
+    """The pipe, pipes and a PVC pipe are one thing to wait for."""
+    return {word.removesuffix("s") for word in plain_words(item)}
 
 
 def what(call: TaskCall) -> str:
@@ -514,6 +537,8 @@ def hear_material(session, sarvam, call, worker, said, heard, now) -> tuple[str,
 def says_yes(sarvam: Sarvam, said: str) -> bool:
     if plain_yes(said) or plain_no(said) or not said:
         return plain_yes(said)
+    if as_words(said) in READY_YES:
+        return True
     question = YES_OR_NO | {"instructions": "The phone line asked the worker if it shall ask the manager for material. What did the worker answer?"}
     try:
         return sarvam.decide({"worker_said": said}, {"answer": question})["answer"]["yes"] >= SURE

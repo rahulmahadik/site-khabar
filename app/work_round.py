@@ -1,5 +1,6 @@
 """The work round: who has which task today, how far it is in their own words, and one box to give work by speaking."""
 
+from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
@@ -21,12 +22,13 @@ from app.deps import Db, Now, Phones, Voice, follow_up
 from app.forms import read_parts
 from app.giving_work import MAX_WORK, Task
 from app.hours import clock
-from app.languages import ENGLISH, language_of, supported
+from app.languages import ENGLISH, HINDI, language_of, supported
+from app.missing import needed_for
 from app.models import PlanLine, Report, TaskCall, Worker
 from app.outbound import Outbound
 from app.pins import in_use
 from app.plan import lines_for, note_change, write_line
-from app.round_words import english_of, hindi_of, line, ready
+from app.round_words import CEMENT, english_of, hindi_of, line, ready
 from app.same_line import in_other_words
 from app.samples import SAYINGS
 from app.sarvam import Heard, Sarvam, SarvamUnavailable, hear_parts
@@ -48,6 +50,7 @@ STATES = {
 COUNTED = (DONE, HALF, STUCK, NOT_STARTED, NO_ANSWER)
 # The answers that the demo offers, with their labels.
 ANSWERS = [("Done", DONE), ("Half done, cement ran out", HALF), ("Stuck", STUCK), ("A danger", "danger"), ("Do not call me", "no_calls")]
+LABEL_IS_ENOUGH = ("My employee ID", "Yes", "No", "Thanks")
 NOT_SET_UP = "Calls for the work round are switched off."
 
 
@@ -309,16 +312,32 @@ def played(request: Request, session: Db, line_id: int) -> TaskCall:
 Played = Annotated[TaskCall, Depends(played)]
 
 
+def about_the_work(call: TaskCall, *kinds: str) -> list[tuple[str, str]]:
+    """What is missing in them fits the task."""
+    goods = needed_for(call.text)
+    return [
+        (label if goods == CEMENT or kind != HALF else STATES[HALF][0], ready(call.language, kind, goods)["says"]) for label, kind in ANSWERS if kind in kinds
+    ]
+
+
 def ready_answers(call: TaskCall, worker: Worker) -> list[tuple[str, str]]:
     if call.step == "who":
         return [("My employee ID", one_by_one(worker.number or "")), (SAYINGS["other_person"]["label"], SAYINGS["other_person"]["words"][call.language])]
     if call.danger or call.step == "material":
         return [(SAYINGS[key]["label"], SAYINGS[key]["words"][call.language]) for key in ("yes", "no")]
     if call.step == "why":
-        return [(label, ready(call.language, kind)["says"]) for label, kind in ANSWERS if kind == STUCK]
+        return about_the_work(call, STUCK)
     if call.step == "told":
-        return [("Thanks", SAYINGS["thanks"]["words"][call.language]), *((label, ready(call.language, kind)["says"]) for label, kind in ANSWERS if kind != HALF)]
-    return [(label, ready(call.language, kind)["says"]) for label, kind in ANSWERS] if call.step == "asked" else []
+        return [("Thanks", SAYINGS["thanks"]["words"][call.language]), *about_the_work(call, DONE, STUCK, "danger", "no_calls")]
+    return about_the_work(call, *(kind for _, kind in ANSWERS)) if call.step == "asked" else []
+
+
+def meaning_of(said: str, wanted: str) -> str:
+    """What a ready answer or a plain yes or no means, in English or Hindi."""
+    if written := english_of(said) if wanted == ENGLISH else hindi_of(said):
+        return written
+    saying = next((one for one in SAYINGS.values() if said in one["words"].values()), None) or SAYINGS.get("yes" if plain_yes(said) else "no" if plain_no(said) else "")
+    return (saying["english"] if wanted == ENGLISH else saying["words"][HINDI]) if saying else ""
 
 
 def in_the_language_of_the_visitor(request: Request, call: TaskCall) -> dict[str, str]:
@@ -333,8 +352,14 @@ def in_the_language_of_the_visitor(request: Request, call: TaskCall) -> dict[str
         return reader.line(material_word(value)[0] or value).first if value else ""
 
     lines = {one["text"]: in_other_words(one["text"], call.language, wanted, known) for one in call.talk if one["who"] == "line"}
-    own = {one["text"]: english_of(one["text"]) if wanted == ENGLISH else hindi_of(one["text"]) for one in call.talk if one["who"] == "worker"}
+    own = {one["text"]: meaning_of(one["text"], wanted) for one in call.talk if one["who"] == "worker"}
     return lines | own
+
+
+def says_more(request: Request, call: TaskCall) -> Callable[[str, str], str]:
+    """The meaning of a ready answer, if its label does not say it already."""
+    wanted = request.state.reader.language
+    return lambda label, text: "" if call.language == wanted or label in LABEL_IS_ENOUGH else meaning_of(text, wanted)
 
 
 def the_call(request: Request, session: Session, sarvam: Sarvam, line_id: int, call: TaskCall) -> dict:
@@ -342,7 +367,7 @@ def the_call(request: Request, session: Session, sarvam: Sarvam, line_id: int, c
     lines, talking = [one["text"] for one in call.talk if one["who"] == "line"], call.step not in ("", "over")
     return {
         "call": call, "worker": worker, "meaning": in_the_language_of_the_visitor(request, call), "ringing": call.status == "waiting", "talking": talking, "second": len(call.tries) == 1,
-        "ready": ready_answers(call, worker) if talking else [], "asks_pin": call.step == "pin", "has_pin": in_use(session, worker),
+        "ready": ready_answers(call, worker) if talking else [], "says_more": says_more(request, call), "asks_pin": call.step == "pin", "has_pin": in_use(session, worker),
         "status": task_call.STATUS[call.status], "back": f"/work-round?day={call.day}", "line_id": line_id,
         "again": task_call.may_ring(session.get(PlanLine, line_id), call) and not worker.no_calls and not talking,
         "is_on": is_playing(call), "clips": speak_on_the_line(session, sarvam, lines[-1], call.language) if talking and lines and sarvam.ready else [],

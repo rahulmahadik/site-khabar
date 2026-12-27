@@ -22,6 +22,7 @@ not_started = "লিখে নিলাম: কাজ এখনও শুরু
 stuck = "লিখে নিলাম যে কাজ আটকে আছে। সুপারভাইজার এটা দেখতে পাবেন।"
 to_check = "আপনার কথাটা লিখে নিলাম। সুপারভাইজার এটা দেখবেন।"
 offer_material = "ম্যানেজারের কাছে {what} চাইব?"
+offer_missing = "যে মালপত্র আসেনি, ম্যানেজারের কাছে তা চাইব?"
 material_asked = "ম্যানেজারকে জানিয়েছি: {what} লাগবে।"
 material_not_asked = "ঠিক আছে, কিছু চাইছি না।"
 no_calls = "ঠিক আছে, এই লাইন কাজের ব্যাপারে আপনাকে আর কল করবে না।"
@@ -146,3 +147,12 @@ says = "ওর কাজ হয়ে গেছে, আমারটা এখন
 english = "The other worker has finished theirs, mine is still going on."
 is = "half"
 trap = true
+
+[has_not_come]
+half = "মাত্র অর্ধেক হয়েছে, {missing}।"
+stuck = "{missing}, কাজ বন্ধ হয়ে আছে।"
+Pipe = "পাইপ এখনও আসেনি"
+"Steel bars" = "রড এখনও আসেনি"
+Tiles = "টাইলস এখনও আসেনি"
+Paint = "রং এখনও আসেনি"
+Material = "মালপত্র এখনও আসেনি"
