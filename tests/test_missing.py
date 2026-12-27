@@ -198,9 +198,9 @@ def test_calls_go_on_unless_it_is_clear(work, sarvam, db, said):  # noqa: F811
     assert not db.get(Worker, work.asha, populate_existing=True).no_calls and said in work.call().said
 
 
-@pytest.mark.parametrize("said", [*STOP.values(), "मुझे फोन मत करो", "Do not call me"])
+@pytest.mark.parametrize("said", STOP.values())
 @pytest.mark.parametrize("step", ["who", "asked", "over"])
-def test_the_model_decides_about_the_calls(work, db, said, step):  # noqa: F811
+def test_beside_other_words_the_model_decides_about_the_calls(work, db, said, step):  # noqa: F811
     if step == "who":
         work.presses()
     else:
@@ -478,3 +478,20 @@ def test_whoever_lays_pipes_is_not_offered_cement(demo):  # noqa: F811
     for page in pages:
         assert "पाइप अभी तक नहीं आया" in page and "The pipe has not come yet" in page
         assert "सीमेंट" not in page and "रेत" not in page and "cement ran out" not in page
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("moment", ["first", "asked"])
+def test_the_whole_answer_do_not_call_me_always_counts(work, db, language, moment):  # noqa: F811
+    """Also if the model is not sure. It decides only where something else is said beside it."""
+    worker = db.get(Worker, work.asha)
+    worker.language = language
+    db.add(worker)
+    db.commit()
+    if moment == "first":
+        work.presses()
+    else:
+        work.is_asked()
+    assert work.says(round_words.ready(language, "no_calls")["says"], no_calls=0.05)[0] == "done"
+    db.expire_all()
+    assert db.get(Worker, work.asha).no_calls

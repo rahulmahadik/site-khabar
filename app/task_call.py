@@ -22,7 +22,7 @@ from app.missing import ANY, NAMES, as_said, has_come, is_for_others, missing_in
 from app.models import Answer, PlanLine, Report, TaskCall, Turn, Worker
 from app.outbound import Outbound
 from app.report_lines import letters
-from app.round_words import as_words, known, line, sounds_unsure
+from app.round_words import as_words, is_no_calls, known, line, sounds_unsure
 from app.samples import SAYINGS
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.site_words import item_named, only_a_filler, plain_no, plain_words, plain_yes
@@ -116,7 +116,7 @@ def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
         state = STUCK
     return Heard(
         state, has_danger_words or is_danger(answers), sounds_hurt(answers, said) or has_danger_words,
-        answers["no_calls"] >= SURE, answers["again"] >= SURE, is_material, missing, is_material or answers["why"] >= LIKELY, unclear,
+        answers["no_calls"] >= SURE or is_no_calls(said), answers["again"] >= SURE, is_material, missing, is_material or answers["why"] >= LIKELY, unclear,
     )
 
 

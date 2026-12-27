@@ -432,6 +432,8 @@ def hear(session: Session, sarvam: Sarvam, answer: Answer, said: str, now: datet
 
 def hear_first(session: Session, sarvam: Sarvam, call: Answer | TaskCall, worker: Worker, said: str) -> str:
     """Whoever picked up can tell of a danger or want no more calls. Nothing if it is neither, and then the person is checked."""
+    if round_words.is_no_calls(said):
+        return end_all_calls(session, call, worker)
     if len(said.split()) < 2 or only_digits(said):
         return end_all_calls(session, call, worker) if says_no_calls(said) else ""
     try:
@@ -454,7 +456,9 @@ def says_no_calls(said: str) -> bool:
 
 
 def wants_no_calls(sarvam: Sarvam, said: str) -> bool:
-    """The model decides. While it cannot be reached, plain code knows the usual words in every language."""
+    """If that is the whole answer, it always counts. Beside other words the model decides, and plain code while it cannot be reached."""
+    if round_words.is_no_calls(said):
+        return True
     if len(said.split()) < 2 or only_digits(said):
         return says_no_calls(said)
     try:
