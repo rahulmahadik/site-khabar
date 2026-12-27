@@ -74,6 +74,9 @@ def state_of(task: PlanLine, call: TaskCall | None) -> str:
     if call and call.state:
         # Somebody opened it again after a look.
         return TO_CHECK if call.state == DONE else call.state
+    if call and call.kind != task_call.TELL and task_call.has_spoken(call):
+        # They were asked and said something, and the talk is not over yet.
+        return TO_CHECK
     return NO_ANSWER if call and len(call.tries) >= call_back.MOST_TRIES and not task_call.is_on_the_line(call) else OPEN
 
 

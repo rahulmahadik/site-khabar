@@ -517,7 +517,8 @@ def test_a_task_that_changes_while_a_call_waits(work, client, phones):
     assert not phones.calls
 
 
-def test_a_tap_while_the_second_call_is_sent_brings_no_third(work, phones, engine, monkeypatch):
+@pytest.mark.parametrize("ends_too", [False, True])
+def test_a_tap_while_the_second_call_is_sent_brings_no_third(work, phones, engine, monkeypatch, ends_too):
     """The tap reads the call, the half-minute job rings, and only then the tap is written."""
     work.presses()
     work.ends("no_answer")
@@ -529,13 +530,15 @@ def test_a_tap_while_the_second_call_is_sent_brings_no_third(work, phones, engin
         if not rung:
             rung.append(True)
             task_call.place_calls(engine, phones, on_day(16))
+            if ends_too:
+                work.ends("no_answer")
         return allowed
 
     monkeypatch.setattr(task_call, "may_ring", and_then_it_rings)
     with Session(engine) as session:
         task_call.press(session, session.exec(select(PlanLine).where(PlanLine.worker_id == work.asha)).one(), on_day(16), "Manager", "")
     monkeypatch.setattr(task_call, "may_ring", may_ring)
-    assert work.call().status == "calling"
+    assert work.call().status == ("no_answer" if ends_too else "calling")
     work.ends("no_answer")
     for hour in (17, 18, 19):
         work.wait_until(on_day(hour))
@@ -710,6 +713,7 @@ def test_silence_leaves_nothing(work):
 def test_words_are_kept_if_they_hang_up_after_them(work):
     work.is_asked()
     work.says("देखते हैं")
+    assert "To check" in on_the_page(work.page)
     work.ends()
     assert (work.call().state, work.call().said) == ("to_check", "देखते हैं")
 
