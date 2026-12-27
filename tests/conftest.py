@@ -239,9 +239,15 @@ def sarvam():
     return FakeSarvam()
 
 
+async def no_watch(state):
+    pass
+
+
 @pytest.fixture
 def visitor(engine, sarvam, phones, monkeypatch):
     monkeypatch.setattr("app.main.site_now", lambda: FRIDAY)
+    # The tests look after the app themselves. In the background it could end a call in the middle of a test.
+    monkeypatch.setattr("app.main.watch.keep_watch", no_watch)
     settings = Settings(
         _env_file=None,
         agent_secret=SECRET,
