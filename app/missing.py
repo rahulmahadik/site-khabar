@@ -40,6 +40,8 @@ NOT_COME, ON_THE_WAY, NOT_HERE, RAN_OUT, BEFORE, CAME, OF_OTHERS, IS_THERE, GOT 
     phrases, ("not_come", "on_the_way", "not_here", "ran_out", "before", "came", "of_others", "is_there", "got")
 )
 SMALL = set(one_by_one(WORDS["small"].values()))
+CONDITIONS = set(one_by_one(WORDS["if"].values()))
+FINISHED = {letters(one) for ones in WORDS["finished"].values() for one in ones}
 # "Paint" is the beginning of the painter in some languages.
 OF_GOODS = [start for starts in THINGS.values() for start in starts]
 PEOPLE = [start for starts in TRADES.values() for start in starts if not any(one.startswith(start) for one in OF_GOODS)]
@@ -187,9 +189,11 @@ def only_missing(part: str) -> bool:
 
 
 def says_no_calls(said: str) -> bool:
-    """Do not call me, as the whole answer or beside what has not come. Anything else, such as a time, leaves the calls on."""
+    """Do not call me, as the whole answer or beside what has not come or that the work is done. Anything else, such as a time or an "if", leaves the calls on."""
     if is_no_calls(said):
         return True
+    if CONDITIONS & set(map(letters, plain_words(said))):
+        return False
     parts = [[]]
     for clause in PARTS.split(said):
         for word in plain_words(clause):
@@ -200,7 +204,7 @@ def says_no_calls(said: str) -> bool:
         parts.append([])
     parts = [" ".join(part) for part in parts if part]
     asks = [part for part in parts if asks_for_no_calls(part) and set(plain_words(part)) & ME]
-    return bool(asks) and all(part in asks or only_missing(part) for part in parts)
+    return bool(asks) and all(part in asks or letters(part) in FINISHED or only_missing(part) for part in parts)
 
 
 def says_go_ahead(said: str) -> bool:

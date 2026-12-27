@@ -495,3 +495,12 @@ def test_the_whole_answer_do_not_call_me_always_counts(work, db, language, momen
     assert work.says(round_words.ready(language, "no_calls")["says"], no_calls=0.05)[0] == "done"
     db.expire_all()
     assert db.get(Worker, work.asha).no_calls
+
+
+@pytest.mark.parametrize(("said", "ends"), [
+    ("पाइप नहीं आया तो, मुझे फोन मत करना", False), ("अगर पाइप नहीं आया, मुझे फोन मत करना", False), ("If the pipe has not come, do not call me", False),
+    ("যদি পাইপ আসেনি, আমাকে ফোন করবেন না", False), ("काम हो गया, मुझे फोन मत करो", True), ("The work is done, do not call me", True),
+    ("কাজ হয়ে গেছে, আমাকে আর ফোন করবেন না", True), ("काम झालं, मला फोन करू नका", True), ("काम हो गया तो मुझे फोन मत करो", False), ("पाइप नहीं आया, मुझे फोन मत करना", True),
+])
+def test_a_condition_is_no_wish_and_finished_work_may_stand_beside_it(said, ends):
+    assert missing.says_no_calls(said) == ends

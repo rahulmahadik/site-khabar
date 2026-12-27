@@ -165,3 +165,21 @@ pa-IN = ["ਦੂਜੀ ਟੀਮ", "ਦੂਸਰੀ ਟੀਮ", "ਹੋਰ ਟ�
 gu-IN = ["બીજી ટીમ", "બીજા ટીમ", "બીજાન", "બીજાઓન"]
 ml-IN = ["മറ്റേ ടീം", "മറ്റേ ടീമ", "വേറെ ടീം", "വേറെ ടീമ", "മറ്റുള്ളവ", "മറ്റവ"]
 en-IN = ["other team", "others", "other team s", "another team", "other group", "other gang", "other worker", "other man", "other people"]
+
+# With one of these words "do not call me" is a condition and no wish.
+[if]
+"en-IN" = "if when until till unless"
+"hi-IN" = "तो अगर जब तब agar"
+"mr-IN" = "तर जर जेव्हा"
+"bn-IN" = "যদি তাহলে যখন"
+"gu-IN" = "જો તો જ્યારે"
+"pa-IN" = "ਜੇ ਤਾਂ ਜਦੋਂ"
+"te-IN" = "అయితే"
+"od-IN" = "ଯଦି ତେବେ"
+
+# The work is finished, as a part of a sentence. These very words, and no others.
+[finished]
+"en-IN" = ["work is done", "the work is done", "work is finished"]
+"hi-IN" = ["काम हो गया", "काम हो गया है", "काम पूरा हो गया", "काम पूरा हो गया है"]
+"mr-IN" = ["काम झालं", "काम पूर्ण झालं"]
+"bn-IN" = ["কাজ হয়ে গেছে", "কাজ শেষ হয়ে গেছে"]
