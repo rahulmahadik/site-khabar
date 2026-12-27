@@ -286,6 +286,16 @@ def alarmed(db, at=FRIDAY, mode="", state="ended", text="Fire on the third floor
     db.commit()
 
 
+@pytest.mark.parametrize("state", ["live", "to_confirm"])
+def test_where_somebody_is_hurt_is_always_read_aloud(quiet, state):
+    said = ["A wire is open", "The railing is loose", "A board is missing", "Oil is on the stairs", "A man is under the wall"]
+    for n, words in enumerate(said):
+        quiet.add(Alert(turn_id=f"a{n}", worker_id=1, phone="1", said=words, state=state if n == 4 else "unconfirmed", hurt=n == 4, created_at=FRIDAY + timedelta(minutes=n)))
+    quiet.commit()
+    spoken = [line.text for line in news(quiet).spoken]
+    assert "A man is under the wall" in spoken[1] and "2 more dangers stand on the page." in spoken
+
+
 def test_an_emergency_that_goes_on_over_midnight_is_in_the_news(client, quiet):
     late, now = datetime(2026, 12, 24, 23, 50, tzinfo=SITE_TIMEZONE), datetime(2026, 12, 25, 0, 10, tzinfo=SITE_TIMEZONE)
     alarmed(quiet, late, state="calling")

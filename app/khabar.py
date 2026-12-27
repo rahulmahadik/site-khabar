@@ -278,8 +278,9 @@ class Desk:
         """What is open comes first, whenever it was told, and what was only tried out comes last."""
         (lines, tries), shown, settled = self.emergencies(), set(), []
         # What one unknown number told can be about two things, so each stands alone until somebody has looked.
-        unsure = sorted((alert for group in callers.to_confirm(self.session) for alert in group), key=lambda alert: not alert.hurt)
-        for group in [*alarms.open_dangers(self.session), *([alert] for alert in unsure)]:
+        unsure = [[alert] for group in callers.to_confirm(self.session) for alert in group]
+        # Only the first few are read aloud, so those where somebody is hurt come before the others.
+        for group in sorted([*alarms.open_dangers(self.session), *unsure], key=lambda group: not any(alert.hurt for alert in group)):
             reports = alarms.reports_of(self.session, group)
             shown |= {report.id for report in reports}
             # Closed in Issues, while nobody has marked the alert itself. Each of the group needs a closed report.
