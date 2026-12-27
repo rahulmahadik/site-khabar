@@ -1,7 +1,7 @@
 name: site_khabar
 description: "The voice AI agent for construction sites, as a phone app."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.14.4
