@@ -2,6 +2,7 @@
 
 import re
 from datetime import date, timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -563,6 +564,16 @@ def test_unsure_fields_are_marked_and_a_person_confirms(paper, client, db):
 def test_no_reading_without_consent(paper, db, sarvam):
     assert paper(agreed="false").status_code == 422
     assert rows(db, Paper) == [] and "read_paper" not in sarvam.calls
+
+
+@pytest.mark.parametrize("demo", [True, False])
+def test_the_buyer_is_told_where_the_picture_goes_before_it_is_sent(paper, client, demo):
+    paper(demo=demo, name="Asha")
+    page = client.get("/sales/enquiries/1/papers/new").text
+    told = [page.index(line) for line in ("The picture goes to Sarvam to be read.", "We delete our copy after reading.", "We cannot delete it at Sarvam.")]
+    assert told == sorted(told) and told[-1] < page.index('name="agreed"') < page.index("Read it</button>")
+    guide = (Path(__file__).parents[1] / "docs/privacy-and-security.md").read_text()
+    assert "The picture goes to Sarvam to be read. We delete our copy after reading. We cannot delete it at Sarvam." in guide
 
 
 def test_the_demo_reads_only_its_own_papers(paper, client, db, sarvam):

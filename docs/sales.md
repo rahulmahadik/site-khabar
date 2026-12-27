@@ -47,13 +47,13 @@ The Sales page shows buyers, visits, booked flats and the commission due for eac
 ## Read a buyer's papers
 
 1. Open the buyer and press **Read a paper**. Choose PAN card, Aadhaar card or address paper, and a photo or PDF.
-2. Ask the buyer first and tick that they agree. Without the tick nothing is read.
+2. Tell the buyer first: the picture goes to Sarvam to be read, we delete our copy after reading, and we cannot delete it at Sarvam. Then tick that they agree. Without the tick nothing is sent.
 3. Sarvam Document AI reads the name, the number and the address. Fields it was not sure about are marked.
 4. Compare every field with the paper and press **Everything is right**.
 
 - **It reads the paper. It does not check with the government if the paper is real.**
 - Of an Aadhaar number only the last four digits are saved, also when someone types all twelve. A PAN is saved in full.
-- The app never stores the picture. It sends it to Sarvam for reading. The app cannot delete a finished reading at Sarvam, so check there how long it is kept.
+- Our copy exists only while it is being sent and is never saved. How long Sarvam keeps the picture is for Sarvam to say, so check there.
 - **Delete** removes what was read. It also goes together with the enquiry.
 - The demo reads only three sample papers that I made myself. Nobody can send a real one there.
 

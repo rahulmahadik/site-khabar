@@ -10,8 +10,10 @@
     <div class="mt-2 grid gap-3 sm:grid-cols-3">{% for key, label in kinds.items() %}<label class="cursor-pointer rounded-lg border border-line p-3 has-checked:border-primary has-checked:bg-fill"><span class="flex items-center gap-3"><input type="radio" name="kind" value="{{ key }}" class="size-5 accent-full" {% if loop.first %}checked{% endif %}>{{ label }}</span>{% if request.app.state.demo %}<img src="{{ asset('papers/' ~ key ~ '.png') }}" alt="" width="900" height="620" class="mt-3 w-full rounded">{% endif %}</label>{% endfor %}</div></fieldset>
   {% if request.app.state.demo %}<p class="notice-warn">The demo reads only these sample papers. You cannot send a real one.</p>
   {% else %}<label class="block text-sm font-medium text-soft">Photo or PDF<input type="file" name="photo" required accept="image/jpeg,image/png,application/pdf" class="field"></label>{% endif %}
-  <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" name="agreed" value="true" required class="mt-0.5 size-5 shrink-0 accent-full"><span>The buyer agrees that Sarvam Document AI reads this paper and that the fields are kept with the enquiry.</span></label>
-  <p class="text-sm text-muted">The app keeps no picture. Of an Aadhaar number it keeps only the last four digits.</p>
+  <div class="rounded-lg bg-fill p-4"><p class="font-semibold">Before you send it, tell the buyer</p>
+    <ul class="mt-2 list-disc space-y-1 pl-5 text-sm"><li>The picture goes to Sarvam to be read.</li><li>We delete our copy after reading.</li><li>We cannot delete it at Sarvam.</li></ul></div>
+  <label class="flex cursor-pointer items-start gap-3 text-sm"><input type="checkbox" name="agreed" value="true" required class="mt-0.5 size-5 shrink-0 accent-full"><span>The buyer knows this and agrees. The fields are kept with the enquiry.</span></label>
+  <p class="text-sm text-muted">Of an Aadhaar number we keep only the last four digits.</p>
   <button class="button">Read it</button>
 </form>
 {% endblock %}
