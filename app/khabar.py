@@ -7,24 +7,29 @@ changes a line. What people told is given in their own words, or in the translat
 import re
 import tomllib
 from base64 import b64decode
+from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
+from functools import partial
 from hashlib import sha256
 from pathlib import Path
 from typing import NamedTuple
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from sqlalchemy import and_, exists, or_
+from sqlalchemy.orm import aliased
 from sqlmodel import Session, select
 
-from app import alarms, callers, morning, review, rules, task_call, work_round
+from app import alarms, alerting, call_back, callers, morning, review, rules, task_call, work_round
 from app.attendance import Day, on_leave
 from app.auth import not_for_guests, signed_in
+from app.config import SITE_TIMEZONE
 from app.deps import Db, Now, Phones, Voice
 from app.hindi import DATES
 from app.languages import HINDI
-from app.models import Alert, Attendance, Call, DailyReport, PlanLine, Report, Review, TaskCall, Worker
+from app.models import Alert, Attendance, Call, DailyReport, Emergency, PlanLine, Report, Review, TaskCall, Worker
 from app.plan import lines_for
 from app.reading import Reader, Words, html
 from app.round_words import hindi_of, known
@@ -36,11 +41,11 @@ from app.topics import ISSUES, NEED_ANSWER
 router = APIRouter(prefix="/khabar", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
 TEXTS = tomllib.loads((Path(__file__).resolve().parent / "words" / "khabar.toml").read_text("utf-8"))
-DANGER, FINISHED, GOING_ON, HELD_UP, NEEDS, SILENT, WAITING, CAME = "danger", "done", "half", "stuck", "needs", "silent", "waiting", "came"
+DANGER, WAITING, FINISHED, GOING_ON, HELD_UP, TOLD, NEEDS, SILENT, CAME = "danger", "waiting", "done", "half", "stuck", "told", "needs", "silent", "came"
 # In the order of the news.
 PARTS = {
-    DANGER: "Dangers", FINISHED: "Done", GOING_ON: "Not finished", HELD_UP: "Stuck, and why", NEEDS: "Help and material",
-    SILENT: "No answer", WAITING: "Still waiting", CAME: "Who came",
+    DANGER: "Dangers", WAITING: "Still waiting", FINISHED: "Finished work", GOING_ON: "Not finished", HELD_UP: "Stuck, and why",
+    TOLD: "Told about the work", NEEDS: "Help and material", SILENT: "No answer", CAME: "Who came",
 }
 OPENING, MORE = "opening", "more"
 # About a minute when it is read aloud.
@@ -50,14 +55,29 @@ LAST_WORDS = 8
 # Whoever told more than this is read on the page, so that no danger is too long to be heard.
 LONGEST = 40
 MOST_NAMES, MOST_DANGERS = 3, 3
+# A part with more lines than this is also told as one number.
+FEW = 3
+# So many lines of a part are shown on the page. The dangers are always all there.
+MOST_SHOWN = 50
+# How far back it looks for tasks that were put off.
+LOOK_BACK = timedelta(days=14)
 CHIPS = 7
 NOT_CLOSED = ("open", "in_progress")
 NOT_FINISHED = (task_call.HALF, task_call.NOT_STARTED, task_call.STUCK)
+# The phone rang and nobody was reached.
+UNREACHED = ("no_answer", "busy")
+A_PHONE = re.compile(r"\+?\d(?:[\s().-]{0,2}\d){9,}")
+A_PIN = re.compile(r"((?:\bpin\b|पिन|পিন|પિન|ਪਿੰ?ਨ|ପିନ୍|பின்|పిన్|ಪಿನ್|പിൻ)\D{0,12}?)\d(?:[\s.-]?\d){3}(?!\d)", re.IGNORECASE)
 # Everyone who told of the same thing is one issue. A danger has its own part.
 ONE_ISSUE = (Report.topic.in_(ISSUES), Report.danger.is_(False), Report.same_as.is_(None))
 
 
 CanAsk = Callable[[Worker, PlanLine], bool]
+
+
+def masked(text: str) -> str:
+    """Nobody's phone number or PIN is shown or read aloud, also if it was told in their own words."""
+    return A_PIN.sub(r"\1••••", A_PHONE.sub("••••", text))
 
 
 class Source(NamedTuple):
@@ -88,6 +108,10 @@ class Line:
     is_step: bool = False
     # It waits for whoever reads the page.
     is_yours: bool = False
+    # How many tasks, people or things it is about.
+    counts: int = 1
+    # Stays the same when the words change, so that a translation that comes later finds its line.
+    name: str = ""
 
     @property
     def key(self) -> str:
@@ -99,12 +123,36 @@ class Line:
         return any(source.words is not None and source.words.awaited for source in self.sources)
 
 
+class Part(NamedTuple):
+    key: str
+    title: str
+    lines: list[Line]
+    # Lines that there was no room for on the page.
+    unseen: int
+    # One sentence with the number, if there are more than a few lines.
+    summary: Line | None
+
+    @property
+    def counts(self) -> int:
+        return sum(line.counts for line in self.lines) + self.unseen
+
+    def shown(self, heard: set[str]) -> list[Line]:
+        """All dangers, and of the rest what there is room for and what is read aloud."""
+        return [line for at, line in enumerate(self.lines) if self.key == DANGER or at < MOST_SHOWN or line.key in heard]
+
+
 @dataclass(frozen=True)
 class News:
     opening: Line
-    lines: list[Line]
-    # What is read aloud, in the order of the page.
+    parts: list[Part]
+    # What is read aloud.
     spoken: list[Line]
+    # Tasks from before the days it looks back to.
+    has_older: bool = False
+
+    @property
+    def lines(self) -> list[Line]:
+        return [line for part in self.parts for line in part.lines]
 
     @property
     def seconds(self) -> int:
@@ -123,6 +171,10 @@ class Desk:
         self.is_today = day == rules.site_day(now)
         self.workers = {worker.id: worker for worker in session.exec(select(Worker))}
         self.texts = TEXTS[reader.language]
+        first = datetime.combine(day, time(), SITE_TIMEZONE)
+        self.hours = first, first + timedelta(days=1)
+        self.unseen, self.has_older = Counter(), False
+        self.put_off = self.tasks_put_off() if self.is_today else {}
 
     def say(self, key: str, **values) -> str:
         return self.texts[key].format(**values)
@@ -155,6 +207,12 @@ class Desk:
         """What the app itself or the console has written in English, without its last dot."""
         return self.reader.line(text).first.strip(" .।")
 
+    def quote(self, words: Words) -> Words:
+        return words._replace(first=masked(words.first), original=masked(words.original))
+
+    def on_this_day(self, column) -> tuple:
+        return column >= self.hours[0], column < self.hours[1]
+
     def happened(self, moment: datetime | None) -> bool:
         return moment is not None and rules.site_day(moment) == self.day
 
@@ -177,7 +235,7 @@ class Desk:
     def from_report(self, report: Report) -> Source:
         worker = callers.given_by(report, self.workers.get(report.worker_id))
         teller = self.workers.get(report.reported_by)
-        words = self.reader.report(report, worker) if report.summary or report.summary_en else None
+        words = self.quote(self.reader.report(report, worker)) if report.summary or report.summary_en else None
         return Source(
             f"report {report.id}", callers.names_of(teller, worker), words, "" if words else "Nothing was said beside it.", report.created_at, *self.how(report.source, report.draft_id, report.created_at),
         )
@@ -190,9 +248,15 @@ class Desk:
     def reports(self, *rule) -> list[Report]:
         return self.session.exec(select(Report).where(Report.status != "cancelled", *rule).order_by(Report.id)).all()
 
-    def with_repeats(self, report: Report) -> tuple[Source, ...]:
-        """Everyone who told of the same thing."""
-        return tuple(map(self.from_report, [report, *self.reports(Report.same_as == report.id)]))
+    def repeats_of(self, reports: list[Report]) -> dict[int, list[Report]]:
+        """Everyone else who told of the same things."""
+        again = {}
+        for one in self.reports(Report.same_as.in_([report.id for report in reports])):
+            again.setdefault(one.same_as, []).append(one)
+        return again
+
+    def with_repeats(self, report: Report, again: list[Report] | None = None) -> tuple[Source, ...]:
+        return tuple(map(self.from_report, [report, *(self.reports(Report.same_as == report.id) if again is None else again)]))
 
     def played(self, sources: Iterable[Source], worker: Worker | None) -> str:
         return worker.name if worker and any(source.own for source in sources) else ""
@@ -201,21 +265,41 @@ class Desk:
 
     def dangers(self) -> list[Line]:
         """What is open comes first, whenever it was told."""
-        lines, shown = [], set()
-        for group in [*alarms.open_dangers(self.session), *callers.to_confirm(self.session)]:
+        lines, shown = self.emergencies(), set()
+        # What one unknown number told can be about two things, so each stands alone until somebody has looked.
+        unsure = sorted((alert for group in callers.to_confirm(self.session) for alert in group), key=lambda alert: not alert.hurt)
+        for group in [*alarms.open_dangers(self.session), *([alert] for alert in unsure)]:
             shown |= {report.id for report in alarms.reports_of(self.session, group)}
             if self.is_today or any(self.happened(alert.created_at) for alert in group):
                 lines.append(self.danger(group, "" if group[0].state == alarms.LIVE else "danger_unsure"))
         is_first = (Report.danger, Report.same_as.is_(None))
         for report in self.reports(*is_first, Report.status.in_(NOT_CLOSED)):
             if report.id not in shown and (self.is_today or self.happened(report.created_at)):
-                sources = self.with_repeats(report)
-                lines.append(self.danger_line(sources, report.created_at, "", "/issues", "Issues"))
+                lines.append(self.danger_line(self.with_repeats(report), report.created_at, "", "/issues", "Issues"))
+        lines += [self.danger([alert], "danger_back") for alert in self.taken_back()]
+        for report in self.reports(*is_first, Report.status == "closed", *self.on_this_day(Report.created_at)):
+            lines.append(self.danger_line(self.with_repeats(report), report.created_at, "danger_settled", "/issues?show=closed", "Issues"))
+        return lines
+
+    def taken_back(self) -> list[Alert]:
         if self.is_today:
-            lines += [self.danger([alert], "danger_back") for alert in alarms.taken_back(self.session, self.now)]
-        for report in self.reports(*is_first, Report.status == "closed"):
-            if self.happened(report.created_at):
-                lines.append(self.danger_line(self.with_repeats(report), report.created_at, "danger_settled", "/issues?show=closed", "Issues"))
+            return alarms.taken_back(self.session, self.now)
+        return self.session.exec(select(Alert).where(Alert.state == alarms.TAKEN_BACK, *self.on_this_day(Alert.created_at))).all()
+
+    def emergencies(self) -> list[Line]:
+        """A call to everybody, with what came of it."""
+        lines = []
+        for one in self.session.exec(select(Emergency).where(*self.on_this_day(Emergency.started_at)).order_by(Emergency.started_at)):
+            calls = alerting.calls_of(self.session, one)
+            count = alerting.summary(calls)
+            what = one.texts.get(self.reader.language) or self.written(one.text)
+            text = self.say("emergency_try" if one.mode else "emergency", what=what.strip(" .।"), safe=count["safe"], help=count["needs_help"], open=count["not_confirmed"])
+            sources = [Source(f"emergency {one.id}", "Emergency alert", note="Counted from the calls of this alert.", at=one.started_at)]
+            for call, worker in calls:
+                if call.answer == "needs_help":
+                    words = self.quote(self.reader.read(call.said, spoken=worker.language)) if call.said else None
+                    sources.append(Source(f"emergencycall {call.id}", worker.label, words, "" if words else "Needs help. Nothing else was said.", call.sent_at))
+            lines.append(Line(DANGER, text, tuple(sources), f"/emergency/{one.id}", "Emergency alert"))
         return lines
 
     def danger(self, group: list[Alert], key: str) -> Line:
@@ -234,16 +318,16 @@ class Desk:
         about, call = self.workers.get(alert.about_id), self.session.get(Call, alert.call_id) if alert.call_id else None
         who = callers.names_of(worker, about or worker) if worker else callers.UNKNOWN
         source = call.source if call else "phone" if alert.phone else "page"
-        words = self.reader.read(alert.said, spoken=worker.language if worker else "")
+        words = self.quote(self.reader.read(alert.said, spoken=worker.language if worker else ""))
         return Source(f"alert {alert.id}", who, words, "", alert.created_at, *self.how(source, alert.turn_id, alert.created_at))
 
     # The work
 
     def work(self) -> list[Line]:
         """The answers of the work round, and what was told about the work in other calls."""
-        answers, silent, open_ones, ticked, told_in = [], [], [], [], set()
+        answers, silent, failed, open_ones, ticked, told_in = [], [], [], [], [], set()
         tasks, calls, away = lines_for(self.session, self.day), task_call.calls_on(self.session, self.day), on_leave(self.session, self.day)
-        for worker in self.session.exec(rules.working().order_by(Worker.name)).all():
+        for worker in self.here():
             if (task := tasks.get(worker.id)) is None:
                 continue
             call = calls.get((worker.id, task.text))
@@ -253,17 +337,25 @@ class Desk:
                 answers.append((list(ANSWERED).index(state), self.answer(worker, task, state, source)))
             elif state == work_round.TICKED:
                 ticked.append((worker, task, source))
+            elif worker.id in away:
+                continue
             elif state == work_round.NO_ANSWER:
-                silent.append((worker, source))
-            elif worker.id not in away:
+                (failed if all(one["result"] == "failed" for one in call.tries) else silent).append((worker, source))
+            else:
                 open_ones.append((worker, source))
         lines = [line for _, line in sorted(answers, key=lambda pair: pair[0])]
         lines += self.ticks(ticked) + self.from_daily_reports() + self.progress(told_in - {None})
-        for key, group in (("no_answer", silent), ("not_asked" if self.is_today else "not_asked_then", open_ones)):
+        for key, group in (("no_answer", silent), ("not_reached", failed), ("not_asked" if self.is_today else "not_asked_then", open_ones)):
             if group:
                 workers, sources = zip(*group, strict=True)
-                lines.append(Line(SILENT, self.say(key, names=self.names(list(workers))), sources, *self.round_page))
+                lines.append(Line(SILENT, self.say(key, names=self.names(list(workers))), sources, *self.round_page, counts=len(group)))
         return lines
+
+    def here(self) -> list[Worker]:
+        """Who works here today, or did on an earlier day."""
+        if self.is_today:
+            return self.session.exec(rules.working().order_by(Worker.name)).all()
+        return sorted((one for one in self.workers.values() if one.verified and (one.left_on is None or one.left_on > self.day)), key=lambda one: one.name)
 
     @property
     def round_page(self) -> tuple[str, str]:
@@ -276,17 +368,19 @@ class Desk:
 
     def from_task(self, worker: Worker, task: PlanLine, call: TaskCall | None) -> Source:
         said, english, when = work_round.own_words(self.session, task, call)
-        words = self.reader.read(said, english, spoken=worker.language, known=hindi_of) if said else None
+        words = self.quote(self.reader.read(said, english, spoken=worker.language, known=hindi_of)) if said else None
         # The sample calls have no name behind them. A visitor has pressed a button.
         own = self.demo and bool(task.done_in_call or (call and call.asked_by and said))
         how = "In a call of their own" if task.done_in_call else rules.SOURCES["ready" if known(said) else "typed"] if own else rules.SOURCES["phone"]
-        note = "The supervisor ticked it. The worker said nothing about it." if task.done_at else f"Called {len(call.tries)} times, without an answer." if call and len(call.tries) > 1 else "Nothing was said about it yet."
+        note = "The supervisor ticked it. The worker said nothing about it." if task.done_at else how_called(call)
         return Source(f"planline {task.id}", worker.label, words, "" if words else note, when or (call and call.sent_at), how if words else "", own)
 
     def answer(self, worker: Worker, task: PlanLine, state: str, source: Source) -> Line:
         part, text = ANSWERED[state], self.say(state, name=worker.name, task=self.task_of(worker, task))
         if state in WITH_THE_REASON and source.words and (words := self.understood(source.words)):
             text = f"{text} {self.say('in_words', words=words)}"
+        if first := self.put_off.get((worker.id, task.text), [None])[0]:
+            text = f"{text} {self.waits('open_since', first.day)}"
         return Line(part, text, (source,), *self.round_page, self.played([source], worker))
 
     def ticks(self, ticked: list[tuple[Worker, PlanLine, Source]]) -> list[Line]:
@@ -295,7 +389,7 @@ class Desk:
         (worker, task, first), rest = ticked[0], [source for *_, source in ticked[1:]]
         lines = [Line(FINISHED, self.say("ticked", name=worker.name, task=self.task_of(worker, task)), (first,), *self.round_page)]
         if rest:
-            lines.append(Line(FINISHED, self.say("ticked_many", n=len(rest)), tuple(rest), *self.round_page))
+            lines.append(Line(FINISHED, self.say("ticked_many", n=len(rest)), tuple(rest), *self.round_page, counts=len(rest)))
         return lines
 
     def from_daily_reports(self) -> list[Line]:
@@ -303,23 +397,23 @@ class Desk:
         saved = select(DailyReport).where(DailyReport.day == self.day, DailyReport.saved_at.is_not(None)).order_by(DailyReport.saved_at)
         for report in self.session.exec(saved):
             record = report.record
-            words = self.reader.read(record.get("summary") or " ".join(report.said), record["summary_en"], spoken=report.language)
+            words = self.quote(self.reader.read(record.get("summary") or " ".join(report.said), record["summary_en"], spoken=report.language))
             source = Source(f"dailyreport {report.id}", "The daily report of the supervisor", words, "", report.saved_at, own=self.is_own(report.id, report.saved_at))
             told = [("report_urgent", HELD_UP, text) for text in record["urgent_en"].splitlines()]
             told += [("report_stuck", HELD_UP, text) for text in record["blocked_by_en"]]
-            told += [("report", FINISHED, text) for text in morning.without_repeats(morning.work_lines(record))]
+            told += [("report", TOLD, text) for text in morning.without_repeats(morning.work_lines(record))]
             for key, part, text in told:
                 if text.strip():
-                    lines.append(Line(part, self.told(key, self.reader.line(text)), (source,), f"/reports?day={self.day}", "Daily reports"))
+                    lines.append(Line(part, self.told(key, self.quote(self.reader.line(text))), (source,), f"/reports?day={self.day}", "Daily reports"))
         return lines
 
     def progress(self, told_in: set[str]) -> list[Line]:
-        """Work that was told as finished in a call of their own. What the work round has already is left out."""
+        """What was told about the work in a call of their own. It can be done or only half, so it is told in their words."""
         lines = []
-        for report in self.reports(Report.topic == "work_update", Report.status == "noted"):
-            if self.happened(report.created_at) and report.call_id not in told_in:
+        for report in self.reports(Report.topic == "work_update", Report.status == "noted", *self.on_this_day(Report.created_at)):
+            if report.call_id not in told_in:
                 sources = (self.from_report(report),)
-                lines.append(self.says("says", FINISHED, report, sources, "/calls", "Call log"))
+                lines.append(self.says("says", TOLD, report, sources, "/calls", "Call log"))
         return lines
 
     def says(self, key: str, part: str, report: Report, sources: tuple[Source, ...], href: str, place: str) -> Line:
@@ -330,16 +424,23 @@ class Desk:
 
     def issues(self) -> list[Line]:
         lines, started = [], []
-        for report in self.reports(*ONE_ISSUE, Report.status.in_((*NOT_CLOSED, "closed"))):
-            if self.happened(report.created_at):
+        found = self.reports(*ONE_ISSUE, or_(and_(*self.on_this_day(Report.created_at), Report.status.in_((*NOT_CLOSED, "closed"))), Report.status == "in_progress"))
+        again = self.repeats_of(found)
+        for report in found:
+            sources = self.with_repeats(report, again.get(report.id, []))
+            newest = max([report, *again.get(report.id, [])], key=lambda one: one.created_at)
+            if self.happened(report.created_at) or (self.is_today and self.happened(newest.created_at)):
                 key, part = "says_settled" if report.status == "closed" else "says", HELD_UP if report.topic == "work_update" else NEEDS
-                href = "/issues?show=closed" if report.status == "closed" else "/issues"
-                lines.append(self.says(key, part, report, self.with_repeats(report), href, "Issues"))
-            elif self.is_today and report.status == "in_progress":
-                started.append(self.from_report(report))
+                href = f"/issues?show={report.status}"
+                if not self.happened(report.created_at):
+                    # Told again today by somebody. Their words are the news.
+                    report, sources = newest, (self.from_report(newest), *(one for one in sources if one.record != f"report {newest.id}"))
+                lines.append(self.says(key, part, report, sources, href, "Issues"))
+            elif self.is_today:
+                started.append(sources[0])
         if started:
             text = self.say("started_one") if len(started) == 1 else self.say("started", n=len(started))
-            lines.append(Line(NEEDS, text, tuple(started), "/issues?show=in_progress", "Issues"))
+            lines.append(Line(NEEDS, text, tuple(started), "/issues?show=in_progress", "Issues", counts=len(started)))
         return lines
 
     def low_stock(self) -> list[Line]:
@@ -352,76 +453,114 @@ class Desk:
             item, left = level["item"], f"{level['left'] / 1000:,.10g} {level['item'].unit}"
             what.append(f"{self.written(item.name)}, {self.reader.line(left).first if level['left'] > 0 else self.texts['none_left']}")
             sources.append(Source(f"stockitem {item.id}", f"{item.name}, {left}", note="Counted from the records. Nobody said this."))
-        return [Line(NEEDS, self.say("low", what="; ".join(what)), tuple(sources), "/stock", "Stock")]
+        return [Line(NEEDS, self.say("low", what="; ".join(what)), tuple(sources), "/stock", "Stock", counts=len(low))]
 
     # What was put off
 
-    def since(self, first: date) -> str:
+    def waits(self, key: str, first: date) -> str:
         """How long something waits, counted from a date that is saved."""
         days = (rules.site_day(self.now) - first).days
-        return self.texts["since_today"] if days < 1 else self.texts["since_yesterday"] if days == 1 else self.say("since_days", n=days)
+        if days < 1:
+            return self.texts[f"{key}_today"]
+        return self.say(key, since=self.texts["since_yesterday"] if days == 1 else self.say("since_days", n=days))
 
     def still_waiting(self) -> list[Line]:
-        """What waits longest comes first, whoever it is about."""
-        found = [*self.requests(), *self.put_off_issues(), *self.unfinished(), *self.to_check()]
-        return [line for _, line in sorted(found, key=lambda pair: pair[0])]
+        """What waits longest comes first, whoever it is about. Only what the page has room for is put into words."""
+        found = sorted([*self.requests(), *self.put_off_issues(), *self.unfinished(), *self.to_check()], key=lambda pair: pair[0])
+        lines = []
+        for at, (_, line) in enumerate(found):
+            if isinstance(line, Line) or at < MOST_SHOWN:
+                lines.append(line if isinstance(line, Line) else line())
+            else:
+                self.unseen[WAITING] += 1
+        return lines
 
     def requests(self) -> list[tuple[date, Line]]:
-        """Requests that nobody has answered yet."""
+        """Requests that nobody has answered yet, and those where the manager waits for the worker."""
         found = []
         for report in self.reports(Report.topic.in_(NEED_ANSWER), Report.status == "open"):
             if self.is_today or self.happened(report.created_at):
                 first, sources = rules.site_day(report.created_at), (self.from_report(report),)
-                text = f"{self.asked(report)} {self.say('waits_yes' if self.manager else 'waits_managers_yes', since=self.since(first))}"
                 played = self.played(sources, self.workers.get(report.worker_id))
-                place, step = ("Answer the request", True) if self.manager else ("Requests", False)
-                found.append((first, Line(WAITING, text, sources, "/requests", place, played, step, self.manager)))
+                given = call_back.newest(self.session, report)
+                is_asked_back = given is not None and given.kind == call_back.QUESTION and given.status != "answered"
+                since = rules.site_day(given.created_at) if is_asked_back else first
+                key = "waits_answer" if is_asked_back else "waits_yes" if self.manager else "waits_managers_yes"
+                is_yours = self.manager and not is_asked_back
+                place = "Answer the request" if is_yours else "Requests"
+                text = f"{self.asked(report)} {self.waits(key, since)}"
+                found.append((since, Line(WAITING, text, sources, "/requests", place, played, is_yours, is_yours)))
         return found
 
     def asked(self, report: Report) -> str:
+        # Whom it is for. Who told it stands beside the words.
+        name = callers.given_by(report, self.workers.get(report.worker_id)).name
+        name = self.written(name) if name == callers.UNKNOWN else name
         if report.topic != "material":
-            return self.say(f"asks_{report.topic}", name=self.name(report))
+            return self.say(f"asks_{report.topic}", name=name)
         what = self.written(rules.with_quantity(report.item, report.quantity))
         if what[1:2].islower():
             what = what[0].lower() + what[1:]
         by = {"day": self.date(report.needed_on)} if report.needed_on else {}
-        return self.say("material_by" if by else "material", name=self.name(report), what=what, **by)
+        return self.say("material_by" if by else "material", name=name, what=masked(what), **by)
 
-    def put_off_issues(self) -> list[tuple[date, Line]]:
+    def put_off_issues(self) -> list[tuple[date, Callable[[], Line]]]:
         """Issues of earlier days that nobody has started on."""
-        found = []
-        for report in self.reports(*ONE_ISSUE, Report.status == "open") if self.is_today else []:
-            if not self.happened(report.created_at):
-                first, is_mine = rules.site_day(report.created_at), (report.routed_to == "manager") == self.manager
-                line = self.says("says", WAITING, report, self.with_repeats(report), "/issues", "Mark it done")
-                whom = "waits_you" if is_mine else f"waits_{report.routed_to}"
-                found.append((first, replace(line, text=f"{line.text} {self.say(whom, since=self.since(first))}", is_step=True, is_yours=is_mine)))
+        open_ones = self.reports(*ONE_ISSUE, Report.status == "open", Report.created_at < self.hours[0]) if self.is_today else []
+        again, found = self.repeats_of(open_ones), []
+        for report in open_ones:
+            # Closed and opened again, it waits since then.
+            first = rules.site_day(report.decided_at or report.created_at)
+            found.append((first, partial(self.put_off_issue, report, first, again.get(report.id, []))))
         return found
 
-    def unfinished(self) -> list[tuple[date, Line]]:
+    def put_off_issue(self, report: Report, first: date, again: list[Report]) -> Line:
+        is_mine = (report.routed_to == "manager") == self.manager
+        line = self.says("says", WAITING, report, self.with_repeats(report, again), "/issues", "Open in Issues")
+        text = f"{line.text} {self.waits('waits_you' if is_mine else f'waits_{report.routed_to}', first)}"
+        return replace(line, text=text, is_step=True, is_yours=is_mine)
+
+    def tasks_put_off(self) -> dict[tuple[int, str], list[TaskCall]]:
         """Tasks that the worker called not finished on an earlier day, and that are still on the plan and not done."""
-        told: dict[tuple[int, str], list[TaskCall]] = {}
-        earlier = select(TaskCall).where(TaskCall.day < self.day, TaskCall.state.in_(NOT_FINISHED)).order_by(TaskCall.day)
-        for call in self.session.exec(earlier) if self.is_today else []:
-            told.setdefault((call.worker_id, call.text), []).append(call)
-        here, found = {worker.id: worker for worker in self.session.exec(rules.working())}, []
-        for (who, text), calls in told.items():
-            same = select(PlanLine).where(PlanLine.worker_id == who, PlanLine.text == text, PlanLine.day >= calls[0].day).order_by(PlanLine.day)
-            tasks = self.session.exec(same).all() if who in here else []
+        since, told = self.day - LOOK_BACK, {}
+        calls = select(TaskCall).where(TaskCall.day < self.day, TaskCall.state.in_(NOT_FINISHED)).order_by(TaskCall.day)
+        lately = self.session.exec(calls.where(TaskCall.day >= since)).all()
+        texts, recent = {call.text for call in lately}, {(call.worker_id, call.text) for call in lately}
+        # A task that is put off for longer keeps its first day.
+        for call in [*self.session.exec(calls.where(TaskCall.day < since, TaskCall.text.in_(texts))), *lately]:
+            if (call.worker_id, call.text) in recent:
+                told.setdefault((call.worker_id, call.text), []).append(call)
+        same = and_(PlanLine.worker_id == TaskCall.worker_id, PlanLine.day == TaskCall.day, PlanLine.text == TaskCall.text)
+        later = aliased(TaskCall)
+        again = exists().where(later.worker_id == TaskCall.worker_id, later.text == TaskCall.text, later.day >= since, later.day < self.day, later.state.in_(NOT_FINISHED))
+        older = select(TaskCall.id).join(PlanLine, same).where(TaskCall.day < since, TaskCall.state.in_(NOT_FINISHED), PlanLine.done_at.is_(None), ~again)
+        self.has_older = self.session.exec(older.limit(1)).first() is not None
+        self.planned = {}
+        first = min((calls[0].day for calls in told.values()), default=self.day)
+        for task in self.session.exec(select(PlanLine).where(PlanLine.text.in_(texts), PlanLine.day >= first).order_by(PlanLine.day)):
+            self.planned.setdefault((task.worker_id, task.text), []).append(task)
+        here, found = {worker.id for worker in self.here()}, {}
+        for key, calls in told.items():
+            tasks = self.planned.get(key, []) if key[0] in here else []
             # The same work can be done one day and begin again on a later one.
             done = max((task.day for task in tasks if task.done_at), default=date.min)
-            calls, tasks = [call for call in calls if call.day > done], [task for task in tasks if task.day > done]
-            if calls and tasks:
-                found.append((calls[0].day, self.put_off_task(here[who], tasks, calls)))
+            calls = [call for call in calls if call.day > done]
+            if calls and any(task.day > done for task in tasks):
+                found[key] = calls
         return found
+
+    def unfinished(self) -> list[tuple[date, Callable[[], Line]]]:
+        """What was told about the task today stands with the other answers of today, and not here again."""
+        today = {key for key, call in task_call.calls_on(self.session, self.day).items() if call.state} if self.put_off else set()
+        return [(calls[0].day, partial(self.put_off_task, self.workers[key[0]], self.planned[key], calls)) for key, calls in self.put_off.items() if key not in today]
 
     def put_off_task(self, worker: Worker, tasks: list[PlanLine], calls: list[TaskCall]) -> Line:
         task = next((task for task in tasks if task.day == self.day), tasks[-1])
         sources = tuple(self.from_task(worker, task, call) for call in reversed(calls))
-        text = f"{self.say('unfinished', name=worker.name, task=self.task_of(worker, task))} {self.say('open_since', since=self.since(calls[0].day))}"
-        if self.can_ask(worker, task):
+        text = f"{self.say('unfinished', name=worker.name, task=self.task_of(worker, task))} {self.waits('open_since', calls[0].day)}"
+        if task.day == self.day and self.can_ask(worker, task):
             return Line(WAITING, text, sources, "/work-round", "Ask again", is_step=True)
-        return Line(WAITING, text, sources, f"/plan?day={task.day}", "Mark it done", is_step=True)
+        return Line(WAITING, text, sources, f"/plan?day={task.day}", "Open in the plan", is_step=True)
 
     def to_check(self) -> list[tuple[date, Line]]:
         waiting = self.session.exec(select(Review).where(Review.status == "waiting").order_by(Review.created_at)).all()
@@ -429,12 +568,12 @@ class Desk:
         if not held:
             return []
         first = rules.site_day(held[0].created_at)
-        text = self.say("check_one" if len(held) == 1 else "check", n=len(held), since=self.since(first))
-        return [(first, Line(WAITING, text, tuple(map(self.from_review, held)), "/review", "Check it", is_step=True))]
+        text = f"{self.say('check_one' if len(held) == 1 else 'check', n=len(held))} {self.waits('waits' if len(held) == 1 else 'oldest', first)}"
+        return [(first, Line(WAITING, text, tuple(map(self.from_review, held)), "/review", "Check it", is_step=True, counts=len(held)))]
 
     def from_review(self, held: Review) -> Source:
         worker, (said, english) = self.workers.get(held.worker_id), review.told(held)
-        words = self.reader.read(said, english, worker.language if worker else "") if said or english else None
+        words = self.quote(self.reader.read(said, english, worker.language if worker else "")) if said or english else None
         who = worker.label if worker else callers.UNKNOWN
         return Source(f"review {held.id}", who, words, review.describe(held), held.created_at, *self.how(held.source, held.draft_id, held.created_at))
 
@@ -456,39 +595,77 @@ ANSWERED = {
 WITH_THE_REASON = (task_call.HALF, task_call.STUCK)
 
 
+def how_called(call: TaskCall | None) -> str:
+    """For somebody who has said nothing about their task."""
+    if call is None or len(call.tries) < 2:
+        return "Nothing was said about it yet."
+    results = [one["result"] for one in call.tries]
+    if all(result in UNREACHED for result in results):
+        return f"Called {len(results)} times, without an answer."
+    return "The calls did not go through." if set(results) == {"failed"} else f"Called {len(results)} times. Nothing was said about the work."
+
+
 def read(
     session: Session, reader: Reader, day: date, now: datetime, demo: bool = False, manager: bool = True, can_ask: CanAsk = lambda *_: False,
 ) -> News:
     """The whole news of a day. The page and the sound both come from this one list."""
     desk = Desk(session, reader, day, now, demo, manager, can_ask)
-    found = [*desk.dangers(), *desk.work(), *desk.low_stock(), *desk.issues(), *desk.still_waiting(), *desk.attendance()]
-    order = list(PARTS)
-    # What the visitor has told in the demo is the first of its part.
-    lines = sorted(found, key=lambda line: (order.index(line.part), not line.played))
+    found = [*desk.dangers(), *desk.still_waiting(), *desk.work(), *desk.low_stock(), *desk.issues(), *desk.attendance()]
+    names = Counter()
+    for at, line in enumerate(found):
+        name = f"{line.part} {line.sources[0].record}"
+        names[name] += 1
+        found[at] = replace(line, name=f"{name} {names[name]}")
+    parts = []
+    for key, title in PARTS.items():
+        # What the visitor has told in the demo is the first of its part.
+        if lines := sorted((line for line in found if line.part == key), key=lambda line: not line.played):
+            part = Part(key, title, lines, desk.unseen[key], None)
+            if key != DANGER and len(lines) + part.unseen > FEW:
+                part = part._replace(summary=Line(key, desk.say(f"count_{key}", n=part.counts), name=f"{key} number"))
+            parts.append(part)
     weekday = DATES[f"{day:%A}"] if reader.language == HINDI else f"{day:%A}"
     opening = Line(OPENING, desk.say("opening", site=this_site(session).name, day=f"{weekday}, {desk.date(day)}"))
-    spoken = to_be_heard(lines, MOST_WORDS - words_in(opening))
-    left = len(lines) - len(spoken)
-    ending = [] if lines and not left else [Line(MORE, desk.say("nothing") if not lines else desk.say("more_one") if left == 1 else desk.say("more", n=left))]
-    return News(opening, lines, [opening, *spoken, *ending])
+    return News(opening, parts, [opening, *to_be_heard(desk, parts, MOST_WORDS - words_in(opening))], desk.has_older)
 
 
-def to_be_heard(lines: list[Line], room: int) -> list[Line]:
-    """What fits into a minute: something from every part before a second line of one, and before all the dangers and what waits longest for the reader."""
-    # Room for the first and the last sentence of the news.
-    most, room, turn = MOST_LINES - 2, room - LAST_WORDS, {}
+def to_be_heard(desk: Desk, parts: list[Part], room: int) -> list[Line]:
+    """What fits into a minute. The dangers and what waits longest for the reader come before all, then something from
+    every part before a second line of one. What is left out is counted, and the dangers on their own."""
+    dangers = sum(len(part.lines) for part in parts if part.key == DANGER)
+    # Room for the last sentence, and for the one about more dangers.
+    most, room = MOST_LINES - 2, room - LAST_WORDS
+    if dangers > MOST_DANGERS:
+        most, room = most - 1, room - LAST_WORDS
     ranked = []
-    for line in lines:
-        kind = line.part, line.is_yours
-        turn[kind] = turn.get(kind, 0) + 1
-        is_first = turn[kind] <= MOST_DANGERS if line.part == DANGER else line.is_yours and turn[kind] == 1
-        ranked.append((0 if is_first or line.played else turn[kind], line))
+    for part in parts:
+        yours = next((line for line in part.lines if line.is_yours), None)
+        if part.summary:
+            ranked.append((1, part.summary))
+        for turn, line in enumerate(part.lines, 1):
+            if part.key == DANGER:
+                rank = 0 if turn <= MOST_DANGERS else None
+            else:
+                rank = 0 if line.played or line is yours else turn + 1 + (yours is not None)
+            if rank is not None:
+                ranked.append((rank, line))
     chosen = []
     for _, line in sorted(ranked, key=lambda pair: pair[0]):
         if len(chosen) < most and words_in(line) <= room:
             chosen.append(line)
             room -= words_in(line)
-    return [line for line in lines if any(line is one for one in chosen)]
+    heard = [line for _, line in ranked if any(line is one for one in chosen)]
+    first = [line for line in heard if line.part == DANGER]
+    left, more = dangers - len(first), sum(len(part.lines) + part.unseen for part in parts if part.key != DANGER)
+    if left:
+        first.append(Line(MORE, desk.say("more_danger" if left == 1 else "more_dangers", n=left), name="more dangers"))
+    rest = [line for line in heard if line.part != DANGER]
+    more -= sum(line.name != f"{line.part} number" for line in rest)
+    if not parts:
+        rest.append(Line(MORE, desk.say("nothing"), name="more"))
+    elif more:
+        rest.append(Line(MORE, desk.say("more_one" if more == 1 else "more", n=more), name="more"))
+    return [*first, *rest]
 
 
 def why_silent(request: Request, news: News, language: str) -> str:
@@ -511,21 +688,24 @@ def khabar_page(request: Request, session: Db, outbound: Phones, now: Now, day: 
         return work_round.can_be_called(request, task, task_call.call_about(session, task), reason, outbound, now)
 
     news = read(session, reader, day, now, demo, request.state.is_manager, can_ask)
+    # Their answer about the work, before what they have asked for.
+    first_played = min((line for line in news.lines if line.played), key=lambda line: line.part == WAITING, default=None)
     page = {
-        "news": news, "parts": [(title, lines) for part, title in PARTS.items() if (lines := [line for line in news.lines if line.part == part])],
+        "news": news, "most_shown": MOST_SHOWN, "heard": {line.key for line in news.spoken},
         "day": day, "is_today": day == today, "days": [today - timedelta(days=ago) for ago in range(CHIPS)], "demo": demo, "language": reader.language,
-        "silent": why_silent(request, news, reader.language), "first_played": next((line for line in news.lines if line.played), None),
+        "silent": why_silent(request, news, reader.language), "first_played": first_played,
     }
     return templates.TemplateResponse(request, "khabar.html", page)
 
 
 @router.get("/{day}/{language}/{key}.mp3")
 def listen(request: Request, session: Db, sarvam: Voice, now: Now, day: date, language: str, key: str):
-    """The sound of one line. Only what stands in the news of this day is ever spoken, and the same words only once."""
+    """The sound of one line. Only what stands in the news of this day is ever spoken, and the same words only once. A line
+    that a newer one has pushed out of the minute can still be heard, because the page was read before."""
     if language not in TEXTS or day > now.date():
         raise HTTPException(404, "No such news")
     news = read(session, Reader(session, language, ready=False), day, now, request.app.state.demo, request.state.is_manager)
-    text = next((line.text for line in news.spoken if line.key == key), None)
+    text = next((line.text for line in [*news.spoken, *news.lines] if line.key == key), None)
     if text is None:
         raise HTTPException(404, "The news has changed")
     kept = request.app.state.news_sound

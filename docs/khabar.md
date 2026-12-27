@@ -4,13 +4,15 @@ Khabar means news. The page **The Khabar** is the news of one site for one day, 
 
 ## What it says
 
-In this order, and only what there is: dangers, what is done, what is not finished, what is stuck and why, who needs help or material, who did not answer, what is still waiting, and one line about who came. A danger that is still open always comes first, whenever it was told.
+In this order, and only what there is: dangers, what is still waiting, what is done, what is not finished, what is stuck and why, what else was told about the work, who needs help or material, who did not answer, and one line about who came. A danger that is still open always comes first, whenever it was told. A call to everybody in an emergency stands there too, on its day, with how many are safe, need help or have not answered.
+
+Each heading says how many there are. A part with more than three lines begins with that number in one sentence. The page shows the first 50 lines of a part, and all dangers.
 
 ## Where each line comes from
 
 Plain code puts the lines together from the records: the [work round](work-round.md), the plan, the reports, the daily report, the stock and the attendance. No model writes or changes a line.
 
-Tap a line to see its source: the words of the person in their own language, the meaning beside them, the time, and how it was told. A line without words says so, for example "Counted from the records. Nobody said this." Work is called done by the worker only if the worker said it. A tick by the supervisor is shown as that. Silent people are named.
+Tap a line to see its source: the words of the person in their own language, the meaning beside them, the time, and how it was told. A line without words says so, for example "Counted from the records. Nobody said this." Work is called done by the worker only if the worker said it. A tick by the supervisor is shown as that. Silent people are named, but nobody who is on leave. A long phone number or a PIN in the words is covered with dots, on the page and in the sound.
 
 A yes is not given here. The line leads to the page where it is given.
 
@@ -20,16 +22,16 @@ Work on a site is rarely refused, it is put off. This part shows what was put of
 
 | What waits | Counted from | Next step |
 | --- | --- | --- |
-| A request for an advance, leave or material, or a wish | The day it was asked | **Answer the request**, for the manager. A supervisor reads that it waits for the manager |
-| An issue of an earlier day that nobody has started on | The day it was told | **Mark it done**, on the page Issues |
-| A task that the worker called half done, stuck or not started on an earlier day | The first of these days | **Ask again** if the work round can still call about it today, else **Mark it done** in the plan |
+| A request for an advance, leave or material, or a wish | The day it was asked. If the manager asked back, it waits for the answer from that day on | **Answer the request**, for the manager. A supervisor reads that it waits for the manager |
+| An issue of an earlier day that nobody has started on | The day it was told, or the day it was opened again | **Open in Issues** |
+| A task that the worker called half done, stuck or not started on an earlier day | The first of these days | **Ask again** if the work round can still call about it today, else **Open in the plan** |
 | Reports that a person has to check | The oldest of them | **Check it** |
 
-A task that moved to another day keeps its first date. It goes away when it is done, when it is taken off the plan, or when the worker has left. Silence is not counted as put off: whoever did not answer is named above.
+A task that moved to another day keeps its first date. It goes away when it is done, when it is taken off the plan, or when the worker has left. The page looks back 14 days for such tasks and says so if there are older ones. If the worker has told about the task again today, it stands with the answers of today, with the days it has been open. Silence is not counted as put off: whoever did not answer is named above.
 
 ## Listening
 
-Tap **Listen to the news**. Only then is it spoken, in the language of the page, English or Hindi. At most 12 lines and 130 words are read. If there is more, the last line says how many more lines stand on the page.
+Tap **Listen to the news**. Only then is it spoken, in the language of the page, English or Hindi. At most 12 lines and 130 words are read. If there is more, the last sentence says how many more lines stand on the page. Dangers that did not fit are counted in a sentence of their own. A line that cannot be heard any more, because the news has changed, is left out.
 
 Each line is its own sound and is kept in memory, so a line that did not change is not paid for again until the app starts again. Without a Sarvam key, or when the free tries of the demo are used up, the page says that it cannot be read aloud. Everything can still be read.
 

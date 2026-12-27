@@ -470,6 +470,20 @@ def test_the_news_is_read_to_its_end(open_at, site):
     assert len(set(asked)) == lines.count() and page.locator("#no-sound").is_hidden()
 
 
+def test_one_line_of_the_news_that_is_gone_is_left_out(open_at, site):
+    site[1].state.news_sound = Replies()
+    page = open_at(390)
+    page.goto("/khabar")
+    lines = page.locator("[data-sound]")
+    gone = lines.nth(2).get_attribute("data-sound")
+    page.route(f"**{gone}", lambda route: route.fulfill(status=404))
+    page.get_by_role("button", name="Listen to the news").click()
+    expect(lines.nth(3)).to_have_class(re.compile("news-heard"))
+    expect(lines.last).to_have_class(re.compile("news-heard"), timeout=30_000)
+    expect(page.locator(".news-heard")).to_have_count(0)
+    assert page.locator("#no-sound").is_hidden()
+
+
 def test_news_that_cannot_be_heard_says_so(open_at, site, monkeypatch):
     site[1].state.news_sound = Replies()
     monkeypatch.setattr(site[1].state.sarvam, "broken_sound", True)

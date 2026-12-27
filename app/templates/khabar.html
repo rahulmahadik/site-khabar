@@ -3,7 +3,7 @@
 {% block title %}The Khabar, Site Khabar{% endblock %}
 {% block scripts %}<script src="{{ asset('khabar.js') }}" defer></script>{% endblock %}
 {% set here = language | html_lang %}
-{% macro sentence(line) %}<span lang="{{ here }}" class="min-w-0 break-words" data-words="line {{ news.lines.index(line) if line in news.lines else line.part }}" {% if line.awaited %}data-awaited{% endif %} {% if line in news.spoken %}data-sound="/khabar/{{ day }}/{{ language }}/{{ line.key }}.mp3"{% endif %}>{{ line.text }}</span>{% endmacro %}
+{% macro sentence(line) %}<span lang="{{ here }}" class="min-w-0 break-words" data-words="{{ line.name or line.part }}" {% if line.awaited %}data-awaited{% endif %} {% if line.key in heard %}data-sound="/khabar/{{ day }}/{{ language }}/{{ line.key }}.mp3"{% endif %}>{{ line.text }}</span>{% endmacro %}
 {# Their own words, and beside them what they mean. #}
 {% macro told(words) %}
 <div class="grid gap-x-6 gap-y-2 {{ 'sm:grid-cols-2' if words.original }}" data-words="{{ words.key }}" {% if words.awaited %}data-awaited{% endif %}>
@@ -25,11 +25,13 @@
 </section>
 {% if demo %}<div class="notice-warn mb-5 flex flex-wrap items-center gap-3"><p>{% if first_played %}<span>Your answer is in the news. The others are samples.</span> <strong class="mt-1 block text-base font-semibold" lang="{{ here }}">{{ first_played.text }}</strong>{% else %}These answers are samples. Play a worker, and your own answer comes into the news.{% endif %}</p>{% if first_played %}<a href="#you" class="button-quiet">See your answer</a>{% elif is_today %}<a href="/work-round" class="button-quiet">{{ icon("phone") }}<span>Play a worker</span></a>{% endif %}</div>{% endif %}
 {% if not is_today %}<p class="mb-4 text-sm text-muted">What was told on this day, as the records stand now.</p>{% endif %}
-{% for title, lines in parts %}
+{% if news.has_older %}<p class="mb-4 text-sm text-muted">For tasks this page looks back 14 days. Older ones stand in the plan of their day.</p>{% endif %}
+{% for part in news.parts %}
 <section class="panel mb-4 overflow-hidden" aria-labelledby="part-{{ loop.index }}">
-  <h2 id="part-{{ loop.index }}" class="border-b border-line px-5 py-3 text-sm font-semibold {{ 'text-danger' if title == 'Dangers' else 'text-muted' }}">{{ title }}</h2>
+  <h2 id="part-{{ loop.index }}" class="border-b border-line px-5 py-3 text-sm font-semibold {{ 'text-danger' if part.key == 'danger' else 'text-muted' }}"><span>{{ part.title }}</span>{% if part.key != 'came' %} <span class="tabular-nums">({{ part.counts }})</span>{% endif %}</h2>
+  {% if part.summary %}<p class="border-b border-line px-5 py-3">{{ sentence(part.summary) }}</p>{% endif %}
   <ul class="divide-y divide-line">
-    {% for line in lines %}
+    {% for line in part.shown(heard) %}
     <li {% if line == first_played %}id="you"{% endif %} class="scroll-mt-4">
       <details class="group" {% if line.played %}open{% endif %}>
         <summary class="flex min-h-12 cursor-pointer list-none items-start gap-3 px-5 py-3.5 hover:bg-fill [&::-webkit-details-marker]:hidden">
@@ -52,9 +54,12 @@
     </li>
     {% endfor %}
   </ul>
+  {% if part.lines | length + part.unseen > most_shown and part.key != "danger" %}<p class="border-t border-line px-5 py-3 text-sm text-muted">Only the first {{ most_shown }} are shown here. The number above counts them all.</p>{% endif %}
 </section>
+{% if part.key == "danger" %}{% for line in news.spoken if line.name == "more dangers" %}<p hidden>{{ sentence(line) }}</p>{% endfor %}{% endif %}
 {% else %}
 <div class="panel">{% call ui.empty("volume-2", "Nothing has been told for this day yet.") %}<a href="/work-round" class="button-quiet">Work round</a>{% endcall %}</div>
 {% endfor %}
-{% if parts and news.spoken[-1].part == "more" %}<p class="mb-4 text-sm text-muted">{{ sentence(news.spoken[-1]) }}</p>{% endif %}
+{# Only for the sound. On the page everything is there. #}
+{% if news.spoken[-1].name == "more" %}<p hidden>{{ sentence(news.spoken[-1]) }}</p>{% endif %}
 {% endblock %}

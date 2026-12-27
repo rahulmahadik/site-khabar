@@ -40,6 +40,7 @@
     show(true);
     const lines = [...document.querySelectorAll("[data-sound]")];
     let next = null;
+    let missed = 0;
     try {
       for (const [at, line] of lines.entries()) {
         mark(line);
@@ -48,9 +49,14 @@
         if (mine !== round) return;
         const heard = play(line.dataset.sound);
         const after = lines[at + 1];
-        next = after && new Promise((done) => audio.addEventListener("playing", done, { once: true })).then(() => fetch(after.dataset.sound)).catch(() => null);
-        await heard;
+        const failing = heard.then(() => false, () => true);
+        const playing = new Promise((done) => audio.addEventListener("playing", done, { once: true }));
+        next = after && Promise.race([playing, failing]).then(() => fetch(after.dataset.sound)).catch(() => null);
+        // One line can be gone when the news has changed. Two in a row mean that there is no voice.
+        const failed = await failing;
         if (mine !== round) return;
+        missed = failed ? missed + 1 : 0;
+        if (missed === 2 || missed === lines.length) throw new Error("No voice");
       }
       end();
     } catch {
