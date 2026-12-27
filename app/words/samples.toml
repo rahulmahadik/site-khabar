@@ -5,7 +5,7 @@ key = "attendance"
 label = "A full day and overtime"
 finds = { attendance = 1.0 }
 english = "I worked the full day today, and two hours of overtime"
-record = { day = "today", part = "full", overtime_said = true, overtime_hours = 2, overtime_minutes = 0 }
+record = { day = "today", part = "full", overtime_said = true, overtime_hours = 2, overtime_minutes = 0, overtime_later = false }
 [say.words]
 hi-IN = "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"
 bn-IN = "আজ পুরো দিন কাজ করেছি, দুই ঘণ্টা ওভারটাইম"
@@ -59,7 +59,7 @@ ml-IN = "ഇന്ന് പകുതി ദിവസം ജോലി ചെയ�
 key = "full_day"
 finds = { attendance = 1.0 }
 english = "I worked the full day today"
-record = { day = "today", part = "full", overtime_said = false, overtime_hours = 0, overtime_minutes = 0 }
+record = { day = "today", part = "full", overtime_said = false, overtime_hours = 0, overtime_minutes = 0, overtime_later = false }
 [say.words]
 hi-IN = "आज पूरा दिन काम किया"
 bn-IN = "আজ পুরো দিন কাজ করেছি"
@@ -76,7 +76,7 @@ ml-IN = "ഇന്ന് മുഴുവൻ ദിവസം ജോലി ചെ�
 key = "half_day"
 finds = { attendance = 1.0 }
 english = "I worked half a day today"
-record = { day = "today", part = "half", overtime_said = false, overtime_hours = 0, overtime_minutes = 0 }
+record = { day = "today", part = "half", overtime_said = false, overtime_hours = 0, overtime_minutes = 0, overtime_later = false }
 [say.words]
 hi-IN = "आज आधा दिन काम किया"
 bn-IN = "আজ আধা দিন কাজ করেছি"

@@ -546,6 +546,7 @@ def note(
         return who_is_it(session, call, conversation, words)
     call_back.ask_next_time(session, call)
     about = None
+    conversation.words_beside = getattr(body, "words", "")
     if isinstance(body, TopicBody) and (body.for_another_worker or body.for_employee_id):
         other = identity.coworker(session, conversation.worker, body.for_employee_id)
         if other is None:
@@ -565,7 +566,7 @@ def note(
     shape = None
     if topic in SHAPES and not question:
         one = LISTS.get(topic, SHAPES[topic])
-        shape = one(**{key: details[key] for key in one.model_fields})
+        shape = one(**{key: details[key] for key in one.model_fields if key in details})
         shape = SHAPES[topic](items=[shape]) if topic in LISTS else shape
     # How often this was sent does not matter: the same thing takes its own place in the notes.
     draft_id = draft_id_for(call, topic, details | {"saved": (conversation.version(topic), conversation.times_saved)})

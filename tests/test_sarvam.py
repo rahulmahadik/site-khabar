@@ -8,7 +8,7 @@ import pytest
 from app.sarvam import Sarvam, SarvamUnavailable, plain_schema
 from app.topics import AttendanceShape, DailyReportShape, NoteShape
 
-RECORD = {"day": "today", "part": "half", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
+RECORD = {"day": "today", "part": "half", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0, "overtime_later": False}
 
 
 def connect(answer, status=200):

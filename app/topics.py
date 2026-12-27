@@ -51,6 +51,8 @@ class AttendanceShape(Shape):
     overtime_said: bool
     overtime_hours: int
     overtime_minutes: int
+    # Overtime they are going to work, or have not finished. A phone tool does not send it.
+    overtime_later: bool = False
 
 
 class AdvanceShape(Shape):
@@ -265,7 +267,8 @@ HINTS = {
     "attendance": "part is full if they say they came, are present or worked without saying half. "
     "part is absent if they say they did not come or did not work on that day. part is not_said if they only mention overtime. overtime_said is true if they mention overtime, "
     "including saying there was none. day is today if no day is said. day is yesterday for कल, काल, "
-    "গতকাল, ગઈકાલે, ನಿನ್ನೆ, ଗତକାଲି, நேற்று, నిన్న, ਕੱਲ੍ਹ or ഇന്നലെ. Any day before that, such as परसों, is earlier_day. Half an hour is 30 overtime_minutes. Use 0 for numbers not said.",
+    "গতকাল, ગઈકાલે, ನಿನ್ನೆ, ଗତକାଲି, நேற்று, నిన్న, ਕੱਲ੍ਹ or ഇന്നലെ. Any day before that, such as परसों, is earlier_day. Half an hour is 30 overtime_minutes. Use 0 for numbers not said. "
+    "overtime_later is true only if the overtime is still to come or not finished, such as करूँगा, करणार आहे or I will do, and false if it was worked.",
     "times": CLOCK + "came is when they reached the site and left is when they left it. Use the word now if they say "
     "they have just come or are leaving now. day is today if no day is said, and yesterday for a word such as कल.",
     "transport": CLOCK + "way is to_site for the ride to work and from_site for the ride home, or not_said if that "

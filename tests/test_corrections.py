@@ -53,8 +53,10 @@ def test_a_changed_day_leaves_the_old_value_in_the_log(call, db, client):
     save(call(), FULL, "attendance")
     assert changes(db) == []
     save(call(), HALF | {"overtime_said": True}, "attendance")
-    assert changes(db) == [
-        ("By voice", "Changed Ramesh Yadav, ID 1001 on 25 Dec: full day, overtime 2 h 30 min. Now: half day, overtime none")
+    assert changes(db) == []
+    client.post(f"/review/{rows(db, Review)[0].id}", data={"decision": "approved"})
+    assert changes(db)[:1] == [
+        ("Manager", "Changed Ramesh Yadav, ID 1001 on 25 Dec: full day, overtime 2 h 30 min. Now: half day, overtime none")
     ]
     assert "overtime 2 h 30 min. Now: half day" in client.get("/changes").text
 

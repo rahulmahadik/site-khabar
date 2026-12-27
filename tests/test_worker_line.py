@@ -93,7 +93,7 @@ def test_a_correction_tells_only_the_new_value(call, db, sarvam):
     assert rows(db, Attendance)[0].half_days == 2
 
 
-def test_second_report_of_the_day_changes_the_same_row(call, db):
+def test_overtime_in_a_second_report_waits_and_changes_the_same_row(call, db, client):
     first = call()
     first.speak("आधा दिन", HALF, topic="attendance")
     first.yes()
@@ -101,6 +101,10 @@ def test_second_report_of_the_day_changes_the_same_row(call, db):
     reply = second.speak("एक घंटा ओवरटाइम", ONLY_OVERTIME, topic="attendance")
     assert "आज आधा दिन, ओवरटाइम 1 घंटे" in reply
     second.yes()
+    [row] = rows(db, Attendance)
+    assert (row.half_days, row.overtime_minutes) == (1, 0)
+    client.post(f"/review/{rows(db, Review)[0].id}", data={"decision": "approved"})
+    db.expire_all()
     [row] = rows(db, Attendance)
     assert (row.half_days, row.overtime_minutes) == (1, 60)
 

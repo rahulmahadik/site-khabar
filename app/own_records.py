@@ -80,14 +80,15 @@ def as_record(draft: dict) -> records.Record:
 
 def about_attendance(talk, day: date) -> str:
     saved = rules.find_attendance(talk.session, talk.worker.id, day)
-    if saved:
-        return f"{as_sentence(talk.aloud(saved))}. {talk.say('already_saved')}"
     checks = [
         review
         for review in waiting_checks(talk)
         if review.topic == "attendance" and review.draft["fields"]["day"] == day.isoformat()
     ]
-    return in_check(talk, checks[:1]) or talk.say("not_recorded", day=say_date(talk.call.language, day))
+    waiting = in_check(talk, checks[:1])
+    if saved:
+        return f"{as_sentence(talk.aloud(saved))}. {talk.say('already_saved')} {waiting}".strip()
+    return waiting or talk.say("not_recorded", day=say_date(talk.call.language, day))
 
 
 def told_today(talk, what: str) -> str:

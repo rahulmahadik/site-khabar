@@ -3,12 +3,19 @@
 from datetime import date, timedelta
 from types import SimpleNamespace
 
-from app import hours, records, rules
-from app.models import Attendance, DayTimes, Ride
+from sqlmodel import select
+
+from app import hours, overtime, records, rules
+from app.models import Attendance, DayTimes, Review, Ride, Worker
+from app.own_records import in_check
+from app.site_words import is_only_a_number
 
 
 class DayReports:
     """The part of a conversation that fills in a day."""
+
+    # What the phone agent passed on beside the details, and whether this turn told of overtime that is still to come.
+    words_beside, to_come = "", False
 
     def fill_attendance(self, shape) -> None:
         day = self.day_of(shape.day)
@@ -16,6 +23,10 @@ class DayReports:
             self.fill_absence(shape, day)
             return
         existing, noted = self.on_register(day), self.noted_day(day)
+        shape = self.settle_overtime(shape, bool(noted or existing))
+        if self.to_come and not self.told_again and self.tells_nothing_else(shape, noted or existing):
+            self.call.draft = None
+            return
         if existing and not noted and shape.part == "not_said" and not shape.overtime_said:
             # Nothing was told about the work, so the day on the register is no answer.
             raise rules.Missing("ask_part" if day == self.today else "say_again")
@@ -31,12 +42,105 @@ class DayReports:
         if noted:
             part = "full" if half_days == 2 else "half"
             hours, rest = divmod(minutes, 60)
-            overtime = {"overtime_said": shape.overtime_said or bool(minutes), "overtime_hours": hours, "overtime_minutes": rest}
-            self.call.draft = self.call.draft | {"read": self.call.draft["read"] | {"part": part} | overtime}
+            told = {"overtime_said": shape.overtime_said or bool(minutes), "overtime_hours": hours, "overtime_minutes": rest}
+            self.call.draft = self.call.draft | {"read": self.call.draft["read"] | {"part": part} | told}
+        waiting = self.waiting_day(day) if existing else None
+        if waiting and (waiting.half_days, waiting.overtime_minutes) == (half_days, minutes):
+            self.take_out_day(day, "attendance")
+            raise rules.NotAllowed("already_saved", in_check(self, [waiting.review]))
         if existing and (existing.half_days, existing.overtime_minutes) == (half_days, minutes):
             self.take_out_day(day, "attendance")
-            raise self.already_saved(existing)
+            if not (waiting and shape.overtime_said):
+                raise self.nothing_new(shape, existing, waiting)
+            # Back to what the register says. That takes back the correction that still waits.
+            self.read_attendance(day, half_days, minutes)
+            fields, shown = ({key: value for key, value in self.call.draft[part].items() if key not in ("old", "In place of")} for part in ("fields", "shown"))
+            self.set_fields(fields | {"taken_back": True}, shown)
+            return
         self.read_attendance(day, half_days, minutes)
+
+    def nothing_new(self, shape, existing: Attendance, waiting: SimpleNamespace | None) -> Exception:
+        """The day is as it was. Hours that were named and found no place are asked about."""
+        if waiting:
+            return rules.NotAllowed("already_saved", in_check(self, [waiting.review]))
+        if not shape.overtime_said and any(map(overtime.names_hours, self.own_words())):
+            return rules.Missing("bad_overtime")
+        return self.already_saved(existing)
+
+    @staticmethod
+    def tells_nothing_else(shape, known) -> bool:
+        return shape.part == "not_said" or bool(known and known.half_days == (2 if shape.part == "full" else 1))
+
+    def own_words(self) -> list[str]:
+        """What they said about this day, one after the other. A phone tool only has the name of its topic there."""
+        said = [words for words in self.call.draft["said"] if words != "attendance"]
+        return said or [self.words_beside]
+
+    def settle_overtime(self, shape, marked: bool):
+        """Overtime counts only once it was worked, and it is never passed over because a model did not see it."""
+        said, answers = self.own_words(), self.call.state == "clarifying"
+        if not shape.overtime_said:
+            said = [words for words in said if not overtime.is_about_its_pay(words)] or [""]
+        about = [words for words in said if overtime.is_named(words) or overtime.names_hours(words)]
+        words = said[-1] if answers and (is_only_a_number(said[-1]) or overtime.says_none(said[-1])) else about[-1] if about else ""
+        named = any(map(overtime.is_named, said))
+        if self.to_come or not (shape.overtime_said or shape.overtime_later or named or (marked and words)):
+            return shape
+        when = (overtime.when(said[-1]) if answers else "") or overtime.when(words)
+        none, minutes = overtime.says_none(words), shape.overtime_hours * 60 + shape.overtime_minutes if shape.overtime_said else 0
+        if when == overtime.BOTH or (when == overtime.WORKED and shape.overtime_later and not answers):
+            raise rules.Missing("ask_overtime_done")
+        if when == overtime.LATER or (shape.overtime_later and when != overtime.WORKED):
+            if minutes or overtime.hours_in(words) or not none:
+                self.to_come = True
+                self.answers.append(self.say("overtime_later"))
+            return self.with_overtime(shape, False, 0)
+        if not named or minutes:
+            return self.with_overtime(shape, shape.overtime_said, minutes)
+        hours = overtime.hours_in(words)
+        if bool(hours) == none:
+            # No number, or a number next to a no.
+            raise rules.Missing("bad_overtime")
+        return self.with_overtime(shape, True, int(hours * 60))
+
+    def with_overtime(self, shape, said: bool, minutes: int):
+        hours, rest = divmod(minutes, 60)
+        told = {"overtime_said": said, "overtime_hours": hours, "overtime_minutes": rest, "overtime_later": False}
+        self.call.draft = self.call.draft | {"read": self.call.draft["read"] | told}
+        return shape.model_copy(update=told)
+
+    def without_what_is_to_come(self, new: dict) -> dict:
+        """The change of a day that is noted. What was worked already stays, and only the rest is left out."""
+        later = overtime.when(self.turn.said) == overtime.LATER or new["overtime_later"]
+        about = new["overtime_said"] or overtime.is_named(self.turn.said) or overtime.names_hours(self.turn.said)
+        if not (later and about) or overtime.says_none(self.turn.said):
+            return new
+        self.to_come = True
+        self.answers.append(self.say("overtime_later"))
+        return new | {"overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0, "overtime_later": False}
+
+    def own_checks(self, day: str) -> list[Review]:
+        """What this phone has told about its own day and nobody has checked yet, the newest first."""
+        held = select(Review).where(
+            Review.worker_id == self.worker.id, Review.reporter_id.is_(None), Review.phone == self.call.phone,
+            Review.topic == "attendance", Review.status == "waiting",
+        )
+        return [review for review in self.session.exec(held.order_by(Review.id.desc())) if review.draft["fields"]["day"] == day]
+
+    def waiting_day(self, day: date) -> SimpleNamespace | None:
+        """A day that was confirmed with a yes and waits for the manager."""
+        for review in self.own_checks(day.isoformat()) if self.may_hear_private else []:
+            fields = review.draft["fields"]
+            if not fields.get("unconfirmed"):
+                return SimpleNamespace(half_days=fields["half_days"], overtime_minutes=fields["overtime_minutes"], review=review)
+        return None
+
+    def forget_older(self, note: dict, subject: Worker) -> None:
+        """The last words about a day count, so the manager gets one correction and not two."""
+        if note["topic"] == "attendance" and subject is self.worker:
+            for review in self.own_checks(note["fields"]["day"]):
+                if review.draft_id != note["id"]:
+                    self.session.delete(review)
 
     def fill_absence(self, shape, day: date) -> None:
         """A day they did not come is a leave of one day. The manager sees it, and the register stays as it is."""

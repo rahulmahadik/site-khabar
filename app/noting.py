@@ -324,7 +324,7 @@ class Notes:
 
     def day_worked(self, fields: dict) -> str:
         minutes = fields["overtime_minutes"]
-        extra = f", {say_overtime(self.call.language, minutes)}" if minutes else ""
+        extra = f", {say_overtime(self.call.language, minutes)}" if minutes or fields.get("taken_back") else ""
         part = self.say("full" if fields["half_days"] == 2 else "half")
         if fields["day"] == self.today.isoformat():
             return self.say("about_today", part=part) + extra
@@ -515,10 +515,12 @@ class Notes:
                 item = new["item"] or before["item"]
                 new |= {"summary": self.turn.said, "summary_en": f"{rules.with_quantity(item, str(count))} needed" if item and count else ""}
             new[key] = count
+        if topic == "attendance":
+            new = self.without_what_is_to_come(new)
         after = changed(topic, before, new)
         is_same = after == before and any(new[key] not in ("", 0, False, "not_said") for fields in CHANGES[topic][1] for key in fields)
         # A note from a tool of its own has no words that could be read once more, only the name of its topic.
-        if after == before and not is_same and topic not in note["said"]:
+        if after == before and not is_same and topic not in note["said"] and not self.to_come:
             return None, False
         return SHAPES[topic](items=[after]) if topic in LISTS else SHAPES[topic](**after), is_same
 

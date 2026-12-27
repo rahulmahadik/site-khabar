@@ -1,4 +1,4 @@
-from tests.test_worker_line import FULL, HALF
+from tests.test_worker_line import HALF
 
 
 def test_call_shows_what_was_said_and_saved(client, call):
@@ -31,12 +31,12 @@ def test_a_change_by_hand_cuts_the_link_to_the_call(client, call):
 
 def test_an_older_call_does_not_say_that_nothing_was_confirmed(client, call):
     first, later = call(), call()
-    for phone, said, record in ((first, "आधा दिन", HALF), (later, "पूरा दिन", FULL)):
+    for phone, said, record in ((first, "आधा दिन", HALF), (later, "पूरा दिन", HALF | {"part": "full"})):
         phone.speak(said, record, topic="attendance")
         phone.yes()
     page = client.get("/calls/" + first.path.split("/")[3]).text
     assert "so nothing was saved" not in page and "or it was changed later" in page
-    assert "Full day, overtime 2 h" in client.get("/calls/" + later.path.split("/")[3]).text
+    assert "Full day, overtime none" in client.get("/calls/" + later.path.split("/")[3]).text
 
 
 def test_missing_call(client):

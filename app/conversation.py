@@ -461,7 +461,10 @@ class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Ear
         # A day that has passed changes pay, so a person looks at it first.
         late = draft["fields"].get("late", False)
         old = records.target(self.session, subject, draft["topic"], draft["fields"])
-        settled = records.already_settled(self.session, old)
+        settled = records.already_settled(self.session, old) or records.changes_overtime(old, draft["fields"])
+        if draft["fields"].get("taken_back") and not records.changes_overtime(old, draft["fields"]):
+            self.forget_older(draft, subject)
+            return True
         trusted = callers.is_trusted(self.session, self.call.phone, self.call.worker_id)
         if (self.is_proven(draft["topic"]) and not late and not settled) or (draft["topic"] == "safety" and trusted):
             who = rules.SOURCES[origin.source] if origin.source in ("ready", "typed") else records.BY_VOICE
@@ -469,6 +472,7 @@ class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Ear
             return True
         if not (draft["danger"] and records.waits_to_be_confirmed(self.session, self.call.id)):
             records.hold_for_review(self.session, subject, draft, origin, self.now)
+            self.forget_older(draft, subject)
         return False
 
     def drop(self) -> str:

@@ -350,6 +350,11 @@ def already_settled(session: Session, record: Record | None) -> str:
     return "Paid since then" if session.exec(paid).first() else ""
 
 
+def changes_overtime(record: Record | None, fields: dict) -> bool:
+    """Overtime that is told after the day is marked changes the pay, so the manager looks at it first."""
+    return isinstance(record, Attendance) and "overtime_minutes" in fields and record.overtime_minutes != fields["overtime_minutes"]
+
+
 def cancel(session: Session, worker: Worker, old: Record | None, now: datetime, who: str) -> None:
     if isinstance(old, Attendance):
         write_down(session, worker, who, f"Cancelled {worker.label} on {old.day:%d %b}: {describe(old)}")
