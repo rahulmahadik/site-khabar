@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select, text
 
+from app.alerting import in_their_language
 from app.config import Settings
 from app.db import make_engine
 from app.demo import blank_settings
@@ -96,6 +97,41 @@ def test_confirming_calls_each_worker_in_their_language(client, alert, phones, d
     assert "[hi-IN] Leave building B now।" in asha["message"]
     assert asha["variables"]["emergency_call_id"] == asha["proof"]["emergency_call_id"] == call_of(db, "Asha").id
     assert call_of(db, "Asha").status == "calling"
+
+
+@pytest.mark.parametrize("wrong", ["বিল্ডিং ছেড়ে চলে যান", "৫টার মধ্যে বিল্ডিং ২ ছেড়ে যান", "বিল্ডিং ৩ ছেড়ে ৪টার মধ্যে আসুন", ""])
+def test_an_alert_with_another_number_is_told_in_the_managers_own_words(client, db, crew, phones, sarvam, wrong):
+    text = "Leave building 2 by 4 pm"
+    right = {"hi-IN": "शाम चार बजे तक बिल्डिंग 2 छोड़ दें", "bn-IN": wrong}
+    sarvam.translate = lambda words, source, target: sarvam.calls.append(target) or right.get(target, words)
+    client.post("/emergency", data={"text": text, "language": "en-IN"})
+    alert = db.exec(select(Emergency)).one()
+    assert (alert.texts["bn-IN"], alert.untranslated) == (text, ["bn-IN"])
+    assert client.get("/emergency").text.count("Not translated") == 1
+    press(client, alert, "call")
+    asha, bimal = phones.calls
+    assert asha["message"] == say("hi-IN", "alert_call", alert=right["hi-IN"])
+    assert bimal["message"] == say("bn-IN", "alert_call", alert=text)
+    # Asked once for each language, so nobody waits longer than without the check.
+    assert len(sarvam.calls) == len(set(sarvam.calls))
+
+
+@pytest.mark.parametrize(
+    "words, spoken",
+    [
+        ("Leave building 2 by 4 pm", "शाम चार बजे तक बिल्डिंग दो छोड़ दें"),
+        ("Fire on the 3rd floor", "மூன்றாவது மாடியில் தீ"),
+        ("Fire on the 3rd floor", "তৃতীয় তলায় আগুন"),
+        ("Meet at gate 3 at 9:30", "साढ़े नौ बजे गेट 3 पर मिलें"),
+        ("Meet at 9:00", "9 बजे मिलें"),
+        ("Bring 1,500 bags", "1500 बोरी लाओ"),
+        ("कल काम ८ बजे शुरू होगा", "Work starts at 8 tomorrow"),
+        ("Leave building B now", "अभी बिल्डिंग बी छोड़ दें"),
+    ],
+)
+def test_the_same_number_can_be_written_in_another_way(sarvam, words, spoken):
+    sarvam.translate = lambda *given: spoken
+    assert in_their_language(sarvam, words, "en-IN", "hi-IN") == spoken
 
 
 def test_who_is_here_today_is_called_first(client, db, crew, phones):

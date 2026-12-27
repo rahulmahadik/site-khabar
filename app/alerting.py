@@ -3,6 +3,7 @@
 A person starts it. The app then places one call after another, so that stopping it stops everyone still waiting.
 """
 
+import re
 import secrets
 from datetime import datetime, timedelta
 from threading import Lock
@@ -68,6 +69,33 @@ def who_is_here(session: Session, now: datetime) -> set[int]:
     return {*present, *session.exec(came)}
 
 
+def lost_a_number(spoken: str, words: str) -> bool:
+    """Whether a number in digits is missing in the translation, which can also write it as a word."""
+    from app.report_lines import FLOORS, named, numbers_said
+
+    said = numbers_said(spoken) | set(map(float, named(spoken, FLOORS)))
+    whole = re.sub(r"(?<=\d),(?=\d)", "", words)
+    for time in re.findall(r"\b\d{1,2}:\d\d\b", whole):
+        # Half past nine is one word in Hindi, and nine is enough for 9:00.
+        if int(time[:-3]) + int(time[-2:]) / 60 in said:
+            whole = whole.replace(time, " ")
+    return not set(map(float, re.findall(r"\d+(?:\.\d+)?", whole))) <= said
+
+
+def in_their_language(sarvam: Sarvam, words: str, source: str, target: str) -> str:
+    """Nothing if it cannot be translated or a number is not the same any more. It is asked only once, because nobody may wait."""
+    # That module needs this one, so it cannot be loaded first.
+    from app.call_back import with_the_same_numbers
+
+    if source == target:
+        return words
+    try:
+        spoken = with_the_same_numbers(sarvam.translate(words, source, target).strip(), words)
+    except SarvamUnavailable:
+        return ""
+    return "" if lost_a_number(spoken, words) else spoken
+
+
 def write_draft(
     session: Session, sarvam: Sarvam, outbound: Outbound, text: str, language: str, now: datetime, demo: bool = False
 ) -> Emergency:
@@ -78,11 +106,10 @@ def write_draft(
     here = who_is_here(session, now)
     texts, untranslated = {}, []
     for target in sorted({worker.language for worker in workers}):
-        try:
-            texts[target] = text if target == language else sarvam.translate(text, language, target)
-        except SarvamUnavailable:
-            texts[target] = text
-            untranslated.append(target)
+        spoken = in_their_language(sarvam, text, language, target)
+        # Without a translation they hear the ready line of their language with the manager's own words in it.
+        texts[target] = spoken or text
+        untranslated += [] if spoken else [target]
     with one_at_a_time:
         if already := latest(session):
             return already

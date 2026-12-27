@@ -4,7 +4,7 @@ from html.parser import HTMLParser
 import pytest
 from sqlmodel import select
 
-from app.models import Notice
+from app.models import Notice, Worker
 from tests.conftest import BEARER, FRIDAY, PIN, SUPERVISOR, person, sign_in_as
 
 TEXT = "Work starts at 8 tomorrow."
@@ -106,6 +106,19 @@ def test_spoken_words_are_shown_with_translations_and_saved_only_after_the_check
     assert "कल काम आठ बजे शुरू होगा" in greeting("1")
     assert "কাল কাজ ৮টায়" in greeting("2", "+910000000004")
     assert "Announced to everyone: कल काम" in client.get("/changes").text
+
+
+def test_a_translation_with_another_number_is_left_empty(client, db, check, sarvam, greeting):
+    right = {"hi-IN": "कल काम 9 बजे शुरू होगा", "bn-IN": "কাল কাজ শুরু হবে", "mr-IN": "उद्या काम आठ वाजता सुरू होईल"}
+    sarvam.translate = lambda words, source, target: right.get(target, words)
+    db.add(Worker(name="Savita", phone="+15550100000", language="mr-IN", verified=True))
+    db.commit()
+    fields = check()
+    assert (fields["say-hi-IN"], fields["say-bn-IN"], fields["say-mr-IN"]) == ("", "", right["mr-IN"])
+    assert client.post("/announcements/check", data={"text": TEXT, "language": "en-IN"}).text.count("Not translated.") == 2
+    client.post("/announcements", data=fields)
+    assert set(saved(db)[0].untranslated) == {"hi-IN", "bn-IN"}
+    assert TEXT.strip(".") in greeting("1")
 
 
 def test_a_changed_message_is_translated_and_checked_again(client, db, check, sarvam):

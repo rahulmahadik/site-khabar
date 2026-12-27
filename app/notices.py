@@ -16,13 +16,14 @@ from sqlmodel import Session, delete, select
 from starlette.datastructures import FormData
 
 from app import rules
+from app.alerting import in_their_language
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
 from app.forms import ConsoleForm, Given, Typed, check, read_parts
 from app.languages import NAMES, VOICES, language_of
 from app.models import Call, Notice, NoticeHeard, OwnVoice, Worker, new_id, utc_now
-from app.sarvam import Heard, Sarvam, SarvamUnavailable, hear_parts
+from app.sarvam import Heard, Sarvam, hear_parts
 from app.templating import templates
 
 router = APIRouter(prefix="/announcements", dependencies=[Depends(signed_in)])
@@ -128,13 +129,8 @@ def show_draft(
 
 
 def translations(session: Session, sarvam: Sarvam, text: str, language: str) -> dict[str, str]:
-    texts = {}
-    for target in sorted(set(session.exec(rules.working(Worker.language)))):
-        try:
-            texts[target] = text if target == language else sarvam.translate(text, language, target)
-        except SarvamUnavailable:
-            texts[target] = ""
-    return texts
+    spoken_here = sorted(set(session.exec(rules.working(Worker.language))))
+    return {target: in_their_language(sarvam, text, language, target) for target in spoken_here}
 
 
 def draft_from(given: FormData, text: str, language: str, texts: dict, today: date) -> dict:
