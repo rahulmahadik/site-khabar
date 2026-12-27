@@ -1,6 +1,6 @@
 {% set used_up = request.app.state.visitor.used_up %}
 <div class="notice-warn animate-enter" data-clips="[]" data-limit>
   <p class="font-semibold">{{ "Today's free tries are used up for everyone." if used_up == "everyone" else "The free tries for this network are used up for today." if used_up == "address" else "The demo cannot take your own words right now." if used_up == "count" else "You have used your free tries with your own words." }}</p>
-  {% if request.url.path.startswith("/sales/") %}<p class="mt-1">The agent cannot listen here any more today. <a href="/sales" class="font-semibold underline">See the enquiries of the sample site</a></p>
+  {% if request.url.path.startswith("/sales/") %}<p class="mt-1">{% if used_up != "count" %}The agent cannot listen here any more today. {% endif %}<a href="/sales" class="font-semibold underline">See the enquiries of the sample site</a></p>
   {% else %}<p class="mt-1">This sentence was not taken. What was noted before is still there. Tap a ready sentence below, the whole demo still works with them.</p>{% endif %}
 </div>

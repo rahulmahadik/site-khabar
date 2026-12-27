@@ -8,6 +8,7 @@ from hashlib import sha256
 from time import monotonic
 from typing import NamedTuple
 
+from anyio import CapacityLimiter, to_thread
 from sqlalchemy.dialects.sqlite import insert
 from sqlmodel import Session, delete
 
@@ -20,6 +21,9 @@ from app.sarvam import Sarvam, SarvamUnavailable
 MAX_LENGTH = 1000
 MAX_AT_ONCE = 20
 TRY_AGAIN_AFTER = 300
+# While Sarvam is slow, these have threads of their own, so that the pages keep theirs.
+TRANSLATIONS_AT_ONCE = 10
+own_threads = CapacityLimiter(TRANSLATIONS_AT_ONCE)
 
 
 class Words(NamedTuple):
@@ -71,6 +75,11 @@ class Reader:
     def line(self, text: str) -> Words:
         """For words the app wrote itself, which have no original to show."""
         return self.read(text, known=phrase)._replace(original="")
+
+
+async def translate_afterwards(*wanted) -> None:
+    """Runs when the page was sent."""
+    await to_thread.run_sync(translate_missing, *wanted, limiter=own_threads)
 
 
 def translate_missing(engine, sarvam: Sarvam, tried: dict, missing: dict[str, str], language: str) -> None:

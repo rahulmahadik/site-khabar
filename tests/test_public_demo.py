@@ -18,6 +18,7 @@ from app.budget import ONE_TURN, Budget, LimitReached
 from app.deps import site_now
 from app.models import Attendance, Call, DailyReport, Enquiry, Report, Turn, Worker
 from app.public_demo import COOKIE, PublicDemo
+from app.reading import TRANSLATIONS_AT_ONCE
 from app.sample_numbers import ONLY_SAMPLES, RealNumber
 from app.samples import NEWS, SAYINGS, to_say
 from app.sarvam import Heard
@@ -371,6 +372,36 @@ def test_when_every_place_is_taken_a_network_gives_up_one_of_its_own(site, clock
     assert other.cookies[COOKIE] in site.copies and own.cookies[COOKIE] not in site.copies
 
 
+def test_who_starts_fresh_on_a_network_without_room_keeps_what_they_have(site, monkeypatch):
+    monkeypatch.setattr(public_demo, "FROM_ONE_ADDRESS", 1)
+    stranger(site)
+    moved = stranger(site, "203.0.113.2")
+    name = moved.cookies[COOKIE]
+    theirs = site.copies[name]
+    there = TestClient(site, client=("203.0.113.1", 50000), cookies={COOKIE: name})
+    assert there.post("/logout").status_code == 503
+    assert site.copies[name] is theirs and theirs.file.exists() and there.get("/today").status_code == 200
+    assert moved.post("/logout").status_code == 200 and site.copies[name] is not theirs and not theirs.file.exists()
+
+
+def test_who_is_reading_a_page_does_not_lose_their_copy_to_a_neighbour(site, clock, monkeypatch):
+    monkeypatch.setattr(public_demo, "FROM_ONE_ADDRESS", 2)
+    reads, left = stranger(site), stranger(site)
+    clock.now += public_demo.SPARE_FOR_THEIR_OWN + 1
+    reads.get("/live")
+    new = stranger(site)
+    assert reads.cookies[COOKIE] in site.copies and left.cookies[COOKIE] not in site.copies
+    clock.now += public_demo.SPARE_FOR_THEIR_OWN + 1
+    for one in (reads, new):
+        one.get("/live")
+    late = TestClient(site, client=("203.0.113.1", 50000))
+    assert late.get("/try").status_code == 503
+    clock.now += public_demo.SPARE_AFTER
+    reads.get("/live")
+    new.get("/today")
+    assert late.get("/try").status_code == 200 and reads.cookies[COOKIE] not in site.copies
+
+
 def test_a_link_can_be_checked_without_taking_a_place(site):
     site.new_copies.most = 0
     ask = no_cookies(site)
@@ -401,30 +432,84 @@ def test_pages_stay_quick_while_many_wait_for_sarvam(site, service):
         assert {talk.result(timeout=60).status_code for talk in talks} == {200}
 
 
-@pytest.mark.parametrize("kind", ["uploads", "files"])
-def test_what_is_too_much_at_once_waits_and_is_not_refused(site, kind):
+def test_pages_stay_quick_while_their_words_wait_for_a_translation(site, service, monkeypatch):
+    begun, answer = Semaphore(0), Event()
+
+    def slowly(*_given):
+        begun.release()
+        answer.wait(60)
+        return "The wall is wet"
+
+    service.retell = slowly
+    monkeypatch.setattr(public_demo, "THREADS", TRANSLATIONS_AT_ONCE)
+    with TestClient(site) as client, ThreadPoolExecutor(2 * TRANSLATIONS_AT_ONCE) as pool:
+        people = [TestClient(site) for _ in range(TRANSLATIONS_AT_ONCE)]
+        for one in people:
+            one.portal = client.portal
+            one.get("/today")
+            with records(site, one) as session:
+                session.add(Report(draft_id="wet", topic="material", worker_id=1, routed_to="manager", said="दीवार गीली है", summary="दीवार गीली है"))
+                session.commit()
+        looks = [pool.submit(one.get, "/requests") for one in people]
+        try:
+            assert all(begun.acquire(timeout=30) for _ in people)
+            assert pool.submit(client.get, "/wages").result(timeout=10).status_code == 200
+        finally:
+            answer.set()
+        assert {look.result(timeout=60).status_code for look in looks} == {200}
+
+
+def test_too_many_recordings_at_once_wait_and_are_not_refused(site):
     with TestClient(site) as client, ThreadPoolExecutor(1) as pool:
         client.get("/today")
-        setattr(site, kind, asyncio.Semaphore(0))
-        late = {
-            "uploads": lambda: client.post("/announcements/check", data={"text": "Come", "language": "en-IN"}),
-            "files": lambda: client.get("/static/app.css"),
-        }
-        waiting = pool.submit(late[kind])
+        site.uploads = asyncio.Semaphore(0)
+        waiting = pool.submit(client.post, "/announcements/check", data={"text": "Come", "language": "en-IN"})
         assert client.get("/wages").status_code == 200
         assert client.post("/stock/items", data={"name": "Pink paint", "unit": "tins", "low_at": "1"}).status_code == 200
         assert not waiting.done()
-        client.portal.call(getattr(site, kind).release)
+        client.portal.call(site.uploads.release)
         assert waiting.result(timeout=30).status_code == 200
 
 
-def test_fifty_browsers_at_once_are_not_refused(monkeypatch, tmp_path):
-    started = {}
+def test_people_on_a_slow_line_do_not_keep_the_pages_from_others(site):
+    scope = {
+        "type": "http", "http_version": "1.1", "method": "GET", "scheme": "http", "path": "/static/app.css", "raw_path": b"/static/app.css",
+        "root_path": "", "query_string": b"", "headers": [], "client": ("203.0.113.1", 50000), "server": ("127.0.0.1", 80),
+    }
+    seen = []
+
+    async def receive():
+        await asyncio.Event().wait()
+
+    async def slow(_message):
+        await asyncio.Event().wait()
+
+    async def quick(message):
+        seen.append(message.get("status"))
+
+    async def many():
+        late = [asyncio.create_task(site(dict(scope), receive, slow)) for _ in range(150)]
+        await asyncio.sleep(0.5)
+        await asyncio.wait_for(site(dict(scope), receive, quick), 10)
+        for one in late:
+            one.cancel()
+
+    asyncio.run(many())
+    assert seen[0] == 200
+
+
+@pytest.mark.parametrize("allowed, highest, most", [(256, 1 << 40, 700), (1024, 1024, 382), (1 << 20, 1 << 20, 700)])
+def test_fifty_browsers_at_once_are_not_refused(monkeypatch, tmp_path, allowed, highest, most):
+    resource = pytest.importorskip("resource")
+    started, files = {}, [allowed]
+    monkeypatch.setattr(resource, "getrlimit", lambda _kind: (allowed, highest))
+    monkeypatch.setattr(resource, "setrlimit", lambda _kind, now: files.append(now[0]))
     monkeypatch.setattr(public_demo.uvicorn, "run", lambda app, **options: started.update(options))
     monkeypatch.setattr(public_demo.sys, "argv", ["public_demo", str(tmp_path / "spent.json")])
     public_demo.main()
-    # A browser opens up to six connections. Files and the records of each request have to fit under 1024 too.
-    assert 2 * 50 * 6 <= started["limit_concurrency"] <= 1024 - public_demo.FILES_AT_ONCE - 2 * public_demo.THREADS
+    # A browser opens up to six connections, and each can have a file open while the pages open records.
+    assert 50 * 6 <= started["limit_concurrency"] == most
+    assert files[-1] >= 2 * most + 2 * public_demo.THREADS
 
 
 def test_who_finds_no_room_reads_why_and_for_how_long(site):
@@ -728,6 +813,9 @@ def test_a_full_disk_is_not_called_the_visitors_own_doing(site, service, monkeyp
     for shown in (page, client.get("/today").text, photo.text):
         assert "The demo cannot take your own words right now" in shown and "free tries" not in shown.lower()
     assert photo.status_code == 429 and service.calls == []
+    talk = client.get(client.post("/sales/talk", follow_redirects=False).headers["location"]).url.path
+    page = client.post(f"{talk}/turns", data={"turn_id": str(uuid4()), "words": "2 BHK please"}, headers=HTMX).text
+    assert "right now" in page and "today" not in page and "free tries" not in client.get(talk).text
     is_full.clear()
     assert "cannot take your own words" not in client.get("/today").text
     tell(client, call_id, "मुझे दस्ताने चाहिए")

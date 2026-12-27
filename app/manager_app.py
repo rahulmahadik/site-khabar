@@ -31,7 +31,7 @@ from app.hindi import phrase
 from app.languages import HINDI
 from app.models import Alert, Attendance, Emergency, LoginSession, Report, Review, Worker
 from app.phone_app import facts
-from app.reading import Words, translate_missing
+from app.reading import Words, translate_afterwards
 from app.sarvam import SarvamUnavailable, hear_parts
 from app.topics import LABELS, NEED_ANSWER
 from app.waiting import waiting
@@ -40,7 +40,7 @@ from app.waiting import waiting
 def translate_later(request: Request, background: BackgroundTasks) -> None:
     """Runs after the answer. The next look at the screen then has the words in the reader's language."""
     state, reader = request.app.state, request.state.reader
-    background.add_task(translate_missing, state.engine, state.sarvam, state.tried, reader.missing, reader.language)
+    background.add_task(translate_afterwards, state.engine, state.sarvam, state.tried, reader.missing, reader.language)
 
 
 opening = APIRouter(prefix="/api", tags=["app"])

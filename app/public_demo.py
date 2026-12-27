@@ -53,8 +53,10 @@ MAX_COPIES, FROM_ONE_ADDRESS = 150, 60
 IDLE_SECONDS = 2 * 60 * 60
 # A copy left alone this long may make room for someone new.
 SPARE_AFTER = 10 * 60
-# And this long for someone on the same network, when that network has all the places it gets.
+# And this long for someone on the same network, when that network has all the places it gets and nobody has the copy open.
 SPARE_FOR_THEIR_OWN = 2 * 60
+# An open page asks for news every five seconds, or once a minute when it is behind another one.
+STILL_OPEN = 90
 CLEAN_EVERY = 60
 # The sample weeks end today, so they are made again before they look old.
 NEW_WEEKS_EVERY = 60 * 60
@@ -62,13 +64,13 @@ COOKIE_SECONDS = 24 * 60 * 60
 # Every open page asks for news twelve times a minute, and some ask for their list as often.
 COPIES_AN_HOUR, REQUESTS_A_MINUTE = 200, 2000
 # A browser opens up to six connections, so fifty people who come at the same moment need three hundred.
-# A process often gets only 1024 open files, for these and for the records and pictures of the pages.
 MOST_CONNECTIONS = 700
-# So only so many pictures and scripts are read at once. What people send is kept in memory, so it is the same
-# for recordings and photos. The others wait.
-FILES_AT_ONCE, UPLOADS_AT_ONCE = 100, 100
+# What people send is kept in memory, so more recordings and photos at once have to wait.
+UPLOADS_AT_ONCE = 100
 # While Sarvam is slow, talks keep a thread busy. The pages have as many again for themselves.
 TALKS_AT_ONCE, THREADS = 40, 80
+# These only look whether Sarvam is there.
+NO_WAIT = ("/try", "/voice", "/settings", "/reports/new", "/announcements/new", "/api/about")
 MAX_RECORDS = 10 * MB
 A_FORM = 100 * KB
 SLOWEST_UPLOAD = 30
@@ -77,10 +79,6 @@ STARTS, AT_THE_DOOR = ("/today", "/try"), ("/language", "/logout", "/feedback/de
 # The app can ask for a new copy with these, also while it still has the name of an old one.
 APP_BEGINS = ("/api/about", "/api/worker-session")
 BUSY = "The demo is busy", "Many people are trying it, here or on your network. Please try again later. It can take up to an hour."
-
-
-# These only look whether Sarvam is there.
-NO_WAIT = ("/try", "/voice", "/settings", "/reports/new", "/announcements/new", "/api/about")
 
 
 class TooBig(Exception):
@@ -93,6 +91,8 @@ class Copy:
     file: Path
     address: str
     used_at: float
+    # An open page looks for news by itself, which is not a person using it.
+    seen_at: float = 0.0
 
     def remove(self) -> None:
         self.app.state.engine.dispose()
@@ -232,7 +232,7 @@ class PublicDemo:
         self.salt = secrets.token_bytes(16)
         self.copies: dict[str, Copy] = {}
         self.making = asyncio.Lock()
-        self.talks, self.uploads, self.files = map(asyncio.Semaphore, (TALKS_AT_ONCE, UPLOADS_AT_ONCE, FILES_AT_ONCE))
+        self.talks, self.uploads = asyncio.Semaphore(TALKS_AT_ONCE), asyncio.Semaphore(UPLOADS_AT_ONCE)
         self.new_copies = Counts(3600, COPIES_AN_HOUR)
         self.requests = Counts(60, REQUESTS_A_MINUTE)
         self.pristine, self.made_for, self.made_at = folder / "pristine.db", None, 0.0
@@ -306,12 +306,17 @@ class PublicDemo:
         """A network that has all its places, or comes when all are taken, gives up the one of its own that was left alone longest."""
         if len(self.copies) >= MAX_COPIES:
             self.clean(SPARE_AFTER)
-        own = sorted((theirs.used_at, visitor) for visitor, theirs in self.copies.items() if theirs.address == address)
+        own = [visitor for visitor, theirs in self.copies.items() if theirs.address == address]
         if len(self.copies) < MAX_COPIES and len(own) < FROM_ONE_ADDRESS:
             return True
-        if not own or self.clock() - own[0][0] <= SPARE_FOR_THEIR_OWN:
+        now, spare = self.clock(), []
+        for visitor in own:
+            theirs = self.copies[visitor]
+            if now - theirs.used_at > (SPARE_AFTER if now - theirs.seen_at < STILL_OPEN else SPARE_FOR_THEIR_OWN):
+                spare.append((theirs.used_at, visitor))
+        if not spare:
             return False
-        self.copies.pop(own[0][1]).remove()
+        self.copies.pop(min(spare)[1]).remove()
         return True
 
     async def open(self, visitor: str, address: str, first: str) -> str | None:
@@ -323,10 +328,13 @@ class PublicDemo:
                 return named
             if self.new_copies.is_too_many(address, self.clock()):
                 return None
-            if visitor in self.copies:
-                self.copies.pop(visitor).remove()
+            old = self.copies.pop(visitor, None)
             if not self.has_room(address):
+                if old:
+                    self.copies[visitor] = old
                 return None
+            if old:
+                old.remove()
             visitor = visitor or named or secrets.token_urlsafe(32)
             self.copies[visitor] = await run_in_threadpool(self.make_copy, visitor, address)
             return visitor
@@ -339,8 +347,7 @@ class PublicDemo:
         visit = Visit(self, scope, receive, send)
         request, path, address = visit.request, visit.path, self.address_of(visit.request)
         if path.startswith("/static/"):
-            async with self.files:
-                return await visit.answer(self.door.app)
+            return await visit.answer(self.door.app)
         if is_closed(request):
             return await visit.answer(PlainTextResponse("Not part of the demo", 404))
         if self.requests.is_too_many(address, self.clock()):
@@ -366,7 +373,7 @@ class PublicDemo:
             if not visit.opened and path != "/today":
                 return await visit.refuse(*BUSY, 503)
         theirs = self.copies.get(visit.opened or visit.visitor, self.door)
-        # An open page looks for news by itself, which is not a person using it.
+        theirs.seen_at = self.clock()
         if path != "/live":
             theirs.used_at = self.clock()
         if request.method == "POST" and path != "/logout" and theirs.file.stat().st_size > MAX_RECORDS:
@@ -395,12 +402,25 @@ class PublicDemo:
         await send({"type": "lifespan.shutdown.complete"})
 
 
+def most_connections() -> int:
+    """Each one can have a picture open too, and each thread the records. A machine often allows 1024 open files at first, a Mac 256."""
+    others = 2 * THREADS + 100
+    with suppress(ImportError):
+        import resource
+
+        allowed, highest = resource.getrlimit(resource.RLIMIT_NOFILE)
+        allowed = max(allowed, min(highest, 2 * MOST_CONNECTIONS + others))
+        resource.setrlimit(resource.RLIMIT_NOFILE, (allowed, highest))
+        return min(MOST_CONNECTIONS, (allowed - others) // 2)
+    return MOST_CONNECTIONS
+
+
 def main() -> None:
     """Only what was spent today is kept from one start to the next."""
     spent = Path(sys.argv[1] if len(sys.argv) > 1 else Path(tempfile.gettempdir()) / "site-khabar-spent.json")
     with tempfile.TemporaryDirectory() as folder:
         print(f"The public demo is on http://localhost:{PORT}. Stop it with Ctrl+C.")
-        options = {"log_level": "warning", "limit_concurrency": MOST_CONNECTIONS, "server_header": False}
+        options = {"log_level": "warning", "limit_concurrency": most_connections(), "server_header": False}
         uvicorn.run(PublicDemo(Path(folder), spent), host=os.environ.get("HOST", "127.0.0.1"), port=PORT, **options)
 
 

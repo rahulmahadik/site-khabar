@@ -14,7 +14,7 @@ from app.config import SITE_TIMEZONE, STATIC
 from app.hindi import page_in_hindi
 from app.languages import LANGUAGES, NAMES, say, supported
 from app.models import Call, CallEnd
-from app.reading import translate_missing
+from app.reading import translate_afterwards
 from app.spoken_clips import clip_address
 from app.topics import NEED_ANSWER
 from app.tour import step_at
@@ -50,7 +50,7 @@ class Pages(Jinja2Templates):
             wanted = (state.engine, state.sarvam, state.tried, reader.missing, reader.language)
             # Work that is already waiting, like ringing the manager, goes first and is never replaced.
             response.background = getattr(request.state, "afterwards", None) or BackgroundTasks()
-            response.background.add_task(translate_missing, *wanted)
+            response.background.add_task(translate_afterwards, *wanted)
         return response
 
 
