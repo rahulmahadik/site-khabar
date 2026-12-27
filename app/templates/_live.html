@@ -7,15 +7,14 @@
   {% set alert = group[0] %}
   {% set state = "accident" if alert.state == "asking" and alert.hurt else alert.state %}
   {% set title, colour = {"live": ("New danger report", "bg-alarm text-white"), "accident": ("Possible accident, being checked", "bg-amber text-slate-900"), "unconfirmed": ("Could not be confirmed, please check now", "bg-amber text-slate-900"), "asking": ("Being checked with the worker", "border border-line bg-surface text-ink")}[state] %}
-  <div data-danger="{{ (alert.moved_at or alert.created_at).timestamp() }}" data-key="{{ alert.same_as or alert.id }}-{{ state }}" {% if state in ("live", "accident") %}data-loud{% elif state == "asking" %}data-calm{% endif %} class="pointer-events-auto flex w-full max-w-lg items-start gap-3 rounded-xl p-4 shadow-pop animate-enter {{ colour }}">
-    <span class="mt-0.5 text-xl">{{ icon("triangle-alert") }}</span>
+  <div data-danger="{{ (alert.moved_at or alert.created_at).timestamp() }}" data-key="{{ alert.same_as or alert.id }}-{{ state }}" {% if state in ("live", "accident") %}data-loud{% elif state == "asking" %}data-calm{% endif %} class="flex min-h-14 items-center gap-3 px-4 pt-[env(safe-area-inset-top)] shadow-pop sm:px-6 md:py-2.5 lg:px-8 {{ colour }}">
+    <span class="text-xl md:text-2xl">{{ icon("triangle-alert") }}</span>
     <div class="min-w-0 flex-1">
-      <p class="text-sm font-semibold">{{ title }}</p>
-      <div class="mt-1 text-lg font-semibold">{{ ui.danger_words(alert, workers, "", "text-sm") }}</div>
-      <p class="mt-1 text-sm">{{ ui.danger_from(group, workers) }}</p>
-      <a href="{{ '/today' if request.app.state.demo else '/' }}#alerts" data-seen class="button-base mt-3 bg-white py-2 ring-1 ring-black/15 text-slate-900 hover:bg-slate-100">See it on Today</a>
+      <div class="flex gap-x-4 text-xs md:text-sm"><p class="font-semibold max-md:truncate">{{ title }}</p><p class="max-md:hidden">{{ ui.danger_from(group, workers) }}</p></div>
+      {{ ui.danger_words(alert, workers, "font-semibold max-md:truncate md:text-lg", "text-sm max-md:hidden") }}
     </div>
-    <button type="button" data-seen aria-label="Close" class="-mt-1 -mr-1 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-xl hover:bg-white/15">{{ icon("x") }}</button>
+    <a href="{{ '/today' if request.app.state.demo else '/' }}#alerts" data-seen class="button-base shrink-0 bg-white py-2 ring-1 ring-black/15 text-slate-900 hover:bg-slate-100 max-md:px-3"><span class="max-md:hidden">See it on Today</span><span class="md:hidden">See</span></a>
+    <button type="button" data-seen aria-label="Close" class="-mr-2 grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-xl hover:bg-white/15">{{ icon("x") }}</button>
   </div>
   {% endfor %}
 </div>

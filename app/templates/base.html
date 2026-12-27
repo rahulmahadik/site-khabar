@@ -37,7 +37,7 @@
     </button>
   </div>
   {% if request.state.sites | length > 1 %}<a href="/settings" data-tip="{{ request.state.site.name }}. Change the site" class="mx-3 mb-1 flex items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-2 text-sm font-medium text-white transition hover:bg-white/10 side-closed:justify-center"><span class="truncate side-closed:sr-only">{{ request.state.site.name }}</span>{{ icon("building-2") }}</a>{% endif %}
-  <nav aria-label="Main" class="flex-1 overflow-y-auto px-3 pb-4">
+  <nav aria-label="Main" class="flex-1 overflow-y-auto px-3 pb-4 scroll-dark">
     {% for group, pages in menu %}
     <p class="mt-5 mb-1.5 px-3 text-xs font-semibold text-slate-400 side-closed:sr-only">{{ group }}</p>
     <hr class="my-2 hidden border-white/10 side-closed:block">
@@ -54,7 +54,8 @@
 </aside>
 
 <div class="pb-24 md:pb-10 md:pl-60 side-closed:md:pl-18 print:p-0">
-  <header class="bg-side px-4 pt-[env(safe-area-inset-top)] text-white sm:px-6 md:hidden print:hidden">{% include "_brand.html" %}</header>
+  <div id="alarm" role="alert" class="peer sticky top-0 z-40 print:hidden"></div>
+  <header class="bg-side px-4 pt-[env(safe-area-inset-top)] text-white peer-not-empty:pt-0 sm:px-6 md:hidden print:hidden">{% include "_brand.html" %}</header>
   <main id="main" class="@container mx-auto max-w-6xl px-4 py-6 max-md:pt-4 sm:px-6 lg:px-8 lg:py-8 2xl:max-w-7xl">{% if request.app.state.demo %}{% include "_visitor.html" %}{% include "_tour.html" %}{% endif %}<div id="trouble" role="status" class="print:hidden">{% with trouble = request.app.state.health.trouble() %}{% include "_trouble.html" %}{% endwith %}</div>{% block main %}{% endblock %}</main>
   {% include "_footer.html" %}
 </div>
@@ -67,7 +68,6 @@
   <button type="button" data-open="more" class="flex cursor-pointer flex-col items-center gap-0.5 py-2.5 text-xs font-medium text-muted"><span class="relative text-lg">{{ icon("ellipsis") }}{{ badge("more", counts["/review"] + counts["/requests"], "absolute -top-1 left-4") }}</span>More</button>
 </nav>
 <div id="live" hidden hx-get="/live" hx-trigger="load, every 5s"></div>
-<div id="alarm" role="alert" class="pointer-events-none fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40 flex justify-center print:hidden"></div>
 <p id="offline" role="alert" hidden class="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-50 mx-auto max-w-lg rounded-xl bg-amber px-4 py-3 text-center font-semibold text-slate-900 shadow-pop print:hidden">No internet. Nothing can be saved until it is back.</p>
 {% with offer = undo_offer(request) %}{% if offer %}
 <div data-offer="{{ offer.seconds }}" role="status" class="fixed inset-x-3 bottom-24 z-30 mx-auto flex max-w-xl items-center gap-3 rounded-xl bg-primary py-2.5 pr-2.5 pl-5 text-sm text-on-primary shadow-pop animate-enter md:bottom-6 print:hidden">
@@ -76,7 +76,7 @@
   <button type="button" data-dismiss aria-label="Close" class="grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg text-lg transition hover:opacity-80">{{ icon("x") }}</button>
 </div>
 {% endif %}{% endwith %}
-<dialog id="more" aria-label="All pages" class="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-2xl bg-side p-4 pb-[max(2rem,env(safe-area-inset-bottom))] text-white backdrop:bg-slate-950/60 open:animate-enter md:hidden">
+<dialog id="more" aria-label="All pages" class="m-0 mt-auto max-h-[85dvh] w-full max-w-none scroll-dark rounded-t-2xl bg-side p-4 pb-[max(2rem,env(safe-area-inset-bottom))] text-white backdrop:bg-slate-950/60 open:animate-enter md:hidden">
   <div class="flex items-center justify-between"><h2 class="text-lg font-semibold">{{ request.state.site.name }}</h2><button type="button" data-close class="cursor-pointer rounded-lg p-2 text-xl text-slate-300" aria-label="Close">{{ icon("x") }}</button></div>
   <div class="mt-2 grid grid-cols-2 gap-1">{% for _, pages in menu %}{% for path, label, icon_name in pages if request.state.can_edit or path not in closed_to_guests %}{{ item(path, label, icon_name, true, counts.get(path)) }}{% endfor %}{% endfor %}</div>
   <a href="/emergency" class="mt-4 flex items-center justify-center gap-3 rounded-lg bg-alarm px-3 py-3 font-semibold">{{ icon("siren") }}Emergency alert</a>

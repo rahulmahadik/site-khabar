@@ -19,8 +19,12 @@
   const form = () => document.getElementById("talk");
   const part = (name) => form().querySelector(`[data-${name}]`);
   const status = (key) => {
+    const log = document.getElementById("log");
+    const isAtTheEnd = log && log.scrollHeight - log.scrollTop - log.clientHeight < 4;
     form().dataset.state = key;
     part("status").textContent = part(`say-${key}`).textContent;
+    // Longer words make the talk above smaller, and its last line stays in sight.
+    if (isAtTheEnd) log.scrollTop = log.scrollHeight;
   };
 
   function stopPlaying() {

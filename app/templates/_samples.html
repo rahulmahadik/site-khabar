@@ -1,7 +1,9 @@
 {% if request.app.state.demo %}
 {# On the first page a tap also works before the scripts are there, or without them. The answer is then a whole page. #}
 {% set whole_page = turns is defined %}
-<{{ "form" if whole_page else "div" }} id="samples" {% if whole_page %}method="post" action="/try"{% elif turn is defined %}hx-swap-oob="true"{% endif %} class="flex gap-2 overflow-x-auto px-4 pt-3 pb-1">
+{# On a phone the list of what was noted is far below, so one line of it stands in the call. #}
+<div id="noted" {% if turn is defined and not whole_page %}hx-swap-oob="true"{% endif %} {% if not notes | default([]) %}hidden{% endif %} class="border-b border-white/10 px-4 py-2 text-base text-[#ffe0a3] lg:hidden"><p class="line-clamp-2"><strong>Noted so far</strong>: {% for topic, details in notes | default([]) %}<span>{{ topic | topic }}</span>{% for label, value in details.items() if label not in ("Status", "In place of", "Days") %}, <span>{{ value }}</span>{% endfor %}{{ "; " if not loop.last }}{% endfor %}</p></div>
+<{{ "form" if whole_page else "div" }} id="samples" {% if whole_page %}method="post" action="/try"{% elif turn is defined %}hx-swap-oob="true"{% endif %} class="flex gap-2 overflow-x-auto px-4 pt-3 pb-1 scroll-dark">
   {% if whole_page %}<input type="hidden" name="call_id" value="{{ call.id }}">{% endif %}
   {% for label, words in ready_to_say(call) %}<button {% if whole_page %}name="words" value="{{ words }}"{% else %}type="button"{% endif %} data-say="{{ words }}" title="{{ words }}" class="shrink-0 cursor-pointer rounded-full border border-white/25 px-3.5 py-2 text-base transition hover:bg-white/10 disabled:opacity-40">{{ label }}</button>{% endfor %}
 </{{ "form" if whole_page else "div" }}>

@@ -22,7 +22,9 @@
     // Only what is still open is remembered. A danger that changes, such as from being checked to confirmed, shows again.
     const seen = JSON.parse(localStorage.getItem(key)).filter((known) => open.some((danger) => danger.dataset.key === known));
     localStorage.setItem(key, JSON.stringify(seen));
-    // Today and a call in the browser say themselves that a danger is being checked, so nothing covers them.
+    // Whoever plays a worker in the demo is not the manager. The danger waits for them on the next page.
+    if (document.querySelector("[data-as-worker]")) return;
+    // Today and a call in the browser say themselves that a danger is being checked.
     const told = document.querySelector("#talk, #alerts") !== null;
     const fresh = open.filter((danger) => !seen.includes(danger.dataset.key) && !(told && "calm" in danger.dataset));
     const danger = fresh.find((one) => "loud" in one.dataset) ?? fresh[0];
@@ -36,6 +38,8 @@
     const report = danger.dataset.key + danger.textContent;
     if (alarm.dataset.words === report && alarm.childElementCount) return;
     alarm.dataset.words = report;
+    // On Today it stands on the page itself, so no button leads there.
+    if (document.getElementById("alerts")) danger.querySelector("a[data-seen]").remove();
     alarm.replaceChildren(danger);
     alarm.querySelectorAll("[data-seen]").forEach((button) =>
       button.addEventListener("click", () => {
