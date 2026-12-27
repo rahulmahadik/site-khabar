@@ -3,10 +3,12 @@
 import base64
 import io
 import os
+import re
 import socket
 import threading
 import time
 import wave
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
@@ -14,6 +16,7 @@ import uvicorn
 from playwright.sync_api import Error, expect, sync_playwright
 from sqlmodel import Session, select
 
+from app.budget import Replies
 from app.config import Settings
 from app.db import make_engine
 from app.deps import site_now
@@ -25,7 +28,7 @@ from app.seed import seed
 from tests.conftest import PASSWORD, FakeOutbound, FakeSarvam
 
 PAGES = (
-    "/", "/summary", "/attendance", "/review", "/plan", "/work-round", "/requests", "/visitors", "/workers", "/workers/1", "/workers/new",
+    "/", "/summary", "/attendance", "/review", "/plan", "/work-round", "/khabar", "/requests", "/visitors", "/workers", "/workers/1", "/workers/new",
     "/wages", "/wages/1", "/issues", "/reports", "/reports/new", "/stock", "/gear", "/announcements", "/announcements/new",
     "/voice", "/calls", "/changes", "/print/week", "/print/incident/1", "/settings", "/settings/supervisors", "/help",
     "/emergency", "/search?q=railing", "/suppliers", "/sales", "/sales/project", "/sales/talk",
@@ -408,3 +411,70 @@ def test_every_step_with_the_suppliers_fits_and_can_be_tapped(open_at, site, mon
     look("delivered")
     assert page.locator(".notice-warn li").count() == 1
     assert not problems, "\n".join(problems)
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("language", ["en", "hi"])
+@pytest.mark.parametrize("width", [320, 360, 390, 768, 1440])
+def test_the_news_fits_with_every_line_open(open_at, width, language, theme):
+    page = open_at(width, language=language, theme=theme)
+    for address in ("/khabar", f"/khabar?day={site_now().date() - timedelta(days=1)}"):
+        page.goto(address)
+        page.evaluate("document.querySelectorAll('main details').forEach((one) => (one.open = true))")
+        assert page.locator("main details[open]").count() > 5
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert page.evaluate(CUT) == [] and page.evaluate(SMALL) == []
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+def test_the_news_fits_with_large_letters(open_at, language):
+    page = open_at(360, language=language)
+    page.goto("/khabar")
+    page.add_style_tag(content="html { font-size: 200% }")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth") and page.evaluate(CUT) == []
+
+
+def hear_the_news(page):
+    asked = []
+    page.on("request", lambda one: asked.append(one.url.partition("/khabar/")[2]) if one.url.endswith(".mp3") else None)
+    page.goto("/khabar")
+    assert asked == [], "nothing is spoken before a tap"
+    page.get_by_role("button", name="Listen to the news").click()
+    return asked
+
+
+def test_the_news_is_read_line_by_line_and_stops_with_a_tap(open_at, site):
+    site[1].state.news_sound = Replies()
+    page = open_at(390)
+    asked = hear_the_news(page)
+    lines = page.locator("[data-sound]")
+    for number in range(3):
+        expect(lines.nth(number)).to_have_class(re.compile("news-heard"))
+        expect(page.locator(".news-heard")).to_have_count(1)
+    page.get_by_role("button", name="Stop").click()
+    expect(page.locator(".news-heard")).to_have_count(0)
+    expect(page.get_by_role("button", name="Listen to the news")).to_be_visible()
+    page.wait_for_timeout(1500)
+    expect(page.locator(".news-heard")).to_have_count(0)
+    in_order = [address.partition("/khabar/")[2] for address in lines.evaluate_all("all => all.map((one) => one.dataset.sound)")]
+    assert list(dict.fromkeys(asked)) == in_order[: len(set(asked))] and len(set(asked)) <= 4 < len(in_order)
+
+
+def test_the_news_is_read_to_its_end(open_at, site):
+    site[1].state.news_sound = Replies()
+    page = open_at(390)
+    asked = hear_the_news(page)
+    lines = page.locator("[data-sound]")
+    expect(lines.last).to_have_class(re.compile("news-heard"), timeout=30_000)
+    expect(page.locator(".news-heard")).to_have_count(0)
+    assert len(set(asked)) == lines.count() and page.locator("#no-sound").is_hidden()
+
+
+def test_news_that_cannot_be_heard_says_so(open_at, site, monkeypatch):
+    site[1].state.news_sound = Replies()
+    monkeypatch.setattr(site[1].state.sarvam, "broken_sound", True)
+    page = open_at(390)
+    hear_the_news(page)
+    expect(page.locator("#no-sound")).to_be_visible()
+    expect(page.get_by_role("button", name="Listen to the news")).to_be_visible()
+    expect(page.locator(".news-heard")).to_have_count(0)

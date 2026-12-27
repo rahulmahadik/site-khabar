@@ -30,6 +30,7 @@ from app import (
     hooks,
     identity,
     issues,
+    khabar,
     leaving,
     live,
     logins,
@@ -61,7 +62,7 @@ from app import (
     workers,
 )
 from app.body_limit import BodyLimit
-from app.budget import LimitReached
+from app.budget import LimitReached, Replies
 from app.call_log import CallLog
 from app.config import Settings
 from app.db import make_engine
@@ -83,6 +84,7 @@ ROUTED = (
     morning,
     plan,
     work_round,
+    khabar,
     attendance,
     review,
     requests,
@@ -255,6 +257,7 @@ def create_app(
     app.state.health = Health()
     app.state.tried = {}
     app.state.undo = {}
+    app.state.news_sound = Replies()
     app.state.feedback_from = Counts(feedback.AN_HOUR, feedback.FROM_ONE_ADDRESS)
     app.state.asked_now, app.state.asked_today = Counts(60, ask.IN_A_MINUTE), Counts(24 * 3600, ask.IN_A_DAY)
     app.state.cowork_asked = Counts(60, cowork.IN_A_MINUTE)

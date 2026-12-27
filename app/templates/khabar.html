@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}The Khabar, Site Khabar{% endblock %}
+{% block scripts %}<script src="{{ asset('khabar.js') }}" defer></script>{% endblock %}
+{% set here = language | html_lang %}
+{% macro sentence(line) %}<span lang="{{ here }}" class="min-w-0 break-words" data-words="line {{ news.lines.index(line) if line in news.lines else line.part }}" {% if line.awaited %}data-awaited{% endif %} {% if line in news.spoken %}data-sound="/khabar/{{ day }}/{{ language }}/{{ line.key }}.mp3"{% endif %}>{{ line.text }}</span>{% endmacro %}
+{# Their own words, and beside them what they mean. #}
+{% macro told(words) %}
+<div class="grid gap-x-6 gap-y-2 {{ 'sm:grid-cols-2' if words.original }}" data-words="{{ words.key }}" {% if words.awaited %}data-awaited{% endif %}>
+  <p><span class="block text-xs text-muted">Their own words</span><span class="mt-0.5 block text-base font-medium break-words" lang="{{ words.original_in or words.first_in }}">{{ words.original or words.first }}</span></p>
+  {% if words.original %}<p><span class="block text-xs text-muted">What it means</span><span class="mt-0.5 block text-base break-words" lang="{{ words.first_in }}">{{ words.first }}</span></p>{% endif %}
+</div>
+{% endmacro %}
+{% block main %}
+{{ ui.header("The Khabar", "The news of your site, once a day in about a minute. Open a line to see whose words it comes from.") }}
+<div class="mb-4 flex gap-2 overflow-x-auto whitespace-nowrap pb-1">{% for other in days %}<a href="/khabar{% if not loop.first %}?day={{ other }}{% endif %}" {% if other == day %}aria-current="true"{% endif %} class="chip shrink-0">{{ "Today" if loop.first else "Yesterday" if loop.index == 2 else other.strftime("%d %b") }}</a>{% endfor %}</div>
+<section class="panel mb-5 p-5" aria-label="Listen">
+  <p class="text-lg font-semibold">{{ sentence(news.opening) }}</p>
+  {% if silent %}<p class="mt-2 text-sm text-muted">{{ silent }}</p>
+  {% else %}<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+    <button type="button" data-read-news class="button min-h-12 px-6 text-base"><span class="contents">{{ icon("volume-2") }}<span>Listen to the news</span></span><span class="hidden">{{ icon("square") }}<span>Stop</span></span></button>
+    <span class="text-sm text-muted">About {{ news.seconds }} seconds</span>
+  </div>
+  <p role="alert" hidden class="notice-bad mt-3" id="no-sound">The news could not be read aloud just now. Load the page again, or read it here.</p>{% endif %}
+</section>
+{% if demo %}<div class="notice-warn mb-5 flex flex-wrap items-center gap-3"><p>{% if first_played %}Your answer is in the news. The others are samples.{% else %}These answers are samples. Play a worker, and your own answer comes into the news.{% endif %}</p>{% if first_played %}<a href="#you" class="button-quiet">See your answer</a>{% elif is_today %}<a href="/work-round" class="button-quiet">{{ icon("phone") }}<span>Play a worker</span></a>{% endif %}</div>{% endif %}
+{% if not is_today %}<p class="mb-4 text-sm text-muted">What was told on this day, as the records stand now.</p>{% endif %}
+{% for title, lines in parts %}
+<section class="panel mb-4 overflow-hidden" aria-labelledby="part-{{ loop.index }}">
+  <h2 id="part-{{ loop.index }}" class="border-b border-line px-5 py-3 text-sm font-semibold {{ 'text-danger' if title == 'Dangers' else 'text-muted' }}">{{ title }}</h2>
+  <ul class="divide-y divide-line">
+    {% for line in lines %}
+    <li {% if line == first_played %}id="you"{% endif %} class="scroll-mt-4">
+      <details class="group" {% if line.played %}open{% endif %}>
+        <summary class="flex min-h-12 cursor-pointer list-none items-start gap-3 px-5 py-3.5 hover:bg-fill [&::-webkit-details-marker]:hidden">
+          <span class="min-w-0 flex-1">{% if line.played %}<span class="tag tag-wait mb-1.5">You, as {{ line.played }}</span>{% endif %}<span class="block">{{ sentence(line) }}</span></span>
+          <span class="mt-1 text-muted transition group-open:rotate-90">{{ icon("chevron-right") }}</span>
+        </summary>
+        <div class="px-5 pb-4">
+          <ul class="divide-y divide-line rounded-lg bg-fill px-4">
+            {% for one in line.sources %}
+            <li class="py-3">
+              {% if one.words %}{{ told(one.words) }}{% else %}<p class="text-sm">{{ one.note }}</p>{% endif %}
+              <p class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">{% if one.who %}<span>{{ one.who }}</span>{% endif %}{% if one.at %}<span>{{ one.at | when }}</span>{% endif %}{% if one.how %}<span>{{ one.how }}</span>{% endif %}{% if one.words and one.note %}<span>{{ one.note }}</span>{% endif %}{% if demo and one.words and not one.own %}<span class="tag tag-off">Sample</span>{% endif %}</p>
+            </li>
+            {% endfor %}
+          </ul>
+          <a href="{{ line.href }}" class="link mt-3 inline-flex min-h-11 items-center gap-1 text-sm">{{ line.place }}{{ icon("chevron-right") }}</a>
+        </div>
+      </details>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<div class="panel">{% call ui.empty("volume-2", "Nothing has been told for this day yet.") %}<a href="/work-round" class="button-quiet">Work round</a>{% endcall %}</div>
+{% endfor %}
+{% if parts and news.spoken[-1].part == "more" %}<p class="mb-4 text-sm text-muted">{{ sentence(news.spoken[-1]) }}</p>{% endif %}
+{% endblock %}

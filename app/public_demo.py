@@ -70,7 +70,7 @@ UPLOADS_AT_ONCE = 100
 # While Sarvam is slow, talks keep a thread busy. The pages have as many again for themselves.
 TALKS_AT_ONCE, THREADS = 40, 80
 # These only look whether Sarvam is there.
-NO_WAIT = ("/try", "/voice", "/settings", "/reports/new", "/announcements/new", "/api/about", "/work-round")
+NO_WAIT = ("/try", "/voice", "/work-round", "/khabar", "/settings", "/reports/new", "/announcements/new", "/api/about")
 MAX_RECORDS = 10 * MB
 A_FORM = 100 * KB
 SLOWEST_UPLOAD = 30
@@ -285,6 +285,8 @@ class PublicDemo:
                 "asked_now": Counts(60, ask.IN_A_MINUTE),
                 "asked_today": Counts(24 * 3600, ask.IN_A_DAY),
                 "feedback_from": self.site.state.feedback_from,
+                # The same line of the news is spoken once for everybody.
+                "news_sound": self.site.state.news_sound,
             }
         )
         return Copy(app, file, address, self.clock())

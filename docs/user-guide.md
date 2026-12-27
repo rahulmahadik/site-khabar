@@ -146,6 +146,10 @@ With more than one site, **Move to another site** is in the same place. Their da
 
 It is written after six each morning from yesterday's records. Read it, or hear it in English or any of the workers' languages. Code counts the facts below it and puts the text together from them.
 
+### Hear the news of the site
+
+Open **The Khabar** in the evening and tap **Listen to the news**. It tells you in about a minute what got done, what is stuck and why, who needs help or material, who did not answer and what needs your yes. Open dangers come first. Tap a line to see the words it comes from, or go from there to the page where you can act. Supervisors see it too. [More about it](khabar.md).
+
 ### Print
 
 **Weekly report** puts the week on one page. Every safety issue also has an **Incident report**, with space to fill in the cause and the action by hand.

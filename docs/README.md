@@ -10,6 +10,7 @@
 | [The phone app](mobile.md) | What the small app does, and how to build it |
 | [Calling a worker back](call-back.md) | Telling a worker the manager's answer by phone, and what it never does |
 | [The work round](work-round.md) | Giving out work by speaking, and asking by phone how far it is |
+| [The Khabar](khabar.md) | The news of the day on one page and read aloud, with the words behind every line |
 | [Sales](sales.md) | Enquiries about flats, site visits, bookings, partners and advertisements |
 | [Ask Site Khabar](helper.md) | The managed agent that answers the manager's questions, and how to switch it on |
 | [Architecture](architecture.md) | How a spoken sentence becomes a record |

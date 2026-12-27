@@ -521,6 +521,8 @@ class Weeks:
         """What came of the two calls about the work of today. Some tasks are left for the visitor to play."""
         answers = {2: ("done", 0), 6: ("half", 0), SHIVANNA: ("stuck", 0), GANESH: ("not_started", 1), MURUGAN: ("unclear", 1)}
         lines = {line.worker_id: line for line in self.session.exec(select(PlanLine).where(PlanLine.day == self.today))}
+        for line in lines.values():
+            self.translate(line.text, IN_HINDI_TOO.get(line.text, line.spoken), line.text)
         for minute, who in enumerate((2, IMRAN, 6, GANESH, MURUGAN, VENKAT, SHIVANNA)):
             line, first, second = lines[who], self.at(0, 9, 10 + 3 * minute), self.at(0, 12 if who == 2 else 16, 3 * minute)
             call = TaskCall(worker_id=who, day=self.today, text=line.text, spoken=line.spoken, language=self.workers[who].language, mode="demo", step="over", sent_at=first)

@@ -71,6 +71,7 @@ MENU = [
             ("/review", "To check", "shield-check"),
             ("/plan", "Plan", "clipboard-list"),
             ("/work-round", "Work round", "clock"),
+            ("/khabar", "The Khabar", "volume-2"),
             ("/requests", "Requests", "inbox"),
             ("/visitors", "Visitors", "truck"),
             ("/workers", "Workers", "users"),
@@ -99,7 +100,7 @@ MENU = [
         ],
     ),
 ]
-CLOSED_TO_GUESTS = {"/sales", "/work-round", "/visitors", "/summary", "/wages", "/calls", "/changes"}
+CLOSED_TO_GUESTS = {"/sales", "/work-round", "/khabar", "/visitors", "/summary", "/wages", "/calls", "/changes"}
 TABS = [
     ("/", "Today", "sun"),
     ("/attendance", "Attendance", "calendar-check"),

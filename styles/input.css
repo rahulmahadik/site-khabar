@@ -418,6 +418,13 @@
   }
 }
 
+/* The line of the news that is read aloud right now. */
+.news-heard {
+  @apply rounded-sm bg-accent-soft text-ink;
+  box-decoration-break: clone;
+  box-shadow: 0 0 0 0.3rem var(--color-accent-soft);
+}
+
 /* On a phone the small words are larger. */
 @media (width < 48rem) {
   :root {
