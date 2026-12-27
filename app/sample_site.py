@@ -141,7 +141,7 @@ class Weeks:
         day = self.day(ago)
         chance = Random(f"{who} {day}").random()
         if day.weekday() == 6:
-            return "f" if chance < 0.25 else "-"
+            return "f" if chance < 0.25 or (who == CANNOT_BE_PLAYED[0] and ago < PLAYED_DAYS) else "-"
         return "-" if chance < 0.06 else "h" if chance < 0.12 else "o" if chance < 0.26 else "f"
 
     def on_leave(self, who: int, ago: int) -> bool:
@@ -176,7 +176,9 @@ class Weeks:
         """Some workers also tell when they came and left, and how the vehicle was."""
         chance = Random(f"hours {who} {self.day(ago)}")
         day, known = self.day(ago), {(worker, days) for worker, days, *_ in TIMES}
-        if chance.random() < 0.4 and (who, ago) not in known:
+        # On the days that are played later nobody else has times here, so these two always tell theirs.
+        tells = chance.random() < 0.4 or (ago < PLAYED_DAYS and who in CANNOT_BE_PLAYED)
+        if tells and (who, ago) not in known:
             came = 8 * 60 + chance.choice([-15, -10, -5, -5, 0, 0, 5, 20])
             left = 13 * 60 if half_days == 1 else 17 * 60 + overtime + chance.choice([-30, 0, 0, 5, 10])
             told = {"came_told_at": self.at(ago, 8, 30), "left_told_at": self.at(ago, 19)}

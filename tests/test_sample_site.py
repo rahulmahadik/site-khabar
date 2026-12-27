@@ -204,3 +204,13 @@ def test_the_change_log_is_in_the_order_of_time(weeks):
     session, _ = weeks
     times = session.exec(select(Change.at).order_by(Change.id)).all()
     assert times == sorted(times) and len(times) > 40
+
+
+@pytest.mark.parametrize("day", [27, 28, 29, 30, 31])
+def test_someone_told_the_times_on_every_day_people_came(engine, day):
+    now = datetime(2026, 12, day, 12, tzinfo=SITE_TIMEZONE)
+    with Session(engine) as session:
+        seed(session, now.date())
+        fill(session, now)
+        came, told = (set(session.exec(select(table.day).where(table.day > now.date() - timedelta(days=8)))) for table in (Attendance, DayTimes))
+    assert came <= told
