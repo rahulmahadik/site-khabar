@@ -32,6 +32,8 @@ DATE = re.compile(r"(?<!\d)(?<!\d[./-])(?:(?:0?[1-9]|[12]\d|3[01])([./-])(?:0?[1
 A_DATE = "\ue000"
 # How ten digits are usually written, if another number stands before them.
 GROUPS = {(5, 5), (4, 6), (6, 4), (3, 3, 4), (4, 3, 3), (3, 7), (2, 8), (2, 4, 4), (5, 3, 2), (2, 2, 2, 2, 2)}
+# With 0091 in front.
+LONGEST = 14
 # What is counted or paid is no secret, and has to be read.
 RUPEES = re.compile(r"(?:₹|\brs\.?|\binr)\s*$", re.IGNORECASE)
 COUNTED = re.compile(
@@ -52,7 +54,14 @@ def without_phone(found: re.Match) -> str:
         return found[0]
     begins, ends = place
     rest = found[0][ends:]
-    return found[0][:begins] + DOTS + (rest if rest and is_counted(found) else "")
+    if rest and is_counted(found):
+        # There can be a second phone number in it.
+        more = found.re.search(found.string, found.start() + ends)
+        if more and more.end() <= found.end():
+            rest = found.string[found.start() + ends : more.start()] + without_phone(more) + found.string[more.end() : found.end()]
+    else:
+        rest = ""
+    return found[0][:begins] + DOTS + rest
 
 
 def how_many(run: str) -> int:
@@ -78,6 +87,8 @@ def phone_in(found: re.Match) -> tuple[int, int] | None:
     digits = ["".join(str(int(digit)) for digit in group[0]) for group in groups]
     for first in range(len(groups)):
         for last in range(first, len(groups)):
+            if sum(sizes[first:last]) > LONGEST:
+                break
             inside = run[groups[first].start() : groups[last].end()]
             if is_phone("".join(digits[first : last + 1]), sizes[first : last + 1], inside, is_first=first == 0, is_counted=last == len(groups) - 1 and is_counted(found)):
                 return groups[first].start(), groups[last].end()
@@ -94,7 +105,7 @@ def is_phone(digits: str, sizes: list[int], written: str, is_first: bool, is_cou
     if is_counted or not (front or (is_first and digits[0] in "01" and len(digits) == 11)):
         return False
     # Hours such as 8.30, 9.30 and sums such as 7000, 8000, 90.
-    is_list = (sizes[0] == 1 and sizes[1] in (2, 3) and digits[0] not in "01") or (len(sizes) > 2 and sizes[0] > 3 and re.search("[,/]", written))
+    is_list = (sizes[0] == 1 and sizes[1] in (2, 3) and digits[0] not in "01") or (len(sizes) > 2 and sizes[0] > 2 and re.search("[,/]", written))
     are_sizes = all(group.endswith("00") and group[0] != "0" for group in re.findall(r"\d+", written)) and len(sizes) > 2
     return not is_list and not are_sizes and (is_first or tuple(sizes) in GROUPS or max(sizes) == 1)
 

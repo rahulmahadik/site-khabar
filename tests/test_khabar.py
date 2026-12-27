@@ -3,6 +3,7 @@
 import re
 from datetime import date, datetime, timedelta
 from html import unescape
+from time import perf_counter
 from uuid import uuid4
 
 import pytest
@@ -437,6 +438,14 @@ def test_a_phone_number_is_covered_beside_other_numbers(text):
     assert covers(text.format(SPACED), *HALVES)
 
 
+def test_a_second_phone_number_is_covered_too_and_long_texts_are_fast():
+    assert covered(f"Call {SPACED}, {SPACED} days or nights") == "Call ••••, •••• days or nights"
+    started = perf_counter()
+    for part in ("12 ", "100 ", "12, ", "12345 ", "9 ", "nine "):
+        covered(part * (5000 // len(part)))
+    assert perf_counter() - started < 2
+
+
 @pytest.mark.parametrize("between", ["–", " – ", " — ", "\u2011", "  -  ", ":", "_", "\n"])
 def test_a_phone_number_is_covered_with_any_sign_between_its_halves(between):
     assert covered(f"Call {between.join(HALVES)}") == "Call ••••"
@@ -456,7 +465,7 @@ def test_a_pin_is_covered_however_it_is_written(text):
 
 
 @pytest.mark.parametrize("text", [
-    "Paid 7000, 8000, 90", "Paid 9000/6000/12 to three men", "From 8.30, 9.30, 10.30", "From 8:30, 9:30, 10:30", "Flats 101, 102, 103, 104, 105", "Paid 25000, 30000, 28000", "Sizes 600 900 1200 1500",
+    "Paid 7000, 8000, 90", "Paid 9000/6000/12 to three men", "From 8.30, 9.30, 10.30", "From 8:30, 9:30, 10:30", "Flats 101, 102, 103, 104, 105", "Flats 901, 902, 903, 1004 need paint", "Paid 25000, 30000, 28000", "Sizes 600 900 1200 1500",
     "Steel 7000 9500 12000 mm", "Leave 1.1.27 - 3.1.27", "do teen log aaye", "one two three four bags",
 ])
 def test_lists_of_amounts_flats_and_hours_stay_readable(text):
