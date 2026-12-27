@@ -566,12 +566,16 @@ class SalesProject(SQLModel, table=True):
 
 
 class SalesTalk(SQLModel, table=True):
-    """One talk with a buyer. How it goes is in sales_talk.py."""
+    """One talk with a buyer. How it goes is in sales_talk.py, and after a visit in sales_review.py."""
 
     id: str = Field(primary_key=True)
     site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
     language: str
     phone: str
+    # enquiry or review.
+    kind: str = "enquiry"
+    # The enquiry of the buyer who tells about the visit. No foreign key, because an enquiry already points to its talk.
+    about: int | None = Field(default=None, index=True)
     # browser or phone.
     line: str = "browser"
     # The question that is open, or over.
@@ -605,6 +609,28 @@ class Enquiry(SQLModel, table=True):
     # What the agent could not answer, in their own words.
     questions: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     status: str = "new"
+    # Booked by the sales person, in the time of the site.
+    visit_on: date | None = None
+    visit_at: int | None = None
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class BuyerReview(SQLModel, table=True):
+    """What a buyer said after the visit. The public page shows it only if they agreed and the manager approved it."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    enquiry_id: int = Field(foreign_key="enquiry.id", index=True)
+    # Only the first name, because that is what they agreed to.
+    name: str = ""
+    language: str
+    said: str
+    summary: str
+    # happy, not_happy, mixed or not_said.
+    feels: str = "not_said"
+    fix: str = ""
+    agreed: bool = False
+    approved_by: str = ""
     created_at: datetime = Field(default_factory=utc_now)
 
 

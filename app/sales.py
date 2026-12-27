@@ -1,6 +1,6 @@
 """The sales side of a site: the facts sheet, the talk with a buyer in the browser, and who asked for which flat."""
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -9,22 +9,27 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field, ValidationInfo, field_validator
 from sqlmodel import Session, delete, func, select
 
-from app import sales_talk
+from app import rules, sales_review, sales_talk
 from app.audit import Who, note
 from app.auth import manager_only, not_for_guests, signed_in
 from app.deps import Db, Now, Voice
 from app.forms import ConsoleForm, Given, Typed, check, read_parts
-from app.languages import NAMES, say
-from app.models import Enquiry, SalesProject, SalesTalk
+from app.feedback import DEMO, Behind
+from app.languages import ENGLISH, NAMES, say
+from app.models import BuyerReview, Enquiry, SalesProject, SalesTalk, Translation
 from app.phones import is_full, typed_phone
 from app.sales_talk import CRORE, LAKH, OVER, SOURCES
 from app.sarvam import Sarvam, SarvamUnavailable, hear_parts, noticed, within
+from app.sites import this_site
 from app.templating import templates
 from app.voice import FOR_THE_VOICE, speak_on_the_line, who_did_what
 
+public = APIRouter(prefix="/reviews")
 router = APIRouter(prefix="/sales", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
-STATUS = {"new": ("New", "wait"), "called": ("Called", "good"), "closed": ("Closed", "off")}
+STATUS = {"new": ("New", "wait"), "called": ("Called", "good"), "visit": ("Visit booked", "good"), "visited": ("Visited", "good"), "closed": ("Closed", "off")}
+# A visit is booked with its day and time, so that is not in this list.
+BY_HAND = {key: STATUS[key] for key in ("new", "called", "visited", "closed")}
 KINDS = (1, 2, 3, 4)
 MOST_SHOWN = 100
 
@@ -40,28 +45,46 @@ def short_money(paise: int) -> str:
     return f"₹{rupees / whole:.2f}".rstrip("0").rstrip(".") + f" {word}"
 
 
-def wish(enquiry: Enquiry) -> str:
-    if not enquiry.wants_on:
+def moment(day: date | None, minutes: int | None) -> str:
+    if not day:
         return ""
-    return f"{enquiry.wants_on:%d %b}" + (f", {enquiry.wants_at // 60:02d}:{enquiry.wants_at % 60:02d}" if enquiry.wants_at is not None else "")
+    return f"{day:%d %b}" + (f", {clock(minutes)}" if minutes is not None else "")
+
+
+def clock(minutes: int) -> str:
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
 def card(enquiry: Enquiry) -> dict:
     return {
         "it": enquiry, "name": enquiry.name or "No name", "flat": sales_talk.flat(enquiry.bedrooms) if enquiry.bedrooms else "",
-        "budget": short_money(enquiry.budget_paise) if enquiry.budget_paise else "", "visit": wish(enquiry),
+        "budget": short_money(enquiry.budget_paise) if enquiry.budget_paise else "", "wish": moment(enquiry.wants_on, enquiry.wants_at), "visit": moment(enquiry.visit_on, enquiry.visit_at),
         "source": SOURCES.get(enquiry.source, ""), "status": STATUS[enquiry.status],
     }
 
 
 @router.get("")
-def overview(request: Request, session: Db, show: Literal["open", "closed"] = "open"):
+def overview(request: Request, session: Db, now: Now, show: Literal["open", "closed"] = "open"):
     is_closed = Enquiry.status == "closed"
     found = session.exec(select(Enquiry).where(is_closed if show == "closed" else ~is_closed).order_by(Enquiry.id.desc()).limit(MOST_SHOWN)).all()
     tally = dict(session.exec(select(Enquiry.status, func.count()).group_by(Enquiry.status)).all())
-    project = project_of(session)
-    page = {"project": project, "prices": prices(project), "cards": [card(one) for one in found], "show": show, "tally": tally, "total": sum(tally.values())}
+    project, today = project_of(session), rules.site_day(now)
+    coming = session.exec(select(Enquiry).where(Enquiry.status == "visit").order_by(Enquiry.visit_on, Enquiry.visit_at)).all()
+    reviews = session.exec(select(BuyerReview).order_by(BuyerReview.id.desc()).limit(MOST_SHOWN)).all()
+    page = {
+        "visits": [(card(one), one.visit_on < today, one.visit_on == today) for one in coming], "reviews": [told(request, one) for one in reviews],
+        "public": DEMO if request.app.state.demo else this_site(session).feedback_code,
+    }
+    page |= {"project": project, "prices": prices(project), "cards": [card(one) for one in found], "show": show, "tally": tally, "total": sum(tally.values())}
     return templates.TemplateResponse(request, "sales.html", page)
+
+
+def told(request: Request, review: BuyerReview) -> dict:
+    read = request.state.reader.read
+    return {
+        "it": review, "feels": sales_review.FEELS[review.feels], "summary": read(review.summary, spoken=review.language),
+        "fix": read(review.fix, spoken=review.language) if review.fix else None,
+    }
 
 
 def prices(project: SalesProject | None) -> list[tuple[str, str]]:
@@ -211,23 +234,33 @@ def talk_on(request: Request, session: Db, sarvam: Voice, talk: Talk):
 
 def noted_so_far(talk: SalesTalk) -> list[tuple[str, str]]:
     noted = talk.noted
+    if talk.kind == "review":
+        shown = [("In short", noted.get("summary")), ("Feels", sales_review.FEELS[noted["feels"]][0] if noted else ""), ("To improve", noted.get("fix"))]
+        return [(label, value) for label, value in shown if value]
     visit = noted.get(sales_talk.DAY)
-    at = f", {visit['at'] // 60:02d}:{visit['at'] % 60:02d}" if visit and visit["at"] is not None else ""
     shown = [
         ("Name", noted.get(sales_talk.NAME)), ("Flat", sales_talk.flat(noted[sales_talk.FLAT]) if sales_talk.FLAT in noted else ""),
         ("Budget", short_money(noted[sales_talk.BUDGET]) if sales_talk.BUDGET in noted else ""), ("Lives in", noted.get(sales_talk.AREA)),
-        ("Wants to visit", f"{date.fromisoformat(visit['on']):%d %b}{at}" if visit else ""), ("Heard about us", SOURCES.get(noted.get(sales_talk.SOURCE), "")),
+        ("Wants to visit", moment(date.fromisoformat(visit["on"]), visit["at"]) if visit else ""), ("Heard about us", SOURCES.get(noted.get(sales_talk.SOURCE), "")),
         ("To be answered", str(len(noted["questions"])) if noted.get("questions") else ""),
     ]
     return [(label, value) for label, value in shown if value]
 
 
 def is_saved(session: Session, talk: SalesTalk) -> bool:
+    if talk.kind == "review":
+        return talk.step == OVER
     return session.exec(select(Enquiry.id).where(Enquiry.talk_id == talk.id)).first() is not None
 
 
 def heard(sarvam: Sarvam, audio: list[UploadFile], language: str) -> str:
     return hear_parts(lambda sound, mime: sarvam.transcribe(sound, mime, language), read_parts(audio)).text
+
+
+def answer(session: Session, sarvam: Sarvam, talk: SalesTalk, said: str, now: datetime) -> str:
+    if talk.kind == "review":
+        return sales_review.hear(session, sarvam, talk, said, NAMES[talk.language], now)
+    return sales_talk.hear(session, sarvam, project_of(session), talk, said, now)
 
 
 @router.post("/talk/{talk_id}/turns")
@@ -242,7 +275,7 @@ def add_turn(
                 raise HTTPException(409, "This talk has ended")
             try:
                 said = typed or heard(sarvam, audio, talk.language)
-                reply = sales_talk.hear(session, sarvam, project_of(session), talk, said, now)
+                reply = answer(session, sarvam, talk, said, now)
                 talk.last_turn = str(turn_id)
                 session.commit()
             except SarvamUnavailable:
@@ -280,17 +313,79 @@ FoundEnquiry = Annotated[Enquiry, Depends(find_enquiry)]
 
 
 @router.get("/enquiries/{enquiry_id:int}")
-def enquiry_page(request: Request, session: Db, enquiry: FoundEnquiry):
+def enquiry_page(request: Request, session: Db, now: Now, enquiry: FoundEnquiry):
+    return show_enquiry(request, session, enquiry, now)
+
+
+def show_enquiry(request: Request, session: Session, enquiry: Enquiry, now: datetime, status: int = 200, problem: str = ""):
     read, talk = request.state.reader.read, session.get(SalesTalk, enquiry.talk_id) if enquiry.talk_id else None
-    page = card(enquiry) | {"questions": [read(one, spoken=enquiry.language) for one in enquiry.questions], "talk": talk, "statuses": STATUS}
-    return templates.TemplateResponse(request, "sales_enquiry.html", page)
+    reviews = session.exec(select(BuyerReview).where(BuyerReview.enquiry_id == enquiry.id).order_by(BuyerReview.id.desc())).all()
+    day, at = (enquiry.visit_on, enquiry.visit_at) if enquiry.visit_on else (enquiry.wants_on, enquiry.wants_at)
+    page = card(enquiry) | {
+        "questions": [read(one, spoken=enquiry.language) for one in enquiry.questions], "talk": talk, "statuses": BY_HAND, "problem": problem,
+        "reviews": [told(request, one) for one in reviews], "today": rules.site_day(now), "day": day, "at": clock(at) if at is not None else "",
+    }
+    return templates.TemplateResponse(request, "sales_enquiry.html", page, status_code=status)
 
 
 @router.post("/enquiries/{enquiry_id:int}")
-def move_enquiry(session: Db, who: Who, enquiry: FoundEnquiry, status: Annotated[Literal["new", "called", "closed"], Form()]):
+def move_enquiry(session: Db, who: Who, enquiry: FoundEnquiry, status: Annotated[Literal["new", "called", "visited", "closed"], Form()]):
     if enquiry.status != status:
         enquiry.status = status
         session.add(enquiry)
         note(session, who, f"Moved the enquiry of {enquiry.name or 'a buyer'} to {STATUS[status][0].lower()}")
         session.commit()
     return RedirectResponse(f"/sales/enquiries/{enquiry.id}", 303)
+
+
+@router.post("/enquiries/{enquiry_id:int}/visit")
+def book_visit(
+    request: Request, session: Db, now: Now, who: Who, enquiry: FoundEnquiry, day: Annotated[date, Form()], at: Annotated[time, Form()],
+):
+    """The sales person has agreed the time with the buyer. Two buyers can come at the same time."""
+    if datetime.combine(day, at, now.tzinfo) < now:
+        return show_enquiry(request, session, enquiry, now, 422, "This time is over. Choose a later one.")
+    enquiry.status, enquiry.visit_on, enquiry.visit_at = "visit", day, at.hour * 60 + at.minute
+    session.add(enquiry)
+    note(session, who, f"Booked the visit of {enquiry.name or 'a buyer'} for {moment(day, enquiry.visit_at)}")
+    session.commit()
+    return RedirectResponse(f"/sales/enquiries/{enquiry.id}", 303)
+
+
+@router.post("/enquiries/{enquiry_id:int}/feedback")
+def start_feedback(session: Db, now: Now, enquiry: FoundEnquiry):
+    """The buyer speaks into this phone or computer, right after the visit."""
+    project = project_of(session)
+    if project is None or enquiry.status != "visited":
+        raise HTTPException(409, "Only after the visit")
+    talk = sales_review.begin(session, project, enquiry, now)
+    session.commit()
+    return RedirectResponse(f"/sales/talk/{talk.id}", 303)
+
+
+@router.post("/reviews/{review_id:int}", dependencies=[Depends(manager_only)])
+def decide_review(session: Db, who: Who, review_id: int, show: Annotated[bool, Form()]):
+    """Without the buyer's own yes nobody can put it on the public page."""
+    review = session.get(BuyerReview, review_id)
+    if review is None:
+        raise HTTPException(404, "No such review")
+    if show and not review.agreed:
+        raise HTTPException(409, "The buyer did not agree to show it")
+    review.approved_by = who if show else ""
+    session.add(review)
+    note(session, who, f"{'Shows' if show else 'Took down'} the review of {review.name or 'a buyer'}")
+    session.commit()
+    return RedirectResponse("/sales#reviews", 303)
+
+
+@public.get("/{code}")
+def public_reviews(request: Request, session: Db, site: Behind):
+    """For everyone, without a sign in. Only what the buyer agreed to and the manager approved."""
+    project = session.exec(select(SalesProject).where(SalesProject.site_id == site.id)).first()
+    if project is None:
+        raise HTTPException(404, "This page is not open")
+    query = select(BuyerReview).where(BuyerReview.site_id == site.id, BuyerReview.agreed, BuyerReview.approved_by != "")
+    reviews = session.exec(query.order_by(BuyerReview.id.desc()).limit(MOST_SHOWN)).all()
+    english = {one.id: kept.text for one in reviews if (kept := session.get(Translation, (one.summary, ENGLISH)))}
+    page = {"project": project, "reviews": reviews, "english": english, "site": site}
+    return templates.TemplateResponse(request, "reviews.html", page)

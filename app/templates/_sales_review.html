@@ -1,0 +1,9 @@
+<div class="flex items-center justify-between gap-3"><p class="font-semibold">{{ one.it.name or "No name" }}</p><span class="tag {{ tone[one.feels[1]] }}">{{ one.feels[0] }}</span></div>
+<div>{{ ui.words(one.summary) }}</div>
+{% if one.fix %}<div class="text-sm"><p class="text-muted">To improve</p>{{ ui.words(one.fix, "font-medium") }}</div>{% endif %}
+<details class="text-sm"><summary class="cursor-pointer text-muted">Own words</summary><p class="mt-1" lang="{{ one.it.language | html_lang }}">{{ one.it.said }}</p></details>
+<div class="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3 text-sm">
+  {% if not one.it.agreed %}<span class="text-muted">The buyer wants it to stay private.</span>
+  {% else %}<span class="text-muted">{{ "Everyone can read it." if one.it.approved_by else "The buyer agreed to show it." }}</span>
+  {% if request.state.is_manager %}<form method="post" action="/sales/reviews/{{ one.it.id }}"><button name="show" value="{{ 'false' if one.it.approved_by else 'true' }}" class="button-quiet">{{ "Take it down" if one.it.approved_by else "Show it publicly" }}</button></form>{% endif %}{% endif %}
+</div>

@@ -433,9 +433,51 @@ area = "Sample Peth"
 visit_in = -3
 at = 11
 source = "friend"
-status = "closed"
+status = "visited"
 ago = 9
 hour = 12
+[sales.enquiry.review]
+said = "फ्लॅट मोकळा आहे आणि स्वयंपाकघर आवडलं. पण गेटवर कोणी रस्ता दाखवला नाही, थोडं शोधावं लागलं."
+hindi = "फ़्लैट खुला है और रसोई पसंद आई। पर गेट पर किसी ने रास्ता नहीं बताया, थोड़ा ढूँढना पड़ा।"
+english = "The flat is airy and I liked the kitchen. But nobody showed the way at the gate, I had to look for it."
+summary = { mr = "तुम्हाला फ्लॅट आणि स्वयंपाकघर आवडलं, पण गेटवर रस्ता सापडला नाही.", hindi = "आपको फ़्लैट और रसोई पसंद आई, पर गेट पर रास्ता नहीं मिला।", english = "You liked the flat and the kitchen, but could not find the way at the gate." }
+fix = { mr = "गेटवर रस्ता दाखवणारी पाटी", hindi = "गेट पर रास्ता बताने वाला बोर्ड", english = "A sign at the gate that shows the way" }
+feels = "mixed"
+agreed = true
+approved = true
+[[sales.enquiry]]
+name = "Rekha Solanki"
+language = "gu-IN"
+bedrooms = 3
+budget = 7000000
+area = "Sample Chowk"
+visit_in = -5
+at = 12
+source = "other"
+status = "closed"
+ago = 8
+hour = 11
+[[sales.enquiry]]
+name = "Imtiaz Shaikh"
+language = "hi-IN"
+bedrooms = 2
+budget = 6400000
+area = "Example Colony"
+visit_in = -2
+at = 17
+source = "advertisement"
+status = "visited"
+ago = 6
+hour = 17
+[sales.enquiry.review]
+said = "घर अच्छा है, धूप आती है। सेल्स वाले ने सब समझाया।"
+hindi = "घर अच्छा है, धूप आती है। सेल्स वाले ने सब समझाया।"
+english = "The home is good, it gets sunlight. The sales person explained everything."
+summary = { mr = "आपको घर और धूप पसंद आई, और सब कुछ समझाया गया।", hindi = "आपको घर और धूप पसंद आई, और सब कुछ समझाया गया।", english = "You liked the home and the sunlight, and everything was explained." }
+fix = { mr = "", hindi = "", english = "" }
+feels = "happy"
+agreed = true
+approved = false
 [[sales.enquiry]]
 name = "Joseph Mathew"
 language = "en-IN"
@@ -445,7 +487,7 @@ area = "Example Town"
 visit_in = 1
 at = 10
 source = "partner"
-status = "called"
+status = "visit"
 ago = 4
 hour = 15
 [[sales.enquiry]]

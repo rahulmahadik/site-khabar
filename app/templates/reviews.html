@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}What buyers say{% endblock %}
+{% block install %}{% endblock %}
+{% block outside %}
+<main class="mx-auto max-w-2xl px-4 pt-6 pb-10">
+  {% with brand_name = site.name, brand_is_plain = not request.app.state.demo %}{% include "_brand.html" %}{% endwith %}
+  <h1 class="mt-6 text-2xl font-semibold tracking-tight">What buyers say</h1>
+  <p class="mt-1 text-sm text-muted"><span>{{ project.name }}</span>, <span>{{ project.place }}</span>{% if project.rera %}<span class="block">RERA {{ project.rera }}</span>{% endif %}</p>
+  {% if request.app.state.demo %}<p class="notice-warn mt-4">This is the demo. The project and the buyers are made up.</p>{% endif %}
+  <ul class="mt-5 grid gap-4">
+    {% for one in reviews %}<li class="panel p-5"><p class="font-semibold">{{ one.name or "A buyer" }} <span class="font-normal text-muted">{{ one.created_at.strftime("%b %Y") }}</span></p>
+      <blockquote class="mt-2" lang="{{ one.language | html_lang }}">{{ one.said }}</blockquote>
+      {% if one.id in english and english[one.id] != one.said %}<p class="mt-2 text-sm text-muted">In short: <span lang="en">{{ english[one.id] }}</span></p>{% endif %}</li>
+    {% else %}<li class="panel p-6 text-center text-muted">Nobody has written yet.</li>{% endfor %}
+  </ul>
+  <p class="mt-5 text-sm text-muted">Each buyer agreed to show this. The manager chose what is shown.</p>
+</main>
+{% endblock %}

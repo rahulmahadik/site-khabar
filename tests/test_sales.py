@@ -9,8 +9,10 @@ from sqlmodel import select
 
 from app import old_records, sales_talk
 from app.languages import LANGUAGES
-from app.models import Change, Enquiry, SalesProject, SalesTalk, Site
+from app.models import BuyerReview, Change, Enquiry, SalesProject, SalesTalk, Site
+from app.sample_site import fill
 from tests.conftest import BEARER, FRIDAY, PIN, SUPERVISOR, sign_in_as
+from tests.test_hindi import left_in_english, words_of_people
 
 PHONE = "+910000100081"
 ALL = {"bedrooms": 2, "budget_rupees": 6000000, "area": "Sample Road", "day": "sunday", "hour": 4, "name": "Asha", "source": "friend"}
@@ -227,10 +229,13 @@ def test_old_ones_are_removed(client, db, engine, project):
         db.add(SalesTalk(id=str(number), language="hi-IN", phone=PHONE))
         db.flush()
         db.add(Enquiry(talk_id=str(number), name=status, phone=PHONE, language="hi-IN", status=status, created_at=then))
+    db.add(BuyerReview(enquiry_id=1, language="hi-IN", said="x", summary="x"))
+    db.add(SalesTalk(id="after", kind="review", about=1, language="hi-IN", phone=PHONE))
     db.get(Site, 1).keep_months = 3
     db.commit()
     old_records.remove_old(engine, FRIDAY)
     assert [one.name for one in rows(db, Enquiry)] == ["new"] and [one.id for one in rows(db, SalesTalk)] == ["1"]
+    assert rows(db, BuyerReview) == []
 
 
 # The phone line
@@ -252,3 +257,123 @@ def test_the_phone_line_without_facts_or_secret(client):
     given = {"interaction_id": "a/1", "phone": PHONE, "language_name": "Hindi"}
     assert client.post("/tools/sales", json=given, headers=BEARER).json()["status"] == "failed"
     assert client.post("/tools/sales", json=given).status_code == 401
+
+
+# The visit
+
+
+@pytest.fixture
+def buyer(db, project):
+    one = Enquiry(name="Asha Patil", phone=PHONE, language="hi-IN", wants_on=date(2026, 12, 27), wants_at=16 * 60)
+    db.add(one)
+    db.commit()
+    return one
+
+
+def test_a_visit_is_booked_and_seen(client, db, buyer):
+    page = client.get("/sales/enquiries/1").text
+    assert 'value="2026-12-27"' in page and 'value="16:00"' in page and "Ask the buyer" not in page
+    client.post("/sales/enquiries/1/visit", data={"day": "2026-12-26", "at": "11:30"})
+    one = rows(db, Enquiry)[0]
+    assert (one.status, one.visit_on, one.visit_at) == ("visit", date(2026, 12, 26), 690)
+    assert "26 Dec, 11:30" in client.get("/sales").text and rows(db, Change)[-1].what == "Booked the visit of Asha Patil for 26 Dec, 11:30"
+
+
+def test_a_visit_cannot_be_in_the_past(client, db, buyer):
+    answer = client.post("/sales/enquiries/1/visit", data={"day": "2026-12-25", "at": "17:59"})
+    assert answer.status_code == 422 and "This time is over" in answer.text and rows(db, Enquiry)[0].status == "new"
+
+
+def test_todays_and_missed_visits_stand_out(client, db, buyer):
+    db.add(Enquiry(name="Late", phone=PHONE, language="hi-IN", status="visit", visit_on=date(2026, 12, 24), visit_at=600))
+    db.add(Enquiry(name="Now", phone=PHONE, language="hi-IN", status="visit", visit_on=date(2026, 12, 25), visit_at=1140))
+    db.commit()
+    page = client.get("/sales").text
+    assert "Did they come?" in page and ">Today</span>" in page
+
+
+@pytest.fixture
+def after(client, db, buyer, sarvam):
+    """The buyer speaks after the visit."""
+    client.app.state.demo = True
+    assert client.post("/sales/enquiries/1/feedback").status_code == 409
+    client.post("/sales/enquiries/1", data={"status": "visited"})
+    path = client.post("/sales/enquiries/1/feedback", follow_redirects=False).headers["location"]
+
+    def say(words, **reads):
+        sarvam.records = [reads]
+        return client.post(f"{path}/turns", data={"turn_id": str(uuid4()), "words": words}).text
+
+    return say
+
+
+TOLD = {"summary": "आपको रसोई पसंद आई, पर इंतज़ार करना पड़ा।", "feels": "mixed", "fix": "कम इंतज़ार"}
+
+
+def test_feedback_by_voice(after, client, db):
+    assert TOLD["summary"].rstrip("।") in after("रसोई अच्छी है पर बहुत रुकना पड़ा", **TOLD)
+    assert line("review_agree") in after("हाँ") and rows(db, BuyerReview) == []
+    page = after("हाँ")
+    assert line("review_saved") in page and "data-ended" in page
+    one = rows(db, BuyerReview)[0]
+    assert (one.name, one.said, one.feels, one.fix, one.agreed, one.approved_by) == ("Asha", "रसोई अच्छी है पर बहुत रुकना पड़ा", "mixed", "कम इंतज़ार", True, "")
+    assert "Partly happy" in client.get("/sales").text
+
+
+def test_only_agreed_and_approved_words_are_public(after, client, visitor, db):
+    for words in ("रसोई अच्छी है", "हाँ", "हाँ"):
+        after(words, **TOLD)
+    assert "रसोई अच्छी है" not in client.get("/reviews/demo").text
+    client.post("/sales/reviews/1", data={"show": "true"})
+    client.post("/logout")
+    page = client.get("/reviews/demo").text
+    assert "रसोई अच्छी है" in page and "Asha" in page and "SAMPLE-0001" in page and "Patil" not in page and PHONE not in page
+
+
+@pytest.mark.parametrize("last", ["नहीं", "पता नहीं यार देखेंगे"])
+def test_without_a_clear_yes_it_stays_private(after, client, db, last):
+    for words in ("रसोई अच्छी है", "हाँ", last, last):
+        if not rows(db, BuyerReview):
+            after(words, **TOLD)
+    assert rows(db, BuyerReview)[0].agreed is False
+    assert client.post("/sales/reviews/1", data={"show": "true"}).status_code == 409
+
+
+def test_a_wrong_summary_is_told_again(after, db):
+    after("रसोई अच्छी है", **TOLD)
+    assert line("review_again") in after("नहीं")
+    assert line("not_clear") in after("हाँ")
+    after("बाथरूम छोटा है", **TOLD)
+    after("हाँ")
+    after("नहीं")
+    assert rows(db, BuyerReview)[0].said == "बाथरूम छोटा है"
+
+
+def test_the_manager_takes_a_review_down_and_a_supervisor_cannot(client, db, buyer):
+    db.add(BuyerReview(enquiry_id=1, name="Asha", language="hi-IN", said="x", summary="x", agreed=True, approved_by="Manager"))
+    db.commit()
+    client.post("/sales/reviews/1", data={"show": "false"})
+    assert rows(db, BuyerReview)[0].approved_by == ""
+    sign_in_as(client, SUPERVISOR)
+    assert client.post("/sales/reviews/1", data={"show": "true"}).status_code == 403
+
+
+def test_the_public_page_is_shut_without_a_code_or_project(client, db):
+    assert client.get("/reviews/").status_code in (303, 404) and client.get("/reviews/guess").status_code == 404
+    client.app.state.demo = True
+    assert client.get("/reviews/demo").status_code == 404
+
+
+def test_every_sales_page_is_in_hindi(client, db):
+    client.app.state.demo = True
+    fill(db, FRIDAY)
+    db.expire_all()
+    client.post("/language", data={"language": "hi"})
+    seen, pages = set(), ["/sales", "/sales?show=closed", "/sales/project", "/sales/talk"]
+    pages += [f"/sales/enquiries/{one.id}" for one in rows(db, Enquiry)]
+    known = words_of_people(db)
+    for page in pages:
+        answer = client.get(page)
+        seen |= {(page, words) for words in left_in_english(answer.text, known)}
+        assert answer.status_code == 200, page
+    assert not seen

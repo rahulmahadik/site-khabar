@@ -238,6 +238,7 @@ def create_app(
     app.include_router(manager_app.opening)
     app.include_router(logins.own)
     app.include_router(feedback.public)
+    app.include_router(sales.public)
     app.include_router(hooks.results)
 
     app.add_exception_handler(auth.SignInNeeded, auth.sign_in_needed)

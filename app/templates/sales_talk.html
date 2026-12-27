@@ -5,7 +5,7 @@
 {% block scripts %}<script src="{{ asset('voice.js') }}" defer></script>{% endblock %}
 {% block main %}
 <a href="/sales" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to sales</a>
-{{ ui.header("Talk as a buyer", "Ask about the flats in your own language. Nothing is saved before a yes.") }}
+{% if talk and talk.kind == "review" %}{{ ui.header("After the visit", "The buyer tells how it was, in their own words.") }}{% else %}{{ ui.header("Talk as a buyer", "Ask about the flats in your own language. Nothing is saved before a yes.") }}{% endif %}
 {% if not ready %}<p class="notice-warn mb-4">Set SARVAM_API_KEY in .env and restart. Talks cannot be understood until then.</p>{% endif %}
 {% if not project %}<div class="panel">{{ ui.empty("handshake", "The facts sheet is empty") }}</div>
 {% elif not talk %}

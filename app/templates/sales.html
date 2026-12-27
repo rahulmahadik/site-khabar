@@ -7,7 +7,7 @@
 <div class="panel">{% call ui.empty("handshake", "The facts sheet is empty", "The agent tells buyers only what stands there: the flats, the price from, the possession date and the RERA number.") %}{% if request.state.is_manager %}<a href="/sales/project" class="button">Fill it in</a>{% endif %}{% endcall %}</div>
 {% else %}
 <dl class="mb-5 grid grid-cols-3 gap-3">
-  {% for label, value in [("New", tally.get("new", 0)), ("Called", tally.get("called", 0)), ("All enquiries", total)] %}<div class="panel px-4 py-3"><dt class="text-sm text-muted">{{ label }}</dt><dd class="text-2xl font-semibold tabular-nums">{{ value }}</dd></div>{% endfor %}
+  {% for label, value in [("New", tally.get("new", 0)), ("Visits booked", tally.get("visit", 0)), ("All enquiries", total)] %}<div class="panel px-4 py-3"><dt class="text-sm text-muted">{{ label }}</dt><dd class="text-2xl font-semibold tabular-nums">{{ value }}</dd></div>{% endfor %}
 </dl>
 <div class="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
   <section aria-label="Enquiries" class="min-w-0">
@@ -16,11 +16,14 @@
       {% for one in cards %}<li><a href="/sales/enquiries/{{ one.it.id }}" class="flex items-start justify-between gap-3 px-5 py-4 transition hover:bg-fill">
         <span class="min-w-0"><span class="block font-semibold">{{ one.name }}</span>
           <span class="block text-sm text-soft">{% if one.flat %}<span>{{ one.flat }}</span>{% endif %}{% if one.flat and one.budget %}, {% endif %}{% if one.budget %}<span>{{ one.budget }}</span>{% endif %}</span>
-          <span class="block text-sm text-muted">{% if one.visit %}<span>Wants to visit</span> <span>{{ one.visit }}</span>{% endif %}{% if one.visit and one.source %}, {% endif %}{% if one.source %}<span>{{ one.source }}</span>{% endif %}</span></span>
+          <span class="block text-sm text-muted">{% if one.visit %}<span>Visit</span> <span>{{ one.visit }}</span>{% elif one.wish %}<span>Wants to visit</span> <span>{{ one.wish }}</span>{% endif %}{% if (one.visit or one.wish) and one.source %}, {% endif %}{% if one.source %}<span>{{ one.source }}</span>{% endif %}</span></span>
         <span class="flex shrink-0 flex-col items-end gap-1"><span class="tag {{ tone[one.status[1]] }}">{{ one.status[0] }}</span><span class="text-xs text-muted">{{ one.it.created_at | when }}</span></span></a></li>
       {% else %}<li>{{ ui.empty("handshake", "No enquiry here") }}</li>{% endfor %}
     </ul></div>
   </section>
+  <div class="grid min-w-0 gap-5">
+  <section class="panel p-5" aria-label="Visits"><h2 class="font-semibold">Visits</h2>
+    {% if visits %}<ul class="mt-2 divide-y divide-line text-sm">{% for one, late, now in visits %}<li><a href="/sales/enquiries/{{ one.it.id }}" class="flex items-center justify-between gap-3 py-2.5 hover:underline"><span class="min-w-0"><span class="block font-medium">{{ one.name }}</span><span class="block text-muted">{{ one.visit }}</span></span>{% if late %}<span class="tag {{ tone['bad'] }}">Did they come?</span>{% elif now %}<span class="tag {{ tone['wait'] }}">Today</span>{% endif %}</a></li>{% endfor %}</ul>{% else %}<p class="mt-2 text-sm text-muted">No visit is booked.</p>{% endif %}</section>
   <section class="panel p-5" aria-label="Facts sheet">
     <div class="flex items-center justify-between gap-3"><h2 class="font-semibold">Facts sheet</h2>{% if request.state.is_manager %}<a href="/sales/project" class="link">Change</a>{% endif %}</div>
     <p class="mt-1 text-sm text-muted">The agent tells buyers only this.</p>
@@ -31,6 +34,11 @@
       <div class="flex justify-between gap-4 py-2"><dt class="text-muted">RERA number</dt><dd class="font-medium">{{ project.rera or "Not known" }}</dd></div>
     </dl>
   </section>
+  </div>
 </div>
+<section id="reviews" class="mt-8" aria-label="After the visit">
+  <div class="mb-3 flex flex-wrap items-center justify-between gap-3"><h2 class="text-lg font-semibold">After the visit</h2>{% if public %}<a href="/reviews/{{ public }}" class="link">See the public page</a>{% endif %}</div>
+  {% if reviews %}<ul class="grid gap-4 md:grid-cols-2">{% for one in reviews %}<li class="panel flex flex-col gap-3 p-5">{% include "_sales_review.html" %}</li>{% endfor %}</ul>{% else %}<div class="panel">{{ ui.empty("mic", "Nobody has told how the visit was") }}</div>{% endif %}
+</section>
 {% endif %}
 {% endblock %}

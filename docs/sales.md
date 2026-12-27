@@ -17,12 +17,23 @@ Open **Sales** and press **Fill it in**. The manager writes the name and the pla
 
 - It never promises a price, a discount or a date. It says "starts from" and "planned", and that the sales person decides.
 - It does not know what is not on the facts sheet. It says so, and the question stands with the enquiry as **Please answer when you call**.
-- It does not book the visit. The sales person calls and confirms the time.
+- It does not book the visit. The sales person calls, agrees the time and books it.
 - It does not listen for a danger on the site. Use the workers' line for that.
 
 ## Answer an enquiry
 
 Open it, press the number to call, and choose **Called** or **Closed**. Managers and supervisors see enquiries. Guests do not.
+
+## Book a visit and ask how it was
+
+1. Agree the day and time with the buyer, enter it under **Book the visit** and press **Book**. The visit stands under **Visits** on the Sales page. The app sends no message to the buyer.
+2. When they came, choose **Visited**.
+3. Press **Ask the buyer** and hand over the phone or computer. The buyer says in their own language how it was. The agent says in one sentence what it understood, and asks if that is right.
+4. It then asks if others may read it, with the first name. Without a clear yes it stays private.
+
+Under **After the visit** you see the buyer's own words, the short summary, if they are happy, and what to improve.
+
+A review comes on the public page only if the buyer agreed **and** the manager pressed **Show it publicly**. **Take it down** hides it again. The page opens with the same code as the feedback poster. Read a review before you show it: the buyer may have said something private.
 
 ## On the phone
 
@@ -41,4 +52,5 @@ The answer has `say`, which the agent speaks word for word, and `status`: `ask` 
 ## What is kept
 
 - An enquiry stays until it is closed and older than the time chosen under **Settings**.
+- What a buyer said after the visit goes together with their enquiry.
 - A talk that never came to a yes is removed when the next talk starts, one day later at the earliest.

@@ -18,6 +18,7 @@ from app.languages import HINDI
 from app.models import (
     Alert,
     Attendance,
+    BuyerReview,
     Blocked,
     CallEnd,
     Challan,
@@ -317,13 +318,29 @@ class Weeks:
         for number, one in enumerate(given["enquiry"]):
             for asked in one.get("question", []):
                 self.translate(asked["said"], asked["hindi"], asked["english"])
-            self.session.add(
-                Enquiry(
-                    name=one["name"], phone=f"+9100001000{82 + number}", language=one["language"], bedrooms=one["bedrooms"], budget_paise=one["budget"] * 100,
-                    area=one["area"], wants_on=self.day(-one["visit_in"]), wants_at=one["at"] * 60, source=one["source"], status=one["status"],
-                    questions=[asked["said"] for asked in one.get("question", [])], created_at=self.at(one["ago"], one["hour"], 20),
-                )
+            came = one["status"] in ("visit", "visited")
+            enquiry = Enquiry(
+                name=one["name"], phone=f"+9100001000{82 + number}", language=one["language"], bedrooms=one["bedrooms"], budget_paise=one["budget"] * 100,
+                area=one["area"], wants_on=self.day(-one["visit_in"]), wants_at=one["at"] * 60, source=one["source"], status=one["status"],
+                questions=[asked["said"] for asked in one.get("question", [])], created_at=self.at(one["ago"], one["hour"], 20),
+                visit_on=self.day(-one["visit_in"]) if came else None, visit_at=one["at"] * 60 if came else None,
             )
+            self.session.add(enquiry)
+            if one.get("review"):
+                self.session.flush()
+                self.add_buyer_review(enquiry, one["review"], -one["visit_in"], one["at"])
+
+    def add_buyer_review(self, enquiry: Enquiry, told: dict, ago: int, hour: int) -> None:
+        self.translate(told["said"], told["hindi"], told["english"])
+        for part in (told["summary"], told["fix"]):
+            if part["mr"]:
+                self.translate(part["mr"], part["hindi"], part["english"])
+        self.session.add(
+            BuyerReview(
+                enquiry_id=enquiry.id, name=enquiry.name.split()[0], language=enquiry.language, said=told["said"], summary=told["summary"]["mr"], fix=told["fix"]["mr"],
+                feels=told["feels"], agreed=told["agreed"], approved_by=WHO["manager"] if told["approved"] else "", created_at=self.at(ago, hour, 50),
+            )
+        )
 
     def add_visits(self) -> None:
         for number, given in enumerate(WORDS["visit"]):
