@@ -19,28 +19,36 @@
 
 # Site Khabar
 
-**The voice AI agent for construction sites**
+**Say it once. The site reports back.**
 
-Workers, supervisors, managers and suppliers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English, on the phone, in the browser and in the app.
+The voice AI agent for a building site: it gives out the work, asks every worker in their own language, and in the evening tells you the news of your site.
 
 Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track
 
+On a site, work is not refused, it is put off: I will tell you tomorrow, I will write it down later, I will call them in the evening. **The agent asks today, so nobody has to remember, write or chase.** The supervisor does not put off asking, the worker does not put off telling, the office does not put off writing it down.
+
 [Live demo][demo] · [Demo video][video] · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Guides](#documentation)
 
-<picture><source media="(max-width: 600px)" srcset="docs/images/banner-phone.webp"><img src="docs/images/banner.webp" width="100%" alt="A construction site in the evening. A worker says: attendance done. A supervisor: daily report. A manager: advance approved. A supplier: 50 bags, tomorrow. Site Khabar in the middle: all your site updates in one place."></picture>
+<img src="docs/images/story.webp" width="100%" alt="Morning: the supervisor says in one Hindi sentence what Ramesh and Bikash do, and each is told in Hindi or Bengali. Day: Bikash says the work is done, Ramesh says half is done and the cement ran out. Evening: the news of today, with one done, one half done, one stuck and one without an answer.">
 
 </div>
 
-## Why
+## Try it in a minute
 
-On a construction site the small jobs of the day are put off: attendance, an advance, a broken tool, a delivery. They are told in passing, then written down late or forgotten. Here one call does them.
+No sign-up and no microphone needed. [Open the live demo][demo]
+
+1. **Morning:** tap **Play the story**, then **Say it** and **Yes, save it**. The supervisor has given out the work.
+2. **Day:** tap **Pick up**, show the ID, and tap how the work went. You play the worker, and no phone rings.
+3. **Evening:** tap **Hear the news of today**. Your own answer is in it, and so is what is still waiting.
+
+Work is called done only because the worker said so. The other answers are samples.
 
 ## Features
 
 **Phone app**, for the worker and the manager. [What it does](docs/mobile.md)
 - **Android:** talk and see your requests and pay, or answer requests as the manager.
 - **iPhone:** the same app, in Apple's simulator so far.
-- **Without internet:** what you say waits while the app is open, and a tap sends it later.
+- **If the internet drops in a talk,** what you say waits while the app is open, and a tap sends it.
 
 | A worker talks, Android | The manager answers, Android | The start, iPhone simulator |
 | --- | --- | --- |
@@ -57,6 +65,7 @@ On a construction site the small jobs of the day are put off: attendance, an adv
 - **Work round:** say once who does what, and the agent asks each worker how far it is. Its phone calls are off until you switch them on.
 
 **Managers**
+- **The Khabar:** the news of the site, once a day in about a minute. Tap a line to see whose words it comes from.
 - **Decisions:** approve requests, see the wages, and announce news in every worker's language.
 - **Ask Site Khabar:** ask in your own words, and see where the answer comes from.
 
@@ -83,9 +92,7 @@ On a construction site the small jobs of the day are put off: attendance, an adv
 
 Sample data. All voices are Sarvam Bulbul.
 
-## Try it in one minute
-
-No sign-up and no microphone needed. [Open the live demo][demo]
+### More to try
 
 In the demo you talk in the browser. The number of the phone line is in the hackathon entry, for the judges, and both use the same app.
 
