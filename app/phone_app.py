@@ -2,6 +2,7 @@
 proves itself with its own key, and it only ever sees the records of that one worker."""
 
 import secrets
+from contextlib import suppress
 from datetime import datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
@@ -10,16 +11,18 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from pydantic import BaseModel, Field
 from sqlmodel import Session, or_, select, update
 
-from app import call_back, hours, pins, records, rules
+from app import call_back, hours, pins, records, rules, samples
 from app.auth import digest
 from app.callers import is_approved
 from app.conversation import CallEnded, Conversation, TurnInProgress, start_call, take_turn
+from app.danger_talk import DANGER_QUESTIONS, is_danger, keep_heard
 from app.deps import Credentials, Db, Now, Voice, follow_up
 from app.forms import read_parts
 from app.front import first_speakers
-from app.languages import NAMES
+from app.languages import NAMES, names_a_danger, say
 from app.models import AppPhone, Attendance, Call, DayTimes, Payment, Report, Review, Ride, Turn, Worker
 from app.own_records import as_record
+from app.sarvam import Heard, Sarvam, SarvamUnavailable, hear_parts
 from app.sites import this_site, work_in
 from app.topics import NEED_ANSWER, SITE_WORDS
 from app.voice import like_a_phone, speak_on_the_line
@@ -137,6 +140,18 @@ def question_of(call: Call) -> str:
     return "all" if call.state == "confirming" else ""
 
 
+def is_asking(call: Call) -> bool:
+    """The next words would be taken as the answer to something. A question about a detail and one of the manager count too."""
+    return call.state != "ended" and bool(call.danger or call.roll_call or call.asked_by_manager or call.state != "listening")
+
+
+def last_line(session: Session, call: Call) -> tuple[str, str]:
+    """What the agent said last, and its number. The app sends the number with the next words, so it is known what the worker
+    had heard when they said them."""
+    turn = session.exec(select(Turn).where(Turn.call_id == call.id, Turn.done).order_by(Turn.started_at.desc())).first()
+    return (turn.id, turn.reply) if turn else (call.id, call.last_line)
+
+
 def facts(record: records.Record) -> dict:
     """The numbers that the screen shows large."""
     if isinstance(record, Attendance):
@@ -157,7 +172,7 @@ def standing(session: Session, call: Call, now: datetime) -> dict:
     talk = Conversation(session, None, call, Turn(id="", call_id=call.id), now)
     notes = [] if call.state == "ended" else [{"topic": note["topic"], "text": talk.phrase(note)} | noted_facts(note) for note in call.noted]
     return {
-        "call_id": call.id, "language": call.language, "ended": call.state == "ended", "question": question_of(call),
+        "call_id": call.id, "line": last_line(session, call)[0], "language": call.language, "ended": call.state == "ended", "question": question_of(call),
         "hurt": bool(call.danger and call.danger["hurt"]), "noted": notes, "saved": saved_in(session, talk),
         # A danger that a person at the site still has to confirm.
         "to_confirm": records.waits_to_be_confirmed(session, call.id),
@@ -189,6 +204,7 @@ def speak(
     answer: Annotated[Literal["yes", "no", ""], Form()] = "",
     to: Annotated[Literal["danger", "safe", "all", ""], Form()] = "",
     waited: Annotated[int, Form(ge=0)] = 0,
+    heard: Annotated[UUID | None, Form()] = None,
     typed: Annotated[str, Form(alias="words", max_length=300)] = "",
     audio: Annotated[list[UploadFile], File()] = (),
 ) -> dict:
@@ -199,20 +215,45 @@ def speak(
     if waited > LONGEST_WAIT:
         raise HTTPException(410, "This was said too long ago. Say it again")
     said_at = now - timedelta(seconds=waited)
-    was_heard = session.get(Turn, str(turn_id))
-    if answer and not (was_heard and was_heard.done) and question_of(call) != to:
-        # The press belonged to a question that is not open any more, and must not say yes to another one.
-        raise HTTPException(409, "This question is not open any more")
     words = SITE_WORDS[answer][call.language][0] if answer else " ".join(typed.split())
     recording = [] if words else read_parts(audio)
+    before = session.get(Turn, str(turn_id))
+    if not (before and before.done):
+        late = heard is not None and str(heard) != last_line(session, call)[0]
+        if late and (answer or is_asking(call)):
+            # What was said before the agent's question is no answer to it. The question is said once more, and the app keeps the words.
+            danger = "" if answer else only_a_danger(session, sarvam, call, str(turn_id), recording, words, request.app.state.demo)
+            _, question = last_line(session, call)
+            reply = f"{danger} {question}".strip()
+            clips = speak_on_the_line(session, sarvam, reply, call.language)
+            return standing(session, call, now) | {"late": True, "danger": bool(danger), "said": "", "reply": reply, "clips": clips}
+        if answer and question_of(call) != to:
+            # The press belonged to a question that is not open any more, and must not say yes to another one.
+            raise HTTPException(409, "This question is not open any more")
     try:
         turn = take_turn(session, sarvam, call, str(turn_id), recording, said_at, words, request.app.state.demo)
     except TurnInProgress:
         raise HTTPException(425, "This recording is already being handled") from None
     except CallEnded:
         raise HTTPException(409, "This call has ended") from None
-    clips = speak_on_the_line(session, sarvam, turn.reply, call.language)
-    return standing(session, call, now) | {"said": turn.said, "reply": turn.reply, "clips": clips}
+    # An answer that is asked for once more can be an older one, and must not stand beside a newer question.
+    _, reply = last_line(session, call)
+    return standing(session, call, now) | {"said": turn.said, "reply": reply, "clips": speak_on_the_line(session, sarvam, reply, call.language)}
+
+
+def only_a_danger(session: Session, sarvam: Sarvam, call: Call, turn_id: str, recording: list, words: str, demo: bool) -> str:
+    """Everything else in late words can wait for the open question. A danger is on the console now, for a person to look at.
+    Gives back the advice that belongs to it."""
+    heard = Heard(words, call.language) if words else hear_parts(lambda sound, mime: sarvam.transcribe(sound, mime, call.language), recording)
+    said = (samples.without_a_real_number(heard, True) if demo else heard).text
+    hurt = found = names_a_danger(said)
+    if said and not found:
+        with suppress(SarvamUnavailable):
+            found = is_danger(sarvam.decide({"worker_said": said}, DANGER_QUESTIONS))
+    if not found:
+        return ""
+    keep_heard(session, turn_id, call.id, call.phone, call.worker_id, said)
+    return say(call.language, "hurt_to_check" if hurt else "danger_to_check")
 
 
 @router.get("/me/days", dependencies=[Depends(in_my_site)])

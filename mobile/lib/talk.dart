@@ -28,13 +28,24 @@ String newTurnId() {
 
 /// Something the worker said that has no answer yet.
 class Unsent {
-  Unsent(this.fields, this.sound) : id = newTurnId(), saidAt = DateTime.now();
+  Unsent(this.fields, this.sound, Map<String, dynamic> talk)
+    : id = newTurnId(),
+      saidAt = DateTime.now(),
+      call = talk['call_id'] as String,
+      heard = talk['line'] as String?;
   final String id;
   final Map<String, String> fields;
   final Uint8List? sound;
   final DateTime saidAt;
 
-  Map<String, String> get form => {'turn_id': id, 'waited': '${DateTime.now().difference(saidAt).inSeconds}', ...fields};
+  /// The call it goes to, and the last line of the agent that the worker had heard. For a later line it is no answer.
+  String call;
+  final String? heard;
+
+  /// A press on yes or no. It is only worth something for the question it was given to.
+  bool get isPress => fields.containsKey('answer');
+
+  Map<String, String> get form => {'turn_id': id, 'waited': '${DateTime.now().difference(saidAt).inSeconds}', 'heard': ?heard, ...fields};
 }
 
 /// One talk with the agent: what was said, what the agent answered, and what is still open.
@@ -45,7 +56,9 @@ class Talk extends ChangeNotifier {
 
   final player = AudioPlayer(), typed = TextEditingController(), ear = Ear();
   Map<String, dynamic>? call;
-  Unsent? unsent;
+
+  /// What was said and did not arrive, in the order it was said.
+  final waiting = <Unsent>[];
   String problem = '';
   bool busy = false, listening = false, speaking = false, gone = false;
 
@@ -55,6 +68,15 @@ class Talk extends ChangeNotifier {
 
   bool get open => call != null && call!['ended'] != true;
   String get question => open ? call!['question'] as String : '';
+
+  bool answersNow(Unsent one) => one.heard == call?['line'];
+
+  /// What one press on "Send again" sends: first what was said to the line on the screen, or else the oldest.
+  Unsent get next => waiting.firstWhere(answersNow, orElse: () => waiting.first);
+
+  /// No Yes and No while something waits, or a press meant for that could answer the question. Only a danger goes first: then
+  /// what waits is out of sight until the danger is answered. If the answer itself did not arrive, it is sent again.
+  bool get canAnswer => question.isNotEmpty && (waiting.isEmpty || (question == 'danger' && !waiting.any(answersNow)));
 
   MicState get mic => busy
       ? MicState.waiting
@@ -87,13 +109,41 @@ class Talk extends ChangeNotifier {
 
   Future<void> begin() => ask(() => api.post('/api/calls'));
 
+  /// Something new is sent at once and by itself. What waits goes one by one, each with a press.
   Future<void> send(Unsent one) async {
-    unsent = one;
-    final to = call!['call_id'] as String;
-    await ask(() => api.turn(to, one.form, one.sound), sending: true);
+    if (!waiting.contains(one)) waiting.add(one);
+    await ask(() => deliver(one), one);
   }
 
-  Future<void> ask(Future<Map<String, dynamic>> Function() step, {bool sending = false}) async {
+  /// The call it was said in knows if it came already. If that call is over, words go on in a new one.
+  Future<Map<String, dynamic>> deliver(Unsent one) async {
+    try {
+      return await api.turn(one.call, one.form, one.sound);
+    } on Refused catch (refused) {
+      if (one.isPress || !const {404, 409}.contains(refused.status)) rethrow;
+    }
+    Map<String, dynamic>? hello;
+    if (!open || one.call == call!['call_id']) {
+      call = hello = await api.post('/api/calls');
+      danger = false;
+    }
+    one.call = call!['call_id'] as String;
+    try {
+      final answer = await api.turn(one.call, one.form, one.sound);
+      if (hello == null || answer['late'] == true) return answer;
+      // The hello can bring news that is told only once.
+      return {
+        ...answer,
+        'reply': '${hello['reply']}\n${answer['reply']}',
+        'clips': [...hello['clips'] as List, ...answer['clips'] as List],
+      };
+    } catch (_) {
+      if (hello != null) unawaited(play(List<String>.from(hello['clips'] as List)));
+      rethrow;
+    }
+  }
+
+  Future<void> ask(Future<Map<String, dynamic>> Function() step, [Unsent? one]) async {
     show(() {
       busy = true;
       problem = '';
@@ -101,28 +151,40 @@ class Talk extends ChangeNotifier {
     try {
       final answer = await step();
       if (gone) return;
-      final wasDanger = unsent?.fields['answer'] == 'yes' && danger;
-      unsent = null;
-      typed.clear();
+      // The agent asks its question first, and these words wait.
+      final late = answer['late'] == true;
+      if (!late) waiting.remove(one);
+      // It had come already, in a call before this one.
+      if (open && answer['call_id'] != call!['call_id']) return tellWaiting();
+      final wasDanger = one?.fields['answer'] == 'yes' && danger && !late;
       call = answer;
-      danger = question == 'danger' || answer['hurt'] == true || wasDanger;
+      waiting.removeWhere((one) => one.isPress && !answersNow(one));
+      tellWaiting();
+      danger = question == 'danger' || answer['hurt'] == true || answer['danger'] == true || wasDanger;
       unawaited(play(List<String>.from(answer['clips'] as List)));
     } on NotReached {
-      problem = sending ? t('not_sent') : t('try_again');
+      problem = t(waiting.isEmpty ? 'try_again' : 'not_sent');
     } on Refused catch (refused) {
       if (refused.status == 401) return switchedOff();
-      if (refused.status == 409 || refused.status == 404 || refused.status == 410) {
-        // This call is over, or the question is. What was said has to be said again.
-        unsent = null;
+      final isOver = const {404, 409, 410}.contains(refused.status);
+      if (isOver) {
         call = null;
         danger = false;
       }
-      problem = unsent == null ? t('try_again') : t('not_sent');
-      if (const {410, 413, 429, 503}.contains(refused.status)) problem = '$problem\n${refused.reason}';
+      // It will not be taken a second time either, so it has to be said again.
+      final isLost = const {410, 413, 422}.contains(refused.status) || (isOver && one != null && one.isPress);
+      if (isLost) {
+        waiting.remove(one);
+        if (typed.text.isEmpty) typed.text = one?.fields['words'] ?? '';
+      }
+      problem = t(isLost || waiting.isEmpty ? 'try_again' : 'not_sent');
+      if (const {410, 413, 422, 429, 503}.contains(refused.status)) problem = '$problem\n${refused.reason}';
     } finally {
       show(() => busy = false);
     }
   }
+
+  void tellWaiting() => problem = waiting.isEmpty || canAnswer ? '' : t('not_sent');
 
   Future<void> play(List<String> clips) async {
     final mine = ++playing;
@@ -164,19 +226,20 @@ class Talk extends ChangeNotifier {
     final sound = await ear.stop();
     if (gone) return;
     if (sound == null) return show(() => problem = t('not_heard'));
-    await send(Unsent(const {}, sound));
+    await send(Unsent(const {}, sound, call!));
   }
 
   void type() {
     final words = typed.text.trim();
     if (words.isEmpty || busy) return;
     quiet();
-    send(Unsent({'words': words}, null));
+    typed.clear();
+    send(Unsent({'words': words}, null, call!));
   }
 
   void answer(String word) {
     quiet();
-    send(Unsent({'answer': word, 'to': question}, null));
+    send(Unsent({'answer': word, 'to': question}, null, call!));
   }
 }
 
@@ -252,22 +315,21 @@ class TalkScreen extends StatelessWidget {
                       // What the agent said about a danger, such as whom to call, stays in sight above the message.
                       if (now != null && talk.danger && talk.problem.isNotEmpty) _Reply(now['reply'] as String, danger: true, short: true),
                       if (talk.problem.isNotEmpty) Message(talk.problem),
-                      if (talk.unsent != null && !talk.busy)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: FilledButton.icon(
-                            onPressed: () => talk.send(talk.unsent!),
-                            icon: const Icon(Icons.refresh_rounded, size: 28),
-                            label: Whole(child: Text(t('send_again'))),
-                          ),
+                      if (talk.waiting.isNotEmpty && !talk.canAnswer && !talk.busy && !talk.listening) ...[
+                        FilledButton.icon(
+                          onPressed: () => talk.send(talk.next),
+                          icon: const Icon(Icons.refresh_rounded, size: 28),
+                          label: Whole(child: Text(t('send_again'))),
                         ),
+                        _Waiting(talk.waiting),
+                      ],
                       if (now != null && !(talk.danger && talk.problem.isNotEmpty)) _Reply(now['reply'] as String, danger: talk.danger),
                       if (now != null) ..._records(now),
                       if (talk.open && !talk.listening && !talk.busy) _typing(context),
                     ],
                   ),
                 ),
-                if (talk.question.isNotEmpty && !talk.listening && !talk.busy && !typing) _Answer(talk),
+                if (talk.canAnswer && !talk.listening && !talk.busy && !typing) _Answer(talk),
                 if (!typing) ...[
                   _label(context),
                   SizedBox(height: Dock.room(context) - 24 + (mic - Dock.height) + 10),
@@ -340,7 +402,7 @@ class TalkScreen extends StatelessWidget {
         : t(talk.call == null ? 'speak' : 'again');
     final large = !talk.open && !talk.busy;
     // A question that is open already has its own words and buttons above.
-    if (talk.question.isNotEmpty && talk.mic == MicState.ready) return const SizedBox(height: 14);
+    if (talk.canAnswer && talk.mic == MicState.ready) return const SizedBox(height: 14);
     return GestureDetector(
       onTap: talk.press,
       child: Padding(
@@ -435,6 +497,43 @@ class _Reply extends StatelessWidget {
             ),
             child: Whole(child: Text(text, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w600, height: 1.32, color: ink))),
           ),
+  );
+}
+
+/// What still has to be sent, in the order it was said: the typed words, or when something was spoken.
+class _Waiting extends StatelessWidget {
+  const _Waiting(this.all);
+  final List<Unsent> all;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 10, bottom: 14),
+    child: Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final one in all)
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 7, 16, 7),
+            decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(20)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(one.isPress ? Icons.touch_app_rounded : one.sound == null ? Icons.keyboard_rounded : Icons.mic_rounded, size: 22, color: amber),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    one.isPress ? t(one.fields['answer']!) : one.fields['words'] ?? TimeOfDay.fromDateTime(one.saidAt).format(context),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600, color: Colors.white),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
   );
 }
 

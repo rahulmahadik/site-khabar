@@ -44,6 +44,44 @@ Map<String, dynamic> call({
   'clips': <String>[],
 };
 
+String? fieldOf(http.Request sent, String name) => RegExp('name="$name"[^]*?\r\n\r\n([^\r]*)').firstMatch(utf8.decode(sent.bodyBytes))?[1];
+
+/// A site that cannot always be reached. It asks as the real one does: words from before an open question stay with the app.
+class Site {
+  bool reached = true, ended = false;
+  int calls = 0;
+  String line = '', question = '';
+  final arrived = <String>[];
+
+  /// What it asks after these words, and the words that end the call.
+  Map<String, String> asks = {};
+  String last = '-';
+
+  late final api = Api(
+    'https://a.example',
+    client: MockClient((request) async {
+      if (!reached) throw const SocketException('no internet');
+      if (request.url.path == '/api/calls') {
+        line = 'hello ${++calls}';
+        question = '';
+        ended = false;
+        return standing(reply: 'Hello $calls');
+      }
+      if (request.url.pathSegments[2] != 'c$calls' || ended) return json({'detail': 'This call has ended'}, 409);
+      if (fieldOf(request, 'heard') != line && question.isNotEmpty) return standing(reply: 'I ask again', late: true);
+      final said = fieldOf(request, 'words') ?? fieldOf(request, 'answer')!;
+      arrived.add(said);
+      line = fieldOf(request, 'turn_id')!;
+      question = asks[said] ?? '';
+      ended = said == last;
+      return standing(said: said, reply: 'I heard $said');
+    }),
+  );
+
+  http.Response standing({required String reply, String said = '', bool late = false}) =>
+      json({...call(question: question, ended: ended, said: said), 'call_id': 'c$calls', 'line': line, 'reply': reply, if (late) 'late': true});
+}
+
 void main() {
   setUpAll(() async {
     TestWidgetsFlutterBinding.ensureInitialized();
@@ -222,6 +260,166 @@ void main() {
     expect(find.textContaining('NOT sent'), findsNothing);
     expect(numbers.length, 2);
     expect(numbers.toSet().length, 1);
+  });
+
+  Future<void> start(WidgetTester tester, Site site) async {
+    await open(tester, WorkerHome(api: site.api, name: 'Asha'));
+    await tester.tap(find.text('Speak'));
+    await tester.pumpAndSettle();
+  }
+
+  Future<TextEditingController> typed(WidgetTester tester) async {
+    await tester.scrollUntilVisible(find.byType(TextField), 150, scrollable: find.byType(Scrollable).first);
+    return tester.widget<TextField>(find.byType(TextField)).controller!;
+  }
+
+  Future<void> type(WidgetTester tester, String words) async {
+    await typed(tester);
+    await tester.enterText(find.byType(TextField), words);
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> press(WidgetTester tester, String label) async {
+    await tester.ensureVisible(find.text(label));
+    await tester.tap(find.text(label));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('two things said without internet both arrive, one with each press', (tester) async {
+    final site = Site();
+    await start(tester, site);
+    site.reached = false;
+    await type(tester, 'The railing is loose');
+    expect((await typed(tester)).text, isEmpty);
+    await type(tester, 'I need cement');
+    // Both can be seen in the order they were said.
+    expect(tester.getTopLeft(find.text('The railing is loose')).dy, lessThanOrEqualTo(tester.getTopLeft(find.text('I need cement')).dy));
+    site.reached = true;
+    await press(tester, 'Send again');
+    expect(site.arrived, ['The railing is loose']);
+    expect(find.textContaining('NOT sent'), findsOneWidget);
+    await press(tester, 'Send again');
+    expect(site.arrived, ['The railing is loose', 'I need cement']);
+    expect(find.textContaining('NOT sent'), findsNothing);
+    expect(find.text('Send again'), findsNothing);
+  });
+
+  testWidgets('a report is not lost when a yes is pressed after it', (tester) async {
+    final site = Site()
+      ..asks = {'That is all': 'all'}
+      ..last = 'yes';
+    await start(tester, site);
+    await type(tester, 'That is all');
+    site.reached = false;
+    await type(tester, 'The railing is loose');
+    // Nobody can take the Yes for "send it".
+    expect(find.text('Yes'), findsNothing);
+    site.reached = true;
+    site.asks['The railing is loose'] = 'all';
+    await press(tester, 'Send again');
+    await press(tester, 'Yes');
+    expect(site.arrived, ['That is all', 'The railing is loose', 'yes']);
+  });
+
+  testWidgets('a yes that waited is not given to a newer question', (tester) async {
+    final site = Site()..asks = {'That is all': 'all', 'And one more thing': 'all'};
+    await start(tester, site);
+    await type(tester, 'That is all');
+    site.reached = false;
+    await press(tester, 'Yes');
+    expect(find.text('Send again'), findsOneWidget);
+    site.reached = true;
+    await type(tester, 'And one more thing');
+    expect(site.arrived, ['That is all', 'And one more thing']);
+    // The question is a new one and has its buttons. The old press is gone.
+    expect(find.text('Send again'), findsNothing);
+    expect(find.text('Yes'), findsOneWidget);
+  });
+
+  testWidgets('what waits stays until the question is answered', (tester) async {
+    // A question about a detail has no buttons, so the app does not know that it is one.
+    final site = Site()..asks = {'I need an advance': 'detail'};
+    await start(tester, site);
+    site.reached = false;
+    await type(tester, 'I need an advance');
+    await type(tester, 'Yes');
+    site.reached = true;
+    await press(tester, 'Send again');
+    await press(tester, 'Send again');
+    expect(site.arrived, ['I need an advance']);
+    expect(find.text('I ask again'), findsOneWidget);
+    expect(find.text('Send again'), findsOneWidget);
+    // Said after the question, so it goes first, also when it had to wait as well.
+    site.reached = false;
+    await type(tester, '5000');
+    site.reached = true;
+    await press(tester, 'Send again');
+    expect(site.arrived.last, '5000');
+    await press(tester, 'Send again');
+    expect(site.arrived.last, 'Yes');
+    expect(find.text('Send again'), findsNothing);
+  });
+
+  testWidgets('a danger is asked about at once, also while something else waits', (tester) async {
+    final site = Site()..asks = {'A man fell': 'danger'};
+    await start(tester, site);
+    site.reached = false;
+    await type(tester, 'I need cement');
+    site.reached = true;
+    await type(tester, 'A man fell');
+    expect(site.arrived, ['A man fell']);
+    // Nothing else is on the red screen until the question is answered.
+    expect(find.text('Send again'), findsNothing);
+    expect(find.textContaining('NOT sent'), findsNothing);
+    await press(tester, 'Yes');
+    expect(site.arrived, ['A man fell', 'yes']);
+    expect(find.textContaining('NOT sent'), findsOneWidget);
+    await press(tester, 'Send again');
+    expect(site.arrived, ['A man fell', 'yes', 'I need cement']);
+  });
+
+  testWidgets('an answer about a danger that did not arrive is sent again before anything else', (tester) async {
+    final site = Site()..asks = {'A man fell': 'danger'};
+    await start(tester, site);
+    site.reached = false;
+    await type(tester, 'I need cement');
+    site.reached = true;
+    await type(tester, 'A man fell');
+    site.reached = false;
+    await press(tester, 'Yes');
+    expect(find.textContaining('NOT sent'), findsOneWidget);
+    site.reached = true;
+    await press(tester, 'Send again');
+    expect(site.arrived, ['A man fell', 'yes']);
+  });
+
+  testWidgets('what waited goes on in a new call when the old one is over', (tester) async {
+    final site = Site()..last = 'That is all, goodbye';
+    await start(tester, site);
+    site.reached = false;
+    await type(tester, 'The railing is loose');
+    site.reached = true;
+    await type(tester, 'That is all, goodbye');
+    await press(tester, 'Send again');
+    expect((site.calls, site.arrived.last), (2, 'The railing is loose'));
+    // The hello can bring news, so it is there too.
+    expect(find.text('Hello 2\nI heard The railing is loose'), findsOneWidget);
+    expect(find.text('Send again'), findsNothing);
+  });
+
+  testWidgets('words that the site will never take come back to be changed', (tester) async {
+    final api = Api(
+      'https://a.example',
+      client: MockClient((request) async => request.url.path == '/api/calls' ? json(call()) : json({'detail': 'Only sample numbers'}, 422)),
+    );
+    await open(tester, WorkerHome(api: api, name: 'Asha'));
+    await tester.tap(find.text('Speak'));
+    await tester.pumpAndSettle();
+    await type(tester, 'Call me on this number');
+    expect(find.textContaining('Only sample numbers'), findsOneWidget);
+    expect(find.text('Send again'), findsNothing);
+    expect((await typed(tester)).text, 'Call me on this number');
   });
 
   for (final code in ['en-IN', 'hi-IN']) {

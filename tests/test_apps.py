@@ -16,6 +16,7 @@ from app.deps import site_now
 from app.languages import LANGUAGES
 from app.models import (
     Alert,
+    Answer,
     AppPhone,
     Attendance,
     Call,
@@ -27,6 +28,7 @@ from app.models import (
     Report,
     Review,
     Site,
+    Turn,
     Worker,
 )
 from app.pins import set_pin
@@ -77,9 +79,9 @@ class App:
         files = {} if data.get("answer") else {"audio": ("speech", b"sound", "audio/mp4")}
         return self.http.post(f"/api/calls/{self.call}/turns", data={"turn_id": turn_id or str(uuid4()), **data}, files=files)
 
-    def say(self, said, *records, turn_id=None, waited=0, **script):
+    def say(self, said, *records, turn_id=None, waited=0, heard=None, **script):
         self.sarvam.script, self.sarvam.records = {"said": said, **script}, list(records)
-        answer = self.send(turn_id, waited=waited)
+        answer = self.send(turn_id, waited=waited, **({"heard": heard} if heard else {}))
         assert answer.status_code == 200, answer.text
         return answer.json()
 
@@ -218,6 +220,104 @@ def test_a_press_that_comes_late_never_answers_another_question(ramesh, db):
     db.refresh(alert)
     assert alert.state == "live"
     assert ramesh.send(turn, answer="yes", to="danger").json()["reply"] == sent.json()["reply"]
+
+
+def test_a_yes_from_before_the_question_saves_nothing(ramesh, db):
+    """Both were said without internet. The worker had heard only the greeting."""
+    greeting = ramesh.begin()["line"]
+    ramesh.say("आज पूरा दिन काम किया", FULL_DAY, attendance=0.95, heard=greeting)
+    asked = ramesh.say("बस, इतना ही", heard=db.exec(select(Turn.id)).one())
+    assert asked["question"] == "all"
+    late = ramesh.say("हाँ", heard=greeting, **YES)
+    assert late["late"] and late["question"] == "all" and (late["reply"], late["line"]) == (asked["reply"], asked["line"])
+    pressed = ramesh.send(answer="yes", to="all", heard=greeting).json()
+    assert pressed["late"] and pressed["question"] == "all" and db.exec(select(Attendance)).all() == []
+    # The same word after the question has been heard.
+    assert ramesh.say("हाँ", heard=late["line"], **YES)["ended"]
+    assert len(db.exec(select(Attendance)).all()) == 1
+
+
+def test_late_words_do_not_answer_a_question_about_a_danger(ramesh, db):
+    greeting = ramesh.begin()["line"]
+    asked = ramesh.say("रेलिंग टूटी है", safety=0.95, danger=0.95, heard=greeting)
+    turn = str(uuid4())
+    for word in ("हाँ", "नहीं"):
+        late = ramesh.say(word, turn_id=turn, heard=greeting)
+        assert late["late"] and late["question"] == "danger" and late["reply"] == asked["reply"]
+    [alert] = db.exec(select(Alert)).all()
+    assert alert.state == "asking"
+    ramesh.send(answer="yes", to="danger", heard=asked["line"])
+    db.refresh(alert)
+    assert alert.state == "live"
+    # Nothing is asked any more, so what waited is taken now.
+    assert "late" not in ramesh.say("कल छुट्टी चाहिए", turn_id=turn, heard=greeting)
+
+
+def test_late_words_do_not_answer_a_question_about_a_detail_or_of_the_manager(client, ramesh, db):
+    greeting = ramesh.begin()["line"]
+    asked = ramesh.say("मुझे एडवांस चाहिए", {"amount_rupees": 0, "summary": "x", "summary_en": "x", "wants_money_now": True}, advance=0.95, heard=greeting)
+    assert db.get(Call, ramesh.call).state == "clarifying" and asked["question"] == ""
+    late = ramesh.say("5000", {"amount_rupees": 5000, "summary": "x", "summary_en": "x", "wants_money_now": True}, heard=greeting)
+    assert late["late"] and late["reply"] == asked["reply"] and not late["noted"]
+
+    db.add(Report(id=7, draft_id="a", topic="advance", worker_id=1, routed_to="manager", said="x", amount_paise=200_000))
+    db.commit()
+    manager(client).post("/api/requests/7", json={"decision": "question", "words": "For which day?"})
+    begun = ramesh.begin()
+    db.expire_all()
+    assert db.get(Call, ramesh.call).asked_by_manager
+    late = ramesh.say("हाँ", heard=greeting)
+    assert late["late"] and late["reply"] == begun["reply"]
+    db.expire_all()
+    assert db.exec(select(Answer)).one().said == ""
+
+
+def test_a_yes_from_before_the_roll_call_makes_nobody_safe(ramesh, db):
+    """It was said in the talk before. This one begins with "are you safe?"."""
+    before = ramesh.begin()["line"]
+    alert = Emergency(site_id=1, text="Fire on floor 2", texts={"hi-IN": "दूसरी मंज़िल पर आग"}, state="calling", started_at=FRIDAY)
+    db.add(alert)
+    db.flush()
+    db.add(EmergencyCall(emergency_id=alert.id, worker_id=1, language="hi-IN", status="no_answer"))
+    db.commit()
+    begun = ramesh.begin()
+    assert begun["question"] == "safe"
+    for late in (ramesh.say("हाँ", heard=before, **YES), ramesh.send(answer="yes", to="safe", heard=before).json()):
+        assert late["late"] and late["question"] == "safe" and late["reply"] == begun["reply"]
+    asked = db.exec(select(EmergencyCall)).one()
+    db.refresh(asked)
+    assert asked.answer != "safe"
+    ramesh.send(answer="yes", to="safe", heard=begun["line"])
+    db.refresh(asked)
+    assert asked.answer == "safe"
+
+
+def test_a_danger_that_waited_is_on_the_console_at_once(ramesh, sarvam, db):
+    greeting = ramesh.begin()["line"]
+    ramesh.say("आज पूरा दिन काम किया", FULL_DAY, attendance=0.95, heard=greeting)
+    asked = ramesh.say("बस, इतना ही")
+    turn = str(uuid4())
+    for _ in range(2):
+        late = ramesh.say("रेलिंग ढीली है", danger=0.95, turn_id=turn, heard=greeting)
+        assert late["late"] and late["danger"] and late["question"] == "all" and "112" in late["reply"].replace(" ", "")
+        assert late["reply"].endswith(asked["reply"])
+    [alert] = db.exec(select(Alert)).all()
+    assert (alert.said, alert.state, alert.worker_id) == ("रेलिंग ढीली है", "unconfirmed", 1)
+    # A word that plain code knows is enough when the model cannot be reached.
+    sarvam.fail_on = {"decide"}
+    assert ramesh.say("एक आदमी गिर गया", heard=greeting)["danger"]
+    assert db.exec(select(Alert).order_by(Alert.id.desc())).first().hurt
+    assert not ramesh.say("सीमेंट चाहिए", heard=greeting)["danger"]
+
+
+def test_an_older_answer_never_stands_beside_a_newer_question(ramesh, db):
+    """The answer got lost on the way, and something else was said before the same words were sent again."""
+    first, greeting = str(uuid4()), ramesh.begin()["line"]
+    heard = ramesh.say("रेलिंग टूटी है", safety=0.95, danger=0.95, turn_id=first, heard=greeting)
+    ramesh.send(answer="yes", to="danger", heard=heard["line"])
+    asked = ramesh.say("बस, इतना ही")
+    again = ramesh.send(first, heard=greeting).json()
+    assert (again["reply"], again["line"], again["question"]) == (asked["reply"], asked["line"], asked["question"])
 
 
 def test_a_no_takes_the_danger_back(ramesh, db):
