@@ -103,7 +103,19 @@ const once = (part, name, options) => new IntersectionObserver(([entry], watch) 
 }, options).observe(part);
 once(document.querySelector("[data-wall]"), "seen", { threshold: .35 });
 // These letters can make their part higher. That happens while it is still below, or what is read would move.
-addEventListener("scroll", () => document.querySelector(".tongues").classList.add("near"), { once: true });
+const tongues = document.querySelector(".tongues");
+addEventListener("scroll", () => tongues.classList.add("near"), { once: true });
+
+// With Back the page opens where it was left. That place is only right once these letters are there again.
+addEventListener("pagehide", () => history.replaceState({ ...history.state, y: scrollY }, ""));
+if (performance.getEntriesByType("navigation")[0]?.type === "back_forward" && history.state?.y > 0) {
+  let isTheirs = false;
+  for (const type of ["touchstart", "pointerdown", "wheel", "keydown"]) addEventListener(type, () => (isTheirs = true), { once: true, passive: true });
+  const goBack = () => isTheirs || scrollTo({ top: history.state.y, behavior: "instant" });
+  tongues.classList.add("near");
+  goBack();
+  addEventListener("load", () => document.fonts.ready.then(goBack));
+}
 
 // A link that takes longer than half a second says that it is opening.
 document.addEventListener("click", (event) => {

@@ -92,14 +92,31 @@ def test_back_opens_the_start_page_where_it_was_left(phone, link):
     phone.goto("/today")
     phone.goto("/")
     at = phone.locator(f"main > section:not(.first) a[href='{link}']").first
+    # The letters of the languages come with the first scroll. Nobody is further down before they are there.
+    letters = "new Promise((done) => setTimeout(done, 300)).then(() => document.fonts.ready).then(() => true)"
+    phone.evaluate("scrollTo(0, 300)")
+    phone.evaluate(letters)
     at.evaluate("(one) => scrollTo(0, one.getBoundingClientRect().top + scrollY - 200)")
     before = phone.evaluate(READING)
     at.click()
     phone.wait_for_url(f"**{link}")
     phone.go_back()
     phone.wait_for_timeout(500)
+    phone.evaluate(letters)
     after = phone.evaluate(READING)
     assert after[0] == before[0] and abs(after[1] - before[1]) < 30
+
+
+def test_back_finds_the_place_on_a_slow_phone_with_a_wide_font(phone, browser):
+    """There the names of the languages need more rows until their own letters come, and the page is drawn before that."""
+    def wider(route):
+        answer = route.fetch()
+        route.fulfill(response=answer, body=answer.text() + ".tongues:not(.near) li { letter-spacing: .4em }")
+
+    phone.context.route("**/start.css*", wider)
+    if browser.browser_type.name == "chromium":
+        phone.context.new_cdp_session(phone).send("Emulation.setCPUThrottlingRate", {"rate": 6})
+    test_back_opens_the_start_page_where_it_was_left(phone, "/today")
 
 
 # Every line of the page that can be seen, with its place.
