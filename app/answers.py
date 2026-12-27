@@ -31,7 +31,7 @@ KINDS = {"approved": ("Approved", "good"), "refused": ("Refused", "off"), "quest
 UNHEARD = ("hung_up", "busy", "no_answer", "failed", "other_person", "not_proven", "over_limit", "too_old", "no_consent", "no_calls", "not_on_test_list")
 REASONS = {
     "no_consent": "This worker has not agreed to calls. Tick it on their page once they agree.",
-    "no_calls": "This worker asked for no more calls. On their page you can switch calls on again, after asking them.",
+    "no_calls": "This worker asked for no more calls. Only the manager can switch them on again, on the worker's page, after asking them.",
     "sample": "This is a sample number, so it is never called.",
     "not_on_test_list": "Test mode: this number is not on the test list, so it is not called.",
     "not_set_up": "Calling back is not set up.",

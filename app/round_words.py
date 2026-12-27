@@ -1,14 +1,15 @@
 """What the agent says when it gives out work and asks how far it is, and what workers answer. One file for each language.
 
 Every answer has its English and what it `is`. One marked as a trap sounds like done, and is not.
+The ones that the demo offers have their Hindi beside them where it is not the same as the Hindi answer of this kind.
 """
 
 import tomllib
 import unicodedata
 from pathlib import Path
 
-from app.languages import ENGLISH
-from app.site_words import item_named, plain_words
+from app.languages import HINDI
+from app.site_words import plain_words
 
 FILES = Path(__file__).resolve().parent / "words" / "work_round"
 NOT_DONE = tomllib.loads((FILES.parent / "not_done.toml").read_text("utf-8"))
@@ -25,11 +26,13 @@ def as_words(said: str) -> str:
 
 
 def sounds_unsure(said: str, language: str) -> bool:
-    """Almost, not, half, tomorrow or a question. English words count in every language."""
-    listed = {*NOT_DONE[language], *NOT_DONE[ENGLISH]}
+    """Almost, not, half, tomorrow or a question. People mix languages, so all lists count, but very short words only in their own."""
+    listed = {word for code, words in NOT_DONE.items() for word in words if code == language or len(word) > 2}
     return "?" in said or any(word == one or (len(one) > 2 and word.startswith(one)) for word in plain_words(said) for one in listed)
 
 
+# The kinds of answers that the demo offers.
+OFFERED = ("done", "half", "stuck", "danger", "no_calls")
 KNOWN = {as_words(one["says"]): one for words in WORDS.values() for one in words["answers"]}
 
 
@@ -54,6 +57,11 @@ def known(said: str) -> dict | None:
     return {"is": "no_calls", "english": "Do not call me."} if asks_for_no_calls(said) else None
 
 
+def is_no_calls(said: str) -> bool:
+    one = known(said)
+    return one is not None and one["is"] == "no_calls"
+
+
 def english_of(said: str) -> str:
     """The English of an answer, if all of its parts are known."""
     parts = [known(part) for part in said.split(" / ")]
@@ -61,6 +69,18 @@ def english_of(said: str) -> str:
 
 
 def ready(language: str, kind: str) -> dict:
-    """An answer of this kind for the demo. Half of the work is done, and a material is missing."""
-    answers = [one for one in WORDS[language]["answers"] if one["is"] == kind]
-    return next((one for one in answers if item_named(one["says"])), answers[0]) if kind == "half" else answers[0]
+    """An answer of this kind for the demo. In the one for half of the work the cement ran out."""
+    return next(one for one in WORDS[language]["answers"] if one["is"] == kind and (kind != "half" or "cement" in one["english"]))
+
+
+def ready_in_hindi(language: str, kind: str) -> str:
+    return ready(language, kind).get("hindi") or ready(HINDI, kind)["says"]
+
+
+IN_HINDI = {as_words(ready(language, kind)["says"]): ready_in_hindi(language, kind) for language in WORDS for kind in OFFERED}
+
+
+def hindi_of(said: str) -> str:
+    """The Hindi of the ready answers, also of two calls one after the other."""
+    parts = [IN_HINDI.get(as_words(part), "") for part in said.split(" / ")]
+    return " / ".join(parts) if all(parts) else ""

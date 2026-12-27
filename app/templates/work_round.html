@@ -5,7 +5,11 @@
 {% block main %}
 {{ ui.header("Work round", "The agent tells each worker their task, and calls once more to ask how far it is. Nothing counts as done before the worker says so.") }}
 <div class="mb-4 flex flex-wrap gap-2">{% for other, label in days %}<a href="/work-round?day={{ other }}" {% if other == day %}aria-current="true"{% endif %} class="chip">{{ label }}, {{ other.strftime("%d %b") }}</a>{% endfor %}</div>
-{% if demo %}<p class="notice-warn mb-4">No phone rings in this demo. Tap Play the worker, and answer as the worker would.</p>
+{% if was_saved %}<p class="mb-4 rounded-lg bg-good-soft px-4 py-3 text-sm text-good" role="status">Saved. They can hear it in their language.</p>{% endif %}
+{% if not is_today %}<p class="mb-4 text-sm text-muted">Calls are only about the work of today.</p>
+{% elif demo %}{# Whoever has heard the task already is asked how far it is. #}{% set can_play = rows | selectattr("can_call") | list %}{% set first = can_play | selectattr("call") | first or can_play | first %}
+<div class="notice-warn mb-4 flex flex-wrap items-center gap-3"><p>No phone rings in this demo. Tap Play the worker, and answer as the worker would.</p>
+{% if first and request.state.can_edit %}<form method="post" action="/work-round/{{ first.task.id }}/call" data-busy="One moment"><button class="button-quiet">{{ icon("phone") }}<span>Play</span> <span>{{ first.worker.name }}</span></button></form>{% endif %}</div>
 {% elif not is_on %}<p class="notice-warn mb-4">Calls for the work round are switched off. The list shows what the plan and the workers' own calls say.</p>
 {% elif test_numbers is not none %}<p class="notice-warn mb-4">Test mode: only the numbers on the test list are called.</p>
 {% else %}<p class="mb-4 text-sm text-muted">Everyone with an open task is asked by phone from {{ asks_at }} on.</p>{% endif %}

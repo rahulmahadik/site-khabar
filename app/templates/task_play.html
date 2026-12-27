@@ -35,6 +35,6 @@
   </section>
   {% if not ringing %}<p class="mt-4 text-center text-sm"><span class="tag {{ tone[status[1]] }}">{{ status[0] }}</span></p>{% endif %}
   {% if again %}<form method="post" action="/work-round/{{ line_id }}/call" class="mt-4"><button class="button-quiet w-full">Play the second call</button></form>{% endif %}
-  <a href="{{ back }}" class="button-quiet mt-4 w-full">See it on the work round</a>
+  {% if not is_on %}<a href="{{ back }}" class="button-quiet mt-4 w-full">See it on the work round</a>{% endif %}
 </div>
 {% endblock %}

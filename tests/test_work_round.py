@@ -10,14 +10,14 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app import giving_work, round_words, task_call, work_round
+from app import call_back, giving_work, round_words, task_call, work_round
 from app.config import SITE_TIMEZONE, Settings
 from app.demo import make_demo
 from app.deps import site_now
 from app.languages import LANGUAGES, say
 from app.models import Alert, Answer, Change, Emergency, PlanLine, Report, Site, TaskCall, Worker
 from app.old_records import remove_old
-from app.outbound import Outbound
+from app.outbound import CallsNotSent, Outbound
 from app.pins import set_pin
 from app.samples import SAYINGS
 from app.watch import look
@@ -179,6 +179,23 @@ def test_words_that_only_sound_like_done(language):
 @pytest.mark.parametrize(("language", "said"), [("ta-IN", "இன்னும் முடியல."), ("ml-IN", "ഇതുവരെ തീർന്നിട്ടില്ല."), ("hi-IN", "Work almost finished है")])
 def test_not_finished_yet(language, said):
     assert round_words.sounds_unsure(said, language)
+
+
+def test_every_ready_answer_says_what_its_label_says():
+    for language in LANGUAGES:
+        half, stuck = (round_words.ready(language, kind) for kind in ("half", "stuck"))
+        assert "cement" in half["english"] and "sand" in half["english"] + stuck["english"].lower()
+        # Without a model the material is still found in them.
+        assert task_call.material_word(half["says"])[0] == "Cement", language
+        assert task_call.material_word(stuck["says"])[0] == "Sand", language
+
+
+@pytest.mark.parametrize("said", [
+    "काम हो जायगा", "शाम तक कर दूँगा", "काम हो रहा है", "काम चल रहा है", "काम पूरा होने वाला है", "शायद हो गया", "सुनीता ने कर दिया",
+    "ho gaya kya", "ho jayega", "thoda baki hai", "কাজ হয়ে যাবে",
+])
+def test_words_that_only_sound_like_done_in_the_language_of_somebody_else(said):
+    assert round_words.sounds_unsure(said, "hi-IN")
 
 
 # The list
@@ -360,6 +377,50 @@ def test_what_the_form_must_not_do(work, client):
     assert client.post("/work-round", data={"pending": good}).status_code == 403
 
 
+def test_what_is_read_back_and_what_is_saved_have_the_same_numbers(work):
+    """With two workers a model can swap the numbers, and both of them were said."""
+    said = "रमेश 20 बोरी लाएगा और सुनीता 30 बोरी लाएगी"
+    swapped = work.gives(said, ("रमेश", "Ramesh", "", "20 बोरी लाना", "Bring 30 bags"), ("सुनीता", "Sunita", "", "30 बोरी लाना", "Bring 30 bags"))
+    left_out = work.gives("रमेश 20 बोरी लाएगा", ("रमेश", "Ramesh", "", "20 बोरी लाना", "Bring bags"))
+    for page in (swapped, left_out):
+        assert round_words.line("hi-IN", "give_number") in page and kept(page)["pending"] == ""
+    right = work.gives(said, ("रमेश", "Ramesh", "", "20 बोरी लाना", "Bring 20 bags"), ("सुनीता", "Sunita", "", "30 बोरी लाना", "Bring 30 bags"))
+    assert len(json.loads(kept(right)["pending"])) == 2
+
+
+@pytest.mark.parametrize("name", [("रमेश राव", "Ramesh Rao"), ("रमेश", "Ramesh Rao")])
+def test_a_surname_that_nobody_said_does_not_choose_the_worker(work, name):
+    work.adds("Ramesh Rao", 2030, "+15550102030", text=None)
+    page = work.gives("रमेश पुट्टी लगाएगा", (*name, "", "पुट्टी लगाना", "Putty"))
+    assert kept(page)["pending"] == "" and round_words.line("hi-IN", "give_which", name=name[0]) in page
+    page = work.gives("रमेश राव पुट्टी लगाएगा", ("रमेश राव", "Ramesh Rao", "", "पुट्टी लगाना", "Putty"))
+    assert "Ramesh Rao: पुट्टी लगाना" in page
+
+
+def test_the_number_of_a_room_is_no_worker(work):
+    page = work.gives("कमरा 1002 में पुट्टी लगानी है", ("", "", "1002", "कमरा 1002 में पुट्टी", "Putty, room 1002"))
+    assert round_words.line("hi-IN", "give_nobody") in page and kept(page)["pending"] == ""
+    page = work.gives("1002 पुट्टी लगाएगी", ("", "", "1002", "पुट्टी लगाना", "Putty"))
+    assert json.loads(kept(page)["pending"])[0]["worker"] == 2
+
+
+def test_nothing_is_cut_off_in_silence(work):
+    long = ("रमेश", "Ramesh", "", "ईंट ले जाना", "Carry the bricks to the upper floor and stack them beside the lift, " * 2)
+    page = work.gives("रमेश ईंट ले जाएगा और तार हटाएगा", long, ("रमेश", "Ramesh", "", "तार हटाना", "Remove the open wire near the stairs first, and after that clean the place"))
+    assert round_words.line("hi-IN", "give_too_long") in page and kept(page)["pending"] == ""
+
+
+def test_one_worker_twice_in_the_form(work, client):
+    one = {"worker": 1, "said": "x", "english": "y", "old": ""}
+    assert client.post("/work-round", data={"pending": json.dumps([one, one])}).status_code == 422
+
+
+def test_after_the_tap_it_says_that_it_is_saved(work, client):
+    pending = kept(work.gives(BOTH, RAMESH, SUNITA))["pending"]
+    assert "Saved. They can hear it in their language." in client.post("/work-round", data={"pending": pending}).text
+    assert "Saved. They can hear it" not in work.page
+
+
 # The two calls
 
 
@@ -456,7 +517,153 @@ def test_a_task_that_changes_while_a_call_waits(work, client, phones):
     assert not phones.calls
 
 
+def test_a_tap_while_the_second_call_is_sent_brings_no_third(work, phones, engine, monkeypatch):
+    """The tap reads the call, the half-minute job rings, and only then the tap is written."""
+    work.presses()
+    work.ends("no_answer")
+    work.at(on_day(16))
+    may_ring, rung = task_call.may_ring, []
+
+    def and_then_it_rings(task, call):
+        allowed = may_ring(task, call)
+        if not rung:
+            rung.append(True)
+            task_call.place_calls(engine, phones, on_day(16))
+        return allowed
+
+    monkeypatch.setattr(task_call, "may_ring", and_then_it_rings)
+    with Session(engine) as session:
+        task_call.press(session, session.exec(select(PlanLine).where(PlanLine.worker_id == work.asha)).one(), on_day(16), "Manager", "")
+    monkeypatch.setattr(task_call, "may_ring", may_ring)
+    assert work.call().status == "calling"
+    work.ends("no_answer")
+    for hour in (17, 18, 19):
+        work.wait_until(on_day(hour))
+    assert len(work.rung) == 2 and len(work.call().tries) == 2
+
+
+def test_whatever_waits_after_two_calls_is_not_rung(work, db):
+    db.add(TaskCall(worker_id=work.asha, day=TODAY, text=TASK, language="hi-IN", status="waiting", asked_at=FRIDAY, tries=[{"at": FRIDAY.isoformat(), "result": "busy"}] * 2))
+    db.commit()
+    work.wait_until(on_day(16))
+    assert work.rung == []
+
+
+def test_a_talk_without_an_end_does_not_block_the_line(work, phones, db):
+    """The work round is switched off after it, or the app did not run for two days."""
+    work.presses()
+    work.proves()
+    db.expire_all()
+    assert call_back.is_line_busy(db, phones, work.now)
+    phones.goes_round = False
+    work.wait_until(on_day(9, day=28))
+    db.expire_all()
+    assert not call_back.is_line_busy(db, phones, work.now)
+
+
+def test_stuck_is_asked_again_if_the_second_call_could_not_be_sent(work, phones, monkeypatch):
+    work.presses()
+    work.proves()
+    work.says("मिक्सर ख़राब है", state={"stuck": 0.95}, why=0.9)
+    work.ends()
+    with monkeypatch.context() as broken:
+        broken.setattr(phones, "call", lambda *_, **__: (_ for _ in ()).throw(CallsNotSent()))
+        work.wait_until(on_day(16))
+    assert work.call().status == "not_sent" and "Call now" in on_the_page(work.page)
+    work.wait(15)
+    assert len(work.rung) == 2
+
+
 # What counts as an answer
+
+
+@pytest.mark.parametrize(("script", "shown"), [({}, "Not asked yet"), ({"state": {"half": 0.9}}, "Half done"), ({"state": {"not_started": 0.9}}, "Not started"), ({"why": 0.9}, "To check")])
+def test_words_after_the_first_call_are_kept(work, script, shown):
+    work.presses()
+    work.proves()
+    assert work.says("यह काम मेरे बस का नहीं, सुनीता को दे दो", **script) == ("done", round_words.line("hi-IN", "tell_bye"))
+    work.ends()
+    row = on_the_page(work.page)
+    assert shown in row and "सुनीता को दे दो" in row
+    # They are still asked in the afternoon.
+    work.wait_until(on_day(16))
+    assert len(work.rung) == 2
+
+
+def test_words_after_the_first_call_while_sarvam_is_away(work, sarvam):
+    work.presses()
+    work.proves()
+    sarvam.fail_on = {"decide"}
+    work.says("सीढ़ी टूट गई है, ऊपर नहीं जा सकता")
+    row = on_the_page(work.page)
+    assert "To check" in row and "सीढ़ी टूट गई है" in row
+
+
+def test_a_thank_you_is_no_news(work):
+    work.presses()
+    work.proves()
+    work.says(SAYINGS["thanks"]["words"]["hi-IN"])
+    assert (work.call().state, work.call().said) == ("", "")
+
+
+def test_all_of_it_is_there_is_no_finished_work(work):
+    """The first call asks if they have everything they need."""
+    work.presses()
+    work.proves()
+    assert work.says("हाँ, सब हो गया", state={"done": 0.9}) == ("ask", round_words.line("hi-IN", "again"))
+    assert work.line().done_at is None
+    assert work.says("काम पूरा हो गया", state={"done": 0.9}) == ("done", last("done"))
+    assert work.line().done_at
+
+
+def test_silence_leaves_what_they_said_before(work):
+    work.presses()
+    work.proves()
+    work.says("मिक्सर ख़राब है", state={"stuck": 0.95}, why=0.9)
+    work.ends()
+    work.wait_until(on_day(16))
+    work.proves()
+    work.says("")
+    assert work.says("") == ("done", say("hi-IN", "goodbye", who=""))
+    work.ends()
+    assert work.call().state == "stuck"
+
+
+def test_a_task_that_changes_during_the_talk(work, client, db):
+    work.is_asked()
+    client.post("/plan", data={f"work-{work.asha}": "Clean the roof"})
+    assert work.says("काम पूरा हो गया", state={"done": 0.95}) == ("done", say("hi-IN", "goodbye", who=""))
+    assert work.line().done_at is None
+    assert not [change for change in db.exec(select(Change)) if "said that their work is done" in change.what]
+
+
+def test_a_tick_after_it_was_opened_again_is_a_tick(work, client):
+    work.is_asked()
+    work.says("काम पूरा हो गया", state={"done": 0.95})
+    work.ends()
+    work.at(on_day(17))
+    for done in ("false", "true"):
+        client.post(f"/plan/{work.line().id}/done", data={"done": done})
+    assert "Ticked by the supervisor" in on_the_page(work.page)
+
+
+def test_a_danger_told_while_the_model_thinks_goes_first(work, sarvam, monkeypatch):
+    work.is_asked()
+    decide, told = sarvam.decide, []
+
+    def and_a_danger(state, questions):
+        if not told:
+            told.append(True)
+            work.says("ऊपर तार खुला है", danger=0.95)
+            sarvam.script = {"state": {"done": 0.95}}
+        return decide(state, questions)
+
+    monkeypatch.setattr(sarvam, "decide", and_a_danger)
+    status, line = work.says("काम पूरा हो गया", state={"done": 0.95})
+    assert status == "ask" and "तार खुला है" in line
+    call = work.call()
+    assert "तार" in call.said and "काम पूरा" in call.said and call.state == "stuck" and call.danger
+    assert work.line().done_at is None
 
 
 @pytest.mark.parametrize(
@@ -577,6 +784,32 @@ def test_without_a_yes_no_material_is_asked_for(work, sarvam, answer):
     assert requests_of(work) == [] and work.call().state == "stuck"
 
 
+def test_what_else_is_said_to_the_offer_is_kept(work, sarvam):
+    work.is_asked()
+    sarvam.records = [{"items": [CEMENT]}]
+    work.says("सीमेंट ख़त्म हो गया", state={"stuck": 0.9}, material=0.9)
+    assert work.says("नहीं, सीमेंट मिल गया, अब पानी नहीं आ रहा", answer={"no": 0.9}) == ("done", last("material_not_asked"))
+    assert "पानी" in work.call().said and requests_of(work) == []
+
+
+def test_the_amount_beside_a_yes_is_in_the_request(work, sarvam):
+    work.is_asked()
+    sarvam.records = [{"items": [CEMENT]}]
+    work.says("सीमेंट ख़त्म हो गया", state={"stuck": 0.9}, material=0.9)
+    assert work.says("हाँ, पचास बोरी", answer={"yes": 0.95}) == ("done", last("material_asked", what="सीमेंट"))
+    (report,) = requests_of(work)
+    assert "पचास बोरी" in report.summary and "पचास बोरी" in report.summary_en and not report.quantity
+    assert "पचास बोरी" in work.call().said
+
+
+def test_a_danger_that_only_the_model_knows_before_the_id(work, db):
+    work.presses()
+    assert work.says("मज़दूर मचान से लटका हुआ है", danger=0.97, hurt=0.97) == ("done", say("hi-IN", "hurt_to_check"))
+    alert = db.exec(select(Alert)).one()
+    assert (alert.state, alert.hurt) == ("unconfirmed", True)
+    assert SPOKEN not in say("hi-IN", "hurt_to_check")
+
+
 def test_a_danger_goes_first(work, db):
     work.is_asked()
     status, line = work.says("आधा हुआ है, और यहाँ तार खुला है", state={"half": 0.9}, danger=0.95)
@@ -666,6 +899,45 @@ def test_do_not_call_me_in_the_middle_ends_every_call(work, client, db):
     client.post(f"/workers/{work.asha}/calls-again")
     work.wait_until(on_day(18))
     assert len(work.rung) == 3
+
+
+@pytest.mark.parametrize(("said", "script", "state"), [
+    ("काम पूरा हो गया, अब मुझे फ़ोन मत करना", {"state": {"done": 0.98}}, "done"),
+    ("मिक्सर ख़राब है, काम रुका है, अब मुझे फ़ोन मत करना", {"state": {"stuck": 0.98}}, "stuck"),
+])
+def test_how_far_it_is_beside_do_not_call_me(work, said, script, state):
+    work.is_asked()
+    assert work.says(said, **script, no_calls=0.97) == ("done", last("no_calls"))
+    work.ends()
+    assert (work.call().state, work.call().said) == (state, said)
+    assert bool(work.line().done_at) == (state == "done")
+
+
+@pytest.mark.parametrize("first", ["यहाँ तार खुला है, और मुझे फ़ोन मत करना", "यहाँ तार खुला है"])
+def test_do_not_call_me_beside_a_danger(work, db, first):
+    """The danger is asked about first, and the wish is not forgotten."""
+    work.presses()
+    work.proves()
+    status, line = work.says(first, danger=0.95, no_calls=0.97 if "फ़ोन" in first else 0)
+    assert status == "ask" and "तार खुला है" in line
+    if "फ़ोन" not in first:
+        assert work.says("कृपया मुझे दोबारा फ़ोन मत कीजिए।")[0] == "ask"
+    status, line = work.says(YES)
+    assert status == "done" and line.endswith(round_words.line("hi-IN", "no_calls"))
+    work.ends()
+    work.wait_until(on_day(16))
+    db.expire_all()
+    assert db.get(Worker, work.asha).no_calls and work.rung.count(ASHA) == 1
+    assert db.exec(select(Alert)).one().state == "live"
+
+
+def test_do_not_call_me_after_the_goodbye(work, db):
+    work.presses()
+    work.proves()
+    work.says("धन्यवाद")
+    assert work.says("मुझे फ़ोन मत करना") == ("done", last("no_calls"))
+    db.expire_all()
+    assert db.get(Worker, work.asha).no_calls
 
 
 def test_do_not_call_me_stops_what_waits(work, client, db):
@@ -878,6 +1150,75 @@ def test_a_visitor_plays_both_calls(demo):
     assert "Half done" in demo.get("/work-round").text
 
 
+@pytest.mark.parametrize("talks", [False, True])
+def test_a_call_that_was_left_can_be_gone_on_with(demo, talks):
+    path = playing(demo, "Kamla Sahu")
+    page = plays(demo, path, act="pick_up") if talks else demo.get(f"{path}/play").text
+    assert "See it on the work round" not in page
+    row = next(row for row in re.findall(r"<tr>.*?</tr>", demo.get("/work-round").text, re.S) if f'href="{path}/play"' in row)
+    assert "Go on with the call" in row and "Kamla Sahu" in row
+    assert ("Hang up" if talks else "Pick up") in demo.get(f"{path}/play").text
+    assert "See it on the work round" in plays(demo, path, act="hang_up" if talks else "busy")
+    assert "Go on with the call" not in demo.get("/work-round").text
+
+
+def test_words_in_the_first_played_call_are_on_the_list(demo):
+    path = playing(demo, "Kamla Sahu")
+    page = plays(demo, path, act="pick_up")
+    plays(demo, path, re.findall(r'name="words" value="([^"]+)"', page)[0])
+    plays(demo, path, "मेरे पास सीढ़ी नहीं है")
+    row = on_the_page(unescape(demo.get("/work-round").text), "Kamla Sahu")
+    assert "To check" in row and "सीढ़ी नहीं है" in row
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+def test_a_played_danger_can_be_read_in_english_and_in_hindi(demo, language):
+    """Bikash speaks Bengali. The same words stand on Today, and most visitors cannot read them."""
+    demo.post("/work-round/turns", data={"turn_id": str(uuid4()), "words": EXAMPLE["en-IN"]})
+    path = playing(demo, "Bikash Mondal")
+    page = plays(demo, path, act="pick_up")
+    plays(demo, path, re.findall(r'name="words" value="([^"]+)"', page)[0])
+    danger = round_words.ready("bn-IN", "danger")
+    plays(demo, path, danger["says"])
+    plays(demo, path, SAYINGS["yes"]["words"]["bn-IN"])
+    if language == "hi":
+        demo.post("/language", data={"language": "hi"})
+    for page in ("/today", "/work-round"):
+        text = unescape(demo.get(page).text)
+        assert (danger["english"] if language == "en" else round_words.ready("hi-IN", "danger")["says"]) in text
+        assert language == "en" or danger["english"] not in text
+
+
+def test_the_words_of_two_calls_are_read_in_hindi(demo):
+    said = " / ".join(round_words.ready("bn-IN", kind)["says"] for kind in ("stuck", "danger"))
+    assert round_words.hindi_of(said) == " / ".join(round_words.ready("hi-IN", kind)["says"] for kind in ("stuck", "danger"))
+    with Session(demo.app.state.engine) as session:
+        today = max(session.exec(select(TaskCall.day)))
+        task = session.exec(select(PlanLine).where(PlanLine.worker_id == 4, PlanLine.day == today)).one()
+        session.add(TaskCall(worker_id=4, day=today, text=task.text, language="bn-IN", said=said, state="stuck"))
+        session.commit()
+    demo.post("/language", data={"language": "hi"})
+    assert round_words.hindi_of(said) in unescape(demo.get("/work-round").text)
+
+
+def test_the_sand_that_ran_out_is_offered_in_bengali(demo):
+    path = playing(demo, "Bikash Mondal")
+    page = plays(demo, path, act="pick_up")
+    plays(demo, path, re.findall(r'name="words" value="([^"]+)"', page)[0])
+    assert round_words.line("bn-IN", "offer_material", what="বালি") in plays(demo, path, round_words.ready("bn-IN", "stuck")["says"])
+
+
+def test_only_today_can_be_played(demo):
+    page = unescape(demo.get("/work-round").text)
+    assert "No phone rings in this demo" in page and re.search(r'notice-warn.*?action="/work-round/\d+/call".*?<span>Imran Ali</span>', page, re.S)
+    days = re.findall(r'href="(/work-round\?day=[^"]+)"', page)
+    for day in (days[0], days[-1]):
+        other = unescape(demo.get(day).text)
+        assert "No phone rings in this demo" not in other and "Calls are only about the work of today." in other
+    yesterday = unescape(demo.get(days[0]).text)
+    assert re.search(r"\d+ were ticked by the supervisor\.", yesterday) and not re.search(r">Done</dt><dd[^>]*>0<", yesterday)
+
+
 def test_the_demo_never_reaches_a_phone(demo, engine):
     playing(demo, "Kamla Sahu")
     state = demo.app.state
@@ -975,7 +1316,7 @@ def test_everything_is_in_hindi(work, client, db, phones, sarvam):
 def test_the_played_call_is_in_hindi(demo):
     demo.post("/language", data={"language": "hi"})
     page = demo.get("/work-round").text
-    path = re.search(r'action="(/work-round/\d+)/call"', page)[1]
+    path = re.search(r'action="(/work-round/\d+)/call"', page.partition("<table")[2])[1]
     pages = [page, demo.post(f"{path}/call").text, plays(demo, path, act="no_answer"), demo.post(f"{path}/call").text, plays(demo, path, act="pick_up")]
     with Session(demo.app.state.engine) as session:
         known = words_of_people(session)

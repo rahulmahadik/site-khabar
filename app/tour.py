@@ -11,6 +11,7 @@ STEPS = [
     ("/attendance", "Attendance fills itself as workers speak. Below it is who came late and who missed the vehicle. Tap any day to correct it."),
     ("/wages", "Wages are added up from the attendance. Each worker has a payslip to print."),
     ("/reports", "The supervisor spoke for half a minute. It became work done, people and what is stuck."),
+    ("/work-round", "The supervisor says once who does what. The agent tells each worker, and later asks how far it is. Tap Play the worker and answer as they would."),
     ("/ask-suppliers", "A worker needs cement. Choose suppliers, and the agent asks each one for stock, price and day. You pick, and only then it is ordered. No phone rings here."),
     ("/sales", "Buyers ask about a flat in their own language too. After one yes the enquiry is here, with site visits, partners and advertisements."),
     ("/announcements", "Say it once. Each worker hears it in their own language at the start of their next call, and this page shows who has heard it."),

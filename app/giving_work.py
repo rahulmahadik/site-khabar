@@ -90,6 +90,18 @@ def was_said(name: str, said: str) -> bool:
     return bool(first) and any(spoken.startswith(first) or is_alike(first, spoken) for spoken in plain_words(said))
 
 
+def names_said(one: GivenTask, said: str) -> set[str]:
+    """The name in both spellings, without a surname that nobody said. With two of one first name that has to be asked."""
+    if not was_said(one.worker, said):
+        return set()
+    written, english = plain_words(one.worker), plain_words(one.worker_en)
+    if len(english) != len(written):
+        # They cannot be compared word by word, so only the first one counts.
+        english = [*english[:1], *[""] * (len(written) - 1)]
+    both = [pair for pair in zip(written, english, strict=True) if was_said(pair[0], said)]
+    return {sound(" ".join(name)) for name in zip(*both, strict=True)} - {""}
+
+
 def called(worker: Worker, names: set[str]) -> bool:
     """Every word of the name that was said is in the name of this worker."""
     own = set(sound(worker.name).split())
@@ -99,9 +111,10 @@ def called(worker: Worker, names: set[str]) -> bool:
 def find_worker(session: Session, one: GivenTask, said: str) -> tuple[Worker | None, str, str]:
     """The worker, or what to ask and about which name. Only approved workers who are on this site."""
     here = session.exec(rules.working().order_by(Worker.number)).all()
-    names = {sound(name) for name in (one.worker, one.worker_en)} - {""} if was_said(one.worker, said) else set()
+    names = names_said(one, said)
     number = one.employee_id if one.employee_id in digit_runs(said) else ""
-    if not names and not number:
+    if not names and (not number or number in digit_runs(f"{one.task} {one.task_en}")):
+        # Without a name, a number in the task is a room or an amount.
         return None, "give_nobody", ""
     if number:
         with_it = {worker.id for worker in with_number(session, number)}
@@ -121,8 +134,12 @@ def say_worker(session: Session, worker: Worker) -> str:
     return f"{worker.name}, {worker.number}" if len(same) > 1 else worker.name
 
 
-def short(work: str) -> str:
-    return re.sub(r"\s+", " ", work).strip(" .।,")[:MAX_WORK]
+def tidy(work: str) -> str:
+    return re.sub(r"\s+", " ", work).strip(" .।,")
+
+
+def same_numbers(one: str, other: str) -> bool:
+    return bool(with_the_same_numbers(one, other) and with_the_same_numbers(other, one))
 
 
 def understand(session: Session, shape: GivenWork, said: str, language: str, lines: dict[int, PlanLine]) -> Given:
@@ -132,17 +149,20 @@ def understand(session: Session, shape: GivenWork, said: str, language: str, lin
         worker, question, name = find_worker(session, one, said)
         if question:
             return Given(question=line(language, question, name=name))
-        task, english = short(one.task), short(one.task_en)
+        task, english = tidy(one.task), tidy(one.task_en)
         if not task or not english:
             return Given(question=line(language, "give_nobody"))
-        if not with_the_same_numbers(task, said) or not with_the_same_numbers(english, said):
+        # One of them is read back and the other one is saved, so they also have to agree with each other.
+        if not with_the_same_numbers(task, said) or not with_the_same_numbers(english, said) or not same_numbers(task, english):
             return Given(question=line(language, "give_number"))
         if worker.id in by_worker:
             # Two things for one worker are one line of the plan.
             before = by_worker[worker.id]
-            before.said, before.english = short(f"{before.said}, {task}"), short(f"{before.english}, {english}")
+            before.said, before.english = f"{before.said}, {task}", f"{before.english}, {english}"
             continue
         by_worker[worker.id] = Task(worker, task, english)
+    if any(max(len(task.said), len(task.english)) > MAX_WORK for task in by_worker.values()):
+        return Given(question=line(language, "give_too_long"))
     for task in by_worker.values():
         old = lines.get(task.worker.id)
         if old and old.text != task.english:

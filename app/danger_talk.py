@@ -268,8 +268,8 @@ def sounds_hurt(answers: dict | None, said: str) -> bool:
     return names_a_danger(said) if answers is None else answers.get("hurt", 0) >= LIKELY
 
 
-def keep_heard(session: Session, turn_id: str, call_id: str, phone: str, worker_id: int | None, said: str) -> None:
+def keep_heard(session: Session, turn_id: str, call_id: str, phone: str, worker_id: int | None, said: str, hurt: bool = False) -> None:
     """A danger in the words of a call that is over already. Nobody can be asked, so a person has to look."""
-    alert = records.raise_alert(session, turn_id, call_id, phone, worker_id, said, hurt=names_a_danger(said))
+    alert = records.raise_alert(session, turn_id, call_id, phone, worker_id, said, hurt=hurt or names_a_danger(said))
     alarms.leave_open(session, alert)
     session.commit()

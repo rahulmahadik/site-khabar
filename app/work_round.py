@@ -26,7 +26,7 @@ from app.models import PlanLine, Report, TaskCall, Worker
 from app.outbound import Outbound
 from app.pins import in_use
 from app.plan import lines_for, note_change, write_line
-from app.round_words import english_of, line, ready
+from app.round_words import english_of, hindi_of, line, ready
 from app.samples import SAYINGS
 from app.sarvam import Heard, Sarvam, SarvamUnavailable, hear_parts
 from app.site_words import plain_no, plain_yes
@@ -69,7 +69,8 @@ PENDING = TypeAdapter(Annotated[list[Pending], Field(max_length=60)])
 def state_of(task: PlanLine, call: TaskCall | None) -> str:
     """Done only by the worker's own words, in one of these calls or in a call of their own."""
     if task.done_at:
-        return DONE if task.done_in_call or (call and call.state == DONE) else TICKED
+        # A tick has another moment than the words, also if they had said it before.
+        return DONE if task.done_in_call or (call and call.state == DONE and call.said_at == task.done_at) else TICKED
     if call and call.state:
         # Somebody opened it again after a look.
         return TO_CHECK if call.state == DONE else call.state
@@ -109,6 +110,18 @@ def next_call(task: PlanLine, call: TaskCall | None, reason: str, outbound: Outb
     return "Will be asked in the afternoon." if not call_back.is_night(now) or not task_call.is_late(now, outbound.asks_at) else ""
 
 
+def can_be_called(request: Request, task: PlanLine, call: TaskCall | None, reason: str, outbound: Outbound, now: datetime) -> bool:
+    """Whether the button for a call stands beside this task."""
+    if reason or task.day != rules.site_day(now) or not task_call.may_ring(task, call):
+        return False
+    return request.app.state.demo or (outbound.goes_round and (not task_call.rests(call, now) or call.status == "not_sent"))
+
+
+def is_playing(call: TaskCall | None) -> bool:
+    """A call of the demo that the visitor has left. It can be gone on with."""
+    return call is not None and call.mode == "demo" and (call.status == "waiting" or call.step not in ("", "over"))
+
+
 def the_round(request: Request, session: Session, outbound: Outbound, now: datetime, day: date) -> dict:
     tasks, calls, today = lines_for(session, day), task_call.calls_on(session, day), rules.site_day(now)
     away, demo, rows = on_leave(session, day), request.app.state.demo, []
@@ -119,10 +132,10 @@ def the_round(request: Request, session: Session, outbound: Outbound, now: datet
         call = calls.get((worker.id, task.text))
         said, english, when = own_words(session, task, call)
         reason = reason_against(request, session, worker, outbound)
-        can_call = day == today and task_call.may_ring(task, call) and not reason and (demo or (outbound.goes_round and (not task_call.rests(call, now) or call.status == "not_sent")))
         rows.append({
             "worker": worker, "task": task, "call": call, "state": state_of(task, call), "when": when or (call and call.sent_at),
-            "words": request.state.reader.read(said, english, spoken=worker.language) if said else None, "can_call": can_call, "away": worker.id in away,
+            "words": request.state.reader.read(said, english, spoken=worker.language, known=hindi_of) if said else None, "away": worker.id in away,
+            "can_call": can_be_called(request, task, call, reason, outbound, now), "playing": demo and day == today and is_playing(call),
             "next": next_call(task, call, reason, outbound, now, worker.id in away, is_full) if day == today else "",
         })
     order = list(STATES)
@@ -130,7 +143,7 @@ def the_round(request: Request, session: Session, outbound: Outbound, now: datet
     counts = {state: sum(row["state"] == state for row in rows) for state in STATES}
     return {
         "rows": rows, "states": STATES, "totals": [(STATES[state][0], counts[state]) for state in COUNTED],
-        "others": len(rows) - sum(counts[state] for state in COUNTED), "ended": task_call.STATUS, "day": day, "demo": demo,
+        "ticked": counts[TICKED], "others": counts[TO_CHECK] + counts[OPEN], "is_today": day == today, "ended": task_call.STATUS, "day": day, "demo": demo,
         "day_zone": SITE_TIMEZONE, "days": [(today - timedelta(days=1), "Yesterday"), (today, "Today"), (today + timedelta(days=1), "Tomorrow")],
         "can_give": request.state.can_edit and day >= today, "is_on": demo or outbound.goes_round,
         "asks_at": clock(outbound.asks_at) if outbound.goes_round else "", "test_numbers": None if demo else outbound.test_numbers,
@@ -138,9 +151,9 @@ def the_round(request: Request, session: Session, outbound: Outbound, now: datet
 
 
 @router.get("")
-def round_page(request: Request, session: Db, sarvam: Voice, outbound: Phones, now: Now, day: date | None = None):
+def round_page(request: Request, session: Db, sarvam: Voice, outbound: Phones, now: Now, day: date | None = None, saved: bool = False):
     page = the_round(request, session, outbound, now, day or rules.site_day(now))
-    return templates.TemplateResponse(request, "work_round.html", page | {"ready": sarvam.ready or request.app.state.demo, "example": giving_work.EXAMPLES})
+    return templates.TemplateResponse(request, "work_round.html", page | {"was_saved": saved, "ready": sarvam.ready or request.app.state.demo, "example": giving_work.EXAMPLES})
 
 
 # Giving work
@@ -150,9 +163,12 @@ def read_pending(given: str) -> list[Pending]:
     if not given:
         return []
     try:
-        return PENDING.validate_json(given)
+        pending = PENDING.validate_json(given)
     except ValidationError:
-        raise HTTPException(422, "Something in the form is not right") from None
+        pending = []
+    if not pending or len({one.worker for one in pending}) < len(pending):
+        raise HTTPException(422, "Something in the form is not right")
+    return pending
 
 
 def not_past(now: Now, day: Annotated[date | None, Form()] = None) -> date:
@@ -183,6 +199,7 @@ def save(session: Db, sarvam: Voice, who: Who, day: Day, pending: Annotated[str,
     """The yes with a tap."""
     if tasks := read_pending(pending):
         save_tasks(session, sarvam, who, day, tasks)
+        return RedirectResponse(f"/work-round?day={day}&saved=true", 303)
     return RedirectResponse(f"/work-round?day={day}", 303)
 
 
@@ -309,7 +326,7 @@ def play_page(request: Request, session: Db, sarvam: Voice, line_id: int, call: 
         "ready": ready_answers(call, worker) if talking else [], "asks_pin": call.step == "pin", "has_pin": in_use(session, worker),
         "status": task_call.STATUS[call.status], "back": f"/work-round?day={call.day}", "line_id": line_id,
         "again": task_call.may_ring(session.get(PlanLine, line_id), call) and not worker.no_calls and not talking,
-        "clips": speak_on_the_line(session, sarvam, lines[-1], call.language) if talking and lines and sarvam.ready else [],
+        "is_on": is_playing(call), "clips": speak_on_the_line(session, sarvam, lines[-1], call.language) if talking and lines and sarvam.ready else [],
     }
     return templates.TemplateResponse(request, "task_play.html", page)
 

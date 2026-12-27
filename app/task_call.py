@@ -8,7 +8,8 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from uuid import NAMESPACE_URL, uuid5
 
-from sqlmodel import Session, select, update
+from sqlalchemy.exc import IntegrityError
+from sqlmodel import Session, or_, select, update
 
 from app import alarms, alerting, call_back, records, rules
 from app.attendance import on_leave
@@ -16,10 +17,12 @@ from app.call_back import BY_AGENT, CALL_AGAIN_AFTER, LIKELY, MOST_TRIES, SURE
 from app.config import SITE_TIMEZONE
 from app.danger_talk import ANSWER_QUESTION as YES_OR_NO
 from app.danger_talk import DANGER_QUESTION, HURT_QUESTION, NOW_QUESTION, DangerTalk, is_danger, sounds_hurt
-from app.languages import names_a_danger, say
+from app.languages import ENGLISH, names_a_danger, say
 from app.models import Answer, PlanLine, Report, TaskCall, Turn, Worker
 from app.outbound import Outbound
-from app.round_words import known, line, sounds_unsure
+from app.report_lines import GOODS, named
+from app.round_words import as_words, is_no_calls, known, line, sounds_unsure
+from app.samples import SAYINGS
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.site_words import item_named, only_a_filler, plain_no, plain_words, plain_yes
 from app.topics import SHAPES, Material, instructions
@@ -32,6 +35,10 @@ LETTER = "T"
 ASK_AFTER = timedelta(hours=1)
 # After that the result of a call is lost, and the line is free for the next one.
 LONGEST_TALK = timedelta(minutes=10)
+# The ready answers that hold nothing to note, as a whole or only one half of them.
+POLITE = {as_words(part) for key in ("thanks", "yes", "no") for words in SAYINGS[key]["words"].values() for part in (words, *words.split(","))} | {"thanks"}
+# Building material that the list of items does not know in every language.
+MATERIAL = {"cement": "Cement", "sand": "Sand", "bricks": "Bricks", "steel": "Steel bars", "gravel": "Gravel"}
 STATUS = call_back.STATUS | {
     "told": ("Heard the task", "good"), "hung_up": ("Hung up", "bad"), "changed": ("The task changed during the call", "off"),
 }
@@ -71,6 +78,8 @@ class Heard:
     material: bool = False
     # They have said what stops the work.
     why: bool = False
+    # Something was said that a person should look at, because neither a model nor plain code could tell what it means.
+    unclear: bool = False
 
 
 def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
@@ -81,23 +90,31 @@ def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
     except SarvamUnavailable:
         return stored(one, said, has_danger_words)
     state = next((state for state, chance in answers["state"].items() if chance >= SURE and state != "unclear"), "")
-    # Words that only sound like it are no finished task.
     # "The sand is finished" is not the work.
     is_material = answers["material"] >= LIKELY
-    if state == DONE and (sounds_unsure(said, language) or is_material or (one and one["is"] != DONE)):
+    # Words that only sound like it are no finished task.
+    unclear = state == DONE and bool(sounds_unsure(said, language) or is_material or (one and one["is"] != DONE))
+    if unclear:
         state = ""
     return Heard(
         state, has_danger_words or is_danger(answers), sounds_hurt(answers, said) or has_danger_words,
-        answers["no_calls"] >= SURE or bool(one and one["is"] == "no_calls"),
-        answers["again"] >= SURE, is_material, answers["why"] >= LIKELY,
+        answers["no_calls"] >= SURE or is_no_calls(said), answers["again"] >= SURE, is_material, answers["why"] >= LIKELY, unclear,
     )
 
 
 def stored(one: dict | None, said: str, has_danger_words: bool) -> Heard:
     kind = one["is"] if one else ""
     state = {"danger": STUCK, "material": STUCK}.get(kind, kind if kind in (DONE, HALF, NOT_STARTED, STUCK) else "")
-    has_item = kind in (HALF, STUCK, "material") and bool(item_named(said))
-    return Heard(state, has_danger_words or kind == "danger", has_danger_words, kind == "no_calls", False, has_item, kind != "")
+    has_item = kind in (HALF, STUCK, "material") and bool(material_word(said)[0])
+    return Heard(state, has_danger_words or kind == "danger", has_danger_words, kind == "no_calls", False, has_item, kind != "", one is None)
+
+
+def material_word(said: str) -> tuple[str, str]:
+    """The first material in these words, by its English name and as it was said."""
+    for word in plain_words(said):
+        if item := item_named(word) or MATERIAL.get(next(iter(named(word, GOODS)), "")):
+            return item, word
+    return "", ""
 
 
 # Which task it is about
@@ -133,8 +150,13 @@ def is_on_the_line(call: TaskCall) -> bool:
     return bool(call.tries) and not call.tries[-1]["result"]
 
 
+def has_spoken(call: TaskCall) -> bool:
+    """In the last call, not only in the one before it."""
+    return bool(call.said_at and call.sent_at and call.said_at >= call.sent_at)
+
+
 def was_asked(call: TaskCall) -> bool:
-    return call.kind != TELL and call.state != ""
+    return call.kind != TELL and call.state != "" and has_spoken(call)
 
 
 def may_ring(task: PlanLine, call: TaskCall | None) -> bool:
@@ -157,14 +179,24 @@ def press(session: Session, task: PlanLine, now: datetime, who: str, mode: str) 
     call, worker = call_about(session, task), session.get(Worker, task.worker_id)
     if not may_ring(task, call):
         return call
-    call = call or TaskCall(worker_id=worker.id, day=task.day, text=task.text, language=worker.language)
-    if call.status == "not_sent":
-        # Nobody's phone rang, so there is nothing to wait for.
-        call.not_before = None
-    call.status, call.asked_by, call.asked_at, call.mode = "waiting", who, now, mode
-    session.add(call)
-    records.write_down(session, worker, who, f"Asked the {'demo ' if mode == 'demo' else ''}voice agent to call {worker.label} about their work")
+    if call is None:
+        call = TaskCall(worker_id=worker.id, day=task.day, text=task.text, language=worker.language)
+        session.add(call)
+        try:
+            session.commit()
+        except IntegrityError:
+            # Two taps at the same moment.
+            session.rollback()
+            return call_about(session, task)
+    # If nobody's phone rang, there is nothing to wait for.
+    rest = None if call.status == "not_sent" else call.not_before
+    # The phone may have rung since this was read.
+    unchanged = (TaskCall.id == call.id, TaskCall.status == call.status, TaskCall.sent_at.is_not_distinct_from(call.sent_at))
+    pressed = session.exec(update(TaskCall).where(*unchanged).values(status="waiting", asked_by=who, asked_at=now, mode=mode, not_before=rest))
+    if pressed.rowcount:
+        records.write_down(session, worker, who, f"Asked the {'demo ' if mode == 'demo' else ''}voice agent to call {worker.label} about their work")
     session.commit()
+    session.refresh(call)
     return call
 
 
@@ -183,11 +215,10 @@ def prepare(session: Session, call: TaskCall, late: bool) -> None:
 
 def place_calls(engine, outbound: Outbound, now: datetime) -> None:
     """One call at a time, after the emergencies and the calls back. In the afternoon everyone with an open task is asked."""
-    if not outbound.goes_round:
-        return
     with alerting.one_at_a_time, Session(engine) as session:
+        # Also when the round was switched off since, because the phone line stays busy until then.
         settle_lost(session, now)
-        if call_back.is_night(now) or call_back.is_line_busy(session, outbound, now) or call_back.tries_today(session, now) >= outbound.most_a_day:
+        if not outbound.goes_round or call_back.is_night(now) or call_back.is_line_busy(session, outbound, now) or call_back.tries_today(session, now) >= outbound.most_a_day:
             return
         late = is_late(now, outbound.asks_at)
         for task, call in queue(session, now, late):
@@ -196,6 +227,7 @@ def place_calls(engine, outbound: Outbound, now: datetime) -> None:
                 continue
             mode = "test" if outbound.test_numbers is not None else ""
             call = call or TaskCall(worker_id=worker.id, day=task.day, text=task.text, language=worker.language, mode=mode)
+            kind = call.kind
             prepare(session, call, late)
             session.flush()
             call_back.ring_up(session, call, name_of(call), outbound, now)
@@ -204,13 +236,14 @@ def place_calls(engine, outbound: Outbound, now: datetime) -> None:
                 session.commit()
             if call.status != "not_sent":
                 return
-            call.not_before = now + CALL_AGAIN_AFTER
+            call.not_before, call.kind = now + CALL_AGAIN_AFTER, kind
             session.commit()
 
 
 def settle_lost(session: Session, now: datetime) -> None:
     """Calls whose result never came."""
-    old = select(TaskCall).where(TaskCall.sent_at < now - LONGEST_TALK, TaskCall.day >= rules.site_day(now) - timedelta(days=1), TaskCall.mode != "demo")
+    may_be_open = or_(TaskCall.step.not_in(("", "over")), TaskCall.day >= rules.site_day(now) - timedelta(days=1))
+    old = select(TaskCall).where(TaskCall.sent_at < now - LONGEST_TALK, may_be_open, TaskCall.mode != "demo")
     for call in session.exec(old).all():
         if is_on_the_line(call):
             record_result(session, call, None, now)
@@ -227,7 +260,7 @@ def queue(session: Session, now: datetime, late: bool) -> list[tuple[PlanLine, T
             continue
         if rests(call, now):
             continue
-        if call and call.status == "waiting":
+        if call and call.status == "waiting" and len(call.tries) < MOST_TRIES:
             pressed.append((task, call))
         elif late and task.worker_id not in away and may_ring(task, call):
             open_ones.append((task, call))
@@ -259,9 +292,15 @@ def hear(session: Session, sarvam: Sarvam, call: TaskCall, said: str, now: datet
         if names_a_danger(said):
             call_back.keep_heard(session, turn_id(call, said), "", worker.phone, worker.id, said)
             return "done", say(call.language, "danger_to_check")
+        if is_no_calls(said):
+            return "done", call_back.end_all_calls(session, call, worker)
         return "done", line(call.language, "bye") if call.told else say(call.language, "back_other", name=worker.name)
     if call.danger:
         reply = AlertTalk(session, sarvam, call, worker, said, now).hear_danger_answer()
+        if not plain_yes(said) and not plain_no(said) and call_back.wants_no_calls(sarvam, said):
+            call_back.no_more_calls(session, worker)
+        if worker.no_calls and not call.danger:
+            reply = f"{reply} {line(call.language, 'no_calls')}"
         session.add(call)
         session.commit()
         return "ask" if call.danger else "done", reply
@@ -270,21 +309,36 @@ def hear(session: Session, sarvam: Sarvam, call: TaskCall, said: str, now: datet
             # Whoever picked up, a danger is never lost. A person at the site looks at it.
             call_back.keep_heard(session, turn_id(call, said), "", worker.phone, worker.id, said)
             return "done", say(call.language, "danger_to_check")
-        if call_back.wants_no_calls(sarvam, said):
-            return "done", call_back.end_all_calls(session, call, worker)
+        if reply := call_back.hear_first(session, sarvam, call, worker, said):
+            return "done", reply
         return call_back.check_person(session, sarvam, call, worker, said, now) or tell(session, call)
     if said and call_back.is_the_proof(worker, said):
         # It was sent once more, because the line that came back got lost.
         return "ask", the_task(call)
     # A bare yes or no tells nothing about the work, and needs no model.
-    tells_nothing = not said or only_a_filler(said) or plain_yes(said) or plain_no(said)
-    heard = Heard() if tells_nothing else understand(sarvam, said, call.language)
+    before, heard = (call.step, call.danger, call.state), Heard() if tells_nothing(said) else understand(sarvam, said, call.language)
+    session.commit()
+    session.refresh(call)
+    if (call.step, call.danger, call.state) != before:
+        # Something else was said while the model was thinking, such as a danger. These words come after it.
+        keep(call, said, "", now)
+        session.add(call)
+        session.commit()
+        return hear(session, sarvam, call, said, now)
     if heard.danger:
         return danger(session, sarvam, call, worker, said, heard, now)
     if heard.no_calls:
+        if state := heard.state or (STUCK if heard.why or heard.material else TO_CHECK if heard.unclear else ""):
+            # How far the work is can stand in the same sentence. Nobody asks them again.
+            keep(call, said, state, now)
+            mark_done(session, call, worker, now)
         return "done", call_back.end_all_calls(session, call, worker)
     step = {"told": after_the_task, "asked": hear_state, "why": hear_why, "material": hear_material}[call.step]
     return step(session, sarvam, call, worker, said, heard, now)
+
+
+def tells_nothing(said: str) -> bool:
+    return not said or only_a_filler(said) or plain_yes(said) or plain_no(said) or as_words(said) in POLITE
 
 
 def turn_id(call: TaskCall, said: str) -> str:
@@ -323,13 +377,20 @@ def over(session: Session, call: TaskCall, text: str) -> tuple[str, str]:
 
 
 def after_the_task(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]:
-    """In the first call only something that is in the way counts, or that it is done already. The rest is asked later."""
+    """In the first call something may be in the way, or it is done already. Everything else is kept, and asked about later."""
     if (heard.again or not said) and not call.misses:
         return once_more(session, call, the_task(call))
     if plain_no(said):
         return ask_why(session, call)
+    if heard.state == DONE and not known(said):
+        # They were asked if they have everything. "All of it is there" can sound like finished work, so this is asked once.
+        keep(call, said, TO_CHECK, now)
+        call.step = "asked"
+        return once_more(session, call, line(call.language, "again"))
     if heard.state in (DONE, STUCK) or heard.material:
         return settle(session, sarvam, call, worker, said, heard, now)
+    if not tells_nothing(said) and not heard.again:
+        keep(call, said, heard.state or (TO_CHECK if heard.why or heard.unclear else ""), now)
     return over(session, call, line(call.language, "tell_bye"))
 
 
@@ -344,8 +405,8 @@ def hear_state(session, sarvam, call, worker, said, heard, now) -> tuple[str, st
         keep(call, said, "", now)
     if not call.misses:
         return once_more(session, call, the_task(call) if heard.again or not said else line(call.language, "again"))
-    if not call.said:
-        # From silence nothing is noted.
+    if not has_spoken(call):
+        # From silence nothing is noted, and what they said in the first call stays.
         return over(session, call, say(call.language, "goodbye", who=""))
     keep(call, "", TO_CHECK, now)
     return over(session, call, last_words(call, TO_CHECK))
@@ -356,16 +417,29 @@ def keep(call: TaskCall, said: str, state: str, now: datetime) -> None:
         call.said = f"{call.said} / {said}".removeprefix(" / ")[: call_back.LONGEST_ANSWER]
     if state:
         call.state, call.status = state, "answered"
-    call.said_at = now
+    if state or call.state != DONE:
+        call.said_at = now
+
+
+def mark_done(session: Session, call: TaskCall, worker: Worker, now: datetime) -> None:
+    """The line of the plan gets the same moment as their words, which tells it from a tick by the supervisor."""
+    if call.state != DONE:
+        return
+    same = (PlanLine.worker_id == call.worker_id, PlanLine.day == call.day, PlanLine.text == call.text)
+    if session.exec(update(PlanLine).where(*same, PlanLine.done_in_call.is_(None)).values(done_at=now)).rowcount:
+        records.write_down(session, worker, BY_AGENT, f"{worker.label} said that their work is done")
 
 
 def settle(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]:
     """The state in their own words. Missing material is offered as a request, and what stops the work is asked for once."""
+    if task_of(session, call) is None:
+        # The plan was changed during the talk, so these words are about nothing that is on the list.
+        keep(call, said, TO_CHECK, now)
+        call_back.finish(session, call, "changed")
+        return "done", say(call.language, "goodbye", who="")
     keep(call, said, heard.state or STUCK, now)
     if call.state == DONE:
-        same = (PlanLine.worker_id == call.worker_id, PlanLine.day == call.day, PlanLine.text == call.text)
-        session.exec(update(PlanLine).where(*same, PlanLine.done_at.is_(None)).values(done_at=now, done_in_call=None))
-        records.write_down(session, worker, BY_AGENT, f"{worker.label} said that their work is done")
+        mark_done(session, call, worker, now)
         return over(session, call, last_words(call, DONE))
     if heard.material and (offer := material_in(session, sarvam, call, worker, said, now)):
         call.offer, call.step = offer, "material"
@@ -402,8 +476,8 @@ def material_in(session, sarvam, call, worker, said, now) -> list[dict]:
     try:
         items = sarvam.extract(instructions("material", talk.language_name()), said, SHAPES["material"]).items
     except SarvamUnavailable:
-        word = next((word for word in plain_words(said) if item_named(word)), "")
-        items = [Material(material=item_named(word), name_said=word, quantity=0, unit="", unit_said="", summary=said, summary_en="")] if word else []
+        item, word = material_word(said)
+        items = [Material(material=item, name_said=word, quantity=0, unit="", unit_said="", summary=said, summary_en="")] if word else []
     waiting = select(Report.item).where(Report.worker_id == worker.id, Report.topic == "material", Report.status == "open")
     asked = set(session.exec(waiting))
     found = [talk.material(item)["fields"] for item in items if item.material.strip()]
@@ -415,13 +489,20 @@ def what(call: TaskCall) -> str:
 
 
 def hear_material(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]:
-    """Only a clear yes makes a request. It then goes the normal way."""
-    if not says_yes(sarvam, said):
+    """Only a clear yes makes a request. It then goes the normal way. What else they say is never lost."""
+    is_yes, more = says_yes(sarvam, said), "" if tells_nothing(said) else said
+    if more:
+        keep(call, more, "", now)
+    if not is_yes:
         call.offer = []
         return over(session, call, last_words(call, "material_not_asked"))
     text = last_words(call, "material_asked", what=what(call))
     origin = records.Origin("phone", None, worker.phone)
+    in_english = call_back.for_the_worker(sarvam, more, call.language, ENGLISH) or more
     for number, fields in enumerate(call.offer):
+        if more:
+            # Such as "yes, fifty bags". The manager reads it, and no amount is worked out from it.
+            fields = fields | {"summary": f"{fields['summary']} / {more}", "summary_en": f"{fields['summary_en']} / {in_english}".removeprefix(" / ")}
         draft_id = str(uuid5(NAMESPACE_URL, f"task call {call.id} {len(call.tries)} {number}"))
         records.save_record(session, worker, {"id": draft_id, "topic": "material", "said": [fields["summary"]], "danger": False, "fields": fields}, origin, now)
     call.offer = []
@@ -463,6 +544,9 @@ class AlertTalk(DangerTalk):
 def danger(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]:
     """First the danger. How far the work is comes from the same words, and is never done."""
     keep(call, said, heard.state if heard.state in (HALF, NOT_STARTED, STUCK) else STUCK, now)
+    if heard.no_calls:
+        # Kept now, and said when the danger is settled.
+        call_back.no_more_calls(session, worker)
     alert = records.raise_alert(session, turn_id(call, said), "", worker.phone, worker.id, said, hurt=heard.hurt)
     talk = AlertTalk(session, sarvam, call, worker, said, now)
     talk.ask_about(alert)

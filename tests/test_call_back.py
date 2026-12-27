@@ -324,6 +324,14 @@ def test_a_danger_said_in_such_a_call_is_not_lost(desk):
     assert [alert.said for alert in desk.db.exec(select(Alert))] == ["यहाँ आग लग गई है"]
 
 
+def test_a_danger_that_only_the_model_knows_is_not_lost(desk):
+    desk.asks().decides("approved")
+    desk.presses()
+    assert desk.says("मज़दूर मचान से लटका हुआ है", danger=0.97, hurt=0.97) == ("done", say("hi-IN", "hurt_to_check"))
+    alert = desk.db.exec(select(Alert)).one()
+    assert (alert.state, alert.hurt) == ("unconfirmed", True)
+
+
 # Nobody picks up
 
 

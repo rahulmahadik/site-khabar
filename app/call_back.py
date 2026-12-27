@@ -6,6 +6,7 @@ The person is checked before a word about the request. What a call could not tel
 import re
 import secrets
 from datetime import datetime, time, timedelta
+from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy import event
 from sqlmodel import Session, delete, or_, select, update
@@ -13,7 +14,7 @@ from sqlmodel import Session, delete, or_, select, update
 from app import alerting, own_records, pins, records, round_words, rules
 from app.callers import is_approved
 from app.config import SITE_TIMEZONE
-from app.danger_talk import keep_heard
+from app.danger_talk import DANGER_QUESTIONS, is_danger, keep_heard, sounds_hurt
 from app.languages import NAMES, language_of, names_a_danger, say
 from app.models import Alert, Answer, Call, Emergency, EmergencyCall, Report, Review, Site, TaskCall, Turn, Worker
 from app.outbound import CallsNotSent, Outbound, TooManyCalls
@@ -413,18 +414,38 @@ def hear(session: Session, sarvam: Sarvam, answer: Answer, said: str, now: datet
         if answer.step == "told":
             keep(session, answer, said)
         return "done", say(answer.language, "danger_to_check")
+    if answer.step in ("who", "pin"):
+        if reply := hear_first(session, sarvam, answer, worker, said):
+            return "done", reply
+        return check_person(session, sarvam, answer, worker, said, now) or tell(session, answer, now)
     if wants_no_calls(sarvam, said):
         return "done", end_all_calls(session, answer, worker)
-    if answer.step in ("who", "pin"):
-        return check_person(session, sarvam, answer, worker, said, now) or tell(session, answer, now)
     if answer.step == "told":
         return hear_answer(session, sarvam, answer, worker, said, now)
     return "done", say(answer.language, "back_other", name=worker.name)
 
 
+def hear_first(session: Session, sarvam: Sarvam, call: Answer | TaskCall, worker: Worker, said: str) -> str:
+    """Whoever picked up can tell of a danger or want no more calls. Nothing if it is neither, and then the person is checked."""
+    if round_words.is_no_calls(said):
+        return end_all_calls(session, call, worker)
+    if len(said.split()) < 2 or only_digits(said):
+        return ""
+    try:
+        heard = sarvam.decide({"worker_said": said}, {**DANGER_QUESTIONS, "no_calls": NO_MORE_CALLS})
+    except SarvamUnavailable:
+        return ""
+    if is_danger(heard):
+        hurt = sounds_hurt(heard, said)
+        turn_id = str(uuid5(NAMESPACE_URL, f"{type(call).__name__} {call.id} {len(call.tries)} {said}"))
+        keep_heard(session, turn_id, "", worker.phone, worker.id, said, hurt)
+        return say(call.language, "hurt_to_check" if hurt else "danger_to_check")
+    return end_all_calls(session, call, worker) if heard["no_calls"] >= SURE else ""
+
+
 def wants_no_calls(sarvam: Sarvam, said: str) -> bool:
     """Plain code knows the usual words in every language, so this also works while Sarvam cannot be reached."""
-    if (one := round_words.known(said)) and one["is"] == "no_calls":
+    if round_words.is_no_calls(said):
         return True
     if len(said.split()) < 2 or only_digits(said):
         return False
@@ -434,17 +455,25 @@ def wants_no_calls(sarvam: Sarvam, said: str) -> bool:
         return False
 
 
-def end_all_calls(session: Session, call: Answer | TaskCall, worker: Worker) -> str:
+def no_more_calls(session: Session, worker: Worker) -> None:
     """Whoever does not want calls gets none from now on, also not what waits already. Safety alerts still ring."""
+    if worker.no_calls:
+        return
     worker.no_calls = True
     session.add(worker)
     for kind in CALLS:
         session.exec(update(kind).where(kind.worker_id == worker.id, kind.status == "waiting").values(status="no_calls", not_before=None))
+    records.write_down(session, worker, BY_AGENT, f"{worker.label} asked for no more calls")
+    session.commit()
+
+
+def end_all_calls(session: Session, call: Answer | TaskCall, worker: Worker) -> str:
+    """The wish is kept, and this talk ends."""
+    no_more_calls(session, worker)
     call.step = "over"
     if call.status in RINGING:
         call.status = "no_calls"
     session.add(call)
-    records.write_down(session, worker, BY_AGENT, f"{worker.label} asked for no more calls")
     session.commit()
     return f"{round_words.line(call.language, 'no_calls')} {round_words.line(call.language, 'bye')}"
 

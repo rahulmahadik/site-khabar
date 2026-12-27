@@ -537,6 +537,25 @@ class Weeks:
             if call.state == "done":
                 line.done_at = second
             self.session.add(call)
+        for language in round_words.WORDS:
+            # The ready answers of the played call, which the pages show in English and in Hindi, also as an alert.
+            for kind in round_words.OFFERED:
+                one = round_words.ready(language, kind)
+                self.translate(one["says"], round_words.ready_in_hindi(language, kind), one["english"])
+        self.add_yesterday()
+
+    def add_yesterday(self) -> None:
+        """Most workers said themselves that their work was done. The supervisor ticked the others."""
+        for number, line in enumerate(self.session.exec(select(PlanLine).where(PlanLine.day == self.day(1), PlanLine.done_at.is_not(None)).order_by(PlanLine.id)).all()):
+            if number % 4 == 3:
+                continue
+            language, at = self.workers[line.worker_id].language, self.at(1, 16, 3 * number)
+            said, line.done_at = round_words.ready(language, "done")["says"], at
+            tries = [{"at": self.at(1, 9, 10 + 3 * number).isoformat(), "result": "told"}, {"at": at.isoformat(), "result": "answered"}]
+            self.session.add(TaskCall(
+                worker_id=line.worker_id, day=line.day, text=line.text, spoken=line.spoken, language=language, mode="demo", step="over", kind="ask",
+                told=True, status="answered", state="done", said=said, said_at=at, sent_at=at, tries=tries,
+            ))
 
     def add_blocked(self) -> None:
         self.session.add(Blocked(phone="+910000100088", blocked_by=WHO["manager"], created_at=self.at(21, 12)))
