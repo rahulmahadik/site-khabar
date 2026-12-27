@@ -10,7 +10,7 @@
     {% if not tasks %}
     <p class="text-sm text-muted">This is what the supervisor says:</p>
     <p class="text-xl leading-snug font-semibold" lang="{{ language | html_lang }}">{{ said }}</p>
-    <form method="post" action="{{ story.address }}" data-busy="One moment"><button class="{{ told.next_button }}">{{ icon("volume-2") }}<span>Say it</span></button></form>
+    <form action="{{ story.address }}"><input type="hidden" name="said" value="true"><button class="{{ told.next_button }}">{{ icon("volume-2") }}<span>Say it</span></button></form>
     {% else %}
     <p class="bubble self-end bg-primary text-on-primary" lang="{{ language | html_lang }}">{{ said }}</p>
     <div class="self-start">
@@ -24,7 +24,7 @@
 </div>
 {% else %}
 {% macro next() %}<a href="{{ story.evening }}" class="{{ told.next_button }}">{{ icon("volume-2") }}<span>Hear the news of today</span></a><a href="/" class="{{ told.other_button }}">{{ icon("house") }}<span>Home</span></a>{% endmacro %}
-{% call told.head(story, "One list. Nobody had to be chased.", "Your answer is on top. The others are sample answers. Done is only what the worker said.") %}{{ next() }}{% endcall %}
+{% call told.head(story, "One list. Nobody had to be chased.", "Your answer is on top. The others are sample answers. Whoever is not asked yet can be played too, with the button beside them.") %}{{ next() }}{% endcall %}
 {% include "_work_list.html" %}
 {% endif %}
 {% endblock %}

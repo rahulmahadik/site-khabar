@@ -53,28 +53,30 @@ def sentence(language: str) -> str:
     return giving_work.EXAMPLES[language]
 
 
-def clear_the_morning(session: Session, now: Now) -> None:
-    """The story begins before the two have any work, also when it is played a second time."""
+def the_two(session: Session) -> set[int]:
     names = [task["names"][ENGLISH]["worker_en"] for task in WORK["task"]]
-    here = session.exec(rules.working()).all()
-    for worker in [worker for worker in here if worker.name.split()[0] in names]:
-        for table in (TaskCall, PlanLine):
-            session.exec(delete(table).where(table.worker_id == worker.id, table.day == rules.site_day(now)))
-    session.commit()
+    return {worker.id for worker in session.exec(rules.working()) if worker.name.split()[0] in names}
+
+
+def clear_the_morning(session: Session, now: Now) -> None:
+    """The story begins before the two have any work, also when it is played a second time. Saved together with their new work."""
+    for table in (TaskCall, PlanLine):
+        session.exec(delete(table).where(table.worker_id.in_(the_two(session)), table.day == rules.site_day(now)))
 
 
 @router.get("")
-def morning(request: Request):
+def morning(request: Request, session: Db, sarvam: Voice, now: Now, said: bool = False):
     language = request.state.reader.language
+    if said:
+        return read_back(request, session, sarvam, now, language)
     return templates.TemplateResponse(request, "story.html", at_step(1) | {"said": sentence(language), "language": language})
 
 
-@router.post("", dependencies=[Depends(staff_only)])
-def say_it(request: Request, session: Db, sarvam: Voice, now: Now):
+def read_back(request: Request, session: Session, sarvam: Voice, now: Now, language: str):
     """The sentence of the supervisor. As always, nothing is saved before the yes."""
-    language, day = request.state.reader.language, rules.site_day(now)
-    clear_the_morning(session, now)
-    given = understood(session, sarvam, day, [sentence(language)], language)
+    two = the_two(session)
+    others = {worker: line for worker, line in lines_for(session, rules.site_day(now)).items() if worker not in two}
+    given = understood(session, sarvam, others, [sentence(language)], language)
     if not given["pending"]:
         raise HTTPException(409, "The story needs the workers of the sample site. Go back and choose Start fresh")
     own = {task["words"][ENGLISH]: task["words"] for task in WORK["task"]}
@@ -89,6 +91,7 @@ def save(session: Db, sarvam: Voice, who: Who, now: Now, pending: Annotated[str,
     tasks, day = read_pending(pending), rules.site_day(now)
     if not tasks:
         raise HTTPException(422, "Something in the form is not right")
+    clear_the_morning(session, now)
     save_tasks(session, sarvam, who, day, tasks)
     task = lines_for(session, day)[tasks[0].worker]
     if session.get(Worker, task.worker_id).no_calls:

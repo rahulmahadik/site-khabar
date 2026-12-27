@@ -79,7 +79,7 @@ def test_the_first_screen_says_what_it_does_and_why_it_helps(chrome, address):  
     context.close()
 
 
-@pytest.mark.parametrize("language, press", [("en", "Play the story"), ("hi", "कहानी चलाएँ")])
+@pytest.mark.parametrize("language, press", [("en", "Play the story"), ("hi", "कहानी देखें")])
 def test_from_the_first_screen_into_the_story(chrome, address, language, press):  # noqa: F811
     context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block")
     context.add_cookies([{"name": "site_khabar_language", "value": language, "url": address}])

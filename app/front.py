@@ -85,7 +85,7 @@ def speak_as_a_worker(request: Request, session: Db, now: Now, sarvam: Voice, la
     # The words on the cards of the start page are those of the first worker.
     worker = everyone.get(language) or (None if say or language else who_talked_last(session, everyone)) or next(iter(everyone.values()))
     call, greeting = start_call(session, worker.phone, now)
-    words = samples.SAYINGS[say]["words"] if say in ON_THE_CARDS and call.state == "listening" else {}
+    words = samples.SAYINGS[say]["words"] if say in (*ON_THE_CARDS, "leave") and call.state == "listening" else {}
     words = words.get(call.language, words.get(DEFAULT, ""))
     if words and now_said:
         return show_call(request, session, now, sarvam, call, greeting, say_typed(request, session, sarvam, call, now, words))

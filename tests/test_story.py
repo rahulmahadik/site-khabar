@@ -30,7 +30,7 @@ def pending(page: str) -> str:
 
 def in_the_call(visitor) -> str:
     """Gives out the work, and returns the address of the call that rings."""
-    ringing = visitor.post(f"{ADDRESS}/yes", data={"pending": pending(visitor.post(ADDRESS).text)}, follow_redirects=False)
+    ringing = visitor.post(f"{ADDRESS}/yes", data={"pending": pending(visitor.get(ADDRESS, params={"said": "true"}).text)}, follow_redirects=False)
     assert ringing.status_code == 303
     return ringing.headers["location"]
 
@@ -166,7 +166,7 @@ def test_the_story_needs_no_script(chrome, address):  # noqa: F811
 
 
 def test_nothing_is_saved_before_the_yes(demo):  # noqa: F811
-    page = unescape(demo.post(ADDRESS).text)
+    page = unescape(demo.get(ADDRESS, params={"said": "true"}).text)
     assert "तीसरी मंज़िल पर प्लास्टर" in page and "সিঁড়ির রড বাঁধা" in page
     with Session(demo.app.state.engine) as session:
         assert session.exec(select(PlanLine).where(PlanLine.text == "Plaster the third floor")).first() is None
@@ -175,6 +175,37 @@ def test_nothing_is_saved_before_the_yes(demo):  # noqa: F811
         assert session.exec(select(PlanLine).where(PlanLine.text == "Plaster the third floor")).one().spoken == "तीसरी मंज़िल पर प्लास्टर"
         assert session.exec(select(PlanLine).where(PlanLine.text == "Tie the steel for the stairs")).one().spoken == "সিঁড়ির রড বাঁধা"
     assert "No phone rings." in demo.get(call).text
+
+
+def test_nothing_is_lost_before_the_yes(demo):  # noqa: F811
+    answers(demo, in_the_call(demo), "half")
+
+    def kept():
+        with Session(demo.app.state.engine) as session:
+            return [(one.id, one.state) for one in session.exec(select(TaskCall))], [one.id for one in session.exec(select(PlanLine))]
+
+    before = kept()
+    assert "Plaster the third floor" in demo.get(ADDRESS, params={"said": "true"}).text
+    assert kept() == before
+
+
+def test_the_same_yes_twice_starts_the_same_story(demo):  # noqa: F811
+    given = {"pending": pending(demo.get(ADDRESS, params={"said": "true"}).text)}
+    for _ in range(2):
+        ringing = demo.post(f"{ADDRESS}/yes", data=given)
+        assert ringing.status_code == 200 and "Pick up" in ringing.text
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+def test_back_leads_to_the_step_before(talk, language):  # noqa: F811
+    page = talk(language=language, path=ADDRESS)
+    page.locator(f'main form[action="{ADDRESS}"] button').click()
+    page.locator(f'main form[action="{ADDRESS}/yes"] button').click()
+    expect(page.locator('main [value="pick_up"]')).to_be_visible()
+    page.go_back()
+    expect(page.locator(f'main form[action="{ADDRESS}/yes"] button')).to_be_visible()
+    page.go_back()
+    expect(page.locator(f'main form[action="{ADDRESS}"] button')).to_be_visible()
 
 
 def test_it_can_be_played_again_with_another_answer(demo):  # noqa: F811
@@ -195,13 +226,13 @@ def test_whoever_wants_no_calls_is_not_called(demo):  # noqa: F811
         worker.no_calls = True
         session.add(worker)
         session.commit()
-    assert demo.post(f"{ADDRESS}/yes", data={"pending": pending(demo.post(ADDRESS).text)}).status_code == 409
+    assert demo.post(f"{ADDRESS}/yes", data={"pending": pending(demo.get(ADDRESS, params={"said": "true"}).text)}).status_code == 409
     with Session(demo.app.state.engine) as session:
         assert session.exec(select(TaskCall).where(TaskCall.text == "Plaster the third floor")).first() is None
 
 
 def test_only_the_demo_tells_the_story(client, demo):  # noqa: F811
-    assert client.get(ADDRESS).status_code == client.post(ADDRESS).status_code == client.get(f"{ADDRESS}/1").status_code == 404
+    assert client.get(ADDRESS).status_code == client.get(ADDRESS, params={"said": "true"}).status_code == client.get(f"{ADDRESS}/1").status_code == 404
     assert demo.post(f"{ADDRESS}/yes", data={"pending": ""}).status_code == 422
     assert demo.get(f"{ADDRESS}/1/list").status_code == 200
 

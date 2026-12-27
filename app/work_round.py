@@ -228,7 +228,7 @@ def hear(
         if not answer:
             page["language"] = supported(heard.language)
             page["before"] = [*before, heard.text]
-            page |= understood(session, sarvam, day, page["before"], page["language"])
+            page |= understood(session, sarvam, lines_for(session, day), page["before"], page["language"])
         elif answer == "no":
             page |= {"before": [], "pending": [], "spoken": line(page["language"], "give_nothing")}
         else:
@@ -248,8 +248,8 @@ def show(request: Request, session: Session, page: dict):
     return templates.TemplateResponse(request, "_work_given.html", page | {"tasks": tasks, "kept": PENDING.dump_json(page["pending"]).decode()})
 
 
-def understood(session: Session, sarvam: Sarvam, day: date, said: list[str], language: str) -> dict:
-    words, lines = in_order(said), lines_for(session, day)
+def understood(session: Session, sarvam: Sarvam, lines: dict[int, PlanLine], said: list[str], language: str) -> dict:
+    words = in_order(said)
     given = giving_work.understand(session, giving_work.read(sarvam, words, language), words, language, lines)
     if given.question:
         return {"pending": [], "spoken": given.question}

@@ -65,14 +65,14 @@
     <article><h3>Supervisor</h3><ul>{% for one in ["Daily report by voice", "Plan tomorrow’s work", "Check what is unclear"] %}<li>{{ one }}</li>{% endfor %}</ul><a href="/reports/new" data-opening="Opening"><span data-label>Speak the daily report</span></a></article>
     <article><h3><span>Ask Site Khabar</span></h3><p class="mine">Is there enough cement?</p><p class="theirs"><span>Cement is low with only 15 bags left.</span><small>Looked at: Stock and supplier offers</small></p><a href="/help#ask" data-opening="Opening"><span data-label>Ask Site Khabar</span></a></article>
     <article><h3>Supplier</h3><ul>{% for one in ["Tell stock, price and day", "Talk in your own language", "Confirm the order"] %}<li>{{ one }}</li>{% endfor %}</ul><a href="/ask-suppliers" data-opening="Opening"><span data-label>Ask suppliers for cement</span></a></article>
-    <article class="wide"><h3>Interested in buying a flat?</h3><p>Ask in your own language. The sales team gets your enquiry in writing.</p>
+    <article class="wide" id="flats"><h3>Interested in buying a flat?</h3><p>Ask in your own language. The sales team gets your enquiry in writing.</p>
   <div class="asked">
     <p class="quote"><span lang="hi">दो बीएचके चाहिए, बजट पैंसठ लाख। शनिवार को देखने आएँगे।</span><small>I am looking for a 2 BHK, my budget is 65 lakh. We will come to see it on Saturday.</small></p>
     <ul><li><i>{{ icon("house") }}</i><b>2 BHK</b></li><li><i>₹</i><b>₹65 lakh</b></li><li><i>{{ icon("calendar-check") }}</i><b>Saturday</b></li></ul>
   </div>
       <form method="post" action="/sales/talk#line" data-busy="Opening"><button><span>Talk as a buyer</span></button></form><p class="small">The agent tells only what is on the facts sheet.</p></article>
     <article><h3>Partners, papers, advertisements</h3><ul>{% for one in ["Partners register a buyer", "Visit, then review it", "Read documents, write advertisements"] %}<li>{{ one }}</li>{% endfor %}</ul><a href="/sales" data-opening="Opening"><span data-label>Open the sales page</span></a></article>
-    <article class="wall" data-wall><h3>Are you safe?</h3><p>In an emergency every worker can be asked by phone. Whoever needs help comes first. Tested without real calls.</p>
+    <article class="wall" id="wall" data-wall><h3>Are you safe?</h3><p>In an emergency every worker can be asked by phone. Whoever needs help comes first. Tested without real calls.</p>
   <ul class="counts"><li class="hurt"><b>1</b> <span>needs help</span></li><li class="quietly"><b>2</b> <span>no answer yet</span></li><li class="fine"><b>21</b> <span>safe</span></li></ul>
   <div class="faces" role="img" aria-label="24 faces: 21 are safe, 1 needs help, 2 have not answered">
     {% for n in range(24) %}<span class="{{ "hurt" if n == 0 else "quietly" if n in (1, 2) else "fine" }}" style="--n:{{ (n * 7) % 24 }}">{% with id = n + 11, worried = n == 0 %}{% include "_face.html" %}{% endwith %}<i>{{ "!" if n == 0 else "?" if n in (1, 2) else icon("check") }}</i></span>{% endfor %}
@@ -85,7 +85,7 @@
 <section class="app" aria-labelledby="app">
   <h2 id="app">The whole site in your pocket.</h2>
   <p class="lead"><span class="badge">A phone app for the worker and the manager</span></p>
-  <a class="pill" href="https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk">Download for Android</a>
+  <a class="pill" href="https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk" target="_blank" rel="noopener">Download for Android</a>
   <p class="small"><span>Open the file and allow your browser to install it. Play Protect may ask too.</span> <a href="https://github.com/rahulmahadik/site-khabar/releases/latest" target="_blank" rel="noopener">Release and checksum</a></p>
   <p class="small">For the demo, choose “I am the manager” and leave the password empty. All sample data.</p>
   <div class="slide" tabindex="0" role="group" aria-label="Pictures of the app"><img src="{{ asset("start/app.webp") }}" width="2000" height="746" loading="lazy" alt="Five screens of the app: start, a talk, my requests, today on site and a request with Approve and Refuse"></div>
