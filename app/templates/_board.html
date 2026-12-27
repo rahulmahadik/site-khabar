@@ -29,6 +29,23 @@
 </section>
 {% endif %}
 {% endfor %}
+{% if taken_back %}
+<section class="panel mb-5 overflow-hidden" aria-labelledby="taken-back">
+  <h2 id="taken-back" class="px-5 pt-3 text-sm font-medium text-muted">Taken back by the worker, please have a look</h2>
+  <ul class="divide-y divide-line">
+    {% for alert in taken_back %}
+    <li class="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+      <div class="min-w-0 flex-1 basis-64">
+        {{ ui.danger_words(alert, workers, "") }}
+        <p class="mt-0.5 text-sm text-muted">{{ ui.danger_from([alert], workers) }}. <span>{{ alert.created_at | when }}</span></p>
+      </div>
+      {% if request.state.can_edit %}
+      <form method="post" action="/issues/alerts/{{ alert.id }}" class="flex flex-wrap gap-2"><button name="decision" value="real" class="button-quiet">Confirm danger</button><button name="decision" value="false_alarm" class="button-quiet">False alarm</button></form>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 </div>
 
 {% if emergency %}

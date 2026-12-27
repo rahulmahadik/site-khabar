@@ -19,6 +19,8 @@ OPEN = (LIVE, UNCONFIRMED, ASKING)
 ANSWER_WITHIN = timedelta(minutes=1)
 # Two workers who tell of one danger do so within a short time.
 SAME_WITHIN = timedelta(hours=3)
+# So long the manager still sees a danger that the worker took back.
+LOOK_WITHIN = timedelta(days=1)
 
 
 def confirm(session: Session, alert: Alert, now: datetime, who: str = "") -> Report:
@@ -117,6 +119,16 @@ def open_dangers(session: Session) -> list[list[Alert]]:
     # What nobody could confirm needs a person now. A red alarm has been heard already.
     order = (UNCONFIRMED, LIVE, ASKING)
     return sorted(groups.values(), key=lambda group: (order.index(group[0].state), not group[0].hurt))
+
+
+def taken_back(session: Session, now: datetime) -> list[Alert]:
+    """A wire is still open when a frightened worker says no. Nobody is alarmed, but the manager sees it until a person has
+    decided, or for a day. A worker who told of it again in the same call is on the screen already."""
+    lately = (Alert.state == TAKEN_BACK, Alert.moved_at > now - LOOK_WITHIN)
+    found = session.exec(select(Alert).where(*lately).order_by(Alert.id.desc())).all()
+    calls = [alert.call_id for alert in found if alert.call_id]
+    known = set(session.exec(select(Alert.call_id).where(Alert.call_id.in_(calls), Alert.state != TAKEN_BACK)))
+    return [alert for alert in found if alert.call_id not in known]
 
 
 def counted(alerts: list[Alert]) -> dict[str, int]:

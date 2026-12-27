@@ -101,6 +101,9 @@ def decide_alert(
     if session.get(Alert, alert_id) is None:
         raise HTTPException(404, "No such danger report")
     alerts = alarms.group_of(session, alert_id)
+    if not alerts and decision != "handled":
+        # One that the worker took back can still be called real or false.
+        alerts = [alert for alert in alarms.taken_back(session, now) if alert.id == alert_id]
     if not alerts:
         return RedirectResponse(today_at(request), 303)
     step = undo.Step(session)
