@@ -39,6 +39,12 @@ def everything(engine) -> dict[str, list]:
 
 
 @pytest.fixture
+def no_clock(monkeypatch):
+    """What the app does by itself every half minute would change records in the middle of a slow test."""
+    monkeypatch.setattr("app.watch.look", lambda *_: None)
+
+
+@pytest.fixture
 def next_door(engine, other):  # noqa: F811
     """More records of the second site, each with an ID that the first site does not have."""
     with Session(engine) as session:
@@ -57,7 +63,7 @@ FILLED = {
 }
 
 
-def test_a_supervisor_of_one_site_reaches_nothing_of_the_other(client, engine, next_door):
+def test_a_supervisor_of_one_site_reaches_nothing_of_the_other(no_clock, client, engine, next_door):
     client.post("/logout")
     assert client.post("/login", data={"name": "Kiran Rao", "password": SUPERVISOR}, follow_redirects=False).status_code == 303
 
