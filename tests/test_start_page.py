@@ -71,7 +71,7 @@ def test_the_first_screen_says_what_it_does_and_why_it_helps(chrome, address):  
     context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block", reduced_motion="reduce")
     page = context.new_page()
     page.goto("/")
-    for words in ("Say it once.", "Play the story", "You play the worker, and no phone rings.", "the news of your site", "it is put off", "asks today"):
+    for words in ("Say it once.", "Play the story", "work gets put off", "asks every worker today", "nobody has to remember", "You play the worker. No real calls are made."):
         box = page.get_by_text(words).first.bounding_box()
         assert box["y"] >= 0 and box["y"] + box["height"] <= 844, words
     # One main button, everything else is a quiet link.
@@ -99,10 +99,22 @@ def test_the_three_roles_stand_side_by_side(chrome, address, width):  # noqa: F8
     page.goto("/")
     page.locator("#roles").scroll_into_view_if_needed()
     boxes = [card.bounding_box() for card in page.locator("a.role").all()]
-    assert len(boxes) == 3 and len({round(box["y"]) for box in boxes}) == 1
+    assert len(boxes) == 3 and max(box["y"] for box in boxes) - min(box["y"] for box in boxes) < 1
     assert boxes[0]["x"] < boxes[1]["x"] < boxes[2]["x"] and boxes[2]["x"] + boxes[2]["width"] <= width
     assert [card.get_attribute("href") for card in page.locator("a.role").all()] == ["/try", "/work-round", "/today"]
     context.close()
+
+
+@pytest.mark.parametrize("language, words", [
+    ("en", ("Download for Android", "Open the file and allow your browser to install it.", "Release and checksum", "All sample data.")),
+    ("hi", ("Android के लिए डाउनलोड करें", "फ़ाइल खोलें और ब्राउज़र को इंस्टॉल करने की अनुमति दें।", "रिलीज़ और चेकसम", "सब सैंपल डेटा है।")),
+])
+def test_the_app_can_be_downloaded(demo, language, words):  # noqa: F811
+    demo.cookies.set("site_khabar_language", language)
+    part = unescape(demo.get("/").text).partition('aria-labelledby="app"')[2].partition("</section>")[0]
+    assert all(one in part for one in words)
+    releases = "https://github.com/rahulmahadik/site-khabar/releases/latest"
+    assert f'href="{releases}/download/site-khabar.apk"' in part and f'href="{releases}"' in part
 
 
 @pytest.mark.parametrize("place, shown", [

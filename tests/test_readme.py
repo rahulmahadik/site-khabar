@@ -50,6 +50,15 @@ def test_each_of_the_sarvam_products_has_its_row():
     assert f"Built with Sarvam AI, {len(products)} products" in README
 
 
+def test_the_app_can_be_downloaded_and_the_checksum_is_beside_it():
+    releases = "https://github.com/rahulmahadik/site-khabar/releases/latest"
+    phone = part("Features")
+    assert "[Download for Android][apk]" in phone and "sample data" in phone and "The checksum is beside it in the [release][release]" in phone
+    assert f"\n[apk]: {releases}/download/site-khabar.apk\n[release]: {releases}\n" in README
+    # The finished app is never in the repo itself.
+    assert not list(Path("app").rglob("*.apk"))
+
+
 def test_the_coverage_is_checked_by_the_workflow():
     assert re.search(r"!\[Coverage \d+%\]", README)
     assert "Coverage-" in Path(".github/workflows/tests.yml").read_text("utf-8")

@@ -27,7 +27,7 @@ The worker side speaks all ten Indian languages and English.
 | --- | --- | --- |
 | <img src="images/app-today.webp" alt="Today with a danger first" width="220"> | <img src="images/app-answer.webp" alt="One request with the worker's own words" width="220"> | <img src="images/app-roll-call.webp" alt="The answers of a roll-call, person by person" width="220"> |
 
-- Sign in with the address of your console and the manager's password. The app has no address of its own.
+- Sign in with the address of your console and the manager's password. The [app to download](../README.md#features) has the address of my demo filled in. Type your own over it.
 - **Today** has the open dangers first, who is present, and the numbers of the day.
 - **Requests** shows one at a time. Approve, refuse or ask a question, or swipe right for yes and left for no. You have four seconds to undo it. Press the microphone to say a few words of your own, and read them before you send them.
 - **Call and tell the worker** is a button of its own after that. It works only if [calling back](call-back.md) is set up, and all its rules hold here too.
@@ -39,13 +39,14 @@ The buttons are in the language chosen on the first page. What the server writes
 
 - The key of a phone is kept in the safe storage of the phone. The server keeps only a hash of it.
 - The app talks only to a server with HTTPS, unless it is a test build.
+- The code of **Add phone** is read on the phone by Google's ML Kit, which can send Google figures about its own use. The picture stays on the phone.
 - A worker's phone sees the records of that one worker and nothing of the manager.
 - The app asks for the microphone and the camera, and for nothing else.
 - Movement stops if the phone is set to remove animations.
 
 ## The demo
 
-Choose **I am the manager**, type the address of a demo, leave the password empty and press **Sign in**. Then choose who to be: the manager or a sample worker. The app opens a private copy of the demo and keeps nothing of it on the phone.
+Choose **I am the manager**, leave the password empty and press **Sign in**. If you built the app yourself, type the address of a demo first. Then choose who to be: the manager or a sample worker. The app opens a private copy of the demo and keeps nothing of it on the phone.
 
 ## Building it
 

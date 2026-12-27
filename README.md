@@ -38,7 +38,7 @@ On a site, work is not refused, it is put off: I will tell you tomorrow, I will 
 No sign-up and no microphone needed. [Open the live demo][demo]
 
 1. **Morning:** tap **Play the story**, then **Say it** and **Yes, save it**. The supervisor has given out the work.
-2. **Day:** tap **Pick up**, show the ID, and tap how the work went. You play the worker, and no phone rings.
+2. **Day:** tap **Pick up**, show the ID, and tap how the work went. You play the worker. No real calls are made.
 3. **Evening:** tap **Hear the news of today**. Your own answer is in it, and so is what is still waiting.
 
 Work is called done only because the worker said so. The other answers are samples.
@@ -47,6 +47,7 @@ Work is called done only because the worker said so. The other answers are sampl
 
 **Phone app**, for the worker and the manager. [What it does](docs/mobile.md)
 - **Android:** talk and see your requests and pay, or answer requests as the manager.
+- **[Download for Android][apk]:** open the file and allow your browser to install it. Play Protect may ask too. The checksum is beside it in the [release][release]. To see the demo, all sample data, choose **I am the manager** and press **Sign in** without a password.
 - **iPhone:** the same app, in Apple's simulator so far.
 - **If the internet drops in a talk,** what you say waits while the app is open, and a tap sends it.
 
@@ -176,4 +177,6 @@ This is not an emergency service: in an emergency call 112. [The rest](docs/limi
 [MIT](LICENSE). Type: [Anek](https://github.com/EkType/Anek). Icons: [Lucide](https://lucide.dev). Their licenses are in `app/static` and `mobile/fonts`.
 
 [video]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@5b134fe798d7359b8cde72c839038345e4f13cc7/docs/demo-video.mp4
+[apk]: https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk
+[release]: https://github.com/rahulmahadik/site-khabar/releases/latest
 [demo]: https://sitekhabar.vitbhatti.com

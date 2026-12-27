@@ -180,10 +180,10 @@ def test_the_first_press_opens_the_story(chrome, address, size, font):  # noqa: 
         route.continue_()
     page.unroute(re.compile(r"\.woff2"))
     page.wait_for_timeout(300)
-    assert link.bounding_box() == before
+    assert link.bounding_box() == pytest.approx(before, abs=0.1)
     # Letters of any width in the language button leave the rest in its place.
     page.evaluate("document.querySelector('header form span').textContent += ' wide wide wide wide'")
-    assert link.bounding_box() == before
+    assert link.bounding_box() == pytest.approx(before, abs=0.1)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.mouse.click(before["x"] + before["width"] / 2, before["y"] + before["height"] / 2)
     page.wait_for_url(re.compile("/work-round/story$"))

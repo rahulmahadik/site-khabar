@@ -34,15 +34,14 @@
     <h1>Say it once.
 The site
 reports back.</h1>
-    <p class="short">The voice AI agent for a building site.</p>
+    <p class="short"><span>On a site, work gets put off: “I will tell you tomorrow.”</span> <b>This voice AI agent asks every worker today, and tells the manager in the evening.</b></p>
     <div class="go">
       <a class="big" href="/work-round/story" data-opening="Opening">{{ icon("chevron-right") }}<span data-label>Play the story</span></a>
     </div>
     {% if request.app.state.last_page %}<div class="back"><a href="{{ request.app.state.last_page }}" data-opening="Opening"><span data-label>Continue where you were</span></a>{% if request.app.state.visitor %}<form method="post" action="/logout"><button>Start fresh</button></form>{% endif %}</div>
     {% elif request.query_params.get("cookies") == "off" %}<p class="note" role="status">Your copy was not found. Choose again to start a new one. If this comes back, allow cookies.</p>
-    {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{% if request.state.copy_is_gone %}Your earlier copy is gone. Press a button to start a new one.{% else %}<span>No sign up. No microphone needed.</span> <span>You play the worker, and no phone rings.</span>{% endif %}</p>{% endif %}
-    <p class="does">It gives out the work, asks every worker in their own language, and in the evening tells you the news of your site.</p>
-    <p class="long"><span>On a site, work is not refused, it is put off: I will tell you tomorrow, I will write it down later, I will call them in the evening.</span> <b>The agent asks today, so nobody has to remember, write or chase.</b></p>
+    {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{% if request.state.copy_is_gone %}Your earlier copy is gone. Press a button to start a new one.{% else %}<span>Tap through it in under a minute.</span> <span>No sign up. No microphone needed.</span> <span>You play the worker. No real calls are made.</span>{% endif %}</p>{% endif %}
+    <p class="does">Say the day’s work once. It tells each worker in their own language, so nobody has to remember, write or chase.</p>
     <p class="also"><a href="/try" data-opening="Opening"><span data-label>Talk as a worker</span></a><a href="/today" data-opening="Opening"><span data-label>See the manager’s screen</span></a></p>
     <p class="built"><a href="#how"><span>Built with Sarvam</span>{% for product, does in [("Voice Agents", "take calls"), ("Saaras", "hears"), ("Prism", "sorts"), ("Sarvam 105B", "writes"), ("Bulbul", "speaks")] %}<b>{{ product }} <small>{{ does }}</small></b>{% endfor %}<b>and 6 more</b></a></p>
   </div>
@@ -50,11 +49,11 @@ reports back.</h1>
     <figcaption class="only-read">The supervisor says the work once, each worker is told and asked in their own language, and in the evening their answers are the news of the site. Sample data.</figcaption>
     {% include "_worker_drawing.html" %}
     <div class="phone"><div class="screen">
-      <p class="when">{{ icon("sun") }}<span>Morning</span></p>
+      <p class="when">{{ icon("sun") }}<span>Morning, supervisor speaks</span></p>
       <p class="mine" data-at="1"><span lang="hi" data-words>{{ samples.WORK.words["hi-IN"] }}</span><small>{{ samples.WORK.words["en-IN"] }}</small></p>
       {% for id, code, task in [(1, "hi-IN", samples.WORK.task[0]), (4, "bn-IN", samples.WORK.task[1])] %}
       <div class="told" data-at="2">{% include "_face.html" %}<p class="theirs"><span lang="{{ code | html_lang }}">{{ task.words[code] }}</span><small class="{{ "same" if code == "hi-IN" }}">{{ task.words["en-IN"] }}</small></p></div>{% endfor %}
-      <p class="when" data-at="3">{{ icon("clock") }}<span>Day</span></p>
+      <p class="when" data-at="3">{{ icon("clock") }}<span>Day, workers answer</span></p>
       {% for id, code, kind in [(4, "bn-IN", "done"), (1, "hi-IN", "half")] %}
       <div class="told" data-at="{{ 2 + loop.index }}">{% include "_face.html" %}<p class="yes"><span lang="{{ code | html_lang }}">{{ round_words.ready(code, kind).says }}</span><small class="{{ "same" if code == "hi-IN" }}">{{ round_words.ready(code, kind).english }}</small></p></div>{% endfor %}
     </div></div>
