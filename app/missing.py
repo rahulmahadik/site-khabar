@@ -7,9 +7,9 @@ import tomllib
 from pathlib import Path
 
 from app.report_lines import GOODS as KNOWN_GOODS
-from app.report_lines import TRADES, WORKS, letters, named
-from app.round_words import CEMENT
-from app.site_words import ME, SOMEBODY_ELSE, has_any, plain_words
+from app.report_lines import STATES, TRADES, WORKS, letters, named
+from app.round_words import CEMENT, JOINS, asks_for_no_calls, is_no_calls, without_dots
+from app.site_words import ME, SOMEBODY_ELSE, has_any, plain_words, plain_yes
 from app.topics import SITE_WORDS
 
 WORDS = tomllib.loads((Path(__file__).parent / "words" / "missing.toml").read_text("utf-8"))
@@ -36,7 +36,9 @@ def one_by_one(lists) -> list[str]:
 THINGS = {ENGLISH_NAMES[name]: starts for name, starts in KNOWN_GOODS.items()} | {name: one_by_one([words]) for name, words in WORDS["goods"].items()}
 ROMAN = {name: one_by_one([words]) for name, words in WORDS["roman"].items()}
 GO_AHEAD = set(one_by_one(WORDS["go_ahead"].values()))
-NOT_COME, ON_THE_WAY, NOT_HERE, RAN_OUT, BEFORE, CAME, OF_OTHERS = map(phrases, ("not_come", "on_the_way", "not_here", "ran_out", "before", "came", "of_others"))
+NOT_COME, ON_THE_WAY, NOT_HERE, RAN_OUT, BEFORE, CAME, OF_OTHERS, IS_THERE, GOT = map(
+    phrases, ("not_come", "on_the_way", "not_here", "ran_out", "before", "came", "of_others", "is_there", "got")
+)
 SMALL = set(one_by_one(WORDS["small"].values()))
 # "Paint" is the beginning of the painter in some languages.
 OF_GOODS = [start for starts in THINGS.values() for start in starts]
@@ -91,7 +93,7 @@ def has(kind: list[list[str]], words: list[str]) -> bool:
     return any(end_of(phrase, words, at) for at in range(len(words)) for phrase in kind)
 
 
-def missing_in(said: str) -> tuple[str, str]:
+def missing_in(said: str, whose_ever: bool = False) -> tuple[str, str]:
     """The English name of what is missing, and the word they used for it. Nothing if plain code cannot tell."""
     is_going_on = has_any(f" {' '.join(plain_words(said))} ", SITE_WORDS["is_done"])
     parts = []
@@ -102,20 +104,22 @@ def missing_in(said: str) -> tuple[str, str]:
         else:
             parts.append(part)
     for at, part in enumerate(parts):
-        if found := in_part(part, [word for later in parts[at + 1 :] for word in later], is_going_on):
+        if found := in_part(part, [word for later in parts[at + 1 :] for word in later], is_going_on, whose_ever):
             return found
     return "", ""
 
 
-def in_part(spoken: list[str], later: list[str], is_going_on: bool) -> tuple[str, str] | None:
+def in_part(spoken: list[str], later: list[str], is_going_on: bool, whose_ever: bool) -> tuple[str, str] | None:
     words = [*map(letters, spoken), END]
     for at in range(len(words)):
         for kind in (NOT_COME, NOT_HERE, RAN_OUT, BEFORE, *([] if is_going_on else [ON_THE_WAY])):
             if end := max((end_of(phrase, words, at) for phrase in kind), default=0):
+                if kind is BEFORE and words[at - 1 : at] == ["not"]:
+                    continue
                 place = behind(words, end) if kind is BEFORE else before(words, at, kind is not NOT_COME)
                 if place is None and kind is NOT_COME:
                     place = behind(words, end)
-                if place is not None and is_mine(words[:place]) and not came_after([*words[end:-1], *map(letters, later)]):
+                if place is not None and (whose_ever or is_mine(words[:place])) and not came_after([*words[end:-1], *map(letters, later)]):
                     return thing(words[place]), spoken[place]
     return None
 
@@ -144,11 +148,67 @@ def is_mine(words: list[str]) -> bool:
     return not has(OF_OTHERS, words) and not set(words[-3:]) & SOMEBODY_ELSE - ME and not any(fits(word, start) for word in words[-3:] for start in PEOPLE)
 
 
+def is_for_others(said: str) -> bool:
+    """What is missing here belongs to another team, and nothing of their own is missing."""
+    return has(OF_OTHERS, [*map(letters, plain_words(said))]) and not missing_in(said)[0] and bool(missing_in(said, whose_ever=True)[0])
+
+
 def has_come(name: str, said: str) -> bool:
     """Such as the pipe in "the pipe has come, but the cement ran out"."""
     words, first = [*map(letters, plain_words(said))], letters(plain_words(name)[-1])
     at = next((at for at, word in enumerate(words) if word.startswith(first)), len(words))
-    return came_after(words[at + 1 :]) and not missing_in(said)[1].startswith(name)
+    return (came_after(words[at + 1 :]) or is_there(first, said)) and not missing_in(said)[1].startswith(name)
+
+
+def is_there(first: str, said: str) -> bool:
+    """Such as the pipe in "there is pipe, there is no cement" or in "we got the pipe"."""
+    for part in PARTS.split(said):
+        words = [*map(letters, plain_words(part)), END]
+        for at, word in enumerate(words):
+            if not word.startswith(first):
+                continue
+            if any((end := end_of(phrase, words, at + 1)) and (words[end] == END or words[end] in JOINS) for phrase in IS_THERE):
+                return True
+            earlier = [one for one in words[:at] if one not in SMALL]
+            if earlier and [earlier[-1]] in GOT and earlier[-2:-1] not in (["not"], ["t"], ["never"]):
+                return True
+    return False
+
+
+def needs_more(said: str) -> bool:
+    """It ran out, is short or more of it is needed, so it is not only on its way."""
+    return bool(named(said, STATES)) or has(RAN_OUT, [*map(letters, plain_words(said))]) or has_any(said, SITE_WORDS["wanted"])
+
+
+def only_missing(part: str) -> bool:
+    """Nothing but a thing and that it has not come. Not "if the pipe has not come", and not "the boss says"."""
+    starts = [start for kind in (NOT_COME, NOT_HERE, RAN_OUT) for phrase in kind for start in phrase]
+    return bool(missing_in(part)[0]) and all(thing(word) or word in SMALL or any(fits(word, start) for start in starts) for word in map(letters, plain_words(part)))
+
+
+def says_no_calls(said: str) -> bool:
+    """Do not call me, as the whole answer or beside what has not come. Anything else, such as a time, leaves the calls on."""
+    if is_no_calls(said):
+        return True
+    parts = [[]]
+    for clause in PARTS.split(said):
+        for word in plain_words(clause):
+            if without_dots(word) in JOINS:
+                parts.append([])
+            else:
+                parts[-1].append(word)
+        parts.append([])
+    parts = [" ".join(part) for part in parts if part]
+    asks = [part for part in parts if asks_for_no_calls(part) and set(plain_words(part)) & ME]
+    return bool(asks) and all(part in asks or only_missing(part) for part in parts)
+
+
+def says_go_ahead(said: str) -> bool:
+    """Such as "yes, ask him", "all right, ask him" or "yes, send the pipe"."""
+    words = plain_words(said)
+    if words[:2] == ["all", "right"]:
+        words = ["yes", *words[2:]]
+    return any(plain_yes(" ".join(words[:size])) and all(word in GO_AHEAD or thing(word) for word in map(letters, words[size:])) for size in (1, 2) if words)
 
 
 def came_after(words: list[str]) -> bool:

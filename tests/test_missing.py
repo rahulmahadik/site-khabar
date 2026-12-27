@@ -14,6 +14,7 @@ from app.deps import site_now
 from app.languages import LANGUAGES, say
 from app.models import PlanLine, Report, Site, TaskCall, Worker
 from app.pins import set_pin
+from app.same_line import in_other_words
 from app.samples import SAYINGS
 from tests.conftest import PIN
 from tests.test_work_round import ASHA, YES, demo, last, on_day, playing, plays, requests_of, work  # noqa: F401
@@ -45,7 +46,7 @@ NOT_MISSING = [
     "पाइप आ गया, कल से शुरू करूँगा", "पाइप का काम पूरा हो गया", "पाइप यहाँ है", "दूसरी टीम का पाइप नहीं आया", "मेरा हेल्पर नहीं आया", "पाइप आ गया पर हेल्पर नहीं आया",
     "पाइप वाला नहीं आया", "पेंटर नहीं आया", "पाइप में दिक्कत नहीं है", "पाइप कल नहीं आया था, आज आ गया", "पाइप में पानी नहीं आ रहा", "कल करूँगा", "पाइप का काम अभी शुरू नहीं हुआ",
     "पाइप नहीं चाहिए", "the pipe has come, I start tomorrow", "the pipe work is finished", "the pipe is here", "the other team's pipe has not come", "my helper has not come",
-    "waiting for the pipe fitter", "the pipe has come but my helper has not come", "the pipe is not a problem", "there is no pipe work today", "Water is coming out of the pipe",
+    "waiting for the pipe fitter", "I am not waiting for cement", "the pipe has come but my helper has not come", "the pipe is not a problem", "there is no pipe work today", "Water is coming out of the pipe",
     "পাইপ এসে গেছে, কাল শুরু করব", "আমার হেল্পার আসেনি", "অন্য টিমের পাইপ আসেনি", "পাইপের কাজ শেষ",
     "पाइप आला आहे, उद्या सुरू करतो", "माझा मदतनीस आला नाही", "दुसऱ्या टीमचा पाइप आला नाही", "पाइपचं काम झालं",
     "ପାଇପ ଆସିଗଲା, କାଲି ଆରମ୍ଭ କରିବି", "ମୋ ହେଲ୍ପର ଆସିନି", "பைப் வந்துடுச்சு, நாளைக்கு ஆரம்பிக்கிறேன்", "என் ஹெல்பர் வரல", "பைப் வேலை முடிஞ்சிடுச்சு", "வேற டீம் பைப் வரல",
@@ -176,12 +177,53 @@ def test_do_not_call_me_as_a_part_of_a_sentence_without_a_model(work, sarvam, db
     assert db.get(Worker, work.asha, populate_existing=True).no_calls and work.call().state == "stuck" and requests_of(work) == []
 
 
-@pytest.mark.parametrize("said", ["सीमेंट नहीं आया, सप्लायर को फोन मत करना", "उसने बोला, मुझे फोन मत करो", "The pipe has not come, do not call the supplier", "मुझे फोन करो, सीमेंट नहीं आया"])
-def test_other_words_about_calls_beside_the_work(said):
-    assert not round_words.is_no_calls(said)
+GO_ON_CALLING = [
+    "सीमेंट नहीं आया, सप्लायर को फोन मत करना", "उसने बोला, मुझे फोन मत करो", "The pipe has not come, do not call the supplier", "मुझे फोन करो, सीमेंट नहीं आया",
+    # Not now, but later.
+    "Don't call me now, call me in the evening", "Do not call me now", "मुझे अभी फोन मत करो, शाम को करना", "পাইপ আসেনি, আমাকে এখন ফোন করবেন না, বিকেলে করুন", "আমাকে এখন ফোন করবেন না",
+    "मला आता फोन करू नका, संध्याकाळी करा", "मला आता फोन करू नका", "ਮੈਨੂੰ ਹੁਣ ਫ਼ੋਨ ਨਾ ਕਰੋ, ਸ਼ਾਮ ਨੂੰ ਕਰਨਾ", "મને ફોન ના કરતા, સાંજે કરજો", "எனக்கு போன் பண்ணாதீங்க, சாயங்காலம் பண்ணுங்க",
+    "నాకు ఇప్పుడు ఫోన్ చేయకండి, సాయంత్రం చేయండి", "ನನಗೆ ಫೋನ್ ಮಾಡಬೇಡಿ, ಸಂಜೆ ಮಾಡಿ", "എന്നെ ഇപ്പോൾ വിളിക്കരുത്, വൈകിട്ട് വിളിക്കൂ", "ମୋତେ ଏବେ ଫୋନ କରନ୍ତୁ ନାହିଁ, ସନ୍ଧ୍ୟାରେ କରନ୍ତୁ",
+    # Somebody else's words.
+    "The boss said, do not call me", "Ramesh said the pipe has not come, do not call me", "रमेश बोला, मुझे फोन मत करना", "रमेश बोला पाइप नहीं आया, मुझे फोन मत करना",
+    # Only if something happens.
+    "पाइप आ जाए तो मुझे फोन मत करना", "पाइप नहीं आया तो मुझे फोन मत करना", "If the pipe has not come, do not call me", "Do not call me, call Ramesh, he has the pipe",
+]
 
 
-@pytest.mark.parametrize(("said", "is_yes"), [("हाँ पूछ लो", True), ("haan ji bol do", True), ("Yes, ask him", True), ("हाँ नहीं चाहिए", False), ("पूछ लो?", False), ("हाँ, पाइप आ गया", False)])
+@pytest.mark.parametrize("said", GO_ON_CALLING)
+def test_calls_go_on_unless_it_is_clear(work, sarvam, db, said):  # noqa: F811
+    work.is_asked()
+    sarvam.fail_on = {"decide", "extract"}
+    work.says(said)
+    assert not db.get(Worker, work.asha, populate_existing=True).no_calls and said in work.call().said
+
+
+@pytest.mark.parametrize("said", [*STOP.values(), "मुझे फोन मत करो", "Do not call me"])
+@pytest.mark.parametrize("step", ["who", "asked", "over"])
+def test_the_model_decides_about_the_calls(work, db, said, step):  # noqa: F811
+    if step == "who":
+        work.presses()
+    else:
+        work.is_asked()
+    if step == "over":
+        work.says("आधा हुआ है", state={"half": 0.9})
+    work.says(said, state={"unclear": 0.8}, no_calls=0.05)
+    assert not db.get(Worker, work.asha, populate_existing=True).no_calls
+    if step == "over":
+        work.says(said, no_calls=0.95)
+        assert db.get(Worker, work.asha, populate_existing=True).no_calls
+
+
+@pytest.mark.parametrize("said", ["?", "...", "…"])
+def test_no_words_are_no_yes(work, sarvam, said):  # noqa: F811
+    work.is_asked()
+    sarvam.fail_on = {"decide", "extract"}
+    assert work.says(OWNERS)[0] == "ask"
+    assert work.says(said) == ("done", last("material_not_asked"))
+    assert requests_of(work) == []
+
+
+@pytest.mark.parametrize(("said", "is_yes"), [("हाँ पूछ लो", True), ("haan ji bol do", True), ("Yes, ask him", True), ("हाँ नहीं चाहिए", False), ("पूछ लो?", False), ("हाँ, पाइप आ गया", False), ("हाँ पाइप भेज दो", True), ("ठीक है पूछ लो", True), ("all right ask him", True), ("हाँ, मत भेज", False)])
 def test_a_yes_with_go_ahead_without_a_model(sarvam, said, is_yes):
     sarvam.fail_on = {"decide"}
     assert task_call.says_yes(sarvam, said) is is_yes
@@ -189,7 +231,7 @@ def test_a_yes_with_go_ahead_without_a_model(sarvam, said, is_yes):
 
 @pytest.mark.parametrize(
     ("item", "status", "days", "is_offered"),
-    [("Pipe elbow", "open", 0, True), ("PVC pipes", "open", 9, False), ("Pipe", "approved", 1, False), ("Pipe", "approved", 5, True), ("Pipe", "refused", 1, True)],
+    [("Pipe elbow", "open", 0, True), ("Pipes", "open", 9, False), ("PVC pipes", "open", 1, True), ("Pipe", "approved", 1, False), ("Pipe", "approved", 5, True), ("Pipe", "refused", 1, True)],
 )
 def test_what_is_on_its_way_is_not_asked_again(work, sarvam, db, item, status, days, is_offered):  # noqa: F811
     decided = on_day(16) - timedelta(days=days) if status != "open" else None
@@ -198,6 +240,68 @@ def test_what_is_on_its_way_is_not_asked_again(work, sarvam, db, item, status, d
     work.is_asked()
     sarvam.records = [{"items": [PIPE]}]
     assert (work.says(OWNERS, state={"stuck": 0.9}, material=0.97)[0] == "ask") is is_offered
+
+
+def approved(db, work, item):  # noqa: F811
+    when = on_day(16) - timedelta(days=1)
+    db.add(Report(draft_id="d1", said="x", worker_id=work.asha, topic="material", item=item, status="approved", source="phone", summary="x", routed_to="manager", decided_at=when))
+    db.commit()
+
+
+@pytest.mark.parametrize(
+    ("old", "said", "found"),
+    [
+        ("Cement", "सीमेंट फिर खत्म हो गया", ("Cement", "सीमेंट")), ("Cement", "जो सीमेंट आया था वह कम पड़ गया, और चाहिए", ("Cement", "सीमेंट")), ("Cement", "The cement ran out again", ("Cement", "cement")),
+        ("Cement", "We need more cement", ("Cement", "cement")), ("Material", "सामान नहीं आया", ("Material", "सामान")), ("Floor tiles", "दीवार की टाइल नहीं आई", ("Tiles", "टाइल")),
+    ],
+)
+def test_a_new_need_is_never_hidden_by_what_was_approved(work, sarvam, db, old, said, found):  # noqa: F811
+    approved(db, work, old)
+    work.is_asked()
+    sarvam.records = [{"items": [PIPE | {"material": found[0], "name_said": found[1]}]}]
+    assert work.says(said, state={"stuck": 0.9}, material=0.97, why=0.9)[0] == "ask"
+    work.says("हाँ")
+    assert sorted(report.status for report in requests_of(work)) == ["approved", "open"]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_worker_hears_that_it_is_approved(work, sarvam, db, language):  # noqa: F811
+    db.get(Worker, work.asha).language = language
+    approved(db, work, "Pipe")
+    work.is_asked()
+    sarvam.fail_on = {"decide", "extract"}
+    said = round_words.ready(language, "stuck", "Pipe")["says"]
+    word = missing.missing_in(said)[1] if language != "en-IN" else "Pipe"
+    assert work.says(said) == ("done", last("material_approved", language, what=word))
+    assert work.call().state == "stuck" and len(requests_of(work)) == 1
+    assert in_other_words(last("material_approved", language, what=word), language, "en-IN", lambda _: "Pipe") == last("material_approved", "en-IN", what="Pipe")
+
+
+@pytest.mark.parametrize(
+    ("said", "names"),
+    [
+        ("We got the pipe but the cement ran out", ("cement", "pipe")), ("We received the pipe, the cement is not here", ("cement", "pipe")), ("पाइप है, सीमेंट नहीं है", ("सीमेंट", "पाइप")),
+        ("पाइप है लेकिन सीमेंट नहीं है", ("सीमेंट", "पाइप")), ("পাইপ আছে কিন্তু সিমেন্ট নেই", ("সিমেন্ট", "পাইপ")), ("பைப் இருக்கு, சிமெண்ட் இல்லை", ("சிமெண்ட்", "பைப்")),
+    ],
+)
+def test_what_is_there_is_not_asked_for(work, sarvam, said, names):  # noqa: F811
+    work.is_asked()
+    sarvam.records = [{"items": [PIPE | {"material": item, "name_said": name} for item, name in zip(("Cement", "Pipe"), names, strict=True)]}]
+    work.says(said, state={"stuck": 0.93}, material=0.97, why=0.93)
+    assert [fields["item"] for fields in work.call().offer] == ["Cement"]
+
+
+@pytest.mark.parametrize("said", ["We have not got the pipe", "We did not get the pipe", "पाइप कम है", "पाइप रास्ते में है", "पाइप नहीं है"])
+def test_what_is_not_there_is_still_asked_for(said):
+    assert not missing.has_come("pipe" if said.isascii() else "पाइप", said)
+
+
+def test_it_took_long_is_not_that_it_came():
+    assert missing.missing_in("पाइप नहीं आया, इसलिए देर लग गई")[0] == "Pipe" and missing.missing_in("पाइप नहीं आया था, अब लग गया") == ("", "")
+
+
+def test_work_of_another_kind_is_not_of_another_team():
+    assert not missing.is_for_others("दूसरे काम के लिए सीमेंट चाहिए") and not missing.is_for_others("दूसरी टीम ने सीमेंट ले लिया, हमें सीमेंट चाहिए")
 
 
 def test_a_broken_mixer_is_no_missing_material(work):  # noqa: F811
@@ -214,7 +318,7 @@ def test_a_no_asks_for_nothing(work, sarvam):  # noqa: F811
 
 
 def test_what_waits_already_is_not_asked_again(work, sarvam, db):  # noqa: F811
-    db.add(Report(draft_id="d1", said="पाइप चाहिए", worker_id=work.asha, topic="material", item="PVC pipes", status="open", source="phone", summary="पाइप चाहिए", routed_to="manager"))
+    db.add(Report(draft_id="d1", said="पाइप चाहिए", worker_id=work.asha, topic="material", item="Pipes", status="open", source="phone", summary="पाइप चाहिए", routed_to="manager"))
     db.commit()
     work.is_asked()
     sarvam.records = [{"items": [PIPE]}]
@@ -248,7 +352,7 @@ def test_do_not_call_me_beside_the_pipe(work):  # noqa: F811
 @pytest.mark.parametrize("said", ["दूसरी टीम का पाइप नहीं आया", "the other team's pipe has not come"])
 def test_what_others_wait_for_is_not_offered(work, said):  # noqa: F811
     work.is_asked()
-    assert work.says(said, state={"stuck": 0.85}, material=0.05, why=0.88) == ("done", last("stuck"))
+    assert work.says(said, state={"stuck": 0.9}, material=0.7, why=0.9) == ("done", last("stuck"))
 
 
 # On the pages of the demo

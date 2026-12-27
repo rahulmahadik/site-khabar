@@ -14,10 +14,10 @@ Say or type it in one go, in any of the eleven languages: "Ramesh plasters the t
 - **Call now** on the list starts the first call. In the afternoon, at the time in the settings, everyone with an open task is asked by itself, one after the other.
 - Whoever picks up has to say the employee ID first, and the PIN if the site uses PINs. Before that the agent does not say a word about the work.
 - **Done** counts only if the worker says it clearly, in this call or in a call of their own. A bare yes, "almost" or silence is never done. If it sounds like done right after the task was told, the agent asks once more. What stays unclear is shown as **To check**, with their words. A tick by the supervisor is shown as that.
-- If material is missing, has not come or is still on the way, the agent offers to ask the manager for it, and does so only after a yes. It is then in The Khabar under **Still waiting**. What this worker already waits for is not asked again.
+- If material is missing, has not come or is still on the way, the agent offers to ask the manager for it, and does so only after a yes. It is then in The Khabar under **Still waiting**. What this worker already waits for is not asked again. If the manager approved it in the last three days and it has only not come yet, the worker hears that.
 - What a worker says besides, such as "yes, fifty bags", is kept in their words. No amount is worked out from it.
 - A danger goes first, as in every call, also before the ID was said.
-- **"Do not call me"** ends the call and every later one about work or answers. The list and the worker's page show it. Safety alerts still ring. Only the manager can switch calls on again, after asking the worker.
+- **"Do not call me"** ends the call and every later one about work or answers. The list and the worker's page show it. Safety alerts still ring. Only the manager can switch calls on again, after asking the worker. "Not now, call me in the evening" does not end the calls.
 
 It keeps the rules of [calling a worker back](call-back.md): only workers who agreed, from 7 in the morning to 9 at night, one call at a time, emergencies first, the same limit for the day and the same test list. Whoever is on leave is not asked.
 

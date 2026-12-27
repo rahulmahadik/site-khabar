@@ -987,7 +987,7 @@ def test_do_not_call_me_beside_a_danger(work, db, first):
     status, line = work.says(first, danger=0.95, no_calls=0.97 if "फ़ोन" in first else 0)
     assert status == "ask" and "तार खुला है" in line
     if "फ़ोन" not in first:
-        assert work.says("कृपया मुझे दोबारा फ़ोन मत कीजिए।")[0] == "ask"
+        assert work.says("कृपया मुझे दोबारा फ़ोन मत कीजिए।", no_calls=0.97)[0] == "ask"
     status, line = work.says(YES)
     assert status == "done" and line.endswith(round_words.line("hi-IN", "no_calls"))
     work.ends()
@@ -1001,7 +1001,7 @@ def test_do_not_call_me_after_the_goodbye(work, db):
     work.presses()
     work.proves()
     work.says("धन्यवाद")
-    assert work.says("मुझे फ़ोन मत करना") == ("done", last("no_calls"))
+    assert work.says("मुझे फ़ोन मत करना", no_calls=0.97) == ("done", last("no_calls"))
     db.expire_all()
     assert db.get(Worker, work.asha).no_calls
 

@@ -432,14 +432,12 @@ def hear(session: Session, sarvam: Sarvam, answer: Answer, said: str, now: datet
 
 def hear_first(session: Session, sarvam: Sarvam, call: Answer | TaskCall, worker: Worker, said: str) -> str:
     """Whoever picked up can tell of a danger or want no more calls. Nothing if it is neither, and then the person is checked."""
-    if round_words.is_no_calls(said):
-        return end_all_calls(session, call, worker)
     if len(said.split()) < 2 or only_digits(said):
-        return ""
+        return end_all_calls(session, call, worker) if says_no_calls(said) else ""
     try:
         heard = sarvam.decide({"worker_said": said}, {**DANGER_QUESTIONS, "no_calls": NO_MORE_CALLS})
     except SarvamUnavailable:
-        return ""
+        return end_all_calls(session, call, worker) if says_no_calls(said) else ""
     if is_danger(heard):
         hurt = sounds_hurt(heard, said)
         turn_id = str(uuid5(NAMESPACE_URL, f"{type(call).__name__} {call.id} {len(call.tries)} {said}"))
@@ -448,16 +446,21 @@ def hear_first(session: Session, sarvam: Sarvam, call: Answer | TaskCall, worker
     return end_all_calls(session, call, worker) if heard["no_calls"] >= SURE else ""
 
 
+def says_no_calls(said: str) -> bool:
+    # The words for material need the pages of the reports, and those need this module.
+    from app import missing
+
+    return missing.says_no_calls(said)
+
+
 def wants_no_calls(sarvam: Sarvam, said: str) -> bool:
-    """Plain code knows the usual words in every language, so this also works while Sarvam cannot be reached."""
-    if round_words.is_no_calls(said):
-        return True
+    """The model decides. While it cannot be reached, plain code knows the usual words in every language."""
     if len(said.split()) < 2 or only_digits(said):
-        return False
+        return says_no_calls(said)
     try:
         return sarvam.decide({"worker_said": said}, {"no_calls": NO_MORE_CALLS})["no_calls"] >= SURE
     except SarvamUnavailable:
-        return False
+        return says_no_calls(said)
 
 
 def no_more_calls(session: Session, worker: Worker) -> None:
