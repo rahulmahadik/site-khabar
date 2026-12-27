@@ -341,7 +341,9 @@ def condition_in(call: SupplierCall, shape: SupplierShape | None, tax: str, said
     known = {tax, before.get(TAX)}
     flag = {TAX: "on_top" if "on_top" in known else "open"} if any(known) else {}
     if before and flag and (before["is"], kind) != (TAX, TAX):
-        return {CONDITION: {"is": "other", "said": f"{before['said'].rstrip(' .।')}, {said}"[:LONGEST]} | flag}
+        # If it gets too long, the older words are cut and not the new ones.
+        older = before["said"][: max(0, LONGEST - len(said) - 2)].rstrip(" .।")
+        return {CONDITION: {"is": "other", "said": f"{older}, {said}"[:LONGEST]} | flag}
     return {CONDITION: {"is": kind, "said": said} | flag}
 
 

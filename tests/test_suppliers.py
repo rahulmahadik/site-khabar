@@ -377,9 +377,9 @@ TAXES = {
     "on_top": [
         "450 plus GST", "haan sahi hai, but GST 18 percent extra lagega", "450 रुपये, जीएसटी अलग", "450 + G.S.T.", "450, ஜிஎஸ்டி தனி", "450 and tax on top", "450, జీఎస్టీ అదనం", "450, ಜಿಎಸ್‌ಟಿ ಬೇರೆ",
         "450, ജിഎസ്ടി വേറെ", "गाड़ी फ्री, जीएसटी अलग", "GST not included", "जीएसटी शामिल नहीं है", "450 plus GST now", "450 without GST", "बिना जीएसटी के 450", "GST isn't included", "जीएसटी इसमें नहीं है",
-        "पक्का बिल चाहिए तो जीएसटी अलग", "₹450 (GST extra)", "GST@18%", "जी.एस.टी. अलग", "18% कर अलग", "450, GST नहीं जोड़ा है", "450 excluding GST",
+        "पक्का बिल चाहिए तो जीएसटी अलग", "₹450 (GST extra)", "GST@18%", "जी.एस.टी. अलग", "18% कर अलग", "450, GST नहीं जोड़ा है", "450 excluding GST", "GST अलग से जोड़ लेना",
     ],
-    "open": ["₹450 और 18% जीएसटी", "GST 18 percent", "GST bill, 18% extra"],
+    "open": ["₹450 और 18% जीएसटी", "GST 18 percent", "GST bill, 18% extra", "450, GST जोड़ना पड़ेगा", "450, GST जोड़ लेना", "450, उसमें GST जोड़ दो"],
     "": [
         "450 with GST included", "come by taxi", "जीएसटी मिलाकर 450", "GST bill भी मिलेगा", "450 रुपये", "No GST", "जीएसटी नहीं लगेगा", "450 ரூபாய், வரும் திங்கள்", "450 with GST", "जीएसटी के साथ 450", "जीएसटी जोड़कर 450",
         "जीएसटी लगाकर 450", "GST अंदर ही है", "tax free", "GST isn't extra", "जीएसटी शामिल है कुछ अलग नहीं", "GST included no extra", "जीएसटीसह 450", "जीएसटी सोबत 450", "জিএসটি সমেত", "ਜੀਐਸਟੀ ਨਾਲ 450", "ஜிஎஸ்டியுடன் 450",
@@ -425,6 +425,14 @@ def test_a_new_condition_beside_the_known_tax_is_not_lost(demo, play, db, said, 
 def test_a_small_word_beside_a_yes_does_not_stop_the_order(demo, play, db, said):
     _, order = order_after(demo, play, db, ("है, 385 रुपये बोरी, कल, गाड़ी 500", FULL_ANSWER | TRUCK), ("हाँ", {}))
     assert play(said, call_id=order, right="yes").status == "ordered"
+
+
+def test_the_newest_condition_is_never_cut_off(demo, play, db):
+    long = "जीएसटी अलग, " + "है, 385 रुपये बोरी, कल, गाड़ी 500, " * 7
+    _, order = order_after(demo, play, db, (long, FULL_ANSWER | TRUCK), ("हाँ", {}))
+    said = "हाँ, GST अलग, पर पूरा पैसा पहले कैश में"
+    call = play(said, call_id=order, right="yes")
+    assert call.status == "calling" and call.heard["condition"]["said"].endswith(said) and said in call.talk[-1]["text"]
 
 
 def test_a_late_tap_in_a_finished_order_call_changes_nothing(demo, play, db):
