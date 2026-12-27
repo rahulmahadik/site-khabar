@@ -1,7 +1,7 @@
 <div align="center">
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml)
-![3,300+ tests](https://img.shields.io/badge/Test%20cases-3%2C300%2B-1c7a45)
+![4,200+ tests](https://img.shields.io/badge/Test%20cases-4%2C200%2B-1c7a45)
 ![Coverage 96%](https://img.shields.io/badge/Coverage-96%25-1c7a45)
 [![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Built%20with%20Sarvam%20AI-11%20products-f5a300)](#built-with-sarvam)
 ![11 languages](https://img.shields.io/badge/Languages-11-f5a300)
@@ -77,6 +77,8 @@ Sample data. All voices are Sarvam Bulbul.
 
 No sign-up and no microphone needed. [Open the live demo][demo]
 
+In the demo you talk in the browser. The number of the phone line is in the hackathon entry, and both use the same app.
+
 | Press | Look for |
 | --- | --- |
 | **Advance** on the start page, then **Nothing more** and **Yes** | The amount is read back, and only the yes saves it |
@@ -132,7 +134,7 @@ uv run python -m app.demo
 | --- | --- | --- | --- |
 | spoken sentences, the ones I built it with, became the right record | dangers were noticed | everyday sentences, new to the app, were understood | harder sentences, also new to it, were understood |
 
-My own test in ten languages, computer voices and typed words, 25 and 26 December 2026. [How it was checked](docs/how-well-it-works.md#how-it-was-checked) · [Every number](docs/proof.md)
+My own test in ten languages, computer voices and typed words, 25 and 26 December 2026. For 66 of 73 and 51 of 66 only the counts were kept, not the raw answers. [How it was checked](docs/how-well-it-works.md#how-it-was-checked) · [Every number](docs/proof.md)
 
 ## Phone app
 

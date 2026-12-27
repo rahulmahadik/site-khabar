@@ -90,10 +90,10 @@
   <p class="lead">Eleven Sarvam products, each with one real job.</p>
   <ol>
     {% for name, title, products in [
-      ("phone", "The worker speaks", [("Voice Agents", "Answers the phone"), ("Saaras", "Hears in the browser")]),
+      ("phone", "The worker speaks", [("Voice Agents", "Answers the phone. The number is in the hackathon entry, and the talk here in the browser uses the same app"), ("Saaras", "Hears in the browser")]),
       ("clipboard-list", "It becomes a record", [("Prism", "Sorts the request, spots danger, checks an unclear yes"), ("Sarvam 105B", "Finds the day, the amount, the place"), ("Token Factory", "A second model, if the first one fails")]),
       ("volume-2", "The agent answers", [("Bulbul", "Speaks in the worker’s language")]),
-      ("house", "The manager decides", [("Mayura", "Translates plans and alerts"), ("Dictate", "Writes down the daily report"), ("Document AI", "Reads the photo of a delivery note"), ("Content Studio", "Speaks in the manager’s own voice, beta"), ("Cowork", "Answers the manager’s questions about the site")])] %}
+      ("house", "The manager decides", [("Mayura", "Translates plans and alerts"), ("Dictate", "Writes down the daily report"), ("Document AI", "Reads the photo of a delivery note"), ("Content Studio", "Speaks in the manager’s own voice, beta"), ("Cowork", "An agent that looks into the records and answers the manager’s questions")])] %}
     <li><i>{{ icon(name) }}</i><h3>{{ title }}</h3><dl>{% for product, job in products %}<div><dt>{{ product }}</dt><dd>{{ job }}</dd></div>{% endfor %}</dl></li>{% endfor %}
   </ol>
   <p class="rule"><b>Models listen and write. Site Khabar checks and saves.</b> Days, money, leave and material are saved after a yes.</p>
@@ -104,9 +104,10 @@
   <ul>
     <li><b>69 <small>of 70</small></b><p>Spoken sentences, the ones I built it with, became the right record.</p></li>
     <li><b>66 <small>of 73</small></b><p>Everyday sentences, typed, that the app had never seen.</p></li>
+    <li><b>51 <small>of 66</small></b><p>Newer and harder sentences, typed, that the app had never seen either.</p></li>
     <li><b>1.3 <small>seconds</small></b><p>Typical time to understand one sentence, before the answer is spoken.</p></li>
   </ul>
-  <p class="small">My own tests in ten languages, December 2026. <a href="https://github.com/rahulmahadik/site-khabar/blob/main/docs/how-well-it-works.md#how-it-was-checked" target="_blank" rel="noopener">How it was checked</a></p>
+  <p class="small"><span>My own tests in ten languages, December 2026.</span> <span>For 66 of 73 and 51 of 66 only the counts were kept, not the raw answers.</span> <a href="https://github.com/rahulmahadik/site-khabar/blob/main/docs/how-well-it-works.md#how-it-was-checked" target="_blank" rel="noopener">How it was checked</a></p>
 </section>
 
 <section class="last" aria-labelledby="last">

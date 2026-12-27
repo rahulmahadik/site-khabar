@@ -61,6 +61,7 @@ People do not speak in clean sentences. They begin with okay, wish for something
 | When first asked | | **66 of 73** | **51 of 66** |
 | Today | 140 of 146 | 70 of 73 | 61 of 66 |
 
+- **Only the counts of these turns were kept**, not the raw answers.
 - One right answer of the closed part was changed after the first try: a vehicle for tomorrow is a request to the manager. This counts only in the row Today.
 - **The first row counts for sentences the app does not know.** The rules were changed after the closed part and the new part were first asked.
 - **The new part is harder on purpose.** It has six turns for each language about things that are hard to sort: a vehicle for tomorrow, whether an advance was approved, and when someone came and left.

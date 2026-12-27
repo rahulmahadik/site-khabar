@@ -42,6 +42,17 @@ def test_the_guides_say_which_answers_are_kept():
     assert "Of the plain talk and the messy sentences only the counts were kept." in results
 
 
+def test_both_results_on_new_sentences_stand_everywhere_with_what_was_kept():
+    plain_talk = (DOCS / "how-well-it-works.md").read_text("utf-8").partition("## Plain talk\n")[2].partition("\n## ")[0]
+    first_asked = next(line for line in plain_talk.splitlines() if line.startswith("| When first asked"))
+    results = re.findall(r"\d+ of \d+", first_asked)
+    assert len(results) == 2 and "Only the counts of these turns were kept" in plain_talk
+    start_page = re.sub(r"<[^>]+>", "", Path("app/templates/_start_more.html").read_text("utf-8"))
+    for text in (start_page, Path("README.md").read_text("utf-8")):
+        assert f"For {' and '.join(results)} only the counts were kept, not the raw answers." in text
+        assert all(text.count(result) >= 2 for result in results)
+
+
 def test_the_danger_check_names_the_sentences_that_were_asked():
     text = (DOCS / "how-well-it-works.md").read_text("utf-8")
     of = [int(total) for total in re.findall(r"\| (?:Danger noticed|No false alarm) \| \d+ of (\d+) \|", text)]

@@ -2,6 +2,7 @@
 
 import re
 from html import unescape
+from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
@@ -29,6 +30,24 @@ def test_a_reader_without_scripts_gets_every_part(demo):  # noqa: F811
     assert len(re.findall("<h1", page)) == 1
     for key in ON_THE_CARDS:
         assert f'href="/try?say={key}"' in page and SAYINGS[key]["words"]["hi-IN"] in page
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+def test_each_name_on_the_first_screen_says_what_it_does(demo, language):  # noqa: F811
+    demo.post("/language", data={"language": language})
+    names = re.findall(r"<b>([^<]+)<small>([^<]+)</small></b>", demo.get("/").text.partition('<p class="built">')[2].partition("</p>")[0])
+    assert [name.strip() for name, _ in names] == ["Voice Agents", "Saaras", "Prism", "Sarvam 105B", "Bulbul"]
+    assert all(bool(re.search("[a-z]", does)) == (language == "en") for _, does in names)
+
+
+def test_the_phone_line_and_the_talk_in_the_browser_are_told_apart(demo):  # noqa: F811
+    how = unescape(demo.get("/").text).partition('id="how"')[2].partition("</section>")[0]
+    assert "The number is in the hackathon entry, and the talk here in the browser uses the same app" in how
+    assert "An agent that looks into the records and answers the manager’s questions" in how
+    demo.post("/language", data={"language": "hi"})
+    how = demo.get("/").text.partition('id="how"')[2].partition("</section>")[0]
+    assert "नंबर हैकाथॉन की एंट्री में है" in how and re.findall(r"<dd>[^<]*[a-z]{3}[^<]*</dd>", how) == []
+    assert "The number of the phone line is in the hackathon entry, and both use the same app." in Path("README.md").read_text("utf-8")
 
 
 @pytest.mark.parametrize("place, shown", [
