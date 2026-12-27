@@ -43,6 +43,14 @@ android {
             signingConfig = signingConfigs.findByName("mine") ?: signingConfigs.getByName("debug")
         }
     }
+
+    // No list of the packages in the file, which only Google Play could read.
+    dependenciesInfo { includeInApk = false }
+}
+
+// A release is for phones. Some packages bring a part for Intel, and with only that part the app would install there and not start.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { it.packaging.jniLibs.excludes.add("lib/x86*/**") }
 }
 
 kotlin {

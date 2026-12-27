@@ -58,10 +58,10 @@ keytool -genkey -v -keystore /path/to/your.jks -keyalg RSA -keysize 4096 -validi
 Write a file, also outside, with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, one on each line as `name=value`. Then:
 
 ```sh
-SIGNING=/path/to/your/key.properties flutter build apk --release --target-platform android-arm64
+SIGNING=/path/to/your/key.properties flutter build apk --release --target-platform android-arm,android-arm64
 ```
 
-Without `SIGNING` the file gets the test key of your computer, which is only for trying it out.
+That is one file for new and for older phones. Without `SIGNING` the file gets the test key of your computer, which is only for trying it out.
 
 ## What is where
 
