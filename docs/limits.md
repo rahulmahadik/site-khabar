@@ -12,6 +12,8 @@ It is not an emergency service. In an emergency call 112.
 - Asking suppliers is only in the demo, with sample suppliers and demo calls. No phone line is connected to it.
 - Sales: the agent knows only the facts sheet. Its sentences for buyers have not been checked by native speakers, and no real buyer has used it.
 - It suits a few sites, not a large company. There is no iPhone app.
+- Ask Site Khabar can be wrong in its words. The app checks that every number in an answer stands in the records or the guides, not that it stands in the right place, and not the words around it. A place can be translated wrongly. Look at the page named under the answer before you act.
+- Now and then it shows no answer, because a number in it was not in the records. It can mix in English words, and an answer can take more than 10 seconds.
 
 **What has been tried**
 
@@ -26,6 +28,6 @@ It is not an emergency service. In an emergency call 112.
 - Emergency calls, calls back to workers and calls to the manager. They were tested with stand-ins.
 - PINs on the phone line. They are built, not connected.
 - The message that closes a phone call, fetching missed calls, copying a real person's voice, and Safari.
-- Asking about the site in Sarvam Cowork. The connection is tested with the official MCP client, not inside a Cowork workspace.
+- Connecting your own Cowork chat to the site. It is tested with the official MCP client, not inside a Cowork workspace.
 - English with the real models. It has the same lines and tests.
 - Native speakers have not checked the spoken words or the Hindi console.

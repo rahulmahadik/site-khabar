@@ -1,6 +1,6 @@
 # Sarvam products used
 
-Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.py). Calling out is in [`app/outbound.py`](../app/outbound.py). Two products call the app instead: Voice Agents in [`app/tools.py`](../app/tools.py) and Cowork in [`app/cowork.py`](../app/cowork.py).
+Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.py). Calling out is in [`app/outbound.py`](../app/outbound.py). Voice Agents call the app instead, in [`app/tools.py`](../app/tools.py).
 
 | Product | Model | Where it is used | Why | Code |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.
 | Bulbul, text to speech | `bulbul:v4-flash` | Every reply on the browser line, and the spoken morning summary | One voice for each language | [`voice.py`](../app/voice.py), [`morning.py`](../app/morning.py) |
 | Mayura, translate | `mayura:v1` | Plans, announcements, emergency alerts, the summary in other languages. The backup for workers' words | Staff speak or write once | [`plan.py`](../app/plan.py), [`notices.py`](../app/notices.py), [`alerting.py`](../app/alerting.py) |
 | Document AI | Extract | Delivery notes and a buyer's documents | It gives a confidence for each field, so unsure ones are marked | [`stock.py`](../app/stock.py), [`papers.py`](../app/papers.py) |
-| Cowork | A Cowork agent, and a connector for it | Answers how-to questions from the guides. Once connected, also questions about the site: today, open requests, open dangers, stock, supplier offers and flat enquiries | Five tools that only read. Tested with the official MCP client, not connected to a Cowork workspace yet. See [A helper for questions](helper.md) | [`cowork.py`](../app/cowork.py), [`docs/cowork`](cowork/) |
+| Cowork (Managed Agents) | An agent on `sarvam-105b` with six functions of this app | [Ask Site Khabar](helper.md): the manager asks about the site or the app, typed or spoken, and gets an answer in the same language | It picks what to look up by itself. The functions run in this app, only read and leave out private things. The app checks each number in the answer and deletes the talk at Sarvam | [`ask.py`](../app/ask.py), [`facts.py`](../app/facts.py), `AgentTalk` in [`sarvam.py`](../app/sarvam.py) |
 
 ## Languages
 
@@ -23,7 +23,7 @@ The agent speaks ten Indian languages and English. Sarvam can hear 12 more, but 
 ## Built, not tried for real yet
 
 - **Voice Agents, calls out.** Used for [emergency calls](emergency-calls.md) and for ringing the manager, one call at a time through the instant outbound API. Tested with faked calls only.
-- **Cowork reading the site.** The endpoint is tested with the official MCP client. It has not been connected to a Cowork workspace yet. The agent that answers from the guides has been tried by hand.
+- **Your own Cowork chat.** The [extra connector](helper.md#your-own-cowork-chat) is tested with the official MCP client. It has not been connected to a Cowork workspace yet.
 
 ## When Sarvam cannot be reached
 
@@ -42,3 +42,4 @@ A request gets one more try, and only after a quick failure, never after a slow 
 | Reading a delivery note | The page says so, and the material can be added by hand |
 | Summary wording | A plain summary made by code is used |
 | Joining repeats | Each report stays its own issue |
+| Ask Site Khabar | A calm message with links to the pages that have the answer |

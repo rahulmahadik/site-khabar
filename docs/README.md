@@ -10,7 +10,7 @@
 | [The Android app](mobile.md) | What the small app does, and how to build it |
 | [Calling a worker back](call-back.md) | Telling a worker the manager's answer by phone, and what it never does |
 | [Sales](sales.md) | Buyers who ask for a flat, in the browser or by phone |
-| [Helper](helper.md) | An agent in Sarvam Cowork that answers from the guides, and how to connect it to your site |
+| [Ask Site Khabar](helper.md) | The managed agent that answers the manager's questions, and how to switch it on |
 | [Architecture](architecture.md) | How a spoken sentence becomes a record |
 | [API and data](api-and-data.md) | How the phone tools answer, and every table |
 | [Privacy and security](privacy-and-security.md) | What is kept, who sees it and what is sent out |

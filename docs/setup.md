@@ -47,7 +47,8 @@ Fill in `.env` before starting. Then open http://localhost:8000 and sign in. The
 | `GUEST_PIN` | Letting someone look without changing anything | At least 6 characters. Optional |
 | `AGENT_SECRET` | The phone line | A long random value of your own. See [Connect a phone agent](phone-agent.md) |
 | `WEBHOOK_SIGNING_SECRET` | The end of each phone call | Shown by Sarvam when you save the webhook |
-| `COWORK_KEY` | Asking about the site in Sarvam Cowork | A long random value of your own, at least 32 characters and not the same as `AGENT_SECRET`. Off while it is empty. See [A helper for questions](helper.md) |
+| `COWORK_AGENT_ID` | Ask Site Khabar | Filled in by `uv run python -m app.make_agent`. Off while it is empty. See [Ask Site Khabar](helper.md) |
+| `COWORK_KEY` | Optional: asking from your own Cowork chat | A long random value of your own, at least 32 characters and not the same as `AGENT_SECRET`. Off while it is empty. See [Your own Cowork chat](helper.md#your-own-cowork-chat) |
 | `OUTBOUND_CALLS` and the settings below it | Emergency calls to workers | Nobody is called unless this is `on` and the rest is filled in. See [Emergency calls](emergency-calls.md) |
 | `CALL_BACKS`, `CALL_BACKS_A_DAY` | Calling a worker with the manager's answer | Nobody is called back unless the first is `on`. At most 20 tries a day if the second is left out. See [Calling a worker back](call-back.md) |
 | `OUTBOUND_TEST_NUMBERS` | Trying the calls safely | While it is filled in, no other number is ever called |
