@@ -190,7 +190,7 @@ class DangerTalk:
 
     def send_alert(self) -> str:
         """The safety report is saved with the same yes, so it is not asked about again at the end."""
-        alarms.confirm(self.session, self.asked_alert, self.now).source = self.call.danger.get("source", self.call.source)
+        alarms.confirm(self.session, self.asked_alert, self.now).source = self.call.danger.get("source") or self.call.source
         self.turn.record = {"topic": "safety", "shown": {"Details": self.call.danger["said"]}}
         return self.after_danger("danger")
 

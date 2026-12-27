@@ -525,6 +525,8 @@ def says_yes(sarvam: Sarvam, said: str) -> bool:
 class AlertTalk(DangerTalk):
     """The same question about a danger as in every call, with the same answers."""
 
+    source = "phone"
+
     def __init__(self, session: Session, sarvam: Sarvam, call: TaskCall, worker: Worker, said: str, now: datetime):
         self.session, self.sarvam, self.call, self.worker, self.now = session, sarvam, call, worker, now
         self.turn = Turn(id=turn_id(call, said), call_id="", said=said)
