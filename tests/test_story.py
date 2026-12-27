@@ -2,6 +2,7 @@
 
 import re
 from html import unescape
+from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,6 +14,7 @@ from app import round_words, story
 from app.languages import ENGLISH, HINDI, LANGUAGES, ways
 from app.models import PlanLine, Report, TaskCall, Worker
 from app.public_demo import COOKIE
+from app.records import raise_alert
 from app.same_line import in_other_words
 from app.samples import WithSamples
 from tests.test_demo import demo  # noqa: F401
@@ -268,6 +270,16 @@ def test_a_request_is_saved_again_when_the_story_is_played_again(demo):  # noqa:
         demo.post(call, data={"words": "हाँ"})
         with Session(demo.app.state.engine) as session:
             assert [report.status for report in cement(session)] == ["refused"] * played + ["open"]
+
+
+def test_the_answer_stands_on_top_also_after_a_danger(demo):  # noqa: F811
+    with Session(demo.app.state.engine) as session:
+        bikash = session.exec(select(Worker).where(Worker.name == "Bikash Mondal")).one()
+        raise_alert(session, str(uuid4()), "", "", bikash.id, "An electric wire is lying open on the fourth floor", hurt=False)
+        session.commit()
+    answers(demo, in_the_call(demo), "done")
+    news = unescape(demo.get("/khabar").text)
+    assert "lying open on the fourth floor" in news and "Plaster the third floor" in re.search(r"data-your-answer>(.*?)</p>", news)[1]
 
 
 def test_a_finished_task_does_not_speak_of_the_cement(demo):  # noqa: F811

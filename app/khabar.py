@@ -110,6 +110,8 @@ class Line:
     is_step: bool = False
     # It waits for whoever reads the page.
     is_yours: bool = False
+    # What a worker answered in a call about their task.
+    is_answer: bool = False
     # What this worker has said is missing, and what was asked for already.
     is_theirs: bool = False
     # How many tasks, people or things it is about.
@@ -423,7 +425,7 @@ class Desk:
             text = f"{text} {self.say('in_words', words=words)}"
         if first := self.put_off.get((worker.id, task.text), [None])[0]:
             text = f"{text} {self.waits('open_since', first.day)}"
-        return Line(part, text, (source,), *self.round_page, self.played([source]))
+        return Line(part, text, (source,), *self.round_page, self.played([source]), is_answer=True)
 
     def ticks(self, ticked: list[tuple[Worker, PlanLine, Source]]) -> list[Line]:
         if not ticked:
@@ -532,7 +534,7 @@ class Desk:
                 is_yours = self.manager and not asked
                 place = "Answer the request" if is_yours else "Requests"
                 text = f"{self.asked(report)} {waits}"
-                found.append((since, Line(WAITING, text, sources, "/requests", place, self.played(sources), is_yours, is_yours, self.is_what_is_missing(report))))
+                found.append((since, Line(WAITING, text, sources, "/requests", place, self.played(sources), is_yours, is_yours, is_theirs=self.is_what_is_missing(report))))
         return found
 
     def is_what_is_missing(self, report: Report) -> bool:
@@ -763,8 +765,8 @@ def khabar_page(request: Request, session: Db, outbound: Phones, now: Now, day: 
         return work_round.can_be_called(request, task, task_call.call_about(session, task), reason, outbound, now)
 
     news = read(session, reader, day, now, demo, request.state.is_manager, can_ask)
-    # Their answer about the work, before what they have asked for.
-    first_played = min((line for line in news.lines if line.played), key=lambda line: line.part == WAITING, default=None)
+    # Their answer about the work, before anything else they have told or asked for.
+    first_played = min((line for line in news.lines if line.played), key=lambda line: (not line.is_answer, line.part == WAITING), default=None)
     # What the worker needs waits for the manager, and the visitor can answer that now.
     your_request = next((line for line in news.lines if line.is_yours and line != first_played and (line.played or line.is_theirs)), None)
     page = {
