@@ -6,6 +6,7 @@ import tomllib
 from datetime import date
 from pathlib import Path
 from typing import Literal
+from unicodedata import normalize
 
 from sqlmodel import Session
 
@@ -27,6 +28,7 @@ TAX = "tax"
 TRIES = 2
 LONGEST = 300
 LAKH, MOST_RUPEES = 100_000, 10_000_000
+TAX_WORDS = {kind: tuple(words.split()) for kind, words in WORDS["tax"].items()}
 SAYS_LAKH = tuple(WORDS["lakh"]["starts"].split())
 
 
@@ -266,31 +268,49 @@ def hear(session: Session, sarvam: Sarvam, call: SupplierCall, said: str, today:
     return reply
 
 
-def tax_on_top(said: str) -> bool:
-    """"450 plus GST". The price is then not the whole price. A tax that is in it, or only a bill, is something else."""
-    spelled = re.sub(r"\bg\.?\s?s\.?\s?t\b\.?", "gst", said.lower().replace("जी एस टी", "जीएसटी"))
-    return any(is_on_top(part.split()) for part in re.split(r"[,;।.!?\n+]+", spelled))
+def tax_in(said: str) -> str:
+    """What a tax they name means for the price: "on_top", "open" if the words do not say it, or nothing if it is in the price,
+    is not taken, or only the bill is meant."""
+    spelled = re.sub(r"\bg\.?\s?s\.?\s?t\b\.?", " gst ", normalize("NFC", said).lower())
+    spelled = re.sub(r"जी\.?\s?एस\.?\s?टी\.?(?=\s|$)", " जीएसटी ", spelled)
+    spelled = re.sub(r"(%|percent|परसेंट|प्रतिशत|टक्के)\s*कर(?=\s|$)", " gst ", spelled)
+    spelled = re.sub(r"n['’]t\b", " not", re.sub(r"[+@]", " plus ", spelled))
+    parts = [part.split() for part in re.split(r"[,;।.!?()/\n]+", spelled)]
+    found = {tax_in_part(words) for words in parts if is_in(words, "names")}
+    if found == {"bill"} and any(is_in(words, "on_top") for words in parts):
+        return "open"
+    return next((kind for kind in ("on_top", "open") if kind in found), "")
 
 
-def is_on_top(words: list[str]) -> bool:
-    names, in_it, is_not, bill = (
-        any(word == start or (not start.isascii() and word.startswith(start)) for word in words for start in WORDS["tax"][kind].split())
-        for kind in ("names", "in_it", "not", "bill")
-    )
-    # "GST not included" comes on top, "no GST" does not.
-    return names and not bill and in_it == is_not
+def is_in(words: list[str], kind: str) -> bool:
+    return any(word == start or (not start.isascii() and word.startswith(start)) for word in words for start in TAX_WORDS[kind])
 
 
-def condition_in(call: SupplierCall, shape: SupplierShape | None, said: str) -> dict:
+def tax_in_part(words: list[str]) -> str:
+    on_top, in_it, is_not, bill = (is_in(words, kind) for kind in ("on_top", "in_it", "not", "bill"))
+    in_it = in_it or any(word.endswith(TAX_WORDS["in_it_ends"]) for word in words if is_in([word], "names"))
+    if is_in(words, "without"):
+        return "on_top"
+    if in_it:
+        # "Not included" comes on top, "included, nothing extra" does not.
+        return ("" if is_not else "open") if on_top else "on_top" if is_not else ""
+    if is_not:
+        return ""
+    return "on_top" if on_top else "bill" if bill else "open"
+
+
+def condition_in(call: SupplierCall, shape: SupplierShape | None, tax: str, said: str) -> dict:
     """What they want beside the price, in their own words. A tax and another condition both stay."""
-    kind, tax, before = shape.condition if shape else "none", tax_on_top(said), call.heard.get(CONDITION)
+    kind, before = shape.condition if shape else "none", call.heard.get(CONDITION, {})
     if tax and kind in ("none", "other"):
         kind = TAX
-    if kind == "none":
+    if kind == "none" or (kind == TAX and before.get(TAX) in (tax, "on_top")):
+        # A tax that is known already is no new condition.
         return {}
-    if before and TAX in (kind, before["is"]) and before["is"] != kind:
-        return {CONDITION: {"is": "other", "said": f"{before['said'].rstrip(' .।')}, {said}", TAX: True}}
-    return {CONDITION: {"is": kind, "said": said} | ({TAX: True} if tax or (before or {}).get(TAX) else {})}
+    flag = {TAX: tax or before[TAX]} if tax or before.get(TAX) else {}
+    if before and before["is"] != kind and (before.get(TAX) or tax):
+        return {CONDITION: {"is": "other", "said": f"{before['said'].rstrip(' .।')}, {said}"[:LONGEST]} | flag}
+    return {CONDITION: {"is": kind, "said": said} | flag}
 
 
 def answer(session: Session, call: SupplierCall, said: str, shape: SupplierShape | None, today: date) -> str:
@@ -299,13 +319,15 @@ def answer(session: Session, call: SupplierCall, said: str, shape: SupplierShape
         supplier.no_calls, supplier.agreed_to_calls = True, False
         session.add(supplier)
         return over(call, "no_calls", "no_calls")
-    condition = condition_in(call, shape, said)
+    tax = tax_in(said)
+    condition = condition_in(call, shape, tax, said)
     refused = f"{line(call.language, 'manager_decides')} " if condition or (shape and shape.wants_a_promise) else ""
     call.heard = call.heard | condition
-    if shape and condition and shape.condition == "none":
-        # The model does not see a tax as a condition, and can take its percent for the cost of the truck.
+    if shape and tax:
+        # The model does not always see a tax as a condition, and can take its percent for the cost of the truck.
         percent = shape.charge == "extra" and re.search(rf"\b{shape.charge_rupees:g}\s*(%|per ?cent|परसेंट|प्रतिशत|टक्के)", said.lower())
-        shape = shape.model_copy(update={"condition": "other"} | ({"charge": "not_said", "charge_rupees": 0} if percent else {}))
+        kind = shape.condition if shape.condition == "advance" else "other" if condition else "none"
+        shape = shape.model_copy(update={"condition": kind} | ({"charge": "not_said", "charge_rupees": 0} if percent else {}))
     if call.kind == "order":
         if condition:
             # It is said once, in the question that follows.

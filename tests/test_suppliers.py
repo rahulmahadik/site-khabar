@@ -373,17 +373,68 @@ def test_a_yes_beside_run_out_is_asked_again_before_anything_is_ordered(demo, pl
     assert play("हाँ", call_id=order.id).status == "ordered"
 
 
-@pytest.mark.parametrize("said", [
-    "450 plus GST", "haan sahi hai, but GST 18 percent extra lagega", "450 रुपये, जीएसटी अलग", "450 + G.S.T.", "450, ஜிஎஸ்டி தனி", "₹450 और 18% जीएसटी", "450 and tax on top", "450, జీఎస్టీ అదనం", "450, ಜಿಎಸ್‌ಟಿ ಬೇರೆ", "450, ജിഎസ്ടി വേറെ",
-    "गाड़ी फ्री, जीएसटी अलग", "GST not included", "जीएसटी शामिल नहीं है", "450 plus GST now",
-])
-def test_a_tax_on_top_is_heard(said):
-    assert supplier_talk.tax_on_top(said)
+TAXES = {
+    "on_top": [
+        "450 plus GST", "haan sahi hai, but GST 18 percent extra lagega", "450 रुपये, जीएसटी अलग", "450 + G.S.T.", "450, ஜிஎஸ்டி தனி", "450 and tax on top", "450, జీఎస్టీ అదనం", "450, ಜಿಎಸ್‌ಟಿ ಬೇರೆ",
+        "450, ജിഎസ്ടി വേറെ", "गाड़ी फ्री, जीएसटी अलग", "GST not included", "जीएसटी शामिल नहीं है", "450 plus GST now", "450 without GST", "बिना जीएसटी के 450", "GST isn't included", "जीएसटी इसमें नहीं है",
+        "पक्का बिल चाहिए तो जीएसटी अलग", "₹450 (GST extra)", "GST@18%", "जी.एस.टी. अलग", "18% कर अलग",
+    ],
+    "open": ["₹450 और 18% जीएसटी", "GST 18 percent", "GST bill, 18% extra"],
+    "": [
+        "450 with GST included", "come by taxi", "जीएसटी मिलाकर 450", "GST bill भी मिलेगा", "450 रुपये", "No GST", "जीएसटी नहीं लगेगा", "450 ரூபாய், வரும் திங்கள்", "450 with GST", "जीएसटी के साथ 450", "जीएसटी जोड़कर 450",
+        "जीएसटी लगाकर 450", "GST अंदर ही है", "tax free", "GST isn't extra", "जीएसटी शामिल है कुछ अलग नहीं", "GST included no extra", "जीएसटीसह 450", "जीएसटी सोबत 450", "জিএসটি সমেত", "ਜੀਐਸਟੀ ਨਾਲ 450", "ஜிஎஸ்டியுடன் 450",
+        "ஜிஎஸ்டி கிடையாது", "జీఎస్టీతో 450", "ജിഎസ്ടി അടക്കം 450", "ଜିଏସଟି ସହ", "माल भेज कर अलग से बताऊँगा",
+    ],
+}
 
 
-@pytest.mark.parametrize("said", ["450 with GST included", "come by taxi", "जीएसटी मिलाकर 450", "GST bill भी मिलेगा", "450 रुपये", "No GST", "जीएसटी नहीं लगेगा", "वारी आज नहीं", "450 ரூபாய், வரும் திங்கள்"])
-def test_a_tax_that_is_in_the_price_is_no_condition(said):
-    assert not supplier_talk.tax_on_top(said)
+@pytest.mark.parametrize(("said", "kind"), [(said, kind) for kind, ones in TAXES.items() for said in ones])
+def test_what_a_tax_means_for_the_price(said, kind):
+    assert supplier_talk.tax_in(said) == kind
+
+
+def order_after(demo, play, db, *answers):
+    """The order call has begun."""
+    for said, more in answers:
+        call = play(said, **more)
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    return call.id, order.id
+
+
+FULL_WITH_TAX = ("है, 385 रुपये बोरी, कल, गाड़ी 500, जीएसटी अलग", FULL_ANSWER | TRUCK)
+
+
+@pytest.mark.parametrize("condition", ["none", "other"])
+def test_a_yes_that_repeats_the_known_tax_orders(demo, play, db, condition):
+    _, order = order_after(demo, play, db, FULL_WITH_TAX, ("हाँ", {}))
+    assert play("हाँ ठीक है, GST अलग से", call_id=order, right="yes", condition=condition).status == "ordered"
+
+
+def test_a_late_tap_in_a_finished_order_call_changes_nothing(demo, play, db):
+    first, order = order_after(demo, play, db, ("है, 385 रुपये बोरी, कल, गाड़ी 500", FULL_ANSWER | TRUCK), ("हाँ", {}))
+    play("अब 400 की बोरी है", call_id=order, right="no", price_rupees=400, price_for="one")
+    call = db.get(SupplierCall, first)
+    other = SupplierCall(ask_id=call.ask_id, supplier_id=call.supplier_id, language="hi-IN", what=call.what, status="answered", step="over", heard=call.heard | {"price": {"paise": 37000, "for": "one"}})
+    db.add(other)
+    db.commit()
+    number = other.id
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": number})
+    play("अब 400 की बोरी है", call_id=order, right="no", price_rupees=400, price_for="one")
+    assert db.get(SupplierCall, number).heard["price"]["paise"] == 37000 and db.get(SupplyAsk, call.ask_id).state == "ordering"
+
+
+def test_the_percent_of_a_tax_is_never_the_truck(play):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    assert play("GST 18% extra", condition="other", charge="extra", charge_rupees=18).heard["charge"]["paise"] == 50000
+
+
+def test_every_condition_keeps_its_words(play):
+    play(FULL_WITH_TAX[0], **FULL_WITH_TAX[1])
+    play("पहले एडवांस", condition="advance")
+    said = play("एडवांस ज़रूरी है", condition="advance").heard["condition"]
+    assert said["tax"] == "on_top" and all(one in said["said"] for one in ("जीएसटी अलग", "पहले एडवांस", "एडवांस ज़रूरी"))
 
 
 def test_a_tax_on_top_stands_at_the_sum_and_is_not_the_cheapest(demo, need, play, db):

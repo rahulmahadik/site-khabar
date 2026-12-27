@@ -40,7 +40,7 @@ STATUS = {
     "no_calls": ("Asked for no more calls", "bad"), "ordered": ("Ordered", "good"), "changed": ("Something changed, nothing ordered", "bad"),
     "not_clear": ("No clear yes, nothing ordered", "bad"),
 }
-CONDITIONS = {"advance": "Wants an advance first", "other": "Has a condition", "tax": "GST or tax comes on top"}
+CONDITIONS = {"advance": "Wants an advance first", "other": "Has a condition", "on_top": "GST or tax comes on top", "open": "GST or tax named, not clear if on top"}
 # Without a clear yes the order still depends on the supplier.
 STILL_OPEN = {
     "waiting": "The order call has not been made yet.", "calling": "The order call is not over yet.",
@@ -221,8 +221,8 @@ def show_ask(request: Request, session: Session, report: Report, pick: int = 0, 
         "report": report, "worker": session.get(Worker, report.worker_id), "ask": ask, "cards": cards, "chosen": chosen,
         "order": orders[-1] if orders else None, "order_state": order_state(ask, orders[-1]) if orders else None,
         "news": news(request, orders[-1]) if orders else None,
-        "order_facts": {step: shown(step, orders[-1].heard.get(step)) for step in STEPS} if orders else {}, "order_sum": whole_sum(ask, orders[-1]) if orders else None, "order_tax": bool(orders) and has_tax(orders[-1]), "meanings": lambda call: supplier_play.meanings(request.state.reader, ask, call),
-        "had_condition": CONDITIONS.get(orders[-1].heard.get(CONDITION, {}).get("is"), "") if orders else "",
+        "order_facts": {step: shown(step, orders[-1].heard.get(step)) for step in STEPS} if orders else {}, "order_sum": whole_sum(ask, orders[-1]) if orders else None, "order_tax": has_tax(orders[-1]) if orders else "", "meanings": lambda call: supplier_play.meanings(request.state.reader, ask, call),
+        "had_condition": condition_of(orders[-1]) if orders else "",
         "still_open": STILL_OPEN.get(orders[-1].status, "") if orders and ask.state in RUNNING else "", "compared": best_of(ask, cards) if ask else [], "suppliers": [(one, why_not(one)) for one in saved(session)],
         "changed": bool(ask and ask.state in RUNNING and has_changed(ask, report)), "demo": request.app.state.demo,
         "can_ask": report.status in CAN_BE_ASKED and (ask is None or ask.state == "closed"), "most": MOST_AT_ONCE,
@@ -249,7 +249,7 @@ def has_a_part(call: SupplierCall) -> bool:
 def card(request: Request, session: Session, ask: SupplyAsk, call: SupplierCall) -> dict:
     supplier, read = session.get(Supplier, call.supplier_id), request.state.reader.read
     words = {step: read(given["said"], spoken=call.language) for step, given in call.heard.items() if given.get("said")}
-    condition = CONDITIONS.get(call.heard.get(CONDITION, {}).get("is"), "")
+    condition = condition_of(call)
     status = ("Answered, with a condition", "wait") if condition and call.status == "answered" else ("Has only a part", "wait") if has_a_part(call) else STATUS[call.status]
     return {
         "call": call, "supplier": supplier, "status": status, "condition": condition, "words": words, "can_pick": may_be_picked(call), "part": has_a_part(call),
@@ -297,8 +297,13 @@ def whole_sum(ask: SupplyAsk, call: SupplierCall) -> int | None:
     return round(price["paise"] * (count if price["for"] == "one" else 1)) + charge["paise"]
 
 
-def has_tax(call: SupplierCall) -> bool:
-    return bool(call.heard.get(CONDITION, {}).get(supplier_talk.TAX))
+def has_tax(call: SupplierCall) -> str:
+    return call.heard.get(CONDITION, {}).get(supplier_talk.TAX, "")
+
+
+def condition_of(call: SupplierCall) -> str:
+    kind = call.heard.get(CONDITION, {}).get("is")
+    return CONDITIONS.get(has_tax(call) if kind == supplier_talk.TAX else kind, "")
 
 
 def order_state(ask: SupplyAsk, call: SupplierCall) -> tuple[str, str]:
@@ -447,7 +452,7 @@ def take_over(session: Session, ask: SupplyAsk, call: SupplierCall) -> None:
     changed = {step: {key: value for key, value in given.items() if key != "changed"} for step, given in call.heard.items() if step in STEPS and given.get("changed")}
     if CONDITION in call.heard:
         changed[CONDITION] = call.heard[CONDITION]
-    if answered and any(answered.heard.get(step) != given for step, given in changed.items()):
+    if answered and (call.status == "changed" or any(answered.heard.get(step) != given for step, given in changed.items())):
         answered.heard, answered.confirmed = answered.heard | changed, False
         session.add(answered)
 
@@ -535,7 +540,7 @@ def play(
     words: Annotated[str, Form(max_length=300)] = "",
 ):
     """The visitor plays the supplier in their own words. It takes the same way as every call, only the phone is missing."""
-    ask = session.get(SupplyAsk, call.ask_id)
+    ask, was_over = session.get(SupplyAsk, call.ask_id), call.step == OVER
     if act == "again" and call.kind == "ask" and ask.state == "asking" and call.step == OVER and call.status != "no_calls":
         call.status, call.step, call.heard, call.talk, call.confirmed, call.created_at = "waiting", "", {}, [], False, now
     elif act == "pick_up" and call.status == "waiting":
@@ -549,7 +554,9 @@ def play(
             keep_the_meaning(session, call, ready)
         supplier_talk.hear(session, sarvam, call, words, today, ready.reads if ready else None)
     session.add(call)
-    settle(session, call, now)
+    if not was_over:
+        # A late tap in a call that is over changes nothing.
+        settle(session, call, now)
     session.commit()
     over = call.kind == "order" and call.step == OVER
     return RedirectResponse(f"/suppliers/ask/{ask.report_id}#order" if over else f"/suppliers/calls/{call.id}/play#now", 303)
