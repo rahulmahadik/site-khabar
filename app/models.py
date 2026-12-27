@@ -552,6 +552,62 @@ class SupplierCall(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utc_now)
 
 
+class SalesProject(SQLModel, table=True):
+    """The facts sheet of a site whose flats are for sale. The agent tells buyers nothing else. Its rules are in sales.py."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", unique=True)
+    name: str
+    place: str
+    # The price from, in paise, by the number of bedrooms. JSON keeps the numbers as text.
+    flats: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    possession: date | None = None
+    rera: str = ""
+
+
+class SalesTalk(SQLModel, table=True):
+    """One talk with a buyer. How it goes is in sales_talk.py."""
+
+    id: str = Field(primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    language: str
+    phone: str
+    # browser or phone.
+    line: str = "browser"
+    # The question that is open, or over.
+    step: str = ""
+    misses: int = 0
+    noted: dict = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    talk: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # The last turn, so that one sent twice counts once.
+    last_turn: str = ""
+    created_at: datetime = Field(default_factory=utc_now)
+
+
+class Enquiry(SQLModel, table=True):
+    """Someone who may buy a flat and said yes to being called."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    talk_id: str | None = Field(default=None, foreign_key="salestalk.id", unique=True)
+    name: str = ""
+    phone: str
+    language: str
+    # The number of bedrooms, or none if they did not say.
+    bedrooms: int | None = None
+    budget_paise: int | None = None
+    area: str = ""
+    # When they would like to come. The sales person confirms it.
+    wants_on: date | None = None
+    # In minutes after midnight.
+    wants_at: int | None = None
+    source: str = ""
+    # What the agent could not answer, in their own words.
+    questions: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    status: str = "new"
+    created_at: datetime = Field(default_factory=utc_now)
+
+
 class StockUpdate(SQLModel, table=True):
     """Quantities are whole thousandths of the unit."""
 

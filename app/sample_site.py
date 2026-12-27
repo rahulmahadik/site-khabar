@@ -25,6 +25,7 @@ from app.models import (
     DailyReport,
     DayTimes,
     Emergency,
+    Enquiry,
     EmergencyCall,
     GearIssue,
     MorningSummary,
@@ -35,6 +36,7 @@ from app.models import (
     Report,
     Review,
     Ride,
+    SalesProject,
     Site,
     StockItem,
     StockUpdate,
@@ -306,6 +308,22 @@ class Weeks:
             part = MADE_UP[given["name"]]
             self.session.add(Supplier(**given, language=part["language"], sells=part["sells"], agreed_to_calls=True, created_at=self.at(20, 12)))
         self.translations["Cement, 50 bags", "mr-IN"] = "सिमेंट, 50 पोती"
+
+    def add_sales(self) -> None:
+        """Everyone here is made up, and so are the project's facts."""
+        given = WORDS["sales"]
+        flats = {kind: rupees * 100 for kind, rupees in given["flats"].items()}
+        self.session.add(SalesProject(name=self.site.name, place=given["place"], flats=flats, possession=given["possession"], rera=given["rera"]))
+        for number, one in enumerate(given["enquiry"]):
+            for asked in one.get("question", []):
+                self.translate(asked["said"], asked["hindi"], asked["english"])
+            self.session.add(
+                Enquiry(
+                    name=one["name"], phone=f"+9100001000{82 + number}", language=one["language"], bedrooms=one["bedrooms"], budget_paise=one["budget"] * 100,
+                    area=one["area"], wants_on=self.day(-one["visit_in"]), wants_at=one["at"] * 60, source=one["source"], status=one["status"],
+                    questions=[asked["said"] for asked in one.get("question", [])], created_at=self.at(one["ago"], one["hour"], 20),
+                )
+            )
 
     def add_visits(self) -> None:
         for number, given in enumerate(WORDS["visit"]):
@@ -632,6 +650,7 @@ def fill(session: Session, now: datetime) -> None:
     weeks.add_reviews(waiting=True)
     weeks.add_stock()
     weeks.add_suppliers()
+    weeks.add_sales()
     weeks.add_gear()
     weeks.add_blocked()
     weeks.add_plan()

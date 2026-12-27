@@ -418,6 +418,69 @@ phone = "+910000100072"
 name = "Example Building Supplies"
 phone = "+910000100073"
 
+# The flats of the project and the people who asked for one. Everything is made up.
+[sales]
+place = "Sample Nagar"
+flats = { 1 = 3800000, 2 = 6200000, 3 = 9500000 }
+possession = 2028-03-01
+rera = "SAMPLE-0001"
+[[sales.enquiry]]
+name = "Sunita Pawar"
+language = "mr-IN"
+bedrooms = 2
+budget = 6000000
+area = "Sample Peth"
+visit_in = -3
+at = 11
+source = "friend"
+status = "closed"
+ago = 9
+hour = 12
+[[sales.enquiry]]
+name = "Joseph Mathew"
+language = "en-IN"
+bedrooms = 3
+budget = 9000000
+area = "Example Town"
+visit_in = 1
+at = 10
+source = "partner"
+status = "called"
+ago = 4
+hour = 15
+[[sales.enquiry]]
+name = "Farida Begum"
+language = "hi-IN"
+bedrooms = 2
+budget = 6500000
+area = "Sample Road"
+visit_in = 2
+at = 16
+source = "advertisement"
+status = "new"
+ago = 1
+hour = 18
+[[sales.enquiry.question]]
+said = "क्या होम लोन मिल जाएगा?"
+hindi = "क्या होम लोन मिल जाएगा?"
+english = "Will I get a home loan?"
+[[sales.enquiry]]
+name = "Karthik Raman"
+language = "ta-IN"
+bedrooms = 1
+budget = 4000000
+area = "Example Nagar"
+visit_in = 3
+at = 17
+source = "passing_by"
+status = "new"
+ago = 1
+hour = 19
+[[sales.enquiry.question]]
+said = "கார் நிறுத்த இடம் உண்டா?"
+hindi = "क्या गाड़ी खड़ी करने की जगह है?"
+english = "Is there a place to park a car?"
+
 # The two announcements that play now are in sample_week.py. These are the other languages they are heard in.
 [playing]
 ta-IN = "இரண்டாவது மாடிப் படிக்கட்டைக் காலியாக வைக்கவும். அங்கே பொருட்கள் மேலே போகின்றன."

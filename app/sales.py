@@ -1,0 +1,296 @@
+"""The sales side of a site: the facts sheet, the talk with a buyer in the browser, and who asked for which flat."""
+
+from datetime import date, datetime, timedelta
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse
+from pydantic import Field, ValidationInfo, field_validator
+from sqlmodel import Session, delete, func, select
+
+from app import sales_talk
+from app.audit import Who, note
+from app.auth import manager_only, not_for_guests, signed_in
+from app.deps import Db, Now, Voice
+from app.forms import ConsoleForm, Given, Typed, check, read_parts
+from app.languages import NAMES, say
+from app.models import Enquiry, SalesProject, SalesTalk
+from app.phones import is_full, typed_phone
+from app.sales_talk import CRORE, LAKH, OVER, SOURCES
+from app.sarvam import Sarvam, SarvamUnavailable, hear_parts, noticed, within
+from app.templating import templates
+from app.voice import FOR_THE_VOICE, speak_on_the_line, who_did_what
+
+router = APIRouter(prefix="/sales", dependencies=[Depends(signed_in), Depends(not_for_guests)])
+
+STATUS = {"new": ("New", "wait"), "called": ("Called", "good"), "closed": ("Closed", "off")}
+KINDS = (1, 2, 3, 4)
+MOST_SHOWN = 100
+
+
+def project_of(session: Session) -> SalesProject | None:
+    return session.exec(select(SalesProject)).first()
+
+
+def short_money(paise: int) -> str:
+    """₹62 lakh is easier to compare than ₹62,00,000."""
+    rupees = paise / 100
+    whole, word = (CRORE, "crore") if rupees >= CRORE else (LAKH, "lakh")
+    return f"₹{rupees / whole:.2f}".rstrip("0").rstrip(".") + f" {word}"
+
+
+def wish(enquiry: Enquiry) -> str:
+    if not enquiry.wants_on:
+        return ""
+    return f"{enquiry.wants_on:%d %b}" + (f", {enquiry.wants_at // 60:02d}:{enquiry.wants_at % 60:02d}" if enquiry.wants_at is not None else "")
+
+
+def card(enquiry: Enquiry) -> dict:
+    return {
+        "it": enquiry, "name": enquiry.name or "No name", "flat": sales_talk.flat(enquiry.bedrooms) if enquiry.bedrooms else "",
+        "budget": short_money(enquiry.budget_paise) if enquiry.budget_paise else "", "visit": wish(enquiry),
+        "source": SOURCES.get(enquiry.source, ""), "status": STATUS[enquiry.status],
+    }
+
+
+@router.get("")
+def overview(request: Request, session: Db, show: Literal["open", "closed"] = "open"):
+    is_closed = Enquiry.status == "closed"
+    found = session.exec(select(Enquiry).where(is_closed if show == "closed" else ~is_closed).order_by(Enquiry.id.desc()).limit(MOST_SHOWN)).all()
+    tally = dict(session.exec(select(Enquiry.status, func.count()).group_by(Enquiry.status)).all())
+    project = project_of(session)
+    page = {"project": project, "prices": prices(project), "cards": [card(one) for one in found], "show": show, "tally": tally, "total": sum(tally.values())}
+    return templates.TemplateResponse(request, "sales.html", page)
+
+
+def prices(project: SalesProject | None) -> list[tuple[str, str]]:
+    return [(sales_talk.flat(kind), short_money(paise)) for kind, paise in sorted(project.flats.items())] if project else []
+
+
+# The facts sheet
+
+
+class ProjectForm(ConsoleForm):
+    name: str = Field(min_length=1, max_length=60)
+    place: str = Field(min_length=1, max_length=80)
+    price_1: str = ""
+    price_2: str = ""
+    price_3: str = ""
+    price_4: str = ""
+    possession: str = ""
+    rera: str = Field(default="", max_length=40)
+
+    @field_validator("price_1", "price_2", "price_3", "price_4")
+    @classmethod
+    def in_rupees(cls, given: str, _info: ValidationInfo) -> str:
+        plain = given.replace(",", "").replace("₹", "").strip()
+        if plain and not (plain.isascii() and plain.isdecimal() and LAKH <= int(plain) <= sales_talk.MOST_RUPEES):
+            raise ValueError("Write the full price in rupees, such as 6200000.")
+        return plain
+
+    @field_validator("possession")
+    @classmethod
+    def a_month(cls, given: str) -> str:
+        if given:
+            try:
+                datetime.strptime(given, "%Y-%m")
+            except ValueError:
+                raise ValueError("Choose a month.") from None
+        return given
+
+    def facts(self) -> dict:
+        given = {str(kind): getattr(self, f"price_{kind}") for kind in KINDS}
+        month = datetime.strptime(self.possession, "%Y-%m").date() if self.possession else None
+        return {"name": self.name, "place": self.place, "flats": {kind: int(price) * 100 for kind, price in given.items() if price}, "possession": month, "rera": self.rera}
+
+
+def as_given(project: SalesProject | None) -> dict:
+    if project is None:
+        return {}
+    month = f"{project.possession:%Y-%m}" if project.possession else ""
+    return {"name": project.name, "place": project.place, "rera": project.rera, "possession": month} | {f"price_{kind}": paise // 100 for kind, paise in project.flats.items()}
+
+
+@router.get("/project", dependencies=[Depends(manager_only)])
+def project_page(request: Request, session: Db):
+    return templates.TemplateResponse(request, "sales_project.html", {"given": as_given(project_of(session)), "problems": {}, "kinds": KINDS})
+
+
+@router.post("/project", dependencies=[Depends(manager_only)])
+def save_project(request: Request, session: Db, who: Who, given: Given):
+    form, problems = check(ProjectForm, given)
+    if problems:
+        return templates.TemplateResponse(request, "sales_project.html", {"given": given, "problems": problems, "kinds": KINDS}, status_code=422)
+    project = project_of(session) or SalesProject(name="", place="")
+    project.sqlmodel_update(form.facts())
+    session.add(project)
+    note(session, who, f"Changed the sales facts of {project.name}")
+    session.commit()
+    return RedirectResponse("/sales", 303)
+
+
+# The talk in the browser
+
+
+class TalkForm(ConsoleForm):
+    phone: str = Field(max_length=20)
+    language: str = "hi-IN"
+
+    @field_validator("phone")
+    @classmethod
+    def full(cls, given: str) -> str:
+        if not is_full(given):
+            raise ValueError("Enter a full phone number.")
+        return typed_phone(given)
+
+    @field_validator("language")
+    @classmethod
+    def known(cls, given: str) -> str:
+        if given not in NAMES:
+            raise ValueError("Choose one from the list.")
+        return given
+
+
+def talk_start(request: Request, session: Session, given, problems, status: int = 200):
+    # In the demo the number is there already, because nobody should give a real one.
+    first = {"language": "hi-IN", "phone": "+910000100081" if request.app.state.demo else ""}
+    page = {"project": project_of(session), "given": given or first, "problems": problems, "talk": None, "ready": request.app.state.sarvam.ready}
+    return templates.TemplateResponse(request, "sales_talk.html", page, status_code=status)
+
+
+@router.get("/talk")
+def talk_page(request: Request, session: Db):
+    return talk_start(request, session, None, {})
+
+
+@router.post("/talk")
+def start_talk(request: Request, session: Db, now: Now, given: Given):
+    project = project_of(session)
+    if project is None:
+        raise HTTPException(409, "Fill in the facts sheet first")
+    form, problems = check(TalkForm, given)
+    if problems:
+        return talk_start(request, session, given, problems, 422)
+    forget_unfinished(session, now)
+    talk = sales_talk.begin(session, project, form.language, form.phone, now)
+    session.commit()
+    return RedirectResponse(f"/sales/talk/{talk.id}", 303)
+
+
+def forget_unfinished(session: Session, now: datetime) -> None:
+    """Whoever never said yes is not kept longer than a day."""
+    saved = select(Enquiry.talk_id).where(Enquiry.talk_id.is_not(None))
+    session.exec(delete(SalesTalk).where(SalesTalk.created_at < now - timedelta(days=1), SalesTalk.id.not_in(saved)))
+
+
+def find_talk(session: Db, talk_id: UUID) -> SalesTalk:
+    talk = session.get(SalesTalk, str(talk_id))
+    if talk is None or project_of(session) is None:
+        raise HTTPException(404, "No such talk")
+    return talk
+
+
+Talk = Annotated[SalesTalk, Depends(find_talk)]
+
+
+def as_call(talk: SalesTalk) -> dict:
+    """What the parts of the call page need."""
+    return {"language": talk.language, "state": "ended" if talk.step == OVER else "open"}
+
+
+@router.get("/talk/{talk_id}")
+def talk_on(request: Request, session: Db, sarvam: Voice, talk: Talk):
+    first = talk.talk[0]["text"]
+    page = {
+        "project": project_of(session), "talk": talk, "call": as_call(talk), "ready": sarvam.ready, "facts": noted_so_far(talk), "saved": is_saved(session, talk),
+        "clips": speak_on_the_line(session, sarvam, first, talk.language) if len(talk.talk) == 1 else [],
+    }
+    return templates.TemplateResponse(request, "sales_talk.html", page)
+
+
+def noted_so_far(talk: SalesTalk) -> list[tuple[str, str]]:
+    noted = talk.noted
+    visit = noted.get(sales_talk.DAY)
+    at = f", {visit['at'] // 60:02d}:{visit['at'] % 60:02d}" if visit and visit["at"] is not None else ""
+    shown = [
+        ("Name", noted.get(sales_talk.NAME)), ("Flat", sales_talk.flat(noted[sales_talk.FLAT]) if sales_talk.FLAT in noted else ""),
+        ("Budget", short_money(noted[sales_talk.BUDGET]) if sales_talk.BUDGET in noted else ""), ("Lives in", noted.get(sales_talk.AREA)),
+        ("Wants to visit", f"{date.fromisoformat(visit['on']):%d %b}{at}" if visit else ""), ("Heard about us", SOURCES.get(noted.get(sales_talk.SOURCE), "")),
+        ("To be answered", str(len(noted["questions"])) if noted.get("questions") else ""),
+    ]
+    return [(label, value) for label, value in shown if value]
+
+
+def is_saved(session: Session, talk: SalesTalk) -> bool:
+    return session.exec(select(Enquiry.id).where(Enquiry.talk_id == talk.id)).first() is not None
+
+
+def heard(sarvam: Sarvam, audio: list[UploadFile], language: str) -> str:
+    return hear_parts(lambda sound, mime: sarvam.transcribe(sound, mime, language), read_parts(audio)).text
+
+
+@router.post("/talk/{talk_id}/turns")
+def add_turn(
+    request: Request, session: Db, sarvam: Voice, now: Now, talk: Talk, turn_id: Annotated[UUID, Form()], typed: Typed,
+    audio: Annotated[list[UploadFile], File()] = (),
+):
+    said, reply, demo = "", talk.talk[-1]["text"], request.app.state.demo
+    with noticed() as answered:
+        if talk.last_turn != str(turn_id):
+            if talk.step == OVER:
+                raise HTTPException(409, "This talk has ended")
+            try:
+                said = typed or heard(sarvam, audio, talk.language)
+                reply = sales_talk.hear(session, sarvam, project_of(session), talk, said, now)
+                talk.last_turn = str(turn_id)
+                session.commit()
+            except SarvamUnavailable:
+                session.rollback()
+                reply = say(talk.language, "try_again")
+        elif len(talk.talk) > 1:
+            said = talk.talk[-2]["text"]
+    page = {
+        "call": as_call(talk), "turn": {"said": said, "reply": reply, "alerted": False}, "talk": talk, "facts": noted_so_far(talk), "saved": is_saved(session, talk),
+        "clips": [] if demo else speak_on_the_line(session, sarvam, reply, talk.language), "did": who_did_what(answered) if demo else None,
+        "voice_at": f"/sales/talk/{talk.id}/voice" if demo else "",
+    }
+    return templates.TemplateResponse(request, "_sales_turn.html", page)
+
+
+@router.post("/talk/{talk_id}/voice")
+def say_it(request: Request, session: Db, sarvam: Voice, talk: Talk):
+    """The voice for the answer that is already on the screen."""
+    with noticed() as answered, within(FOR_THE_VOICE):
+        clips = speak_on_the_line(session, sarvam, talk.talk[-1]["text"], talk.language)
+    return templates.TemplateResponse(request, "_voice.html", {"clips": clips, "did": who_did_what(answered)})
+
+
+# One buyer
+
+
+def find_enquiry(session: Db, enquiry_id: int) -> Enquiry:
+    enquiry = session.get(Enquiry, enquiry_id)
+    if enquiry is None:
+        raise HTTPException(404, "No such enquiry")
+    return enquiry
+
+
+FoundEnquiry = Annotated[Enquiry, Depends(find_enquiry)]
+
+
+@router.get("/enquiries/{enquiry_id:int}")
+def enquiry_page(request: Request, session: Db, enquiry: FoundEnquiry):
+    read, talk = request.state.reader.read, session.get(SalesTalk, enquiry.talk_id) if enquiry.talk_id else None
+    page = card(enquiry) | {"questions": [read(one, spoken=enquiry.language) for one in enquiry.questions], "talk": talk, "statuses": STATUS}
+    return templates.TemplateResponse(request, "sales_enquiry.html", page)
+
+
+@router.post("/enquiries/{enquiry_id:int}")
+def move_enquiry(session: Db, who: Who, enquiry: FoundEnquiry, status: Annotated[Literal["new", "called", "closed"], Form()]):
+    if enquiry.status != status:
+        enquiry.status = status
+        session.add(enquiry)
+        note(session, who, f"Moved the enquiry of {enquiry.name or 'a buyer'} to {STATUS[status][0].lower()}")
+        session.commit()
+    return RedirectResponse(f"/sales/enquiries/{enquiry.id}", 303)

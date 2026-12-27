@@ -851,6 +851,46 @@ Answer:
 - **404:** There is no such call
 - **503:** The secret is not set in .env, so the endpoint is off
 
+## Sales
+
+### What a buyer said
+
+`POST /tools/sales`
+
+Everything someone says who asks for a flat. The app answers from the facts sheet and saves the enquiry after a yes. Without words it gives the greeting.
+
+| Field | Type | What it is |
+| --- | --- | --- |
+| `interaction_id` | string | The id of the call. The same id always means the same call |
+| `phone` | string | The caller's number, with country code. A worker is found by it |
+| `language_name` | string | The language that the caller speaks now, in English, such as Hindi |
+| `project` | string | The name of the project. Only needed with more than one site |
+| `words` | string | Everything the buyer just said, word for word |
+
+```json
+{
+  "interaction_id": "call-9",
+  "phone": "+910000000081",
+  "language_name": "Hindi",
+  "project": "Neem Tower",
+  "words": "2 BHK का दाम क्या है?"
+}
+```
+
+Answer:
+
+```json
+{
+  "status": "ask",
+  "say": "2 BHK का दाम 62 लाख रुपये से शुरू है। सही दाम सेल्स वाले बताएँगे। आपको कौन सा फ़्लैट चाहिए?",
+  "draft_id": "",
+  "next_draft_id": ""
+}
+```
+
+- **401:** The secret is wrong or missing
+- **503:** The secret is not set in .env, so the endpoint is off
+
 ## Results from Sarvam
 
 ### A call has ended

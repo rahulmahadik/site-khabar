@@ -14,6 +14,7 @@ from app.models import (
     Emergency,
     EmergencyAttempt,
     EmergencyCall,
+    Enquiry,
     MorningSummary,
     Notice,
     NoticeHeard,
@@ -22,6 +23,7 @@ from app.models import (
     Report,
     Review,
     Ride,
+    SalesTalk,
     Site,
     SupplierCall,
     SupplyAsk,
@@ -87,6 +89,11 @@ def remove_from_site(session: Session, before: datetime, with_unknown: bool) -> 
     drop(Review, Review.id, reviews)
     for table in (DailyReport, Ride, PlanLine):
         drop(table, table.id, ids(table, table.day < day))
+    asked = ids(Enquiry, Enquiry.created_at < before, Enquiry.status == "closed")
+    talks = list(session.exec(select(Enquiry.talk_id).where(Enquiry.id.in_(asked), Enquiry.talk_id.is_not(None))))
+    forget(session, {one for questions in session.exec(select(Enquiry.questions).where(Enquiry.id.in_(asked))) for one in questions})
+    drop(Enquiry, Enquiry.id, asked)
+    drop(SalesTalk, SalesTalk.id, talks)
     old_days = list(session.exec(select(MorningSummary.day).where(MorningSummary.day < day)))
     session.exec(
         delete(MorningSummary).where(MorningSummary.day.in_(old_days), MorningSummary.site_id == session.info["site"])

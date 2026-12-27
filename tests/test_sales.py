@@ -1,0 +1,254 @@
+"""Buyers who ask for a flat. Every project and buyer here is a sample, and nobody is called."""
+
+import re
+from datetime import date, timedelta
+from uuid import uuid4
+
+import pytest
+from sqlmodel import select
+
+from app import old_records, sales_talk
+from app.languages import LANGUAGES
+from app.models import Change, Enquiry, SalesProject, SalesTalk, Site
+from tests.conftest import BEARER, FRIDAY, PIN, SUPERVISOR, sign_in_as
+
+PHONE = "+910000100081"
+ALL = {"bedrooms": 2, "budget_rupees": 6000000, "area": "Sample Road", "day": "sunday", "hour": 4, "name": "Asha", "source": "friend"}
+EVERYTHING = "मैं आशा, 2 BHK, 60 लाख, सैंपल रोड, रविवार चार बजे, दोस्त से पता चला"
+
+
+def rows(db, table):
+    db.expire_all()
+    return db.exec(select(table)).all()
+
+
+@pytest.fixture
+def project(db):
+    one = SalesProject(name="Neem Tower", place="Sample Nagar", flats={"1": 380_000_000, "2": 620_000_000}, possession=date(2028, 3, 1), rera="SAMPLE-0001")
+    db.add(one)
+    db.commit()
+    return one
+
+
+@pytest.fixture
+def talk(client, project, sarvam):
+    """What the buyer says, with the model's reading of it."""
+    client.app.state.demo = True
+
+    def start(language="hi-IN", phone=PHONE):
+        return client.post("/sales/talk", data={"language": language, "phone": phone}, follow_redirects=False).headers["location"]
+
+    class Buyer:
+        path = start()
+
+        def __call__(self, words, turn=None, **reads):
+            sarvam.records = [reads]
+            return client.post(f"{self.path}/turns", data={"turn_id": turn or str(uuid4()), "words": words})
+
+        def again(self, **more):
+            self.path = start(**more)
+
+    return Buyer()
+
+
+def line(key, **values):
+    return sales_talk.line("hi-IN", key, **values)
+
+
+# The talk
+
+
+def test_the_whole_way(talk, client, db):
+    page = talk(EVERYTHING, **ALL)
+    assert "क्या मैं इसे सेव कर लूँ" in page.text and "60 लाख रुपये" in page.text and "27 दिसंबर, शाम 4 बजे" in page.text
+    assert rows(db, Enquiry) == []
+    page = talk("हाँ")
+    assert line("saved") in page.text and "data-ended" in page.text
+    one = rows(db, Enquiry)[0]
+    assert (one.name, one.phone, one.bedrooms, one.budget_paise, one.area, one.source, one.status) == ("Asha", PHONE, 2, 600_000_000, "Sample Road", "friend", "new")
+    assert (one.wants_on, one.wants_at) == (date(2026, 12, 27), 16 * 60)
+    assert "Asha" in client.get("/sales").text and "27 Dec, 16:00" in client.get(f"/sales/enquiries/{one.id}").text
+
+
+def test_one_question_at_a_time(talk):
+    for words, reads, asks in [
+        ("दो BHK", {"bedrooms": 2}, "budget"), ("60 लाख", {"budget_rupees": 6000000}, "area"), ("सैंपल रोड", {"area": "Sample Road"}, "day"),
+        ("कल", {"day": "tomorrow"}, "name"), ("आशा", {"name": "Asha"}, "source"),
+    ]:
+        assert line(asks) in talk(words, **reads).text
+
+
+@pytest.mark.parametrize(
+    ("asks", "expected"),
+    [
+        ({"asks_price": True, "price_of": 2}, "2 BHK का दाम 62 लाख रुपये से शुरू है"), ({"asks_price": True}, "1 BHK का दाम 38 लाख रुपये से शुरू है"),
+        ({"asks_price": True, "price_of": 4}, "मेरी सूची में 4 BHK नहीं है"), ({"asks_which_flats": True}, "हमारे पास 1 BHK, 2 BHK हैं"),
+        ({"asks_possession": True}, "मार्च 2028"), ({"asks_rera": True}, "SAMPLE-0001"), ({"asks_place": True}, "Sample Nagar"),
+        ({"asks_better_price": True}, "वादा नहीं कर सकती"), ({"asks_something_else": True}, "यह मुझे नहीं पता"),
+    ],
+)
+def test_it_answers_only_from_the_facts(talk, asks, expected):
+    page = talk("एक सवाल है", **asks).text
+    assert expected in page and line("flat") in page and line("not_clear") not in page
+
+
+@pytest.mark.parametrize("asked", ["price", "which_flats", "possession", "rera", "place"])
+def test_what_is_not_on_the_sheet_is_not_known(talk, db, project, asked):
+    project.flats, project.possession, project.rera, project.place = {}, None, "", ""
+    db.add(project)
+    db.commit()
+    assert line("unknown") in talk("बताइए", **{f"asks_{asked}": True}).text
+
+
+def test_no_line_can_promise():
+    """Every sum and date comes with the words that it is only the start or a plan."""
+    assert "starts from" in sales_talk.WORDS["say"]["en-IN"]["price"] and "not a promise" in sales_talk.WORDS["say"]["en-IN"]["possession"]
+
+
+def test_an_open_question_goes_to_the_sales_person(talk, client, db):
+    talk("लोन मिलेगा क्या?", asks_something_else=True)
+    talk(EVERYTHING, **ALL)
+    talk("हाँ")
+    one = rows(db, Enquiry)[0]
+    assert one.questions == ["लोन मिलेगा क्या?"] and "लोन मिलेगा क्या?" in client.get(f"/sales/enquiries/{one.id}").text
+
+
+def test_after_a_no_nothing_is_kept(talk, db):
+    talk(EVERYTHING, **ALL)
+    assert line("what_wrong") in talk("नहीं").text
+    page = talk("नहीं").text
+    assert line("not_saved") in page and "Nothing was saved." in page
+    kept = rows(db, SalesTalk)[0]
+    assert (rows(db, Enquiry), kept.phone, kept.noted, len(kept.talk)) == ([], "", {}, 1)
+
+
+def test_a_correction_is_read_back_again(talk, db):
+    talk(EVERYTHING, **ALL)
+    page = talk("नहीं, 3 BHK", right="no", bedrooms=3).text
+    assert "3 BHK" in page and "क्या मैं इसे सेव कर लूँ" in page and rows(db, Enquiry) == []
+    talk("हाँ")
+    assert rows(db, Enquiry)[0].bedrooms == 3
+
+
+def test_a_yes_with_a_question_is_answered_first(talk, db):
+    talk(EVERYTHING, **ALL)
+    page = talk("हाँ, और RERA नंबर क्या है", right="yes", asks_rera=True).text
+    assert "SAMPLE-0001" in page and rows(db, Enquiry) == []
+
+
+def test_a_sum_nobody_said_is_not_taken(talk):
+    page = talk("50 लाख तक", budget_rupees=6000000).text
+    assert "₹60 lakh" not in page
+
+
+def test_what_is_not_clear_is_asked_once_more_and_then_left(talk):
+    assert line("not_clear") in talk("अरे सुनो").text
+    assert line("budget") in talk("अरे सुनो").text
+
+
+def test_the_same_turn_sent_twice_counts_once(talk, db):
+    turn = str(uuid4())
+    talk("2 BHK", turn=turn, bedrooms=2)
+    talk("2 BHK", turn=turn, bedrooms=2)
+    assert len(rows(db, SalesTalk)[0].talk) == 3
+
+
+def test_when_sarvam_is_down_nothing_is_lost(talk, client, sarvam, db):
+    client.app.state.demo = False
+    sarvam.fail_on = {"transcribe"}
+    page = client.post(f"{talk.path}/turns", data={"turn_id": str(uuid4())}, files={"audio": ("speech", b"x", "audio/webm")})
+    assert page.status_code == 200 and len(rows(db, SalesTalk)[0].talk) == 1
+
+
+def test_by_voice(talk, client, sarvam, db):
+    client.app.state.demo = False
+    sarvam.script, sarvam.records = {"said": "दो BHK चाहिए"}, [{"bedrooms": 2}]
+    page = client.post(f"{talk.path}/turns", data={"turn_id": str(uuid4())}, files={"audio": ("speech", b"x", "audio/webm")})
+    assert "दो BHK चाहिए" in page.text and rows(db, SalesTalk)[0].noted["flat"] == 2
+
+
+@pytest.mark.parametrize("language", list(LANGUAGES))
+def test_every_language_has_every_line(talk, client, language):
+    talk.again(language=language)
+    assert sales_talk.line(language, "flat") in client.get(talk.path).text
+    english = sales_talk.WORDS["say"]["en-IN"]
+    for key, words in sales_talk.WORDS["say"][language].items():
+        assert set(re.findall(r"{\w+}", words)) == set(re.findall(r"{\w+}", english[key])), key
+
+
+# The pages
+
+
+def test_the_facts_sheet(client, db):
+    assert "The facts sheet is empty" in client.get("/sales").text
+    given = {"name": "Neem Tower", "place": "Sample Nagar", "price_2": "62,00,000", "possession": "2028-03", "rera": "SAMPLE-0001"}
+    client.post("/sales/project", data=given)
+    client.post("/sales/project", data=given | {"price_1": "3800000"})
+    one = rows(db, SalesProject)[0]
+    assert (len(rows(db, SalesProject)), one.flats, one.possession) == (1, {"1": 380_000_000, "2": 620_000_000}, date(2028, 3, 1))
+    assert "₹62 lakh" in client.get("/sales").text and 'value="6200000"' in client.get("/sales/project").text
+
+
+@pytest.mark.parametrize("wrong", [{"price_1": "cheap"}, {"price_1": "62"}, {"possession": "soon"}, {"name": ""}])
+def test_wrong_facts_are_not_saved(client, db, wrong):
+    assert client.post("/sales/project", data={"name": "A", "place": "B"} | wrong).status_code == 422
+    assert rows(db, SalesProject) == []
+
+
+def test_who_may_see_it(client, project):
+    sign_in_as(client, SUPERVISOR)
+    assert client.get("/sales").status_code == 200 and client.get("/sales/project").status_code == 403
+    sign_in_as(client, PIN)
+    assert client.get("/sales").status_code == 403 and 'href="/sales"' not in client.get("/help").text
+
+
+def test_the_sales_person_moves_an_enquiry(client, db, project):
+    db.add(Enquiry(name="Asha", phone=PHONE, language="hi-IN"))
+    db.commit()
+    page = client.get("/sales").text
+    assert re.search(r'data-count="/sales" +class="[^"]+"><span>1<', page) and re.search(r">New</dt><dd[^>]*>1<", page)
+    client.post("/sales/enquiries/1", data={"status": "called"})
+    assert rows(db, Enquiry)[0].status == "called" and rows(db, Change)[-1].what == "Moved the enquiry of Asha to called"
+    assert client.post("/sales/enquiries/1", data={"status": "sold"}).status_code == 422
+
+
+def test_another_site_does_not_see_it(client, db, project):
+    other = Site(name="Second")
+    db.add(other)
+    db.flush()
+    db.add(Enquiry(site_id=other.id, name="Hidden", phone=PHONE, language="hi-IN"))
+    db.commit()
+    assert "Hidden" not in client.get("/sales").text and client.get("/sales/enquiries/1").status_code == 404
+
+
+def test_old_ones_are_removed(client, db, engine, project):
+    then = FRIDAY - timedelta(days=200)
+    for number, status in enumerate(["closed", "new"]):
+        db.add(SalesTalk(id=str(number), language="hi-IN", phone=PHONE))
+        db.flush()
+        db.add(Enquiry(talk_id=str(number), name=status, phone=PHONE, language="hi-IN", status=status, created_at=then))
+    db.get(Site, 1).keep_months = 3
+    db.commit()
+    old_records.remove_old(engine, FRIDAY)
+    assert [one.name for one in rows(db, Enquiry)] == ["new"] and [one.id for one in rows(db, SalesTalk)] == ["1"]
+
+
+# The phone line
+
+
+def test_by_phone(client, db, sarvam, project):
+    def say(words="", **reads):
+        sarvam.records = [reads]
+        return client.post("/tools/sales", json={"interaction_id": "a/1", "phone": PHONE, "language_name": "Hindi", "words": words}, headers=BEARER).json()
+
+    assert line("hello", project="Neem Tower", place="Sample Nagar") in say()["say"]
+    assert say(EVERYTHING, **ALL)["status"] == "ask"
+    assert say("हाँ") | {"say": ""} == {"status": "done", "say": "", "draft_id": "", "next_draft_id": ""}
+    assert rows(db, Enquiry)[0].phone == PHONE and rows(db, SalesTalk)[0].line == "phone"
+    assert say("हाँ")["status"] == "done" and len(rows(db, Enquiry)) == 1
+
+
+def test_the_phone_line_without_facts_or_secret(client):
+    given = {"interaction_id": "a/1", "phone": PHONE, "language_name": "Hindi"}
+    assert client.post("/tools/sales", json=given, headers=BEARER).json()["status"] == "failed"
+    assert client.post("/tools/sales", json=given).status_code == 401

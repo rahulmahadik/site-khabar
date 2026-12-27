@@ -61,6 +61,7 @@ MENU = [
             ("/", "Today", "house"),
             ("/search", "Search", "search"),
             ("/summary", "Morning summary", "sunrise"),
+            ("/sales", "Sales", "handshake"),
         ],
     ),
     (
@@ -97,7 +98,7 @@ MENU = [
         ],
     ),
 ]
-CLOSED_TO_GUESTS = {"/visitors", "/summary", "/wages", "/calls", "/changes"}
+CLOSED_TO_GUESTS = {"/sales", "/visitors", "/summary", "/wages", "/calls", "/changes"}
 TABS = [
     ("/", "Today", "house"),
     ("/attendance", "Attendance", "calendar-check"),

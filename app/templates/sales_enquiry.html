@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Enquiry, Site Khabar{% endblock %}
+{% block main %}
+<a href="/sales" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to sales</a>
+<div class="mb-6 flex flex-wrap items-center gap-3"><h1 class="text-2xl font-semibold tracking-tight">{{ name }}</h1><span class="tag {{ tone[status[1]] }}">{{ status[0] }}</span></div>
+<div class="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+  <div class="grid min-w-0 gap-5">
+    <section class="panel p-5" aria-label="What they want"><h2 class="font-semibold">What they want</h2>
+      <dl class="mt-2 divide-y divide-line text-sm">{% for label, value in [("Flat", flat), ("Budget", budget), ("Lives in", it.area), ("Wants to visit", visit), ("Heard about us", source), ("Language", it.language | language)] %}<div class="flex justify-between gap-6 py-2"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value or "Not said" }}</dd></div>{% endfor %}
+        <div class="flex justify-between gap-6 py-2"><dt class="text-muted">Phone number</dt><dd class="text-right font-medium">{% if it.phone %}<a href="tel:{{ it.phone }}" class="link">{{ it.phone }}</a>{% else %}Not said{% endif %}</dd></div></dl></section>
+    {% if questions %}<section class="panel p-5" aria-label="Please answer"><h2 class="font-semibold">Please answer when you call</h2><p class="text-sm text-muted">The agent said that it does not know.</p>
+      <ul class="mt-2 divide-y divide-line">{% for one in questions %}<li class="py-2.5">{{ ui.words(one) }}</li>{% endfor %}</ul></section>{% endif %}
+    {% if talk %}<details class="panel p-5"><summary class="cursor-pointer font-semibold">The whole talk</summary><div class="mt-3 grid gap-2 text-sm" lang="{{ it.language | html_lang }}">{% for one in talk.talk %}<p class="rounded-lg px-3 py-2 {{ 'bg-fill' if one.who == 'line' else 'border border-line font-medium' }}">{{ one.text }}</p>{% endfor %}</div></details>{% endif %}
+  </div>
+  <form method="post" class="panel grid gap-3 p-5" data-busy="Saving"><h2 class="font-semibold">What happened</h2>
+    <div class="grid gap-2">{% for key, (label, colour) in statuses.items() %}<label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 has-checked:border-primary has-checked:bg-fill"><input type="radio" name="status" value="{{ key }}" class="size-5 accent-full" {% if it.status == key %}checked{% endif %}>{{ label }}</label>{% endfor %}</div>
+    <button class="button">Save</button></form>
+</div>
+{% endblock %}

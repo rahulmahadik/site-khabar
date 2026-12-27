@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 from starlette.concurrency import run_in_threadpool
 
-from app import about_line, call_back, identity, noting, pins, roll_call, rules
+from app import about_line, call_back, identity, noting, pins, roll_call, rules, sales_talk
 from app.agent_input import (
     AgentBody,
     Choice,
@@ -35,9 +35,9 @@ from app.deps import Db, Now, Voice, follow_up, require_secret, site_now
 from app.from_outside import ask_who, joined
 from app.health import ONE_CALL, PHONE
 from app.languages import DEFAULT, NAMES, hello, names_a_danger, say
-from app.models import Answer, Call, EmergencyCall, Site, Turn, Worker, new_id, utc_now
+from app.models import Answer, Call, EmergencyCall, SalesProject, SalesTalk, Site, Turn, Worker, new_id, utc_now
 from app.own_words import hear
-from app.phones import caller_phone
+from app.phones import caller_phone, readings
 from app.sarvam import Sarvam, SarvamUnavailable, within
 from app.site_words import language_in, nothing_more
 from app.spoken_numbers import digit_runs
@@ -890,3 +890,33 @@ def call_back_answer(body: Annotated[CallBackBody, sent(CallBackBody)], session:
     with within(ANSWER_WITHIN):
         status, line = call_back.hear(session, sarvam, given, body.words, now)
     return answer(status, line)
+
+
+class SalesBody(CallBody):
+    project: Text = ""
+    words: Text = ""
+
+
+@router.post("/sales")
+def sales(body: Annotated[SalesBody, sent(SalesBody)], session: Db, sarvam: Voice, now: Now) -> dict:
+    """The sales line, an agent of its own. Everything a buyer says comes here, and what comes back is said word for word."""
+    language = language_code(body.language_name)
+    projects = session.exec(select(SalesProject)).all()
+    found = [one for one in projects if one.name.lower() == body.project.lower()] or (projects if len(projects) == 1 else [])
+    phone = readings(body.phone)
+    if not found or not phone or not body.interaction_id:
+        return answer("failed", say(language, "try_again"))
+    talk_id = str(uuid5(NAMESPACE_URL, f"sales {body.interaction_id}"))
+    talk = session.get(SalesTalk, talk_id)
+    if talk is None:
+        talk = sales_talk.begin(session, found[0], language, phone[0], now, by="phone")
+        talk.id = talk_id
+        session.commit()
+        if not body.words:
+            return answer("ask", talk.talk[0]["text"])
+    if talk.step == sales_talk.OVER or not body.words:
+        return answer("done" if talk.step == sales_talk.OVER else "ask", talk.talk[-1]["text"])
+    with within(ANSWER_WITHIN):
+        line = sales_talk.hear(session, sarvam, session.exec(select(SalesProject).where(SalesProject.site_id == talk.site_id)).one(), talk, body.words, now)
+    session.commit()
+    return answer("done" if talk.step == sales_talk.OVER else "ask", line)

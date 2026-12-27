@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_form.html" as form %}
+{% block title %}Talk as a buyer, Site Khabar{% endblock %}
+{% block scripts %}<script src="{{ asset('voice.js') }}" defer></script>{% endblock %}
+{% block main %}
+<a href="/sales" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to sales</a>
+{{ ui.header("Talk as a buyer", "Ask about the flats in your own language. Nothing is saved before a yes.") }}
+{% if not ready %}<p class="notice-warn mb-4">Set SARVAM_API_KEY in .env and restart. Talks cannot be understood until then.</p>{% endif %}
+{% if not project %}<div class="panel">{{ ui.empty("handshake", "The facts sheet is empty") }}</div>
+{% elif not talk %}
+<form method="post" action="/sales/talk" class="panel grid max-w-md gap-4 p-5" data-busy="Connecting">
+  {{ form.choose("language", "Language", languages.items(), given, problems) }}
+  {{ form.text("phone", "Phone number of the buyer", given, problems, type="tel", required=true, maxlength=20) }}
+  <p class="text-sm text-muted">The sales person calls this number. It is kept only after a yes.</p>
+  <button class="button">{{ icon("phone") }}<span>Start</span></button>
+</form>
+{% else %}
+{% set lang = call.language | html_lang %}
+<div class="grid items-start gap-6 lg:grid-cols-[25rem_1fr] xl:gap-10">
+  <section id="line" aria-label="Phone" class="mx-auto flex h-[calc(100dvh-13rem)] max-h-[46rem] min-h-[34rem] w-full max-w-[25rem] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-night-line text-white shadow-pop max-md:max-w-none max-md:rounded-2xl max-md:border-0 dark:border-slate-700">
+    <header class="flex items-center gap-3 px-5 pt-5 pb-4"><span class="grid size-12 place-items-center rounded-full bg-amber text-xl text-slate-900" aria-hidden="true">{{ icon("handshake") }}</span><span><span class="block text-lg font-semibold">{{ project.name }}</span><span class="block text-sm text-slate-400">{{ talk.phone | mask }}{% if talk.phone %}, {% endif %}<span data-timer role="timer">0:00</span></span></span></header>
+    <div id="log" class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-4" aria-live="polite" tabindex="0" aria-label="What was said">
+      {% for one in talk.talk %}{% if one.who == "line" %}<p class="bubble self-start bg-[#fff8e9] font-medium text-slate-900 max-md:text-xl" lang="{{ lang }}" data-clips='{{ (clips if loop.last else []) | tojson }}' data-try-again="{{ clip_address(call.language, 'try_again') }}" data-no-voice="{{ clip_address(call.language, 'no_voice') }}" data-unheard="{{ call.language | not_heard }}" {% if loop.last and call.state == "ended" %}data-ended{% endif %}>{{ one.text }}</p>{% else %}<p class="bubble self-end bg-amber font-medium text-slate-900 max-md:text-lg" lang="{{ lang }}">{{ one.text }}</p>{% endif %}{% endfor %}
+    </div>
+    {% if request.app.state.demo %}<template data-waiting><p data-pending aria-hidden="true" class="bubble self-end bg-amber font-medium text-slate-900 max-md:text-lg" lang="{{ lang }}"></p><p data-pending aria-hidden="true" class="bubble self-start bg-[#fff8e9]"><span class="thinking"><i></i><i></i><i></i></span></p></template>{% endif %}
+    {% set action, swap, longest_wait, hang_up = "/sales/talk/" ~ talk.id ~ "/turns", "beforeend", 25000, "/sales" %}{% set typing = true %}
+    <div class="bg-black/20">{% if call.state == "ended" %}<p class="p-5 text-center"><a href="/sales" class="font-semibold underline">Back to sales</a></p>{% else %}{% include "_microphone.html" %}{% endif %}</div>
+  </section>
+  {% include "_sales_noted.html" %}
+</div>
+{% endif %}
+{% endblock %}

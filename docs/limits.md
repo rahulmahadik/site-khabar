@@ -10,6 +10,7 @@ It is not an emergency service. In an emergency call 112.
 - A phone line takes only so many calls at once: 4 on Sarvam's pay as you go, 10 on the Pro plan. [What happens above that](phone-agent.md#when-many-people-call-at-once).
 - It keeps records, not legal documents. Wages have no tax, provident fund or other deductions.
 - Asking suppliers is only in the demo, with sample suppliers and demo calls. No phone line is connected to it.
+- Sales: the agent knows only the facts sheet. Its sentences for buyers have not been checked by native speakers, and no real buyer has used it.
 - It suits a few sites, not a large company. There is no iPhone app.
 
 **What has been tried**

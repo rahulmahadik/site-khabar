@@ -247,6 +247,15 @@ gives = { status = "done", say = "आपका 2000 रुपये का ए�
 errors = ["404"]
 
 [[endpoint]]
+path = "/tools/sales"
+group = "Sales"
+name = "What a buyer said"
+does = "Everything someone says who asks for a flat. The app answers from the facts sheet and saves the enquiry after a yes. Without words it gives the greeting."
+example = { interaction_id = "call-9", phone = "+910000000081", language_name = "Hindi", project = "Neem Tower", words = "2 BHK का दाम क्या है?" }
+fields = { project = "The name of the project. Only needed with more than one site", words = "Everything the buyer just said, word for word" }
+gives = { status = "ask", say = "2 BHK का दाम 62 लाख रुपये से शुरू है। सही दाम सेल्स वाले बताएँगे। आपको कौन सा फ़्लैट चाहिए?", draft_id = "", next_draft_id = "" }
+
+[[endpoint]]
 path = "/hooks/call-end"
 group = "Results from Sarvam"
 name = "A call has ended"

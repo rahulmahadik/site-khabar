@@ -75,6 +75,10 @@ This works in the demo only. It has sample suppliers and demo calls, and no phon
 
 **Play this supplier yourself** lets you answer the call in your own words.
 
+### Answer people who want a flat
+
+Open **Sales**. Each line is someone who asked for a flat: which one, the budget, and when they want to come. Open it, call them and press **Called**. A question the agent could not answer stands there too. More in [Sales](sales.md).
+
 ### Check wages
 
 ![The wage sheet for one month](images/wages.webp)

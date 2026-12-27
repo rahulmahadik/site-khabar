@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Sales, Site Khabar{% endblock %}
+{% block main %}
+{% call ui.header("Sales", "Who asked for a flat, what they want and when they want to come.") %}{% if project %}<a href="/sales/talk" class="button">{{ icon("mic") }}<span>Talk as a buyer</span></a>{% endif %}{% endcall %}
+{% if not project %}
+<div class="panel">{% call ui.empty("handshake", "The facts sheet is empty", "The agent tells buyers only what stands there: the flats, the price from, the possession date and the RERA number.") %}{% if request.state.is_manager %}<a href="/sales/project" class="button">Fill it in</a>{% endif %}{% endcall %}</div>
+{% else %}
+<dl class="mb-5 grid grid-cols-3 gap-3">
+  {% for label, value in [("New", tally.get("new", 0)), ("Called", tally.get("called", 0)), ("All enquiries", total)] %}<div class="panel px-4 py-3"><dt class="text-sm text-muted">{{ label }}</dt><dd class="text-2xl font-semibold tabular-nums">{{ value }}</dd></div>{% endfor %}
+</dl>
+<div class="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+  <section aria-label="Enquiries" class="min-w-0">
+    <nav aria-label="Show" class="mb-3 flex gap-2">{% for key, label in [("open", "Open"), ("closed", "Closed")] %}<a href="/sales?show={{ key }}" {% if show == key %}aria-current="true"{% endif %} class="chip min-h-11">{{ label }}</a>{% endfor %}</nav>
+    <div class="panel overflow-hidden"><ul class="divide-y divide-line">
+      {% for one in cards %}<li><a href="/sales/enquiries/{{ one.it.id }}" class="flex items-start justify-between gap-3 px-5 py-4 transition hover:bg-fill">
+        <span class="min-w-0"><span class="block font-semibold">{{ one.name }}</span>
+          <span class="block text-sm text-soft">{% if one.flat %}<span>{{ one.flat }}</span>{% endif %}{% if one.flat and one.budget %}, {% endif %}{% if one.budget %}<span>{{ one.budget }}</span>{% endif %}</span>
+          <span class="block text-sm text-muted">{% if one.visit %}<span>Wants to visit</span> <span>{{ one.visit }}</span>{% endif %}{% if one.visit and one.source %}, {% endif %}{% if one.source %}<span>{{ one.source }}</span>{% endif %}</span></span>
+        <span class="flex shrink-0 flex-col items-end gap-1"><span class="tag {{ tone[one.status[1]] }}">{{ one.status[0] }}</span><span class="text-xs text-muted">{{ one.it.created_at | when }}</span></span></a></li>
+      {% else %}<li>{{ ui.empty("handshake", "No enquiry here") }}</li>{% endfor %}
+    </ul></div>
+  </section>
+  <section class="panel p-5" aria-label="Facts sheet">
+    <div class="flex items-center justify-between gap-3"><h2 class="font-semibold">Facts sheet</h2>{% if request.state.is_manager %}<a href="/sales/project" class="link">Change</a>{% endif %}</div>
+    <p class="mt-1 text-sm text-muted">The agent tells buyers only this.</p>
+    <dl class="mt-3 divide-y divide-line text-sm">
+      <div class="flex justify-between gap-4 py-2"><dt class="text-muted">Project</dt><dd class="text-right font-medium"><span>{{ project.name }}</span>, <span>{{ project.place }}</span></dd></div>
+      {% for flat, price in prices %}<div class="flex justify-between gap-4 py-2"><dt class="text-muted">{{ flat }}</dt><dd class="font-medium">from {{ price }}</dd></div>{% endfor %}
+      <div class="flex justify-between gap-4 py-2"><dt class="text-muted">Possession, planned</dt><dd class="font-medium">{{ project.possession.strftime("%b %Y") if project.possession else "Not known" }}</dd></div>
+      <div class="flex justify-between gap-4 py-2"><dt class="text-muted">RERA number</dt><dd class="font-medium">{{ project.rera or "Not known" }}</dd></div>
+    </dl>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

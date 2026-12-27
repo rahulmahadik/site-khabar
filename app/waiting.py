@@ -3,7 +3,7 @@
 from sqlmodel import Session, func, select
 
 from app.callers import to_confirm
-from app.models import Report, Review, Visit, Worker
+from app.models import Enquiry, Report, Review, Visit, Worker
 from app.topics import ISSUES, NEED_ANSWER
 
 
@@ -17,6 +17,7 @@ def waiting(session: Session) -> dict[str, int]:
         "/workers": session.exec(new).one(),
         "/visitors": session.exec(select(func.count()).select_from(Visit).where(Visit.status == "open")).one(),
         "/requests": session.exec(is_open.where(Report.topic.in_(NEED_ANSWER))).one(),
+        "/sales": session.exec(select(func.count()).select_from(Enquiry).where(Enquiry.status == "new")).one(),
         "/issues": session.exec(is_open.where(Report.topic.in_(ISSUES), Report.same_as.is_(None))).one(),
     }
 

@@ -12,7 +12,7 @@ def test_live_has_the_numbers_and_the_newest_danger(client, db):
     db.commit()
     page = client.get("/live").text
     assert "Wire is open" in page and "Sunita Devi, ID 1002" in page
-    assert dict(re.findall(r'data-now="([^"]+)">(\d+)<', page)) == {"/review": "1", "/workers": "0", "/visitors": "0", "/requests": "0", "/issues": "0", "more": "1"}
+    assert dict(re.findall(r'data-now="([^"]+)">(\d+)<', page)) == {"/review": "1", "/workers": "0", "/visitors": "0", "/requests": "0", "/sales": "0", "/issues": "0", "more": "1"}
     client.post("/issues/alerts/2")
     client.post("/issues/alerts/1")
     assert "data-danger=" not in client.get("/live").text

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_form.html" as form %}
+{% block title %}Facts sheet, Site Khabar{% endblock %}
+{% block main %}
+<a href="/sales" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to sales</a>
+{{ ui.header("Facts sheet", "The agent tells buyers only what stands here. It says that it does not know the rest.") }}
+<form method="post" class="panel grid max-w-2xl gap-4 p-5" data-busy="Saving">
+  {{ form.text("name", "Name of the project", given, problems, required=true, maxlength=60) }}
+  {{ form.text("place", "Where it is", given, problems, required=true, maxlength=80) }}
+  <fieldset><legend class="text-sm font-medium text-soft">Price from, in rupees. Leave out the flats you do not have.</legend>
+    <div class="mt-2 grid gap-4 sm:grid-cols-2">{% for kind in kinds %}{{ form.text("price_" ~ kind, kind ~ " BHK", given, problems, maxlength=20) }}{% endfor %}</div></fieldset>
+  {{ form.text("possession", "Possession, planned month", given, problems, type="month") }}
+  {{ form.text("rera", "RERA number", given, problems, maxlength=40) }}
+  <button class="button">Save</button>
+</form>
+{% endblock %}
