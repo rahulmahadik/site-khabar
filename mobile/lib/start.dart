@@ -198,7 +198,7 @@ class _ScanScreenState extends State<ScanScreen> {
     } on NotReached {
       // The code may still be good, so the same one can be read again.
       tried = '';
-      problem = t('try_again');
+      problem = t('not_reached');
     }
     if (mounted) setState(() => busy = false);
   }

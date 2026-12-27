@@ -257,6 +257,17 @@ def test_one_worker_never_reaches_the_call_of_another(client, ramesh, scan, sarv
     assert ramesh.send().status_code == 404
 
 
+def test_nobody_goes_on_with_the_call_of_the_app_in_the_browser(ramesh, client, sarvam, db):
+    ramesh.begin()
+    ramesh.say("मुझे 5000 एडवांस चाहिए", {"amount_rupees": 5000, "summary": "x", "summary_en": "x", "wants_money_now": True}, advance=0.95)
+    sign_in_as(client, SUPERVISOR)
+    sarvam.script = {"said": "हाँ", **YES}
+    for _ in range(2):
+        sent = {"data": {"turn_id": str(uuid4())}, "files": {"audio": ("speech", b"sound", "audio/webm")}}
+        assert client.post(f"/voice/calls/{ramesh.call}/turns", **sent).status_code == 404
+    assert db.exec(select(Report)).all() == []
+
+
 def test_pay_is_the_workers_own_and_waits_for_the_pin(ramesh, scan, client, sarvam, db):
     worker = db.get(Worker, 1)
     worker.daily_wage_paise = 80_000
@@ -464,6 +475,21 @@ def test_a_worker_can_type_instead_of_speaking(ramesh, client, sarvam, db):
     assert heard.json()["said"] == "आज पूरा दिन काम किया" and heard.json()["noted"]
     assert "transcribe" not in sarvam.calls
     assert ramesh.http.post(path, data={"turn_id": str(uuid4()), "words": "x" * 301}).status_code == 422
+
+
+def test_the_manager_sees_the_question_until_it_is_settled(client, db):
+    db.add(Report(id=7, draft_id="a", topic="advance", worker_id=1, routed_to="manager", said="x", amount_paise=200_000))
+    db.commit()
+    boss = manager(client)
+
+    def question():
+        return boss.get("/api/requests").json()["requests"][0]["question"]
+
+    assert question() == ""
+    boss.post("/api/requests/7", json={"decision": "question", "words": "For which day?"})
+    assert question() == "For which day?"
+    boss.post("/api/requests/7", json={"decision": "approved"})
+    assert question() == ""
 
 
 def test_the_manager_sees_what_the_large_cards_need(client, db):

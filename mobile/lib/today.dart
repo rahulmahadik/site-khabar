@@ -42,6 +42,7 @@ class TodayScreen extends StatelessWidget {
   Widget build(BuildContext context) => Loaded(
     load: load,
     failed: t('not_reached'),
+    corner: corner,
     show: (today, again) {
       final dangers = today['dangers'] as List, unsure = today['to_confirm'] as List;
       final numbers = {for (final one in today['numbers'] as List) one['about'] as String: one as Map<String, dynamic>};

@@ -20,6 +20,7 @@ class RequestsScreen extends StatelessWidget {
   Widget build(BuildContext context) => Loaded(
     load: () => api.get('/api/me/requests'),
     failed: t('not_reached'),
+    leaving: 'switched_off',
     show: (found, _) {
       final requests = found['requests'] as List;
       if (requests.isEmpty) return const _Nothing();

@@ -129,10 +129,16 @@ class _WorkerHomeState extends State<WorkerHome> {
 
 /// Loads one thing from the server and shows it, or says that it could not.
 class Loaded extends StatefulWidget {
-  const Loaded({super.key, required this.load, required this.show, required this.failed});
+  const Loaded({super.key, required this.load, required this.show, required this.failed, this.leaving = 'sign_in_again', this.corner});
   final Future<Map<String, dynamic>> Function() load;
   final Widget Function(Map<String, dynamic> found, Future<void> Function() again) show;
   final String failed;
+
+  /// The word for whoever is not signed in any more.
+  final String leaving;
+
+  /// What stands in the upper right corner when nothing could be loaded.
+  final Widget? corner;
 
   @override
   State<Loaded> createState() => _LoadedState();
@@ -141,6 +147,7 @@ class Loaded extends StatefulWidget {
 class _LoadedState extends State<Loaded> {
   Map<String, dynamic>? found;
   String problem = '';
+  bool lost = false;
 
   @override
   void initState() {
@@ -155,25 +162,34 @@ class _LoadedState extends State<Loaded> {
         setState(() {
           found = answer;
           problem = '';
+          lost = false;
         });
       }
     } on NotReached {
-      if (mounted) setState(() => problem = widget.failed);
+      if (mounted) setState(() => lost = true);
     } on Refused catch (refused) {
       if (!mounted) return;
-      if (refused.status == 401) return leave(context, '');
-      setState(() => problem = refused.reason);
+      if (refused.status == 401) return leave(context, t(widget.leaving));
+      setState(() {
+        problem = refused.reason;
+        lost = false;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
     onRefresh: load,
-    child: problem.isNotEmpty
+    child: lost || problem.isNotEmpty
         ? ListView(
             padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 24, 18, 18),
             children: [
-              Message(problem),
+              if (widget.corner != null)
+                Align(
+                  alignment: Alignment.topRight,
+                  child: Padding(padding: const EdgeInsets.only(bottom: 14), child: widget.corner),
+                ),
+              Message(lost ? widget.failed : problem),
               Center(
                 child: IconButton.filled(
                   tooltip: t('send_again'),

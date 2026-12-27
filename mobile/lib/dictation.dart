@@ -104,14 +104,13 @@ class Decide extends StatelessWidget {
         children: [
           TextField(
             controller: dictation.words,
-            maxLength: 200,
+            inputFormatters: [atMost(200)],
             minLines: 1,
             maxLines: 4,
             cursorColor: ink,
             style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w600, color: ink),
             decoration: InputDecoration(
               fillColor: cream,
-              counterText: '',
               hint: Whole(
                 child: Text(t(dictation.listening ? 'listening' : 'reason'), style: const TextStyle(fontSize: 18, color: onPaper)),
               ),

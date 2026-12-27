@@ -28,6 +28,14 @@ String dayInWords(String day) {
   return '${when.day} ${months[when.month - 1]}';
 }
 
+/// The server counts every sign of an Indian letter, so a field has to count them too.
+TextInputFormatter atMost(int most) => TextInputFormatter.withFunction((old, now) {
+  if (now.text.runes.length <= most) return now;
+  if (old.text.runes.length == most) return old;
+  final text = String.fromCharCodes(now.text.runes.take(most));
+  return TextEditingValue(text: text, selection: TextSelection.collapsed(offset: text.length));
+});
+
 String rupees(int paise) {
   final whole = (paise.abs() ~/ 100).toString();
   if (whole.length <= 3) return '${paise < 0 ? '-' : ''}₹$whole';

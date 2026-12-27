@@ -118,6 +118,7 @@ class Talk extends ChangeNotifier {
         danger = false;
       }
       problem = unsent == null ? t('try_again') : t('not_sent');
+      if (const {410, 413, 429, 503}.contains(refused.status)) problem = '$problem\n${refused.reason}';
     } finally {
       show(() => busy = false);
     }
@@ -232,6 +233,8 @@ class TalkScreen extends StatelessWidget {
               children: [
                 Expanded(
                   child: ListView(
+                    // Starts at the top again, so that what was not sent is in sight.
+                    key: ValueKey(talk.problem.isEmpty),
                     padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
                     children: [
                       // The button moves with the talk, so it never lies over the words.
@@ -246,8 +249,8 @@ class TalkScreen extends StatelessWidget {
                           if (corner != null) Positioned(top: 0, right: -4, child: corner!),
                         ],
                       ),
-                      if (now != null) _Reply(now['reply'] as String, danger: talk.danger),
-                      if (now != null) ..._records(now),
+                      // What the agent said about a danger, such as whom to call, stays in sight above the message.
+                      if (now != null && talk.danger && talk.problem.isNotEmpty) _Reply(now['reply'] as String, danger: true, short: true),
                       if (talk.problem.isNotEmpty) Message(talk.problem),
                       if (talk.unsent != null && !talk.busy)
                         Padding(
@@ -258,6 +261,8 @@ class TalkScreen extends StatelessWidget {
                             label: Whole(child: Text(t('send_again'))),
                           ),
                         ),
+                      if (now != null && !(talk.danger && talk.problem.isNotEmpty)) _Reply(now['reply'] as String, danger: talk.danger),
+                      if (now != null) ..._records(now),
                       if (talk.open && !talk.listening && !talk.busy) _typing(context),
                     ],
                   ),
@@ -349,7 +354,7 @@ class TalkScreen extends StatelessWidget {
     padding: const EdgeInsets.only(top: 4, bottom: 4),
     child: TextField(
       controller: talk.typed,
-      maxLength: 300,
+      inputFormatters: [atMost(300)],
       style: const TextStyle(fontSize: 18, color: Colors.white),
       cursorColor: amber,
       textInputAction: TextInputAction.send,
@@ -359,7 +364,6 @@ class TalkScreen extends StatelessWidget {
         hint: Whole(
           child: Text(t('type_here'), style: const TextStyle(color: onNight, fontSize: 18)),
         ),
-        counterText: '',
         suffixIcon: IconButton(
           constraints: const BoxConstraints(minWidth: 60, minHeight: 56),
           onPressed: () {
@@ -395,23 +399,25 @@ class _Hello extends StatelessWidget {
 
 /// What the agent says. In a danger it is the only thing that counts.
 class _Reply extends StatelessWidget {
-  const _Reply(this.text, {required this.danger});
+  const _Reply(this.text, {required this.danger, this.short = false});
   final String text;
-  final bool danger;
+  final bool danger, short;
 
   @override
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
     child: danger
         ? Padding(
-            padding: const EdgeInsets.fromLTRB(6, 26, 6, 20),
+            padding: short ? const EdgeInsets.fromLTRB(6, 0, 6, 12) : const EdgeInsets.fromLTRB(6, 26, 6, 20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.warning_rounded, size: 104, color: Colors.white),
-                Whole(child: Text(t('danger'), style: heavy(52, Colors.white))),
-                const SizedBox(height: 10),
-                Whole(child: Text(text, style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w700, height: 1.3, color: Colors.white))),
+                if (!short) ...[
+                  const Icon(Icons.warning_rounded, size: 104, color: Colors.white),
+                  Whole(child: Text(t('danger'), style: heavy(52, Colors.white))),
+                  const SizedBox(height: 10),
+                ],
+                Whole(child: Text(text, style: TextStyle(fontSize: short ? 21 : 27, fontWeight: FontWeight.w700, height: 1.3, color: Colors.white))),
               ],
             ),
           )

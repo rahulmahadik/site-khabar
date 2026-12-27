@@ -223,6 +223,11 @@ def settle_report(request: Request, session: Db, now: Now, who: Who, review_id: 
     return done(review.decide(request, session, now, who, review_id, given.decision, given.worker_id, given.topic))
 
 
+def open_question(session: Session, report: Report) -> str:
+    given = call_back.newest(session, report) if report.status == "open" else None
+    return given.words if given and given.kind == call_back.QUESTION else ""
+
+
 @router.get("/requests")
 def asked_for(request: Request, session: Db, now: Now) -> dict:
     """Those that wait for an answer, and approved advances that are not paid out yet."""
@@ -239,6 +244,7 @@ def asked_for(request: Request, session: Db, now: Now) -> dict:
                 "what": shown(request, rules.describe_request(report)), "worker": shown(request, worker.label), "at": report.created_at,
                 "words": as_told(request.state.reader.report(report, worker)) if report.summary or report.summary_en else None,
                 "worker_id": worker.id, "name": worker.name, "language": worker.language, "trade": worker.trade,
+                "question": open_question(session, report),
             } | facts(report)
             for report, worker in pairs
         ]
@@ -281,9 +287,11 @@ def one_answer(request: Request, session: Db, outbound: Phones, now: Now, report
     given = stands["answer"]
     if given is None:
         return found
+    demo = request.app.state.demo
+    why_not = "This is the demo with sample data. Nobody is called." if demo and stands["can_call"] else stands["why_not"]
     return found | {"answer": {
         "kind": given.kind, "words": given.words, "will_hear": stands["line"], "can_call": stands["can_call"],
-        "why_not": shown(request, stands["why_not"]) if stands["why_not"] else "", "pretended": request.app.state.demo,
+        "why_not": shown(request, why_not) if why_not else "", "pretended": demo,
         "call": shown(request, stands["status"][0]), "call_key": given.status, "tone": stands["status"][1], "tries": stands["tries"], "said": as_told(stands["words"]),
     }}
 

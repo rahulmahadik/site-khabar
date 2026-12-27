@@ -94,10 +94,10 @@ class Api {
       body = null;
     }
     if (answer.statusCode == 200 && body is Map<String, dynamic>) return body;
-    final reason = body is Map && body['detail'] is String ? body['detail'] as String : 'The server did not answer as expected';
-    // A gateway in front of the server says that the server itself was not reached.
-    if (answer.statusCode >= 502 || answer.statusCode == 200) throw NotReached();
-    throw Refused(answer.statusCode, reason);
+    final reason = body is Map && body['detail'] is String ? body['detail'] as String : '';
+    // A gateway in front of the server says that the server itself was not reached. It gives no reason of ours.
+    if ((answer.statusCode >= 502 && reason.isEmpty) || answer.statusCode == 200) throw NotReached();
+    throw Refused(answer.statusCode, reason.isEmpty ? 'The server did not answer as expected' : reason);
   }
 }
 

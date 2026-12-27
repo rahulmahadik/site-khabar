@@ -33,6 +33,9 @@ class _AskedScreenState extends State<AskedScreen> {
   Timer? timer;
   Decided? waits, sent;
   final away = <int>{};
+
+  /// The card in front. It stays there when newer requests come in.
+  int? top;
   String problem = '';
   Future<void> Function()? again;
 
@@ -65,7 +68,8 @@ class _AskedScreenState extends State<AskedScreen> {
   void undo() {
     timer?.cancel();
     setState(() {
-      away.remove(waits!.one['id']);
+      top = waits!.one['id'] as int;
+      away.remove(top);
       widget.dictation.words.text = waits!.words;
       waits = null;
     });
@@ -88,11 +92,17 @@ class _AskedScreenState extends State<AskedScreen> {
       trouble = t('unsure');
     }
     if (!mounted) return;
+    setState(() => problem = trouble);
     await again?.call();
     if (!mounted) return;
+    final mine = widget.dictation;
     setState(() {
-      problem = trouble;
       away.remove(id);
+      // What is typed by now belongs to the next card, so that one stays.
+      if (trouble.isEmpty || mine.words.text.isNotEmpty || mine.listening || mine.busy) return;
+      // The message and the words belong to this card only, so it comes back to the front with them.
+      top = id;
+      mine.words.text = now.words;
     });
   }
 
@@ -106,13 +116,16 @@ class _AskedScreenState extends State<AskedScreen> {
   @override
   Widget build(BuildContext context) => Loaded(
     load: () => widget.api.get('/api/requests'),
-    failed: t('not_reached'),
+    failed: problem == t('unsure') ? problem : t('not_reached'),
     show: (found, load) {
       again = load;
       final all = [for (final one in found['requests'] as List) if (!away.contains(one['id'])) one as Map<String, dynamic>];
       bool asked(Map<String, dynamic> one) => ((one['question'] ?? '') as String).isNotEmpty;
       final open = all.where((one) => one['status'] == 'open'), toPay = all.where((one) => one['status'] == 'approved');
       final cards = [...open.where((one) => !asked(one)), ...open.where(asked)];
+      final place = cards.indexWhere((one) => one['id'] == top);
+      if (place > 0) cards.insert(0, cards.removeAt(place));
+      top = cards.firstOrNull?['id'] as int?;
       return Stack(
         children: [
           ListView(
