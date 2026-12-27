@@ -210,6 +210,12 @@ def may_have_run_out(said: str, asked: str) -> bool:
     return any(is_theirs(word, asked) for word in words) or has(SOLD_OUT, words)
 
 
+def names_an_end(said: str) -> bool:
+    """Something is finished or not there, whatever it is."""
+    words = [*map(letters, plain_words(said)), END]
+    return has(SOLD_OUT, words) or has(NOT_HERE, words)
+
+
 def is_theirs(word: str, asked: str) -> bool:
     """A name of the goods they were asked for, or a word for all goods."""
     if any(fits(word, start) for start in STOCK_WORDS):

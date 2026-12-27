@@ -1,7 +1,7 @@
 <div align="center">
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml)
-![5,500+ tests](https://img.shields.io/badge/Test%20cases-5%2C500%2B-1c7a45)
+![6,000+ tests](https://img.shields.io/badge/Test%20cases-6%2C000%2B-1c7a45)
 ![Coverage 97%](https://img.shields.io/badge/Coverage-97%25-1c7a45)
 [![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Built%20with%20Sarvam%20AI-11%20products-f5a300)](#built-with-sarvam)
 ![11 languages](https://img.shields.io/badge/Languages-11-f5a300)

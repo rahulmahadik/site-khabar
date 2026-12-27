@@ -359,13 +359,17 @@ def test_what_may_mean_none_left_is_asked(play, said, has_it):
     assert (call.step, call.heard["stock"]["is"], "day" in call.heard) == ("price", "yes", True)
 
 
-def test_a_yes_beside_run_out_is_asked_again_before_anything_is_ordered(demo, play, db):
+@pytest.mark.parametrize("said", [
+    "हाँ, पर माल ख़त्म हो गया", "हाँ ठीक है, पर माल नहीं है", "हाँ, पर सीमेंट खत्म हो गया है अब कुछ नहीं है", "Yes, but the cement is sold out and not available",
+    "हाँ, लेकिन सीमेंट नहीं है अभी", "Yes, but out of stock", "हाँ, सीमेंट खत्म है, कल आएगा", "हाँ, पर सीमेंट खत्म है, गाड़ी आ गई",
+])
+def test_a_yes_beside_run_out_is_asked_again_before_anything_is_ordered(demo, play, db, said):
     play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
     call = play("हाँ")
     demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
     order = rows(db, SupplierCall)[-1]
     play(act="pick_up", call_id=order.id)
-    assert play("हाँ, पर माल ख़त्म हो गया", call_id=order.id, right="yes").status == "calling"
+    assert play(said, call_id=order.id, right="yes").status == "calling"
     assert play("हाँ", call_id=order.id).status == "ordered"
 
 

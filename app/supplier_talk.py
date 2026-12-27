@@ -194,9 +194,13 @@ def heard_now(call: SupplierCall, said: str, shape: SupplierShape | None, today:
     return found, bool(shape) and has_it == "no" and call.step not in found and may_have_run_out(said, call.what)
 
 
-def without_a_yes(shape: SupplierShape) -> SupplierShape:
-    """"Yes, but the cement is finished" orders nothing and confirms nothing. It is read out once more."""
-    return shape.model_copy(update={"right": "not_said"}) if shape.right == "yes" else shape
+def without_a_yes(shape: SupplierShape | None, said: str, may_be_gone: bool) -> SupplierShape | None:
+    """"Yes, but the cement is finished" orders nothing and confirms nothing, also if the model hears only the yes. It is
+    read out once more."""
+    from app.missing import names_an_end
+
+    unsure = shape and shape.right == "yes" and (may_be_gone or names_an_end(said))
+    return shape.model_copy(update={"right": "not_said"}) if unsure else shape
 
 
 def is_for_the_truck(shape: SupplierShape, said: str, step: str, price: dict) -> bool:
@@ -274,7 +278,7 @@ def answer(session: Session, call: SupplierCall, said: str, shape: SupplierShape
         return refused + hear_order(session, call, said, shape, today)
     found, may_be_gone = heard_now(call, said, shape, today)
     if call.step == RIGHT:
-        shape = without_a_yes(shape) if may_be_gone else shape
+        shape = without_a_yes(shape, said, may_be_gone)
         return refused + hear_right(call, said, shape, found, sums_of(session, call))
     if found.get(STOCK, {}).get("is") == "no":
         call.heard = call.heard | {STOCK: found[STOCK]}
@@ -327,7 +331,7 @@ def differs(given: dict, before: dict) -> bool:
 def hear_order(session: Session, call: SupplierCall, said: str, shape: SupplierShape | None, today: date) -> str:
     """Ordered only on a clear yes to exactly what the manager picked."""
     found, may_be_gone = heard_now(call, said, shape, today)
-    shape = without_a_yes(shape) if may_be_gone else shape
+    shape = without_a_yes(shape, said, may_be_gone)
     sums = sums_of(session, call)
     changed = changes(call, found, sums)
     if changed or (shape and (shape.right == "no" or shape.has_it == "no" or shape.vague or names_another_sum(shape, sums))):
