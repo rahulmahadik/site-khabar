@@ -80,7 +80,7 @@ class Copy:
 def most_bytes(path: str) -> int:
     if path == "/stock/challans":
         return 3 * MB
-    if path.endswith("/turns") or path in ("/reports/drafts", "/announcements/check"):
+    if path.endswith("/turns") or path in ("/reports/drafts", "/announcements/check", "/ask"):
         return MB
     return 100 * KB
 

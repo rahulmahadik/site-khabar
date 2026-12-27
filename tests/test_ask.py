@@ -242,6 +242,13 @@ def test_each_visitor_of_the_demo_asks_about_their_own_copy(site, service, monke
         assert ("Pink paint" in service.told[-1]) is found
 
 
+def test_a_long_spoken_question_fits_into_the_demo(site, service):  # noqa: F811
+    site.settings.cowork_agent_id = "agent-1"
+    service.script, service.answers = {"said": "Is there enough cement?"}, ["Yes, there is enough."]
+    page = stranger(site).post("/ask", files={"audio": ("speech", b"s" * 200_000, "audio/webm")}, headers=HTMX)
+    assert page.status_code == 200 and "there is enough." in page.text
+
+
 def test_the_demo_pays_for_each_question_and_stops(site, service):  # noqa: F811
     site.settings.cowork_agent_id = "agent-1"
     client = stranger(site)
