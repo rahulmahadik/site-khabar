@@ -80,6 +80,14 @@ def test_two_taps_from_the_first_page_to_a_saved_record(page):
     expect(page.locator("#main")).to_contain_text("An electric wire is lying open")
 
 
+def test_two_taps_from_the_first_page_to_the_talk_of_a_buyer(page):
+    page.goto("/")
+    page.get_by_role("link", name="Talk as a buyer").click()
+    page.get_by_role("button", name="Start", exact=True).click()
+    expect(page.locator("#log")).to_contain_text("Neem Tower")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 # A font that is wider than most, as some Linux and older Android phones have.
 WIDE = "Verdana, 'DejaVu Sans'"
 

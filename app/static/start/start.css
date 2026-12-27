@@ -182,6 +182,16 @@ h2 { font-size: clamp(2.1rem, 4.8vw, 4.6rem); line-height: 1.04; font-weight: 80
 .scripted .wall:not(.seen) .faces span { --ring: #4a5a7c; } .scripted .wall:not(.seen) .faces i { opacity: 0; transform: scale(.3); }
 .faces span { transition: box-shadow .4s calc(var(--n) * 110ms); } .faces i { transition: opacity .3s calc(var(--n) * 110ms), transform .4s calc(var(--n) * 110ms) cubic-bezier(.2, 1.6, .4, 1); }
 
+.flats { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: center; background: #9ccbe8; color: var(--ink); contain-intrinsic-size: auto 34rem !important; }
+.flats .pill { background: var(--ink); color: #fff; }
+.flats .small { margin-top: 1.2rem; font-weight: 600; }
+.flats :focus-visible { outline-color: var(--ink); }
+.asked .quote { margin: 0; padding: 1.2rem 1.4rem; font-size: clamp(1.3rem, 1.9vw, 1.7rem); }
+.asked ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin-top: .8rem; }
+.asked li { display: grid; justify-items: center; gap: .5rem; padding: 1.1rem .4rem; border-radius: 1.3rem; background: var(--amber); font-size: clamp(1.15rem, 1.6vw, 1.5rem); white-space: nowrap; }
+.asked li:nth-child(2) { background: var(--sunset); } .asked li:nth-child(3) { background: #c9b8e8; }
+.asked i { font-size: 1.8rem; line-height: 1; font-weight: 800; }
+
 .app { background: #a54a35; }
 .badge { display: inline-block; padding: .35rem 1.1rem; border-radius: 9rem; background: var(--paper); color: var(--ink); font-weight: 800; }
 .slide { margin-top: clamp(1.6rem, 3vw, 2.6rem); border-radius: 2rem; overflow-x: auto; box-shadow: 0 2rem 4rem #0006; }
@@ -248,7 +258,7 @@ footer { padding: 1.5rem 0; font-size: 1.1rem; }
 @media (max-width: 1100px) { .jobs ul, .how ol { grid-template-columns: 1fr 1fr; } .how li::before { display: none; } .faces { grid-template-columns: repeat(8, 1fr); } }
 @media (max-width: 820px) {
   .built { margin-top: 1rem; } .built span { width: 100%; }
-  .alarm { grid-template-columns: 1fr; }
+  .alarm, .flats { grid-template-columns: 1fr; }
   .faces { grid-template-columns: repeat(6, 1fr); gap: .8rem .7rem; } .faces i { width: 1.4rem; height: 1.4rem; font-size: .9rem; }
   .slide { margin-right: -1.15rem; border-radius: 1.6rem 0 0 1.6rem; } .slide img { width: auto; max-width: none; height: calc((100vw - 1.15rem) * 1.11); }
   .hint { display: flex; align-items: center; justify-content: center; gap: .6rem; width: max-content; margin: 1.1rem auto 0; padding: .5rem 1.1rem; border-radius: 9rem; background: var(--ink); font-size: 1.1rem; font-weight: 700; }

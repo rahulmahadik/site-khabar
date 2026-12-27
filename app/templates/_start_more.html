@@ -48,6 +48,19 @@
   <p class="small">Sample data.</p>
 </section>
 
+<section class="flats" aria-labelledby="flats">
+  <div>
+    <h2 id="flats">Someone wants a flat?</h2>
+    <p class="lead">They ask in their own language. Your sales team finds it written down.</p>
+    <a class="pill" href="/sales/talk" data-opening="Opening"><span data-label>Talk as a buyer</span></a>
+    <p class="small">The agent tells only what is on the facts sheet.</p>
+  </div>
+  <div class="asked">
+    <p class="quote"><span lang="hi">दो बीएचके चाहिए, बजट पैंसठ लाख। शनिवार को देखने आएँगे।</span><small>I want a 2 BHK, my budget is 65 lakh. We will come to see it on Saturday.</small></p>
+    <ul><li><i>{{ icon("house") }}</i><b>2 BHK</b></li><li><i>₹</i><b>₹65 lakh</b></li><li><i>{{ icon("calendar-check") }}</i><b>Saturday</b></li></ul>
+  </div>
+</section>
+
 <section class="app" aria-labelledby="app">
   <h2 id="app">The whole site in your pocket.</h2>
   <p class="lead"><span class="badge">Android app for the worker and the manager</span></p>
@@ -87,6 +100,6 @@
     {% if request.app.state.visitor %}<li>You get your own private copy. It is deleted after two quiet hours.</li>
     <li>The judges have the real phone number.</li>{% endif %}
   </ul>
-  <p class="links">{% for path, name in [("/attendance", "Attendance"), ("/wages", "Wages"), ("/issues", "Issues"), ("/visitors", "Visitors"), ("/help", "Help")] %}<a href="{{ path }}">{{ name }}</a>{% endfor %}<a href="https://github.com/rahulmahadik/site-khabar" target="_blank" rel="noopener">The code on GitHub</a></p>
+  <p class="links">{% for path, name in [("/attendance", "Attendance"), ("/wages", "Wages"), ("/issues", "Issues"), ("/visitors", "Visitors"), ("/sales", "Sales"), ("/help", "Help")] %}<a href="{{ path }}">{{ name }}</a>{% endfor %}<a href="https://github.com/rahulmahadik/site-khabar" target="_blank" rel="noopener">The code on GitHub</a></p>
   {% include "_footer.html" %}
 </section>

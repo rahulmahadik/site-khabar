@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e1626">
   <title>Site Khabar, live demo</title>
-  <meta name="description" content="The voice AI agent for construction sites. Workers, supervisors, managers and suppliers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.">
+  <meta name="description" content="The voice AI agent for construction sites. Workers, supervisors, managers, suppliers and buyers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.">
   <link rel="icon" href="{{ asset('logo.svg') }}" type="image/svg+xml">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Site Khabar">
-  <meta property="og:description" content="The voice AI agent for construction sites. Workers, supervisors, managers and suppliers just talk.">
+  <meta property="og:description" content="The voice AI agent for construction sites. Workers, supervisors, managers, suppliers and buyers just talk.">
   <meta property="og:image" content="{{ request.base_url }}{{ asset('start/share.jpg')[1:] }}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -37,7 +37,7 @@ jobs are done.</h1>
       <a class="big" href="/try" data-opening="Opening">{{ icon("mic") }}<span data-label>Talk as a worker</span></a>
       <a class="quiet" href="/today" data-opening="Opening"><span data-label>See the manager’s screen</span></a>
     </div>
-    <p class="long"><span>Workers, supervisors, managers and suppliers just talk.</span> <span>Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.</span></p>
+    <p class="long"><span>Workers, supervisors, managers, suppliers and buyers just talk.</span> <span>Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.</span></p>
     {% if request.app.state.last_page %}<div class="back"><a href="{{ request.app.state.last_page }}" data-opening="Opening"><span data-label>Continue where you were</span></a>{% if request.app.state.visitor %}<form method="post" action="/logout"><button>Start fresh</button></form>{% endif %}</div>
     {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{{ "Your earlier copy is gone. A new one starts with your choice." if request.state.copy_is_gone else "No sign up. No microphone needed." }}</p>{% endif %}
     <p class="built"><a href="#how"><span>Built with Sarvam</span>{% for product in ["Voice Agents", "Saaras", "Sarvam 105B", "Prism", "Bulbul"] %}<b>{{ product }}</b>{% endfor %}<b>and 6 more</b></a></p>

@@ -21,7 +21,7 @@
 
 **The voice AI agent for construction sites**
 
-Workers, supervisors, managers and suppliers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.
+Workers, supervisors, managers, suppliers and buyers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.
 
 Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track
 
@@ -52,6 +52,10 @@ On a construction site the small jobs of the day wait: attendance, an advance, a
 **Suppliers and visitors**
 - **Suppliers:** the agent asks for stock, price and day, and the manager picks. In the demo only.
 - **Visitors:** leave a message or feedback by phone, or with the code at the gate.
+
+**Buyers and partners**
+- **Buyers:** ask about a flat in your own language, and one yes saves the enquiry for the sales team.
+- **Partners:** register a buyer by talking, and hear at once if the buyer was registered before.
 
 [Everything it does](docs/what-it-does.md)
 

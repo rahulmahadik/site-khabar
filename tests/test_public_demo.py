@@ -194,7 +194,7 @@ def test_every_page_leads_to_the_start_page(site):
         assert "Show the tour" in page and "Leave the demo" not in page
 
 
-@pytest.mark.parametrize("first", ["/attendance", "/wages", "/issues", "/visitors", "/requests", "/today", "/try"])
+@pytest.mark.parametrize("first", ["/attendance", "/wages", "/issues", "/visitors", "/requests", "/today", "/try", "/sales", "/sales/talk"])
 def test_the_first_press_works_whichever_page_came_first(site, first):
     client = TestClient(site)
     client.get(first)
