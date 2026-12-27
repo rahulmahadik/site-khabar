@@ -70,7 +70,7 @@ UPLOADS_AT_ONCE = 100
 # While Sarvam is slow, talks keep a thread busy. The pages have as many again for themselves.
 TALKS_AT_ONCE, THREADS = 40, 80
 # These only look whether Sarvam is there.
-NO_WAIT = ("/try", "/voice", "/settings", "/reports/new", "/announcements/new", "/api/about")
+NO_WAIT = ("/try", "/voice", "/settings", "/reports/new", "/announcements/new", "/api/about", "/work-round")
 MAX_RECORDS = 10 * MB
 A_FORM = 100 * KB
 SLOWEST_UPLOAD = 30

@@ -10,7 +10,7 @@ Say or type it in one go, in any of the eleven languages: "Ramesh plasters the t
 
 ## The two calls
 
-- The first call tells the task, the second asks how far it is. If nobody picked up the first time, the second does both. There is never a third call about the same task. A changed task is a new one.
+- The first call tells the task, the second asks how far it is. If nobody picked up the first time, the second does both. There is never a third call about the same task. A changed task is a new one, also when only a sign of its text changes.
 - **Call now** on the list starts the first call. In the afternoon, at the time in the settings, everyone with an open task is asked by itself, one after the other.
 - Whoever picks up has to say the employee ID first, and the PIN if the site uses PINs. Before that the agent does not say a word about the work.
 - **Done** counts only if the worker says it clearly, in this call or in a call of their own. A bare yes, "almost" or silence is never done. If it sounds like done right after the task was told, the agent asks once more. What stays unclear is shown as **To check**, with their words. A tick by the supervisor is shown as that.

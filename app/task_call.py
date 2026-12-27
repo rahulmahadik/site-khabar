@@ -234,10 +234,11 @@ def place_calls(engine, outbound: Outbound, now: datetime) -> None:
             if call.status == "calling":
                 records.write_down(session, worker, BY_AGENT, f"Called {worker.label} about their work")
                 session.commit()
-            if call.status != "not_sent":
-                return
-            call.not_before, call.kind = now + CALL_AGAIN_AFTER, kind
-            session.commit()
+            if call.status == "not_sent":
+                call.not_before, call.kind = now + CALL_AGAIN_AFTER, kind
+                session.commit()
+            # The next one gets their turn at the next look, so that an emergency never waits for a phone line that is down.
+            return
 
 
 def settle_lost(session: Session, now: datetime) -> None:
@@ -290,7 +291,7 @@ def hear(session: Session, sarvam: Sarvam, call: TaskCall, said: str, now: datet
     worker, said = session.get(Worker, call.worker_id), " ".join(said.split())[: call_back.LONGEST_ANSWER]
     if call.step in ("", "over"):
         if names_a_danger(said):
-            call_back.keep_heard(session, turn_id(call, said), "", worker.phone, worker.id, said)
+            call_back.keep_heard(session, turn_id(call, said), "", worker.phone, worker.id, call_back.without_pin(worker, said))
             return "done", say(call.language, "danger_to_check")
         if is_no_calls(said):
             return "done", call_back.end_all_calls(session, call, worker)
@@ -307,7 +308,7 @@ def hear(session: Session, sarvam: Sarvam, call: TaskCall, said: str, now: datet
     if call.step in ("who", "pin"):
         if names_a_danger(said):
             # Whoever picked up, a danger is never lost. A person at the site looks at it.
-            call_back.keep_heard(session, turn_id(call, said), "", worker.phone, worker.id, said)
+            call_back.keep_heard(session, turn_id(call, said), "", worker.phone, worker.id, call_back.without_pin(worker, said))
             return "done", say(call.language, "danger_to_check")
         if reply := call_back.hear_first(session, sarvam, call, worker, said):
             return "done", reply
@@ -315,6 +316,7 @@ def hear(session: Session, sarvam: Sarvam, call: TaskCall, said: str, now: datet
     if said and call_back.is_the_proof(worker, said):
         # It was sent once more, because the line that came back got lost.
         return "ask", the_task(call)
+    said = call_back.without_pin(worker, said)
     # A bare yes or no tells nothing about the work, and needs no model.
     before, heard = (call.step, call.danger, call.state), Heard() if tells_nothing(said) else understand(sarvam, said, call.language)
     session.commit()

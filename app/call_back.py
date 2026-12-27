@@ -36,6 +36,8 @@ CALL_AGAIN_AFTER = timedelta(minutes=10)
 NO_RESULT_AFTER = alerting.NO_RESULT_AFTER
 # Something pressed long ago would only confuse. It is still told at the next call.
 WAITS_AT_MOST = timedelta(days=1)
+# After this a talk without a result does not keep the phone line any more.
+LONGEST_TALK = timedelta(minutes=10)
 RINGING = ("sending", "calling")
 NOBODY_RANG = ("", "not_sent", "over_limit", "too_old", "no_consent", "no_calls", "sample", "not_on_test_list")
 # Everything that rings a worker by itself shares one line and one limit for the day.
@@ -291,6 +293,9 @@ def is_line_busy(session: Session, outbound: Outbound, now: datetime) -> bool:
     if session.exec(select(TaskCall.id).where(TaskCall.step.not_in(("", "over")), TaskCall.mode != "demo")).first():
         # This talk goes on after the task was told.
         return True
+    still_talks = (Answer.step.not_in(("", "over")), Answer.sent_at > now - LONGEST_TALK, Answer.mode != "demo")
+    if session.exec(select(Answer.id).where(*still_talks)).first():
+        return True
     since = now - timedelta(minutes=1)
     lately = [one for kind in CALLS for one in session.exec(select(kind.id).where(kind.sent_at > since, kind.mode != "demo"))]
     return len(lately) >= outbound.a_minute
@@ -340,7 +345,7 @@ def ring_up(session: Session, call: Answer | TaskCall, name: int | str, outbound
         call.status = "calling"
     except TooManyCalls:
         call.sent_at, call.tries = before
-        call.status = "waiting"
+        call.status, call.step = "waiting", ""
     except CallsNotSent:
         call.sent_at, call.tries = before
         call.status, call.step = "not_sent", ""
@@ -438,7 +443,7 @@ def hear_first(session: Session, sarvam: Sarvam, call: Answer | TaskCall, worker
     if is_danger(heard):
         hurt = sounds_hurt(heard, said)
         turn_id = str(uuid5(NAMESPACE_URL, f"{type(call).__name__} {call.id} {len(call.tries)} {said}"))
-        keep_heard(session, turn_id, "", worker.phone, worker.id, said, hurt)
+        keep_heard(session, turn_id, "", worker.phone, worker.id, without_pin(worker, said), hurt)
         return say(call.language, "hurt_to_check" if hurt else "danger_to_check")
     return end_all_calls(session, call, worker) if heard["no_calls"] >= SURE else ""
 
@@ -482,7 +487,7 @@ def warn(session: Session, answer: Answer, worker: Worker, said: str) -> None:
     """Whoever picked up, a danger is never lost. A person at the site looks at it."""
     turn_id = f"call back {answer.id} {len(answer.tries)} {len(answer.said)}"
     if session.exec(select(Alert.id).where(Alert.turn_id == turn_id)).first() is None:
-        keep_heard(session, turn_id, "", worker.phone, worker.id, said)
+        keep_heard(session, turn_id, "", worker.phone, worker.id, without_pin(worker, said))
 
 
 def finish(session: Session, answer: Answer | TaskCall, status: str, step: str = "over") -> None:
@@ -570,10 +575,16 @@ def is_the_proof(worker: Worker, said: str) -> bool:
     return only_digits(said) and (given == str(worker.number) or (len(given) == pins.LENGTH and is_password(given, worker.pin_hash)))
 
 
+def without_pin(worker: Worker, said: str) -> str:
+    """Their words are shown to others, and their PIN is not."""
+    return pins.left_out(said, pins.told_with(said, worker), worker.number) if worker.pin_hash else said
+
+
 def hear_answer(session: Session, sarvam: Sarvam, answer: Answer, worker: Worker, said: str, now: datetime) -> tuple[str, str]:
     if is_the_proof(worker, said):
         # It was sent once more, because the line that came back got lost.
         return "ask" if answer.kind == QUESTION else "done", message(session, answer, now)
+    said = without_pin(worker, said)
     if (not said or only_a_filler(said) or wants_it_again(sarvam, said)) and not answer.misses:
         answer.misses = 1
         session.add(answer)

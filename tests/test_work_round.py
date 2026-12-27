@@ -17,7 +17,7 @@ from app.deps import site_now
 from app.languages import LANGUAGES, say
 from app.models import Alert, Answer, Change, Emergency, PlanLine, Report, Site, TaskCall, Worker
 from app.old_records import remove_old
-from app.outbound import CallsNotSent, Outbound
+from app.outbound import CallsNotSent, Outbound, TooManyCalls
 from app.pins import set_pin
 from app.samples import SAYINGS
 from app.watch import look
@@ -499,6 +499,67 @@ def test_a_pin_is_asked_for_and_a_wrong_one_hears_nothing(work, db, client):
     assert work.proves() == ("ask", say("hi-IN", "ask_pin"))
     assert SPOKEN not in work.says("1234")[1]
     assert SPOKEN in work.says("4711")[1]
+
+
+def test_a_pin_is_never_kept_with_the_words(work, db):
+    worker = db.get(Worker, work.asha)
+    set_pin(worker, "4711")
+    db.add(worker)
+    db.commit()
+    work.presses()
+    work.proves()
+    work.says("मेरा पिन 4711 है, 1200 ईंटें लगीं")
+    assert "4711" not in work.call().said and "1200" in work.call().said
+
+
+def refuses(problem):
+    def call(*_given, **_named):
+        raise problem
+
+    return call
+
+
+def test_a_full_line_stops_nobody_for_good(work, phones, monkeypatch):
+    with monkeypatch.context() as full:
+        full.setattr(phones, "call", refuses(TooManyCalls))
+        work.presses()
+    assert not work.rung
+    work.wait(10)
+    assert work.rung == [ASHA]
+
+
+def test_only_one_worker_is_tried_while_calls_cannot_be_sent(work, phones, monkeypatch):
+    for number in range(3):
+        work.adds(f"Worker {number}", 3000 + number, f"+1555020000{number}")
+    tried = []
+
+    def call(phone, *_given, **_named):
+        tried.append(phone)
+        raise CallsNotSent
+
+    monkeypatch.setattr(phones, "call", call)
+    work.wait_until(on_day(16))
+    assert len(tried) == 1
+    work.wait(1)
+    assert len(set(tried)) == 2
+
+
+def test_nobody_is_rung_while_they_answer_a_question_of_the_manager(work, phones, db, client):
+    phones.calls_back = True
+    work.at(on_day(15, 57))
+    db.add(Report(draft_id="advance", worker_id=work.asha, topic="advance", routed_to="manager", said="पैसे चाहिए", amount_paise=200_000))
+    db.commit()
+    report = db.exec(select(Report)).one()
+    client.post(f"/answers/report/{report.id}", data={"decision": "question", "words": "How much do you need?"})
+    client.post(f"/answers/report/{report.id}/call")
+    answer = db.exec(select(Answer)).one()
+    told = {"call_back_id": str(answer.id), "language_name": "", "words": "2001"}
+    assert client.post("/tools/call-back-answer", json=told, headers=BEARER).json()["status"] == "ask"
+    work.wait_until(on_day(16))
+    assert work.rung == [ASHA]
+    # A talk whose end was never told does not keep the line.
+    work.wait_until(on_day(16, 10))
+    assert len(work.rung) == 2
 
 
 def test_a_task_that_changes_while_the_phone_rings(work, client):

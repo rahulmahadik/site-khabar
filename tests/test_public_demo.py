@@ -471,6 +471,17 @@ def test_too_many_recordings_at_once_wait_and_are_not_refused(site):
         assert waiting.result(timeout=30).status_code == 200
 
 
+def test_the_work_round_opens_while_every_talk_is_slow(site):
+    with TestClient(site) as client, ThreadPoolExecutor(1) as pool:
+        client.get("/today")
+        site.talks = asyncio.Semaphore(0)
+        page = pool.submit(client.get, "/work-round")
+        try:
+            assert page.result(timeout=20).status_code == 200
+        finally:
+            client.portal.call(site.talks.release)
+
+
 def test_people_on_a_slow_line_do_not_keep_the_pages_from_others(site):
     scope = {
         "type": "http", "http_version": "1.1", "method": "GET", "scheme": "http", "path": "/static/app.css", "raw_path": b"/static/app.css",
