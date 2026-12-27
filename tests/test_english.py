@@ -32,9 +32,12 @@ def test_attendance_and_the_one_yes_in_english(phone, db):
     asked = unescape(phone.speak("That is all"))
     assert "Is everything right?" in asked
     assert "What shall I change?" in phone.no() and rows(db, Attendance) == []
+    # After a no, a yes hears the list once more before anything is saved.
+    again = unescape(phone.yes())
+    assert "full day today, overtime 2 hours 30 minutes. Is that okay?" in again and rows(db, Attendance) == []
     saved = phone.yes()
     assert len(rows(db, Attendance)) == 1
-    for page in (phone.greeting, noted, asked, saved):
+    for page in (phone.greeting, noted, asked, again, saved):
         assert not re.search(r"[\u0900-\u0d7f]", words_of(page).replace("हाँ", "")) and 'lang="en"' in page
 
 

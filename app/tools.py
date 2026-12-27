@@ -530,7 +530,7 @@ def danger_first(call: Call, danger: str, reply: dict) -> dict:
 def prepare(session: Session, sarvam: Sarvam, now: datetime, topic: str, body: CallBody) -> dict:
     call = find_call(session, body, now, sarvam)
     danger = "" if getattr(body, "danger", False) else danger_in(session, sarvam, call, body, now)
-    with one_by_one(session, call):
+    with within(ANSWER_WITHIN), one_by_one(session, call):
         return danger_first(call, danger, note(session, sarvam, call, now, topic, body))
 
 
@@ -804,7 +804,7 @@ def request(body: Annotated[RequestBody, sent(RequestBody)], session: Db, sarvam
     if call.roll_call and not body.words and not body.finished:
         return answer("ask", say(call.language, "alert_again"))
     if not body.words and body.finished:
-        with one_by_one(session, call):
+        with within(ANSWER_WITHIN), one_by_one(session, call):
             return sum_up(session, call, now)
     if not body.words:
         return answer("ask", say(call.language, "say_again"), waiting_for_yes(call))
@@ -812,18 +812,19 @@ def request(body: Annotated[RequestBody, sent(RequestBody)], session: Db, sarvam
         noting.go_on(session, call)
     with within(ANSWER_WITHIN):
         turn = hear(session, sarvam, call, body.words, now)
-        reply = turn.reply
-        if body.finished and not waiting_for_yes(call) and call.state == "listening" and call.noted:
-            # The caller said their last thing and that it was all in one breath.
-            conversation = talk(session, call, now)
-            reply = turn.reply = call.last_line = conversation.sum_up()
-            turn.status = conversation.outcome
-            session.add_all([call, turn])
-            session.commit()
+        if body.finished:
+            with one_by_one(session, call):
+                if not waiting_for_yes(call) and call.state == "listening" and call.noted:
+                    # The caller said their last thing and that it was all in one breath.
+                    conversation = talk(session, call, now)
+                    turn.reply = call.last_line = conversation.sum_up()
+                    turn.status = conversation.outcome
+                    session.add_all([call, turn])
+                    session.commit()
         if body.finished and call.worker_id is None and turn.status in ("ask", "message") and not (call.guest or {}).get("tour"):
             # Nothing more is asked of someone who has said that this was all.
             return sum_up(session, call, now)
-    return answer(turn.status, reply, waiting_for_yes(call))
+    return answer(turn.status, turn.reply, waiting_for_yes(call))
 
 
 def sum_up(session: Session, call: Call, now: datetime) -> dict:
@@ -856,7 +857,7 @@ def sum_up(session: Session, call: Call, now: datetime) -> dict:
 def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam: Voice, now: Now) -> dict:
     """Takes the yes or no to the question that is open. Sending it again repeats the first answer."""
     call = find_call(session, body, now)
-    with one_by_one(session, call):
+    with within(ANSWER_WITHIN), one_by_one(session, call):
         return settle(session, sarvam, call, body, now)
 
 
@@ -867,6 +868,9 @@ def settle(session: Session, sarvam: Sarvam, call: Call, body: ConfirmBody, now:
     turn = Turn(id=body.draft_id, call_id=call.id, done=True)
     conversation = Conversation(session, sarvam, call, turn, now)
     waiting = waiting_for_yes(call)
+    if not call.danger and (call.draft or {}).get("topic") == "leave_out":
+        # Neither a yes nor a no says which one, and nothing is left out yet.
+        return answer("ask", call.draft["read_back"])
     if body.draft_id != waiting and (late := late_answer(session, call, conversation, body, now)):
         return late
     if not waiting:
@@ -933,6 +937,11 @@ def say_no(conversation: Conversation) -> str:
 
 
 def take_yes(session: Session, call: Call, conversation: Conversation, turn: Turn) -> dict:
+    if not call.danger and call.draft["topic"] == "all" and conversation.asks_what_is_wrong:
+        call.last_line, call.last_at = conversation.whole_list_again(), utc_now()
+        session.add(call)
+        session.commit()
+        return answer("confirm", call.last_line, waiting_for_yes(call))
     draft_id, whose = turn.id, not call.danger and call.draft["topic"] == "other"
     turn.status = "identified" if whose else "saved"
     session.add(turn)

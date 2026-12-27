@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 from sqlmodel import Session, select
 
-from app import conversation
+from app import conversation, tools
 from app.conversation import one_by_one
 from app.models import Alert, Call, Report, Turn
 from app.samples import SAYINGS, WithSamples
@@ -134,6 +134,15 @@ def test_a_danger_is_kept_when_the_wait_is_too_long(slow, send, busy, db, monkey
     monkeypatch.setattr(conversation, "LONGEST_WAIT", 0.2)
     page = send(words("danger"))
     assert page.status_code == 200 and len(rows(db, Alert)) == 1
+
+
+@pytest.mark.parametrize("path, body", [("request", {"finished": True}), ("confirm", {"answer": "yes"}), ("advance", {"amount_rupees": 2000})])
+def test_the_phone_agent_gets_an_answer_before_it_gives_up(slow, tell, engine, monkeypatch, path, body):
+    monkeypatch.setattr(tools, "ANSWER_WITHIN", 0.3)
+    began = time.monotonic()
+    with Session(engine) as session, one_by_one(session, session.exec(select(Call)).one()), ThreadPoolExecutor(1) as pool:
+        reply = pool.submit(tell, (path, body)).result()
+    assert reply["status"] == "failed" and time.monotonic() - began < 3
 
 
 def test_no_time_left_is_no_wait_without_an_end(engine, busy):

@@ -111,6 +111,36 @@ def test_words_that_can_be_a_yes_drop_nothing(words):
     assert not refuses(words) and not means_everything(words)
 
 
+@pytest.mark.parametrize("words", ["नहीं यार, रहने दो", "अरे नहीं, रहने दो", "भाई, सेव मत करना", "अरे नाही, राहू द्या"])
+def test_small_words_beside_it_change_nothing(words):
+    assert refuses(words)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_yes_after_two_noes_reads_it_again_on_the_phone(tool, db, language):
+    """The agent sends "no, leave it" only as a no, so the app cannot hear the refusal in it."""
+    speaks(db, language)
+    tool("advance", amount_rupees=2000)
+    asked = tool("request", finished=True)
+    for _ in range(2):
+        assert tool("confirm", draft_id=asked["draft_id"], answer="no")["say"] in ways(language, "what_to_change")
+    again = tool("confirm", draft_id=asked["draft_id"], answer="yes")
+    assert again["status"] == "confirm" and "2000" in again["say"] and rows(db, Report) == []
+    assert tool("confirm", draft_id=again["draft_id"], answer="yes")["status"] == "saved"
+    assert [report.topic for report in rows(db, Report)] == ["advance"]
+
+
+@pytest.mark.parametrize("words, script", [("हाँ", {}), ("वही तो", {"answer": {"yes": 0.95}})])
+def test_a_yes_after_a_no_reads_it_again_in_their_own_words(tell, db, words, script):
+    tell("2000 एडवांस", ADVANCE, topic="advance")
+    tell("बस, इतना ही")
+    assert tell("नहीं")["say"] == ways(HI, "what_to_change")[0]
+    again = tell(words, **script)
+    assert again["status"] == "confirm" and "2000" in again["say"] and rows(db, Report) == []
+    tell("हाँ")
+    assert [report.topic for report in rows(db, Report)] == ["advance"]
+
+
 def test_no_way_to_refuse_is_a_yes():
     refused = [words for kind in ("not_wanted", "no_need") for said in SITE_WORDS[kind].values() for words in said]
     assert not [words for words in refused if plain_yes(words)]
@@ -165,6 +195,12 @@ def test_a_new_thing_next_to_all_of_them_is_noted(two, tell, db):
     parts = [("not_clear", "सब हटाओ यार"), ("tools", "एक हेलमेट चाहिए")]
     after = tell("सब हटाओ यार, एक हेलमेट चाहिए", helmet, which={"all": 0.95}, tools=0.95, parts=parts)
     assert say(HI, "dropped") in after["say"] and topics(db) == ["tools"]
+
+
+@pytest.mark.parametrize("given", ["yes", "no"])
+def test_a_bare_yes_or_no_from_the_agent_is_asked_again(two, tool, db, given):
+    after = tool("confirm", draft_id="", answer=given)
+    assert (after["status"], after["say"]) == ("ask", say(HI, "ask_leave_out")) and topics(db) == ["advance", "leave"]
 
 
 def test_silence_after_the_question_notes_nothing_new(two, tool, db):

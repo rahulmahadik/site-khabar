@@ -705,14 +705,14 @@ class Notes:
         if self.is_refused(said):
             return self.leave_out()
         if plain_yes(said):
-            return f"{self.save_all()} {self.say_goodbye()}"
+            return self.whole_list_again() if self.asks_what_is_wrong else f"{self.save_all()} {self.say_goodbye()}"
         if plain_no(said):
             return self.not_right_yet(is_no=True)
         questions = {**self.topic_questions(), **self.questions_about_notes(), "answer": REPLY_QUESTION, "beside_yes": BESIDE_YES_QUESTION}
         answers = self.ask(questions)
         answer = answers["answer"]
         does = self.change_asked_for(answers)
-        if answer["yes"] >= SURE and does not in ("changes", "removes"):
+        if answer["yes"] >= SURE and does not in ("changes", "removes") and not self.asks_what_is_wrong:
             found = self.topics_in(answers)
             # Better one question too many than something told and lost.
             more = self.trouble or (found and (answers["beside_yes"] >= MAYBE_MORE or answers[found[0]] >= SURE))
@@ -738,6 +738,11 @@ class Notes:
         self.call.misses = misses
         self.call.draft = draft
         return self.not_right_yet(is_no=answer["no"] >= LIKELY)
+
+    @property
+    def asks_what_is_wrong(self) -> bool:
+        """A yes to "what shall I change?" is no yes to the list, so the list is read again before anything is saved."""
+        return self.call.draft["read_back"] in ways(self.call.draft["language"], "what_to_change")
 
     def is_refused(self, said: str) -> bool:
         """A clear "leave it" to what was read back. After "shall I keep it like this?" that can also be a yes."""
