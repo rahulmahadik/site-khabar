@@ -30,7 +30,7 @@ from app.agent_input import (
     text,
 )
 from app.callers import held_back, is_blocked
-from app.conversation import Conversation, greet, open_call
+from app.conversation import Conversation, greet, one_by_one, open_call
 from app.deps import Db, Now, Voice, follow_up, require_secret, site_now
 from app.from_outside import ask_who, joined
 from app.health import ONE_CALL, PHONE
@@ -530,7 +530,8 @@ def danger_first(call: Call, danger: str, reply: dict) -> dict:
 def prepare(session: Session, sarvam: Sarvam, now: datetime, topic: str, body: CallBody) -> dict:
     call = find_call(session, body, now, sarvam)
     danger = "" if getattr(body, "danger", False) else danger_in(session, sarvam, call, body, now)
-    return danger_first(call, danger, note(session, sarvam, call, now, topic, body))
+    with one_by_one(session, call):
+        return danger_first(call, danger, note(session, sarvam, call, now, topic, body))
 
 
 def note(
@@ -802,8 +803,11 @@ def request(body: Annotated[RequestBody, sent(RequestBody)], session: Db, sarvam
     call = any_call(session, body, now)
     if call.roll_call and not body.words and not body.finished:
         return answer("ask", say(call.language, "alert_again"))
+    if not body.words and body.finished:
+        with one_by_one(session, call):
+            return sum_up(session, call, now)
     if not body.words:
-        return sum_up(session, call, now) if body.finished else answer("ask", say(call.language, "say_again"), waiting_for_yes(call))
+        return answer("ask", say(call.language, "say_again"), waiting_for_yes(call))
     if call.state == "ended":
         noting.go_on(session, call)
     with within(ANSWER_WITHIN):
@@ -852,6 +856,11 @@ def sum_up(session: Session, call: Call, now: datetime) -> dict:
 def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam: Voice, now: Now) -> dict:
     """Takes the yes or no to the question that is open. Sending it again repeats the first answer."""
     call = find_call(session, body, now)
+    with one_by_one(session, call):
+        return settle(session, sarvam, call, body, now)
+
+
+def settle(session: Session, sarvam: Sarvam, call: Call, body: ConfirmBody, now: datetime) -> dict:
     saved = session.get(Turn, body.draft_id)
     if saved and saved.call_id == call.id:
         return answer(saved.status, saved.reply, body.draft_id, waiting_for_yes(call))

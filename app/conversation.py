@@ -1,7 +1,10 @@
 """One turn of a call: hear it, let the right part of the talk answer, and keep a danger whatever fails."""
 
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 from functools import cached_property
+from threading import Lock, RLock
+from weakref import WeakValueDictionary
 
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
@@ -18,7 +21,7 @@ from app.languages import NAMES, language_of, names_a_danger, say, spoken_now
 from app.models import Alert, Answer, Call, EmergencyCall, Site, Turn, Worker, new_id, utc_now
 from app.noting import LIKELY, MAX_MISSES, REPLY_QUESTION, SURE, Notes, end_call, left_open
 from app.own_questions import OwnQuestions
-from app.sarvam import Heard, Sarvam, SarvamUnavailable
+from app.sarvam import Heard, Sarvam, SarvamUnavailable, in_time
 from app.site_words import language_in, plain_no, plain_yes
 from app.sorting import BESIDE_A_DAY, WENT_WRONG, Sorting, topic_questions
 from app.spoken_numbers import digit_runs
@@ -26,9 +29,14 @@ from app.topics import PAY
 from app.who_is_talking import WhoIsTalking, without_digits
 
 # What the rest of the app and the checks take from here.
-__all__ = ["CallEnded", "Conversation", "LIKELY", "SURE", "TurnInProgress", "after_a_failure", "claim_turn", "greet", "open_call", "start_call", "take_turn", "topic_questions"]
+__all__ = ["CallEnded", "Conversation", "LIKELY", "SURE", "TurnInProgress", "after_a_failure", "claim_turn", "greet", "one_by_one", "open_call", "start_call", "take_turn", "topic_questions"]
 
 STALE_TURN = timedelta(minutes=2)
+# One for each call that is hearing something now. It goes away with the last one who holds it.
+HEARING: WeakValueDictionary[str, RLock] = WeakValueDictionary()
+MAKING = Lock()
+# Seconds. The page gives up a little later.
+LONGEST_WAIT = 20
 
 WHOSE_QUESTION = REPLY_QUESTION | {
     "instructions": "The worker was asked whether they are reporting for a coworker. What did the worker answer?"
@@ -65,6 +73,23 @@ def claim_turn(session: Session, call: Call, turn_id: str) -> Turn | None:
     return None
 
 
+@contextmanager
+def one_by_one(session: Session, call: Call):
+    """A call hears one sentence after the other, so that two at the same moment do not write over what the other one
+    noted. Whoever has waited too long is asked to say it again."""
+    with MAKING:
+        hearing = HEARING.setdefault(call.id, RLock())
+    # Nothing may be half written while it waits.
+    session.commit()
+    if not hearing.acquire(timeout=max(0, in_time(LONGEST_WAIT))):
+        raise SarvamUnavailable("the sentence before")
+    try:
+        session.refresh(call)
+        yield
+    finally:
+        hearing.release()
+
+
 def take_turn(
     session: Session, sarvam: Sarvam, call: Call, turn_id: str, parts: list[tuple[bytes, str]], now: datetime, typed: str = "", demo: bool = False
 ) -> Turn:
@@ -75,7 +100,6 @@ def take_turn(
     try:
         if call.state == "ended":
             raise CallEnded
-        turn = session.get(Turn, turn_id)
         known = call.language if call.worker_id else "unknown"
         if typed:
             heard = Heard(typed, language_of(typed, call.language))
@@ -84,16 +108,20 @@ def take_turn(
             heard = heard.then(more) if heard else more
         if demo:
             heard = samples.without_a_real_number(heard, bool(call.danger))
-        if heard.text:
-            known_now = call.language if call.worker_id else spoken_now(heard.language, heard.text, call.language)
-            call.language = language_in(heard.text, known_now)
-        turn.said = heard.text
-        # Nothing may be half written while a model is thinking, or every other call has to wait.
-        with session.no_autoflush:
-            turn.reply = call.last_line = Conversation(session, sarvam, call, turn, now).reply()
-        turn.done, call.last_at = True, utc_now()
-        session.add_all([call, turn])
-        session.commit()
+        with one_by_one(session, call):
+            if call.state == "ended":
+                raise CallEnded
+            if heard.text:
+                known_now = call.language if call.worker_id else spoken_now(heard.language, heard.text, call.language)
+                call.language = language_in(heard.text, known_now)
+            turn = session.get(Turn, turn_id)
+            turn.said = heard.text
+            # Nothing may be half written while a model is thinking, or every other call has to wait.
+            with session.no_autoflush:
+                turn.reply = call.last_line = Conversation(session, sarvam, call, turn, now).reply()
+            turn.done, call.last_at = True, utc_now()
+            session.add_all([call, turn])
+            session.commit()
         return turn
     except Exception:
         saved = after_a_failure(session, call, turn_id, heard.text if heard else "", now)

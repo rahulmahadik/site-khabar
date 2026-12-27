@@ -6,7 +6,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from sqlmodel import Session, select
 
-from app.conversation import Conversation, TurnInProgress, after_a_failure, claim_turn
+from app.conversation import Conversation, TurnInProgress, after_a_failure, claim_turn, one_by_one
 from app.models import Call, Turn, utc_now
 from app.parts import words_of
 from app.sarvam import Sarvam, SarvamUnavailable, time_left
@@ -83,17 +83,17 @@ def hear(session: Session, sarvam: Sarvam, call: Call, words: str, now: datetime
         return finished
     try:
         # Nothing may be half written while a model is thinking, or every other call has to wait.
-        with session.no_autoflush:
+        with one_by_one(session, call), session.no_autoflush:
             turn = session.get(Turn, turn_id)
             turn.said = words
-            standing = as_it_stood(call, last, words)
+            standing = as_it_stood(call, last_turn(session, call), words)
             call.sqlmodel_update(standing)
             call.before = standing | {"turn": turn_id}
             conversation = Conversation(session, sarvam, call, turn, now)
             turn.reply = call.last_line = conversation.hear_words()
-        turn.status, turn.done, call.last_at = conversation.outcome, True, utc_now()
-        session.add_all([call, turn])
-        session.commit()
+            turn.status, turn.done, call.last_at = conversation.outcome, True, utc_now()
+            session.add_all([call, turn])
+            session.commit()
         return turn
     except Exception:
         saved = after_a_failure(session, call, turn_id, words, now)
