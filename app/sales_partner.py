@@ -66,6 +66,12 @@ def number_in(said: str) -> str:
     return ""
 
 
+def flat_in(said: str) -> int | None:
+    """The one flat that is said as "3 BHK", for when the model misses it."""
+    sizes = {int(size) for size in re.findall(r"(?<!\d)(\d)\s*(?:bhk|बीएचके)", said, re.IGNORECASE)}
+    return sizes.pop() or None if len(sizes) == 1 else None
+
+
 def hidden(said: str) -> str:
     """In the demo no number of a real person is kept, also not in the words."""
     return "…" if number_in(said) else re.sub(r"\d{5,}", "…", said)
@@ -79,7 +85,7 @@ def hear(session: Session, sarvam: Sarvam, talk: SalesTalk, said: str, now: date
     elif len(talk.talk) > MOST_TURNS:
         reply = over(talk, "not_saved")
     else:
-        reply = answer(session, talk, number, read(sarvam, talk, said), now)
+        reply = answer(session, talk, said, number, read(sarvam, talk, said), now)
     talk.talk = [*talk.talk, {"who": "buyer", "text": said or "…"}, {"who": "line", "text": reply}]
     if talk.step == OVER and not talk.noted.get("registered"):
         # The number of a buyer who was not registered is not kept.
@@ -99,8 +105,8 @@ def read(sarvam: Sarvam, talk: SalesTalk, said: str) -> BroughtShape:
         return BroughtShape()
 
 
-def answer(session: Session, talk: SalesTalk, number: str, shape: BroughtShape, now: datetime) -> str:
-    found = {NAME: " ".join(shape.buyer_name.split())[:60], NUMBER: number, FLAT: shape.bedrooms if 1 <= shape.bedrooms <= 9 else None}
+def answer(session: Session, talk: SalesTalk, said: str, number: str, shape: BroughtShape, now: datetime) -> str:
+    found = {NAME: " ".join(shape.buyer_name.split())[:60], NUMBER: number, FLAT: shape.bedrooms if 1 <= shape.bedrooms <= 9 else flat_in(said)}
     changed = {step: given for step, given in found.items() if given and given != talk.noted.get(step)}
     talk.noted = talk.noted | changed
     if talk.step == RIGHT and not changed:

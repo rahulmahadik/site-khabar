@@ -8,7 +8,7 @@ from uuid import uuid4
 import pytest
 from sqlmodel import select
 
-from app import old_records, sales_partner, sales_talk
+from app import old_records, sales_partner, sales_review, sales_talk
 from app.languages import LANGUAGES
 from app.models import Ad, BuyerReview, Campaign, Change, Enquiry, Paper, Partner, SalesProject, SalesTalk, Site
 from app.sample_site import fill
@@ -430,6 +430,15 @@ def test_what_is_missing_is_asked(register):
     assert line("partner_flat") in register(("मीना", {"buyer_name": "Meena"}), ("शून्य शून्य शून्य शून्य एक शून्य शून्य दो नौ सात", {}))
     page = register(("मीना", {"buyer_name": "Meena"}), ("0000 1002", {}))
     assert line("not_clear") in page and line("partner_number") in page
+
+
+@pytest.mark.parametrize(("said", "flat"), [("त्यांना 3 BHK हवा आहे.", 3), ("३ बीएचके", 3), ("2bhk", 2), ("2 BHK या 3 BHK", None), ("0000 100 203 BHK", None), ("तीन", None)])
+def test_a_flat_that_the_model_misses_is_read_by_code(said, flat):
+    assert sales_partner.flat_in(said) == flat
+
+
+def test_the_reviews_get_no_example_that_could_be_copied():
+    assert "waited long" not in sales_review.INSTRUCTIONS and "kitchen" not in sales_review.INSTRUCTIONS
 
 
 def test_a_partner_can_correct_and_can_say_no(register, db):
