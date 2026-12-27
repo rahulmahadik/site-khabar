@@ -12,7 +12,21 @@ from app import app_phones, identity
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now
-from app.models import Alert, Answer, Call, CallEnd, Change, EmergencyCall, PlanLine, Report, Review, Translation, Turn, Worker
+from app.models import (
+    Alert,
+    Answer,
+    Call,
+    CallEnd,
+    Change,
+    EmergencyCall,
+    PlanLine,
+    Report,
+    Review,
+    TaskCall,
+    Translation,
+    Turn,
+    Worker,
+)
 from app.reading import forget
 from app.sites import any_site, this_site, work_in
 from app.workers import Found
@@ -143,8 +157,9 @@ def all_words(session: Session, worker: Worker, calls) -> set[str]:
     alerts = session.exec(select(Alert.said).where(told_by(worker))).all()
     roll_calls = session.exec(select(EmergencyCall.said).where(EmergencyCall.worker_id == worker.id)).all()
     answers = session.exec(select(Answer.said, Answer.words).where(Answer.worker_id == worker.id)).all()
+    tasks = session.exec(select(TaskCall.said).where(TaskCall.worker_id == worker.id)).all()
     lines = [line["text"] for transcript in transcripts for line in transcript]
-    return {text for pair in (*turns, *reports, *answers) for text in pair} | {*lines, *alerts, *roll_calls}
+    return {text for pair in (*turns, *reports, *answers) for text in pair} | {*lines, *alerts, *roll_calls, *tasks}
 
 
 def remove_words(session: Session, worker: Worker) -> None:
@@ -159,6 +174,7 @@ def remove_words(session: Session, worker: Worker) -> None:
     )
     session.exec(update(Alert).where(told_by(worker)).values(said=REMOVED, phone=""))
     session.exec(update(EmergencyCall).where(EmergencyCall.worker_id == worker.id).values(said="", floor=""))
+    session.exec(update(TaskCall).where(TaskCall.worker_id == worker.id).values(said="", offer=[], talk=[]))
     held = select(Review.id).where(or_(Review.worker_id == worker.id, Review.reporter_id == worker.id))
     session.exec(delete(Answer).where(or_(Answer.worker_id == worker.id, Answer.review_id.in_(held))))
     session.exec(delete(Review).where(or_(Review.worker_id == worker.id, Review.reporter_id == worker.id)))

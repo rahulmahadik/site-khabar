@@ -1,0 +1,342 @@
+"""The work round: who has which task today, how far it is in their own words, and one box to give work by speaking."""
+
+from datetime import date, datetime, timedelta
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError
+from sqlmodel import Session, select
+
+from app import call_back, giving_work, rules, task_call
+from app.answers import REASONS
+from app.attendance import on_leave
+from app.audit import Who
+from app.auth import not_for_guests, signed_in, staff_only
+from app.budget import LimitReached
+from app.callers import is_approved
+from app.config import SITE_TIMEZONE
+from app.deps import Db, Now, Phones, Voice, follow_up
+from app.forms import read_parts
+from app.giving_work import MAX_WORK, Task
+from app.hours import clock
+from app.languages import ENGLISH, language_of, supported
+from app.models import PlanLine, Report, TaskCall, Worker
+from app.outbound import Outbound
+from app.pins import in_use
+from app.plan import lines_for, note_change, write_line
+from app.round_words import line, ready
+from app.samples import SAYINGS
+from app.sarvam import Heard, Sarvam, SarvamUnavailable, hear_parts
+from app.site_words import plain_no, plain_yes
+from app.spoken_numbers import one_by_one
+from app.task_call import DONE, HALF, NOT_STARTED, STUCK, TO_CHECK
+from app.templating import templates
+from app.topics import in_order
+from app.voice import speak, speak_on_the_line
+
+router = APIRouter(prefix="/work-round", dependencies=[Depends(signed_in), Depends(not_for_guests)])
+
+NO_ANSWER, TICKED, OPEN = "no_answer", "ticked", "open"
+# In the order of the list: what needs a person comes first.
+STATES = {
+    STUCK: ("Stuck", "bad"), TO_CHECK: ("To check", "wait"), NO_ANSWER: ("No answer", "bad"), NOT_STARTED: ("Not started", "wait"),
+    HALF: ("Half done", "wait"), OPEN: ("Not asked yet", "off"), TICKED: ("Ticked by the supervisor", "off"), DONE: ("Done", "good"),
+}
+COUNTED = (DONE, HALF, STUCK, NOT_STARTED, NO_ANSWER)
+# The answers that the demo offers, with their labels.
+ANSWERS = [("Done", DONE), ("Half done, cement ran out", HALF), ("Stuck", STUCK), ("A danger", "danger"), ("Do not call me", "no_calls")]
+NOT_SET_UP = "Calls for the work round are switched off."
+
+
+class Pending(BaseModel):
+    """A task that was read back and waits for the yes."""
+
+    worker: int
+    said: str = Field(min_length=1, max_length=MAX_WORK)
+    english: str = Field(min_length=1, max_length=MAX_WORK)
+    # What the plan said when it was read back.
+    old: str = Field(default="", max_length=MAX_WORK)
+
+
+PENDING = TypeAdapter(Annotated[list[Pending], Field(max_length=60)])
+
+
+# The list
+
+
+def state_of(task: PlanLine, call: TaskCall | None) -> str:
+    """Done only by the worker's own words, in one of these calls or in a call of their own."""
+    if task.done_at:
+        return DONE if task.done_in_call or (call and call.state == DONE) else TICKED
+    if call and call.state:
+        # Somebody opened it again after a look.
+        return TO_CHECK if call.state == DONE else call.state
+    return NO_ANSWER if call and len(call.tries) >= call_back.MOST_TRIES and call.status not in call_back.RINGING else OPEN
+
+
+def own_words(session: Session, task: PlanLine, call: TaskCall | None) -> tuple[str, str, datetime | None]:
+    """What they said about it, its English if there is one, and when."""
+    if task.done_in_call:
+        same = (Report.worker_id == task.worker_id, Report.call_id == task.done_in_call, Report.topic == "work_update")
+        if report := session.exec(select(Report).where(*same).order_by(Report.id.desc())).first():
+            return report.summary, report.summary_en, task.done_at
+    return (call.said, "", call.said_at) if call and call.said else ("", "", task.done_at)
+
+
+def reason_against(request: Request, session: Session, worker: Worker, outbound: Outbound) -> str:
+    """Why this worker is not called, or nothing."""
+    if request.app.state.demo:
+        # No phone rings here, but whoever does not want calls gets none.
+        return "no_calls" if worker.no_calls else "" if is_approved(worker) else "no_consent"
+    return call_back.why_not(session, worker, outbound)
+
+
+def next_call(task: PlanLine, call: TaskCall | None, reason: str, outbound: Outbound, now: datetime, is_away: bool, is_full: bool) -> str:
+    """What happens next with a task of today, in one sentence."""
+    if task.done_at or (call and call.status in call_back.RINGING) or not (task_call.may_ring(task, call) or call.status == "waiting"):
+        return ""
+    if reason:
+        return REASONS[reason]
+    is_pressed = call is not None and call.status == "waiting"
+    if not outbound.goes_round or (is_away and not is_pressed):
+        return "On leave, so not called." if is_away and outbound.goes_round else ""
+    if is_full:
+        return "Not called, the limit for today is reached."
+    if is_pressed:
+        return "Will be called after 7 in the morning." if call_back.is_night(now) else "Will be called."
+    return "Will be asked in the afternoon." if not call_back.is_night(now) or not task_call.is_late(now, outbound.asks_at) else ""
+
+
+def the_round(request: Request, session: Session, outbound: Outbound, now: datetime, day: date) -> dict:
+    tasks, calls, today = lines_for(session, day), task_call.calls_on(session, day), rules.site_day(now)
+    away, demo, rows = on_leave(session, day), request.app.state.demo, []
+    is_full = outbound.goes_round and call_back.tries_today(session, now) >= outbound.most_a_day
+    for worker in session.exec(rules.working().order_by(Worker.name)).all():
+        if (task := tasks.get(worker.id)) is None:
+            continue
+        call = calls.get((worker.id, task.text))
+        said, english, when = own_words(session, task, call)
+        reason = reason_against(request, session, worker, outbound)
+        can_call = day == today and task_call.may_ring(task, call) and not reason and (demo or (outbound.goes_round and (not task_call.rests(call, now) or call.status == "not_sent")))
+        rows.append({
+            "worker": worker, "task": task, "call": call, "state": state_of(task, call), "when": when or (call and call.sent_at),
+            "words": request.state.reader.read(said, english, spoken=worker.language) if said else None, "can_call": can_call, "away": worker.id in away,
+            "next": next_call(task, call, reason, outbound, now, worker.id in away, is_full) if day == today else "",
+        })
+    order = list(STATES)
+    rows.sort(key=lambda row: order.index(row["state"]))
+    counts = {state: sum(row["state"] == state for row in rows) for state in STATES}
+    return {
+        "rows": rows, "states": STATES, "totals": [(STATES[state][0], counts[state]) for state in COUNTED],
+        "others": len(rows) - sum(counts[state] for state in COUNTED), "ended": task_call.STATUS, "day": day, "demo": demo,
+        "day_zone": SITE_TIMEZONE, "days": [(today - timedelta(days=1), "Yesterday"), (today, "Today"), (today + timedelta(days=1), "Tomorrow")],
+        "can_give": request.state.can_edit and day >= today, "is_on": demo or outbound.goes_round,
+        "asks_at": clock(outbound.asks_at) if outbound.goes_round else "", "test_numbers": None if demo else outbound.test_numbers,
+    }
+
+
+@router.get("")
+def round_page(request: Request, session: Db, sarvam: Voice, outbound: Phones, now: Now, day: date | None = None):
+    page = the_round(request, session, outbound, now, day or rules.site_day(now))
+    return templates.TemplateResponse(request, "work_round.html", page | {"ready": sarvam.ready or request.app.state.demo, "example": giving_work.EXAMPLES})
+
+
+# Giving work
+
+
+def read_pending(given: str) -> list[Pending]:
+    if not given:
+        return []
+    try:
+        return PENDING.validate_json(given)
+    except ValidationError:
+        raise HTTPException(422, "Something in the form is not right") from None
+
+
+def not_past(now: Now, day: Annotated[date | None, Form()] = None) -> date:
+    today = rules.site_day(now)
+    if day and day < today:
+        raise HTTPException(409, "This day is over")
+    return day or today
+
+
+Day = Annotated[date, Depends(not_past)]
+
+
+def save_tasks(session: Session, sarvam: Sarvam, who: str, day: date, pending: list[Pending]) -> None:
+    """Exactly what was read back. If the plan has changed since then, nothing is saved."""
+    lines = lines_for(session, day)
+    here = {worker.id: worker for worker in session.exec(rules.working()).all()}
+    for one in pending:
+        if one.worker not in here or one.old != (lines[one.worker].text if one.worker in lines else ""):
+            raise HTTPException(409, "The plan has changed since then. Say it once more")
+    for one in pending:
+        write_line(session, sarvam, here[one.worker], day, one.english, lines.get(one.worker))
+    note_change(session, who, day, len(pending))
+    session.commit()
+
+
+@router.post("", dependencies=[Depends(staff_only)])
+def save(session: Db, sarvam: Voice, who: Who, day: Day, pending: Annotated[str, Form(max_length=60_000)] = ""):
+    """The yes with a tap."""
+    if tasks := read_pending(pending):
+        save_tasks(session, sarvam, who, day, tasks)
+    return RedirectResponse(f"/work-round?day={day}", 303)
+
+
+@router.post("/turns", dependencies=[Depends(staff_only)])
+def hear(
+    request: Request, session: Db, sarvam: Voice, outbound: Phones, now: Now, who: Who, day: Day,
+    turn_id: Annotated[UUID, Form()],
+    words: Annotated[str, Form(max_length=300)] = "",
+    audio: Annotated[list[UploadFile], File()] = (),
+    said: Annotated[list[str], Form()] = (),
+    pending: Annotated[str, Form(max_length=60_000)] = "",
+    language: Annotated[str, Form(max_length=10)] = "",
+):
+    """One turn of the supervisor. Nothing is saved before the yes to what was read back."""
+    typed, before, waiting = " ".join(words.split()), [one[:2000] for one in said][-6:], read_pending(pending)
+    page = {"before": before, "pending": waiting, "language": supported(language or ENGLISH), "day": day, "clips": [], "spoken": "", "saved": False}
+    try:
+        heard = Heard(typed, language_of(typed)) if typed else hear_parts(sarvam.dictate, read_parts(audio))
+        if not heard.text:
+            return show(request, session, page | {"silent": True})
+        answer = yes_or_no(sarvam, heard.text) if waiting else ""
+        if not answer:
+            page["language"] = supported(heard.language)
+            page["before"] = [*before, heard.text]
+            page |= understood(session, sarvam, day, page["before"], page["language"])
+        elif answer == "no":
+            page |= {"before": [], "pending": [], "spoken": line(page["language"], "give_nothing")}
+        else:
+            save_tasks(session, sarvam, who, day, waiting)
+            page |= {"before": [], "pending": [], "saved": True, "spoken": line(page["language"], "give_saved")}
+            page |= the_round(request, session, outbound, now, day)
+    except LimitReached:
+        raise
+    except SarvamUnavailable:
+        return show(request, session, page | {"failed": True})
+    page["clips"] = speak(sarvam, page["spoken"], page["language"])
+    return show(request, session, page)
+
+
+def show(request: Request, session: Session, page: dict):
+    tasks = [{"worker": session.get(Worker, one.worker), "english": one.english, "old": one.old} for one in page["pending"]]
+    return templates.TemplateResponse(request, "_work_given.html", page | {"tasks": tasks, "kept": PENDING.dump_json(page["pending"]).decode()})
+
+
+def understood(session: Session, sarvam: Sarvam, day: date, said: list[str], language: str) -> dict:
+    words, lines = in_order(said), lines_for(session, day)
+    given = giving_work.understand(session, giving_work.read(sarvam, words, language), words, language, lines)
+    if given.question:
+        return {"pending": [], "spoken": given.question}
+    return {"pending": [as_pending(task, lines) for task in given.tasks], "spoken": giving_work.read_back(session, given, language)}
+
+
+def as_pending(task: Task, lines: dict[int, PlanLine]) -> Pending:
+    old = lines.get(task.worker.id)
+    return Pending(worker=task.worker.id, said=task.said, english=task.english, old=old.text if old else "")
+
+
+def yes_or_no(sarvam: Sarvam, said: str) -> Literal["yes", "no", ""]:
+    """Whatever is neither is a change, and is read with the words before it."""
+    if plain_yes(said) or plain_no(said):
+        return "yes" if plain_yes(said) else "no"
+    answers = sarvam.decide({"supervisor_said": said}, {"answer": giving_work.RIGHT_QUESTION})["answer"]
+    return next((answer for answer in ("yes", "no") if answers[answer] >= call_back.SURE), "")
+
+
+# A call that a person asks for
+
+
+def find(session: Session, line_id: int) -> PlanLine:
+    task = session.get(PlanLine, line_id)
+    worker = session.get(Worker, task.worker_id) if task else None
+    if worker is None or worker.left_on:
+        raise HTTPException(404, "No such task")
+    return task
+
+
+@router.post("/{line_id:int}/call", dependencies=[Depends(staff_only)])
+def call_now(request: Request, session: Db, outbound: Phones, now: Now, who: Who, line_id: int, background: BackgroundTasks):
+    task, demo = find(session, line_id), request.app.state.demo
+    if task.day != rules.site_day(now):
+        raise HTTPException(409, "Only tasks of today are called about")
+    if reason := reason_against(request, session, session.get(Worker, task.worker_id), outbound):
+        raise HTTPException(409, REASONS[reason].rstrip("."))
+    if not demo and not outbound.goes_round:
+        raise HTTPException(409, NOT_SET_UP.rstrip("."))
+    task_call.press(session, task, now, who, "demo" if demo else "test" if outbound.test_numbers is not None else "")
+    if demo:
+        return RedirectResponse(f"/work-round/{task.id}/play", 303)
+    background.add_task(task_call.place_calls, request.app.state.engine, outbound, now)
+    return RedirectResponse(f"/work-round?day={task.day}", 303)
+
+
+# The played worker of the demo
+
+
+def played(request: Request, session: Db, line_id: int) -> TaskCall:
+    call = task_call.call_about(session, find(session, line_id))
+    if not request.app.state.demo or call is None or call.mode != "demo":
+        raise HTTPException(404, "There is no such call")
+    return call
+
+
+Played = Annotated[TaskCall, Depends(played)]
+
+
+def ready_answers(call: TaskCall, worker: Worker) -> list[tuple[str, str]]:
+    if call.step == "who":
+        return [("My employee ID", one_by_one(worker.number or "")), (SAYINGS["other_person"]["label"], SAYINGS["other_person"]["words"][call.language])]
+    if call.danger or call.step == "material":
+        return [(SAYINGS[key]["label"], SAYINGS[key]["words"][call.language]) for key in ("yes", "no")]
+    if call.step == "why":
+        return [(label, ready(call.language, kind)["says"]) for label, kind in ANSWERS if kind == STUCK]
+    if call.step == "told":
+        return [("Thanks", SAYINGS["thanks"]["words"][call.language]), *((label, ready(call.language, kind)["says"]) for label, kind in ANSWERS if kind != HALF)]
+    return [(label, ready(call.language, kind)["says"]) for label, kind in ANSWERS] if call.step == "asked" else []
+
+
+@router.get("/{line_id:int}/play")
+def play_page(request: Request, session: Db, sarvam: Voice, line_id: int, call: Played):
+    worker = session.get(Worker, call.worker_id)
+    lines, talking = [one["text"] for one in call.talk if one["who"] == "line"], call.step not in ("", "over")
+    page = {
+        "call": call, "worker": worker, "ringing": call.status == "waiting", "talking": talking, "second": len(call.tries) == 1,
+        "ready": ready_answers(call, worker) if talking else [], "asks_pin": call.step == "pin", "has_pin": in_use(session, worker),
+        "status": task_call.STATUS[call.status], "back": f"/work-round?day={call.day}", "line_id": line_id,
+        "again": task_call.may_ring(session.get(PlanLine, line_id), call) and not worker.no_calls and not talking,
+        "clips": speak_on_the_line(session, sarvam, lines[-1], call.language) if talking and lines and sarvam.ready else [],
+    }
+    return templates.TemplateResponse(request, "task_play.html", page)
+
+
+@router.post("/{line_id:int}/play", dependencies=[Depends(staff_only), Depends(follow_up)])
+def play(
+    session: Db, sarvam: Voice, now: Now, line_id: int, call: Played,
+    act: Annotated[Literal["pick_up", "no_answer", "busy", "hang_up", "say"], Form()] = "say",
+    words: Annotated[str, Form(max_length=300)] = "",
+):
+    """The visitor plays the worker. It takes the same way as a real call, only the phone is missing."""
+    if act in ("pick_up", "no_answer", "busy") and call.status == "waiting":
+        task_call.prepare(session, call, late=False)
+        call_back.start(session, call, now)
+        call.status = "calling"
+        call.talk = [{"who": "line", "text": call_back.greeting(session, call)}] if act == "pick_up" else []
+        session.commit()
+        if act != "pick_up":
+            task_call.record_result(session, call, act, now)
+    elif act == "hang_up" and call.step not in ("", "over"):
+        task_call.record_result(session, call, "connected", now)
+    elif act == "say" and call.step not in ("", "over"):
+        said, was_pin = " ".join(words.split()), call.step == "pin"
+        _, reply = task_call.hear(session, sarvam, call, said, now)
+        call.talk = [*call.talk, {"who": "worker", "text": "••••" if was_pin else said or "…"}, {"who": "line", "text": reply}]
+        session.add(call)
+        session.commit()
+        if call.step == "over":
+            task_call.record_result(session, call, "connected", now)
+    return RedirectResponse(f"/work-round/{line_id}/play", 303)

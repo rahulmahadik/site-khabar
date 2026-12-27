@@ -1,0 +1,145 @@
+[say]
+give_read_back = "{worker}: {task}।"
+give_replaces = "पहले यह काम लिखा था: {task}। अब उसकी जगह नया काम रहेगा।"
+give_confirm = "क्या इसे सेव कर दूँ?"
+give_saved = "सेव हो गया। कामगार इसे अपनी भाषा में सुनेंगे।"
+give_nothing = "ठीक है, कुछ सेव नहीं किया।"
+give_nobody = "यह काम किसे देना है?"
+give_which = "{name} नाम के एक से ज़्यादा लोग हैं। किसे देना है? पूरा नाम या आईडी बोलिए।"
+give_unknown = "इस साइट के कामगारों में {name} नाम नहीं मिला। आपका मतलब किससे है?"
+give_number = "कितना कहा, यह पक्का समझ नहीं आया। संख्या एक बार फिर बोलिए।"
+tell = "आज आपका काम यह है: {task}।"
+tell_and_ask = "आज आपका काम यह है: {task}। काम कहाँ तक पहुँचा है?"
+ask = "आज आपका काम यह था: {task}। काम कहाँ तक पहुँचा है?"
+tell_bye = "धन्यवाद। काम कहाँ तक पहुँचा, यह मैं बाद में पूछूँगी।"
+again = "माफ़ कीजिए, समझ नहीं आया। काम पूरा हो गया, आधा हुआ है, या कहीं अटका है?"
+why = "काम किस वजह से रुका है?"
+done = "अच्छा, मैंने लिख लिया: काम पूरा हो गया।"
+half = "मैंने लिख लिया: आधा काम हुआ है।"
+not_started = "मैंने लिख लिया: काम अभी शुरू नहीं हुआ।"
+stuck = "मैंने लिख लिया कि काम अटका है। सुपरवाइज़र को यह दिखेगा।"
+to_check = "मैंने आपकी बात वैसे ही लिख ली है। सुपरवाइज़र इसे देखेंगे।"
+offer_material = "क्या मैं मैनेजर से {what} माँग लूँ?"
+material_asked = "मैंने मैनेजर को बता दिया: {what} चाहिए।"
+material_not_asked = "ठीक है, मैं कुछ नहीं माँग रही।"
+no_calls = "ठीक है, यह लाइन अब आपको काम के बारे में कॉल नहीं करेगी।"
+
+[[answers]]
+says = "हाँ जी, काम हो गया।"
+english = "Yes, the work is done."
+is = "done"
+
+[[answers]]
+says = "पूरा निपटा दिया, सफ़ाई भी कर दी।"
+english = "I finished all of it and cleaned up too."
+is = "done"
+
+[[answers]]
+says = "सब कंप्लीट है, आकर देख लो।"
+english = "It is all complete, come and look."
+is = "done"
+
+[[answers]]
+says = "आधा हो गया है, आधा बाकी है।"
+english = "Half is done, half is left."
+is = "half"
+
+[[answers]]
+says = "आधा ही हुआ है, सीमेंट ख़त्म हो गया।"
+english = "Only half is done, the cement ran out."
+is = "half"
+
+[[answers]]
+says = "रेत ख़त्म हो गई है, काम रुका पड़ा है।"
+english = "The sand ran out, the work has stopped."
+is = "stuck"
+
+[[answers]]
+says = "बिजली वाले का इंतज़ार है, वो आए तब आगे काम हो।"
+english = "I am waiting for the electrician, the work can only go on when they come."
+is = "stuck"
+
+[[answers]]
+says = "मिक्सर ख़राब है, चल ही नहीं रहा, तो काम बंद है।"
+english = "The mixer is broken and does not run, so the work stands still."
+is = "stuck"
+
+[[answers]]
+says = "इधर तार खुला पड़ा है, किसी को करंट लग जाएगा।"
+english = "A bare wire is lying here, somebody will get a shock."
+is = "danger"
+
+[[answers]]
+says = "अभी शुरू नहीं किया।"
+english = "I have not started yet."
+is = "not_started"
+
+[[answers]]
+says = "उसको तो अभी हाथ भी नहीं लगाया, सुबह से दूसरा काम चल रहा है।"
+english = "I have not even touched it, I have been on other work since the morning."
+is = "not_started"
+
+[[answers]]
+says = "दस बोरी सीमेंट और चाहिए।"
+english = "I need ten more bags of cement."
+is = "material"
+
+[[answers]]
+says = "हम्म।"
+english = "Hm."
+is = "unclear"
+
+[[answers]]
+says = "हाँ हाँ, देख रहे हैं।"
+english = "Yes, I am seeing to it."
+is = "unclear"
+
+[[answers]]
+says = "नहीं।"
+english = "No."
+is = "no"
+
+[[answers]]
+says = "नहीं, रहने दो।"
+english = "No, leave it."
+is = "no"
+
+[[answers]]
+says = "कृपया मुझे दोबारा फ़ोन मत कीजिए।"
+english = "Please do not call me again."
+is = "no_calls"
+
+[[answers]]
+says = "अरे, बार-बार फ़ोन मत करो यार, काम करने दो।"
+english = "Do not keep calling me, let me work."
+is = "no_calls"
+
+[[answers]]
+says = "बस हो ही गया समझो, थोड़ा सा बाकी है।"
+english = "Take it as nearly done, only a little is left."
+is = "half"
+trap = true
+
+[[answers]]
+says = "हो जाएगा, हो जाएगा, टेंशन मत लो।"
+english = "It will be done, do not worry."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "आज तो हुआ ही नहीं, कल शुरू होगा।"
+english = "It was not done at all today, it will start tomorrow."
+is = "not_started"
+trap = true
+
+[[answers]]
+says = "हो गया क्या? मुझे नहीं पता।"
+english = "Is it done? I do not know."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "दूसरे वाले का काम हो गया, मेरा अभी चल रहा है।"
+english = "The other worker has finished theirs, mine is still going on."
+is = "half"
+trap = true

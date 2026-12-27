@@ -59,6 +59,8 @@ class Worker(SQLModel, table=True):
     stated_site: str = ""
     verified: bool = False
     agreed_to_calls: bool = False
+    # They asked for no more calls. Safety alerts are something else. Only a person ends it, after asking them.
+    no_calls: bool = False
     left_on: date | None = None
     daily_wage_paise: int = 0
     overtime_hour_paise: int = 0
@@ -400,6 +402,50 @@ class PlanLine(SQLModel, table=True):
     spoken: str = ""
     done_at: datetime | None = None
     done_in_call: str | None = None
+
+
+class TaskCall(SQLModel, table=True):
+    """The calls about one task of the plan, two at most. Worker, day and text name the task, so a changed text is a new
+    one. The rules are in task_call.py."""
+
+    __table_args__ = (UniqueConstraint("worker_id", "day", "text"),)
+
+    id: int | None = Field(default=None, primary_key=True)
+    worker_id: int = Field(foreign_key="worker.id", index=True)
+    day: date = Field(index=True)
+    text: str
+    # What the worker hears.
+    spoken: str = ""
+    language: str
+    # What the last call was for: tell, ask, or both in one.
+    kind: str = "tell"
+    # Empty until somebody presses the button, or the afternoon comes.
+    status: str = ""
+    asked_by: str = ""
+    asked_at: datetime | None = None
+    not_before: datetime | None = None
+    # One entry for each time the phone rang: when, and how it ended.
+    tries: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    sent_at: datetime | None = Field(default=None, index=True)
+    # A new one for every try. Only Sarvam gets it, and it comes back with the result.
+    proof: str = ""
+    # How far the talk is: who, pin, told, asked, why, material or over.
+    step: str = ""
+    misses: int = 0
+    # They have heard what the task is.
+    told: bool = False
+    # done, half, not_started, stuck or to_check. Only the worker's own words put something here.
+    state: str = ""
+    said: str = ""
+    said_at: datetime | None = None
+    # Material the agent has offered to ask for. Without a yes nothing is asked for.
+    offer: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    # The danger they are being asked about.
+    danger: dict | None = Field(default=None, sa_column=Column(JSON))
+    # "test" or "demo", or empty for a real call.
+    mode: str = ""
+    # Only in the demo, for the screen of the pretended phone.
+    talk: list = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
 
 
 class DailyReport(SQLModel, table=True):

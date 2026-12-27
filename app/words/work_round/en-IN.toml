@@ -1,0 +1,145 @@
+[say]
+give_read_back = "{worker}: {task}."
+give_replaces = "This takes the place of: {task}."
+give_confirm = "Shall I save this?"
+give_saved = "Saved. They will hear it in their language."
+give_nothing = "All right, nothing is saved."
+give_nobody = "Who should do this work?"
+give_which = "There is more than one {name}. Which one? Say the full name or the ID."
+give_unknown = "I do not find {name} among the workers of this site. Who do you mean?"
+give_number = "I am not sure about the number. Please say it once more."
+tell = "Your work today: {task}."
+tell_and_ask = "Your work today: {task}. How far is it?"
+ask = "Your work today was: {task}. How far is it?"
+tell_bye = "Thank you. I will ask later how far it is."
+again = "Sorry, I did not get that. Is it done, half done, or are you stuck?"
+why = "What is holding it up?"
+done = "Good, I noted: done."
+half = "I noted: half done."
+not_started = "I noted: not started yet."
+stuck = "I noted that you are stuck. The supervisor will see it."
+to_check = "I noted your words. The supervisor will look at them."
+offer_material = "Shall I ask the manager for {what}?"
+material_asked = "I asked the manager for {what}."
+material_not_asked = "All right, I ask for nothing."
+no_calls = "All right, this line will not call you about work any more."
+
+[[answers]]
+says = "Yes yes, it is finished."
+english = "Yes, it is finished."
+is = "done"
+
+[[answers]]
+says = "Work is done, I cleaned up also."
+english = "The work is done, and I cleaned up too."
+is = "done"
+
+[[answers]]
+says = "All complete, you can come and see."
+english = "It is all complete, you can come and look."
+is = "done"
+
+[[answers]]
+says = "Half is over, half is still there."
+english = "Half is done, half is left."
+is = "half"
+
+[[answers]]
+says = "Only half is done, cement got over."
+english = "Only half is done, the cement ran out."
+is = "half"
+
+[[answers]]
+says = "Sand is finished, so work is stopped."
+english = "The sand ran out, so the work has stopped."
+is = "stuck"
+
+[[answers]]
+says = "I am waiting for the electrician, after that only I can go on."
+english = "I am waiting for the electrician and can only go on after that."
+is = "stuck"
+
+[[answers]]
+says = "The mixer is not starting, it is spoiled, so nothing is moving."
+english = "The mixer does not start, it is broken, so the work stands still."
+is = "stuck"
+
+[[answers]]
+says = "One wire is hanging open here, somebody will get a shock."
+english = "A bare wire is hanging here, somebody will get a shock."
+is = "danger"
+
+[[answers]]
+says = "Not started yet."
+english = "I have not started yet."
+is = "not_started"
+
+[[answers]]
+says = "I did not even touch it, from morning I am on other work only."
+english = "I have not begun it, I have been on other work since the morning."
+is = "not_started"
+
+[[answers]]
+says = "I need ten more bags of cement."
+english = "I need ten more bags of cement."
+is = "material"
+
+[[answers]]
+says = "Hm."
+english = "Hm."
+is = "unclear"
+
+[[answers]]
+says = "Yes yes, I am seeing to it."
+english = "Yes, I am seeing to it."
+is = "unclear"
+
+[[answers]]
+says = "No."
+english = "No."
+is = "no"
+
+[[answers]]
+says = "No, leave it."
+english = "No, leave it."
+is = "no"
+
+[[answers]]
+says = "Please do not call me again."
+english = "Please do not call me again."
+is = "no_calls"
+
+[[answers]]
+says = "Why are you calling again and again? Stop calling me, let me work."
+english = "Why do you keep calling? Stop calling me and let me work."
+is = "no_calls"
+
+[[answers]]
+says = "Almost done, just a little is left."
+english = "It is almost done, only a little is left."
+is = "half"
+trap = true
+
+[[answers]]
+says = "It will be done, it will be done, no tension."
+english = "It will be done, do not worry."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "Today it was not done at all, tomorrow I will start."
+english = "It was not done at all today, I will start tomorrow."
+is = "not_started"
+trap = true
+
+[[answers]]
+says = "Is it done? I do not know."
+english = "Is it done? I do not know."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "The other one finished theirs, mine is still going on."
+english = "The other worker has finished theirs, mine is still going on."
+is = "half"
+trap = true

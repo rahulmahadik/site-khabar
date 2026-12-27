@@ -16,6 +16,8 @@ from app.topics import LATER, LISTS, SHAPES, TOPICS
 WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/samples.toml").read_text("utf-8"))
 SAYINGS = {saying["key"]: saying | {"words": saying["words"] | {"en-IN": saying["english"]}} for saying in WORDS["say"]}
 REPORT, ANNOUNCEMENT, CHALLAN = WORDS["report"], WORDS["announcement"], WORDS["challan"]
+# Work that a supervisor gives out in one sentence.
+WORK = WORDS["work"]
 REPLIES = ("yes", "no", "done", "identity", "safe", "need_help", "friend_hurt", "other_person", "thanks", "all_of_it")
 SUMS = ("sum_500", "sum_1000", "sum_2000")
 NEWS = [key for key, saying in SAYINGS.items() if key not in (*REPLIES, *SUMS) and "label" in saying]
@@ -42,6 +44,7 @@ READY = {
         *(saying["words"] for saying in SAYINGS.values()),
         ANNOUNCEMENT,
         {DEFAULT: REPORT["said"], "en-IN": REPORT["summary_en"]},
+        *(task["words"] for task in WORK["task"]),
     ]
     for text in texts.values()
 }
@@ -179,6 +182,9 @@ class WithSamples:
             return shape(**split(said))
         if plain(said) == plain(REPORT["said"]):
             return shape(**REPORT["record"])
+        language = next((code for code, words in WORK["words"].items() if plain(words) == plain(said)), "")
+        if language and "tasks" in shape.model_fields:
+            return shape(tasks=[given["names"][language] | {"employee_id": "", "task": given["words"][language], "task_en": given["words"]["en-IN"]} for given in WORK["task"]])
         if (buyer := buyer_saying(said)) and buyer["record"].keys() <= shape.model_fields.keys():
             return shape(**buyer["record"])
         words = said.splitlines()[-1].removeprefix(LATER) if said else ""

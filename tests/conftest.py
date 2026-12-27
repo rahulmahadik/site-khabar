@@ -203,7 +203,7 @@ class FakeOutbound:
         self.broken = False
         self.test_numbers = None
         self.at_once, self.a_minute, self.most_for_an_alert = 10, 40, 100
-        self.calls_back, self.most_a_day = False, 20
+        self.calls_back, self.goes_round, self.asks_at, self.most_a_day = False, False, 16 * 60, 20
         self.calls = []
 
     def may_call(self, phone):

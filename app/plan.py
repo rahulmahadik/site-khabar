@@ -34,6 +34,19 @@ def in_their_language(sarvam: Sarvam, text: str, language: str) -> str:
         return ""
 
 
+def write_line(session: Session, sarvam: Sarvam, worker: Worker, day: date, text: str, line: PlanLine | None) -> None:
+    """A new text is a new task, so it is open again."""
+    if line is None or line.text != text:
+        line = line or PlanLine(worker_id=worker.id, day=day, text=text)
+        line.text, line.done_at, line.done_in_call = text, None, None
+    line.spoken = in_their_language(sarvam, text, worker.language)
+    session.add(line)
+
+
+def note_change(session: Session, who: str, day: date, changed: int) -> None:
+    note(session, who, f"Changed the plan for {day:%d %b}, {changed} {'line' if changed == 1 else 'lines'}")
+
+
 @router.get("")
 def plan_page(request: Request, session: Db, now: Now, day: date | None = None):
     today = now.date()
@@ -69,13 +82,9 @@ def save(session: Db, sarvam: Voice, now: Now, who: Who, given: Given, day: date
         if not text:
             session.delete(line)
             continue
-        if line is None or line.text != text:
-            line = line or PlanLine(worker_id=worker.id, day=day, text=text)
-            line.text, line.done_at, line.done_in_call = text, None, None
-        line.spoken = in_their_language(sarvam, text, worker.language)
-        session.add(line)
+        write_line(session, sarvam, worker, day, text, line)
     if changed:
-        note(session, who, f"Changed the plan for {day:%d %b}, {changed} {'line' if changed == 1 else 'lines'}")
+        note_change(session, who, day, changed)
     session.commit()
     return RedirectResponse(f"/plan?day={day}", 303)
 

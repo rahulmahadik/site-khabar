@@ -59,6 +59,7 @@ def set_up(settings: Settings, can_hear: bool, can_call: bool, can_fetch: bool) 
         ("Guest login", len(settings.guest_pin.get_secret_value()) >= MIN_PIN, "GUEST_PIN"),
         ("Calling workers", can_call, "OUTBOUND_CALLS and the settings below it"),
         ("Calling workers back", can_call and settings.call_backs == "on", "CALL_BACKS"),
+        ("Work round by phone", can_call and settings.work_round == "on", "WORK_ROUND"),
         ("Test list, only these numbers are called", bool(settings.outbound_test_numbers.strip()), "OUTBOUND_TEST_NUMBERS"),
         ("Ringing the manager about danger", can_call and is_full(settings.manager_phone), "MANAGER_PHONE"),
         ("Daily copy of the records", bool(settings.backup_folder) and Path(settings.backup_folder).is_dir(), "BACKUP_FOLDER"),

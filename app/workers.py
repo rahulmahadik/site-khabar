@@ -33,6 +33,7 @@ from app.models import (
     Report,
     Review,
     Ride,
+    TaskCall,
     Worker,
 )
 from app.phones import NOT_FULL, other_country, typed_phone
@@ -263,6 +264,17 @@ def save_language(session: Db, who: Who, worker: Found):
     return RedirectResponse(f"/workers/{worker.id}", 303)
 
 
+@router.post("/{worker_id}/calls-again", dependencies=[Depends(manager_only)])
+def allow_calls(session: Db, who: Who, worker: Found):
+    """Only a person does this, after asking them."""
+    if worker.no_calls:
+        worker.no_calls = False
+        session.add(worker)
+        note(session, who, f"{worker.label} agreed to calls about work again")
+        session.commit()
+    return RedirectResponse(f"/workers/{worker.id}", 303)
+
+
 @router.post("/{worker_id}/approve", dependencies=[Depends(manager_only)])
 def approve(session: Db, who: Who, worker: Found):
     """Someone who registered by voice. From now on what they tell counts at once."""
@@ -304,7 +316,7 @@ def refuse(session: Db, now: Now, who: Who, worker: Found):
 
 def has_records(session: Session, worker: Worker) -> bool:
     kept = (Attendance.worker_id, DayTimes.worker_id, Payment.worker_id, PlanLine.worker_id, Report.worker_id, Ride.worker_id,
-            GearIssue.worker_id, EmergencyCall.worker_id, NoticeHeard.worker_id, Answer.worker_id,
+            GearIssue.worker_id, EmergencyCall.worker_id, NoticeHeard.worker_id, Answer.worker_id, TaskCall.worker_id,
             Attendance.reported_by, DayTimes.reported_by, Report.reported_by, Ride.reported_by)
     return any(session.exec(select(column).where(column == worker.id)).first() for column in kept)
 

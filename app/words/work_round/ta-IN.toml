@@ -1,0 +1,145 @@
+[say]
+give_read_back = "{worker}: {task}."
+give_replaces = "முன்பு எழுதியிருந்த வேலை: {task}. இனி அதற்குப் பதிலாகப் புதிய வேலை இருக்கும்."
+give_confirm = "இதை சேவ் செய்யட்டுமா?"
+give_saved = "சேவ் ஆகிவிட்டது. தொழிலாளர்கள் இதை அவர்கள் மொழியில் கேட்பார்கள்."
+give_nothing = "சரி, எதுவும் சேவ் செய்யவில்லை."
+give_nobody = "இந்த வேலையை யாருக்குக் கொடுக்க வேண்டும்?"
+give_which = "{name} என்ற பெயரில் ஒருவருக்கு மேல் இருக்கிறார்கள். யாருக்குக் கொடுக்க வேண்டும்? முழுப் பெயர் அல்லது ஐடி சொல்லுங்கள்."
+give_unknown = "இந்த சைட் தொழிலாளர்களில் {name} என்ற பெயர் இல்லை. நீங்கள் யாரைச் சொல்கிறீர்கள்?"
+give_number = "எவ்வளவு என்று சரியாகப் புரியவில்லை. எண்ணை இன்னொரு முறை சொல்லுங்கள்."
+tell = "இன்று உங்கள் வேலை: {task}."
+tell_and_ask = "இன்று உங்கள் வேலை: {task}. வேலை எவ்வளவு முடிந்திருக்கிறது?"
+ask = "இன்று உங்களுக்குக் கொடுத்த வேலை: {task}. வேலை எவ்வளவு முடிந்திருக்கிறது?"
+tell_bye = "நன்றி. வேலை எவ்வளவு முடிந்தது என்று பிறகு கேட்கிறேன்."
+again = "மன்னிக்கவும், புரியவில்லை. வேலை முடிந்துவிட்டதா, பாதி முடிந்ததா, அல்லது எங்காவது தடைப்பட்டு நிற்கிறதா?"
+why = "வேலை எதனால் நிற்கிறது?"
+done = "நல்லது, எழுதிக்கொண்டேன்: வேலை முடிந்தது."
+half = "எழுதிக்கொண்டேன்: பாதி வேலை முடிந்திருக்கிறது."
+not_started = "எழுதிக்கொண்டேன்: வேலை இன்னும் ஆரம்பிக்கவில்லை."
+stuck = "வேலை நிற்கிறது என்று எழுதிக்கொண்டேன். சூப்பர்வைசர் இதைப் பார்ப்பார்."
+to_check = "நீங்கள் சொன்னதை அப்படியே எழுதிக்கொண்டேன். சூப்பர்வைசர் அதைப் பார்ப்பார்."
+offer_material = "மேனேஜரிடம் {what} கேட்கட்டுமா?"
+material_asked = "மேனேஜரிடம் சொல்லிவிட்டேன்: {what} வேண்டும்."
+material_not_asked = "சரி, எதுவும் கேட்கவில்லை."
+no_calls = "சரி, இந்த லைன் இனி வேலை பற்றி உங்களை அழைக்காது."
+
+[[answers]]
+says = "ஆமா, வேலை முடிஞ்சிடுச்சு."
+english = "Yes, the work is done."
+is = "done"
+
+[[answers]]
+says = "எல்லாம் முடிச்சாச்சு, சுத்தமும் பண்ணியாச்சு."
+english = "I finished all of it and cleaned up too."
+is = "done"
+
+[[answers]]
+says = "வேலை கம்ப்ளீட், வந்து பாருங்க."
+english = "The work is complete, come and look."
+is = "done"
+
+[[answers]]
+says = "பாதி முடிஞ்சிருக்கு, பாதி பாக்கி இருக்கு."
+english = "Half is done, half is left."
+is = "half"
+
+[[answers]]
+says = "பாதிதான் ஆச்சு, சிமெண்ட் தீர்ந்துடுச்சு."
+english = "Only half is done, the cement ran out."
+is = "half"
+
+[[answers]]
+says = "மணல் தீர்ந்துடுச்சு, வேலை நிக்குது."
+english = "The sand ran out, the work has stopped."
+is = "stuck"
+
+[[answers]]
+says = "எலக்ட்ரீஷியன் வரணும், அவங்களுக்காக வெயிட் பண்றேன்."
+english = "The electrician has to come, I am waiting for them."
+is = "stuck"
+
+[[answers]]
+says = "மிக்ஸர் ரிப்பேர் ஆயிடுச்சு, ஓடவே மாட்டேங்குது, அதனால வேலை நின்னுடுச்சு."
+english = "The mixer is broken and does not run, so the work has stopped."
+is = "stuck"
+
+[[answers]]
+says = "இங்க சாரம் ஆடுது, எப்ப வேணும்னாலும் விழும், ஆபத்து."
+english = "The scaffold is shaking here, it can fall any time, it is a danger."
+is = "danger"
+
+[[answers]]
+says = "இன்னும் ஆரம்பிக்கல."
+english = "I have not started yet."
+is = "not_started"
+
+[[answers]]
+says = "அதுல இன்னும் கையே வைக்கல, காலையில இருந்து வேற வேலை ஓடுது."
+english = "I have not even touched it, I have been on other work since the morning."
+is = "not_started"
+
+[[answers]]
+says = "இன்னும் பத்து மூட்டை சிமெண்ட் வேணும்."
+english = "I need ten more bags of cement."
+is = "material"
+
+[[answers]]
+says = "ம்ம்."
+english = "Hm."
+is = "unclear"
+
+[[answers]]
+says = "ஆமா ஆமா, பார்த்துட்டு இருக்கேன்."
+english = "Yes, yes, I am seeing to it."
+is = "unclear"
+
+[[answers]]
+says = "வேண்டாம்."
+english = "No, I do not want that."
+is = "no"
+
+[[answers]]
+says = "இல்ல, விடுங்க."
+english = "No, leave it."
+is = "no"
+
+[[answers]]
+says = "தயவுசெஞ்சு எனக்கு இனிமே போன் பண்ணாதீங்க."
+english = "Please do not call me any more."
+is = "no_calls"
+
+[[answers]]
+says = "சும்மா சும்மா போன் பண்ணாதீங்க, வேலை செய்ய விடுங்க."
+english = "Do not keep calling me, let me work."
+is = "no_calls"
+
+[[answers]]
+says = "கிட்டத்தட்ட முடிஞ்சிடுச்சு, கொஞ்சம்தான் பாக்கி."
+english = "It is almost done, only a little is left."
+is = "half"
+trap = true
+
+[[answers]]
+says = "ஆயிடும், ஆயிடும், டென்ஷன் ஆகாதீங்க."
+english = "It will be done, do not worry."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "இன்னிக்கு ஆகவே இல்ல, நாளைக்கு ஆரம்பிக்கிறேன்."
+english = "It was not done at all today, I will start tomorrow."
+is = "not_started"
+trap = true
+
+[[answers]]
+says = "முடிஞ்சிடுச்சா? எனக்குத் தெரியாது."
+english = "Is it done? I do not know."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "இன்னொருத்தர் வேலை முடிஞ்சிடுச்சு, என்னோடது இன்னும் ஓடிட்டு இருக்கு."
+english = "The other worker has finished theirs, mine is still going on."
+is = "half"
+trap = true

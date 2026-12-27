@@ -29,6 +29,7 @@ from app.models import (
     Site,
     SupplierCall,
     SupplyAsk,
+    TaskCall,
     Turn,
     Visit,
 )
@@ -97,7 +98,8 @@ def remove_from_site(session: Session, before: datetime, with_unknown: bool) -> 
     drop(Report, Report.id, reports)
     drop(Alert, Alert.id, alerts)
     drop(Review, Review.id, reviews)
-    for table in (DailyReport, Ride, PlanLine):
+    forget(session, set(session.exec(select(TaskCall.said).where(TaskCall.day < day))))
+    for table in (DailyReport, Ride, PlanLine, TaskCall):
         drop(table, table.id, ids(table, table.day < day))
     asked = ids(Enquiry, Enquiry.created_at < before, Enquiry.status == "closed")
     talks = list(session.exec(select(Enquiry.talk_id).where(Enquiry.id.in_(asked), Enquiry.talk_id.is_not(None))))

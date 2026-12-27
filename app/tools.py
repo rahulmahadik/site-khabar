@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 from starlette.concurrency import run_in_threadpool
 
-from app import about_line, alarms, call_back, identity, noting, pins, roll_call, rules, sales_partner, sales_talk
+from app import about_line, alarms, call_back, identity, noting, pins, roll_call, rules, sales_partner, sales_talk, task_call
 from app.agent_input import (
     AgentBody,
     Choice,
@@ -35,7 +35,7 @@ from app.deps import Db, Now, Voice, follow_up, require_secret, site_now
 from app.from_outside import ask_who, joined
 from app.health import ONE_CALL, PHONE
 from app.languages import DEFAULT, ENGLISH, NAMES, hello, names_a_danger, say
-from app.models import Alert, Answer, Call, EmergencyCall, Partner, SalesProject, SalesTalk, Site, Turn, Worker, new_id, utc_now
+from app.models import Alert, Call, EmergencyCall, Partner, SalesProject, SalesTalk, Site, TaskCall, Turn, Worker, new_id, utc_now
 from app.own_words import IN_ONE_BREATH, hear
 from app.phones import caller_phone, readings
 from app.sales import next_line
@@ -1005,16 +1005,17 @@ def alert_answer(body: Annotated[AlertAnswerBody, sent(AlertAnswerBody)], sessio
     return answer("saved", say(call.language, f"alert_{call.answer}"))
 
 
-@router.post("/call-back-answer")
+@router.post("/call-back-answer", dependencies=[Depends(follow_up)])
 def call_back_answer(body: Annotated[CallBackBody, sent(CallBackBody)], session: Db, sarvam: Voice, now: Now) -> dict:
-    """Everything the person says in a call that tells the manager's answer. The first words have to prove who they are."""
+    """Everything the person says in a call about the manager's answer or about their task. The first words have to prove who they are."""
     if not body.call_back_id:
         return answer("failed", say(language_code(body.language_name), "try_again"))
-    given = session.get(Answer, int(body.call_back_id)) if body.call_back_id.isdecimal() and len(body.call_back_id) < 10 else None
+    given = task_call.by_name(session, body.call_back_id)
     if given is None or not given.step:
         raise HTTPException(404, "No such call back")
+    rules_of = task_call if isinstance(given, TaskCall) else call_back
     with within(ANSWER_WITHIN):
-        status, line = call_back.hear(session, sarvam, given, body.words, now)
+        status, line = rules_of.hear(session, sarvam, given, body.words, now)
     return answer(status, line)
 
 

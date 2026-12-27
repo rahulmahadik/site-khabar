@@ -57,6 +57,7 @@ from app import (
     voice,
     wages,
     watch,
+    work_round,
     workers,
 )
 from app.body_limit import BodyLimit
@@ -81,6 +82,7 @@ ROUTED = (
     front,
     morning,
     plan,
+    work_round,
     attendance,
     review,
     requests,

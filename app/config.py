@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     # Calling a worker back with the manager's answer. It needs "on" here as well, and has its own limit for each day.
     call_backs: str = "off"
     call_backs_a_day: int = 20
+    # Telling workers their task by phone, and asking them in the afternoon how far it is. It shares the limit above.
+    work_round: str = "off"
+    work_round_at: str = "16:00"
     # Rung when a danger report comes in.
     manager_phone: str = ""
     manager_language: str = "hi-IN"

@@ -1,0 +1,145 @@
+[say]
+give_read_back = "{worker}: {task}."
+give_replaces = "ముందు రాసిన పని: {task}. ఇప్పుడు దాని బదులు కొత్త పని ఉంటుంది."
+give_confirm = "దీన్ని సేవ్ చేయమంటారా?"
+give_saved = "సేవ్ అయింది. కార్మికులు దీన్ని వాళ్ళ భాషలో వింటారు."
+give_nothing = "సరే, ఏమీ సేవ్ చేయలేదు."
+give_nobody = "ఈ పని ఎవరికి ఇవ్వాలి?"
+give_which = "{name} పేరుతో ఒకరి కంటే ఎక్కువ మంది ఉన్నారు. ఎవరికి ఇవ్వాలి? పూర్తి పేరు లేదా ఐడి చెప్పండి."
+give_unknown = "ఈ సైట్ కార్మికుల్లో {name} అనే పేరు దొరకలేదు. మీరు ఎవరి గురించి చెబుతున్నారు?"
+give_number = "ఎంత అన్నారో సరిగ్గా అర్థం కాలేదు. ఆ సంఖ్య ఇంకోసారి చెప్పండి."
+tell = "ఈ రోజు మీ పని: {task}."
+tell_and_ask = "ఈ రోజు మీ పని: {task}. పని ఎంతవరకు వచ్చింది?"
+ask = "ఈ రోజు మీకు ఇచ్చిన పని: {task}. పని ఎంతవరకు వచ్చింది?"
+tell_bye = "ధన్యవాదాలు. పని ఎంతవరకు వచ్చిందో తర్వాత అడుగుతాను."
+again = "క్షమించండి, అర్థం కాలేదు. పని అయిపోయిందా, సగం అయిందా, లేక ఎక్కడైనా ఆగిందా?"
+why = "పని దేనివల్ల ఆగింది?"
+done = "బాగుంది, రాసుకున్నాను: పని అయిపోయింది."
+half = "రాసుకున్నాను: సగం పని అయింది."
+not_started = "రాసుకున్నాను: పని ఇంకా మొదలు కాలేదు."
+stuck = "పని ఆగిందని రాసుకున్నాను. సూపర్‌వైజర్‌కు ఇది కనిపిస్తుంది."
+to_check = "మీరు చెప్పింది ఉన్నది ఉన్నట్టు రాసుకున్నాను. సూపర్‌వైజర్ దాన్ని చూస్తారు."
+offer_material = "మేనేజర్‌ను {what} అడగమంటారా?"
+material_asked = "మేనేజర్‌కు చెప్పాను: {what} కావాలి."
+material_not_asked = "సరే, నేను ఏమీ అడగడం లేదు."
+no_calls = "సరే, ఈ లైన్ ఇక పని గురించి మీకు కాల్ చేయదు."
+
+[[answers]]
+says = "అవును, పని అయిపోయింది."
+english = "Yes, the work is done."
+is = "done"
+
+[[answers]]
+says = "మొత్తం చేసేశాను, శుభ్రం కూడా చేశాను."
+english = "I finished all of it and cleaned up too."
+is = "done"
+
+[[answers]]
+says = "పని కంప్లీట్, వచ్చి చూసుకోండి."
+english = "The work is complete, come and look."
+is = "done"
+
+[[answers]]
+says = "సగం అయింది, సగం మిగిలింది."
+english = "Half is done, half is left."
+is = "half"
+
+[[answers]]
+says = "సగమే అయింది, సిమెంట్ అయిపోయింది."
+english = "Only half is done, the cement ran out."
+is = "half"
+
+[[answers]]
+says = "ఇసుక అయిపోయింది, పని ఆగిపోయింది."
+english = "The sand ran out, the work has stopped."
+is = "stuck"
+
+[[answers]]
+says = "ఎలక్ట్రీషియన్ కోసం చూస్తున్నాను, వాళ్ళు వస్తేనే పని ముందుకు వెళ్తుంది."
+english = "I am waiting for the electrician, the work can only go on when they come."
+is = "stuck"
+
+[[answers]]
+says = "మిక్సర్ పాడైంది, తిరగడం లేదు, అందుకే పని ఆగింది."
+english = "The mixer is broken and does not turn, so the work has stopped."
+is = "stuck"
+
+[[answers]]
+says = "ఇక్కడ పరంజా ఊగుతోంది, ఎప్పుడైనా పడొచ్చు, ప్రమాదం."
+english = "The scaffold is swaying here, it can fall any time, it is a danger."
+is = "danger"
+
+[[answers]]
+says = "ఇంకా మొదలుపెట్టలేదు."
+english = "I have not started yet."
+is = "not_started"
+
+[[answers]]
+says = "దాన్ని ఇంకా ముట్టుకోలేదు, పొద్దున్నుంచి వేరే పని నడుస్తోంది."
+english = "I have not even touched it, I have been on other work since the morning."
+is = "not_started"
+
+[[answers]]
+says = "ఇంకా పది బస్తాల సిమెంట్ కావాలి."
+english = "I need ten more bags of cement."
+is = "material"
+
+[[answers]]
+says = "హ్మ్."
+english = "Hm."
+is = "unclear"
+
+[[answers]]
+says = "ఆ ఆ, చూస్తున్నాను."
+english = "Yes, yes, I am seeing to it."
+is = "unclear"
+
+[[answers]]
+says = "వద్దు."
+english = "No, I do not want that."
+is = "no"
+
+[[answers]]
+says = "వద్దు, వదిలేయండి."
+english = "No, leave it."
+is = "no"
+
+[[answers]]
+says = "దయచేసి నాకు మళ్ళీ ఫోన్ చేయకండి."
+english = "Please do not call me again."
+is = "no_calls"
+
+[[answers]]
+says = "అబ్బా, మాటిమాటికీ ఫోన్ చేయకండి, పని చేసుకోనివ్వండి."
+english = "Do not keep calling me, let me work."
+is = "no_calls"
+
+[[answers]]
+says = "దాదాపు అయిపోయింది, కొంచెమే మిగిలింది."
+english = "It is almost done, only a little is left."
+is = "half"
+trap = true
+
+[[answers]]
+says = "అయిపోతుంది, అయిపోతుంది, టెన్షన్ పడకండి."
+english = "It will be done, do not worry."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "ఈ రోజు అసలు అవ్వలేదు, రేపు మొదలుపెడతాను."
+english = "It was not done at all today, I will start tomorrow."
+is = "not_started"
+trap = true
+
+[[answers]]
+says = "అయిపోయిందా? నాకు తెలియదు."
+english = "Is it done? I do not know."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "వేరేవాళ్ళ పని అయిపోయింది, నాది ఇంకా నడుస్తోంది."
+english = "The other worker has finished theirs, mine is still going on."
+is = "half"
+trap = true

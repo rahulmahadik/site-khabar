@@ -10,11 +10,11 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import AwareDatetime, BaseModel, Field, ValidationError
 from sqlmodel import Session
 
-from app import alerting, call_back, identity, missed, noting, pins, roll_call
+from app import alerting, call_back, identity, missed, noting, pins, roll_call, task_call
 from app.callers import held_back
 from app.deps import Config, Db, Now, require_secret
 from app.health import Health
-from app.models import Answer, Call, CallEnd, EmergencyCall, Worker
+from app.models import Call, CallEnd, EmergencyCall, TaskCall, Worker
 from app.passwords import is_password
 from app.site_words import is_only_a_number
 from app.spoken_numbers import digit_runs
@@ -203,7 +203,8 @@ def alert_call(result: AlertCallResult, request: Request, session: Db, now: Now,
 
 
 class CallBackProof(BaseModel):
-    call_back_id: int
+    # A number for a manager's answer. With a letter in front it is a call about a task.
+    call_back_id: int | Annotated[str, Field(pattern=r"^[A-Z]?\d{1,9}$")]
     proof: str = Field(min_length=20)
 
 
@@ -221,9 +222,12 @@ class CallBackResult(BaseModel):
 def call_back_result(result: CallBackResult, request: Request, session: Db, now: Now, background: BackgroundTasks) -> dict:
     """How one call back ended. Its transcript is not read, because it can hold a PIN."""
     given = result.webhook_config.metadata
-    answer = session.get(Answer, given.call_back_id)
-    if answer is None or not hmac.compare_digest(given.proof.encode(), answer.proof.encode()):
+    call = task_call.by_name(session, str(given.call_back_id))
+    if call is None or not hmac.compare_digest(given.proof.encode(), call.proof.encode()):
         raise HTTPException(401, "Not a result of our call")
-    call_back.record_result(session, answer, result.status, now)
-    background.add_task(call_back.place_calls, request.app.state.engine, request.app.state.outbound, now)
+    rules_of = task_call if isinstance(call, TaskCall) else call_back
+    rules_of.record_result(session, call, result.status, now)
+    # The line is free again. An answer of the manager goes before a task.
+    for module in (call_back, task_call):
+        background.add_task(module.place_calls, request.app.state.engine, request.app.state.outbound, now)
     return {"ok": True}

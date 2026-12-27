@@ -1,0 +1,145 @@
+[say]
+give_read_back = "{worker}: {task}."
+give_replaces = "ಮೊದಲು ಬರೆದಿದ್ದ ಕೆಲಸ: {task}. ಈಗ ಅದರ ಬದಲು ಹೊಸ ಕೆಲಸ ಇರುತ್ತದೆ."
+give_confirm = "ಇದನ್ನು ಸೇವ್ ಮಾಡಲೇ?"
+give_saved = "ಸೇವ್ ಆಯಿತು. ಕಾರ್ಮಿಕರು ಇದನ್ನು ಅವರ ಭಾಷೆಯಲ್ಲಿ ಕೇಳುತ್ತಾರೆ."
+give_nothing = "ಸರಿ, ಏನೂ ಸೇವ್ ಮಾಡಿಲ್ಲ."
+give_nobody = "ಈ ಕೆಲಸ ಯಾರಿಗೆ ಕೊಡಬೇಕು?"
+give_which = "{name} ಹೆಸರಿನವರು ಒಬ್ಬರಿಗಿಂತ ಹೆಚ್ಚು ಇದ್ದಾರೆ. ಯಾರಿಗೆ ಕೊಡಬೇಕು? ಪೂರ್ತಿ ಹೆಸರು ಅಥವಾ ಐಡಿ ಹೇಳಿ."
+give_unknown = "ಈ ಸೈಟ್‌ನ ಕಾರ್ಮಿಕರಲ್ಲಿ {name} ಹೆಸರು ಸಿಗಲಿಲ್ಲ. ನೀವು ಯಾರ ಬಗ್ಗೆ ಹೇಳುತ್ತಿದ್ದೀರಿ?"
+give_number = "ಎಷ್ಟು ಅಂದಿರಿ ಎಂದು ಸರಿಯಾಗಿ ತಿಳಿಯಲಿಲ್ಲ. ಸಂಖ್ಯೆಯನ್ನು ಇನ್ನೊಮ್ಮೆ ಹೇಳಿ."
+tell = "ಇಂದು ನಿಮ್ಮ ಕೆಲಸ: {task}."
+tell_and_ask = "ಇಂದು ನಿಮ್ಮ ಕೆಲಸ: {task}. ಕೆಲಸ ಎಲ್ಲಿಯವರೆಗೆ ಬಂದಿದೆ?"
+ask = "ಇಂದು ನಿಮಗೆ ಕೊಟ್ಟಿದ್ದ ಕೆಲಸ: {task}. ಕೆಲಸ ಎಲ್ಲಿಯವರೆಗೆ ಬಂದಿದೆ?"
+tell_bye = "ಧನ್ಯವಾದ. ಕೆಲಸ ಎಲ್ಲಿಯವರೆಗೆ ಬಂತು ಎಂದು ಆಮೇಲೆ ಕೇಳುತ್ತೇನೆ."
+again = "ಕ್ಷಮಿಸಿ, ಅರ್ಥವಾಗಲಿಲ್ಲ. ಕೆಲಸ ಮುಗಿಯಿತಾ, ಅರ್ಧ ಆಗಿದೆಯಾ, ಅಥವಾ ಎಲ್ಲಾದರೂ ನಿಂತಿದೆಯಾ?"
+why = "ಕೆಲಸ ಯಾವ ಕಾರಣಕ್ಕೆ ನಿಂತಿದೆ?"
+done = "ಒಳ್ಳೆಯದು, ಬರೆದುಕೊಂಡೆ: ಕೆಲಸ ಮುಗಿದಿದೆ."
+half = "ಬರೆದುಕೊಂಡೆ: ಅರ್ಧ ಕೆಲಸ ಆಗಿದೆ."
+not_started = "ಬರೆದುಕೊಂಡೆ: ಕೆಲಸ ಇನ್ನೂ ಶುರುವಾಗಿಲ್ಲ."
+stuck = "ಕೆಲಸ ನಿಂತಿದೆ ಎಂದು ಬರೆದುಕೊಂಡೆ. ಸೂಪರ್‌ವೈಸರ್‌ಗೆ ಇದು ಕಾಣಿಸುತ್ತದೆ."
+to_check = "ನೀವು ಹೇಳಿದ್ದನ್ನು ಹಾಗೆಯೇ ಬರೆದುಕೊಂಡೆ. ಸೂಪರ್‌ವೈಸರ್ ಅದನ್ನು ನೋಡುತ್ತಾರೆ."
+offer_material = "ಮ್ಯಾನೇಜರ್ ಹತ್ತಿರ {what} ಕೇಳಲೇ?"
+material_asked = "ಮ್ಯಾನೇಜರ್‌ಗೆ ಹೇಳಿದ್ದೇನೆ: {what} ಬೇಕು."
+material_not_asked = "ಸರಿ, ನಾನು ಏನೂ ಕೇಳುವುದಿಲ್ಲ."
+no_calls = "ಸರಿ, ಈ ಲೈನ್ ಇನ್ನು ಮುಂದೆ ಕೆಲಸದ ಬಗ್ಗೆ ನಿಮಗೆ ಕರೆ ಮಾಡುವುದಿಲ್ಲ."
+
+[[answers]]
+says = "ಹೌದು, ಕೆಲಸ ಮುಗೀತು."
+english = "Yes, the work is done."
+is = "done"
+
+[[answers]]
+says = "ಎಲ್ಲಾ ಮುಗಿಸಿದೀನಿ, ಕ್ಲೀನ್ ಕೂಡ ಮಾಡಿದೀನಿ."
+english = "I finished all of it and cleaned up too."
+is = "done"
+
+[[answers]]
+says = "ಕೆಲಸ ಕಂಪ್ಲೀಟ್, ಬಂದು ನೋಡಿ."
+english = "The work is complete, come and look."
+is = "done"
+
+[[answers]]
+says = "ಅರ್ಧ ಆಗಿದೆ, ಅರ್ಧ ಬಾಕಿ ಇದೆ."
+english = "Half is done, half is left."
+is = "half"
+
+[[answers]]
+says = "ಅರ್ಧ ಅಷ್ಟೇ ಆಗಿದೆ, ಸಿಮೆಂಟ್ ಖಾಲಿ ಆಯ್ತು."
+english = "Only half is done, the cement ran out."
+is = "half"
+
+[[answers]]
+says = "ಮರಳು ಖಾಲಿ ಆಗಿದೆ, ಕೆಲಸ ನಿಂತಿದೆ."
+english = "The sand ran out, the work has stopped."
+is = "stuck"
+
+[[answers]]
+says = "ಎಲೆಕ್ಟ್ರಿಷಿಯನ್‌ಗೆ ಕಾಯ್ತಾ ಇದೀನಿ, ಅವರು ಬಂದ್ರೇನೇ ಮುಂದಿನ ಕೆಲಸ ಆಗೋದು."
+english = "I am waiting for the electrician, the work can only go on when they come."
+is = "stuck"
+
+[[answers]]
+says = "ಮಿಕ್ಸರ್ ಕೆಟ್ಟಿದೆ, ಓಡ್ತಾನೇ ಇಲ್ಲ, ಅದಕ್ಕೆ ಕೆಲಸ ನಿಂತಿದೆ."
+english = "The mixer is broken and does not run, so the work has stopped."
+is = "stuck"
+
+[[answers]]
+says = "ಇಲ್ಲಿ ವೈರ್ ಓಪನ್ ಇದೆ, ಯಾರಿಗಾದ್ರೂ ಕರೆಂಟ್ ಹೊಡೆಯುತ್ತೆ."
+english = "A wire is bare here, somebody will get a shock."
+is = "danger"
+
+[[answers]]
+says = "ಇನ್ನೂ ಶುರು ಮಾಡಿಲ್ಲ."
+english = "I have not started yet."
+is = "not_started"
+
+[[answers]]
+says = "ಅದನ್ನ ಇನ್ನೂ ಮುಟ್ಟೇ ಇಲ್ಲ, ಬೆಳಗ್ಗೆಯಿಂದ ಬೇರೆ ಕೆಲಸ ನಡೀತಿದೆ."
+english = "I have not even touched it, I have been on other work since the morning."
+is = "not_started"
+
+[[answers]]
+says = "ಇನ್ನೂ ಹತ್ತು ಚೀಲ ಸಿಮೆಂಟ್ ಬೇಕು."
+english = "I need ten more bags of cement."
+is = "material"
+
+[[answers]]
+says = "ಹ್ಮ್."
+english = "Hm."
+is = "unclear"
+
+[[answers]]
+says = "ಹೌದು ಹೌದು, ನೋಡ್ತಾ ಇದೀನಿ."
+english = "Yes, yes, I am seeing to it."
+is = "unclear"
+
+[[answers]]
+says = "ಬೇಡ."
+english = "No, I do not want that."
+is = "no"
+
+[[answers]]
+says = "ಬೇಡ, ಬಿಡಿ."
+english = "No, leave it."
+is = "no"
+
+[[answers]]
+says = "ದಯವಿಟ್ಟು ನನಗೆ ಮತ್ತೆ ಫೋನ್ ಮಾಡಬೇಡಿ."
+english = "Please do not call me again."
+is = "no_calls"
+
+[[answers]]
+says = "ಅಯ್ಯೋ, ಪದೇ ಪದೇ ಫೋನ್ ಮಾಡ್ಬೇಡಿ, ಕೆಲಸ ಮಾಡೋಕೆ ಬಿಡಿ."
+english = "Do not keep calling me, let me work."
+is = "no_calls"
+
+[[answers]]
+says = "ಆಲ್ಮೋಸ್ಟ್ ಮುಗೀತು, ಸ್ವಲ್ಪ ಬಾಕಿ ಇದೆ."
+english = "It is almost done, only a little is left."
+is = "half"
+trap = true
+
+[[answers]]
+says = "ಆಗುತ್ತೆ, ಆಗುತ್ತೆ, ಟೆನ್ಶನ್ ಮಾಡ್ಕೋಬೇಡಿ."
+english = "It will be done, do not worry."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "ಇವತ್ತು ಆಗಲೇ ಇಲ್ಲ, ನಾಳೆ ಶುರು ಮಾಡ್ತೀನಿ."
+english = "It was not done at all today, I will start tomorrow."
+is = "not_started"
+trap = true
+
+[[answers]]
+says = "ಮುಗೀತಾ? ನನಗೆ ಗೊತ್ತಿಲ್ಲ."
+english = "Is it done? I do not know."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "ಇನ್ನೊಬ್ಬರ ಕೆಲಸ ಮುಗೀತು, ನಂದು ಇನ್ನೂ ನಡೀತಿದೆ."
+english = "The other worker has finished theirs, mine is still going on."
+is = "half"
+trap = true

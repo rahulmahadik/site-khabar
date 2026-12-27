@@ -514,3 +514,23 @@ kn-IN = "2 BHK ಬೆಲೆ ಎಷ್ಟು?"
 pa-IN = "2 BHK ਦੀ ਕੀਮਤ ਕਿੰਨੀ ਹੈ?"
 gu-IN = "2 BHK ની કિંમત કેટલી છે?"
 ml-IN = "2 BHK യുടെ വില എത്രയാണ്?"
+
+# Work that a supervisor gives out by speaking.
+[work.words]
+hi-IN = "गुरप्रीत चौथी मंज़िल पर सीमेंट चढ़ाएगा, और रमेश तीसरी मंज़िल पर प्लास्टर करेगा"
+en-IN = "Gurpreet lifts cement to the fourth floor, and Ramesh plasters the third floor"
+
+[[work.task]]
+names.hi-IN = { worker = "गुरप्रीत", worker_en = "Gurpreet" }
+names.en-IN = { worker = "Gurpreet", worker_en = "Gurpreet" }
+[work.task.words]
+en-IN = "Lift cement to the fourth floor"
+hi-IN = "चौथी मंज़िल पर सीमेंट चढ़ाना"
+pa-IN = "ਚੌਥੀ ਮੰਜ਼ਿਲ 'ਤੇ ਸੀਮਿੰਟ ਚੜ੍ਹਾਉਣਾ"
+
+[[work.task]]
+names.hi-IN = { worker = "रमेश", worker_en = "Ramesh" }
+names.en-IN = { worker = "Ramesh", worker_en = "Ramesh" }
+[work.task.words]
+en-IN = "Plaster the third floor"
+hi-IN = "तीसरी मंज़िल पर प्लास्टर करना"

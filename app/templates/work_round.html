@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Work round, Site Khabar{% endblock %}
+{% block scripts %}{% if can_give %}<script src="{{ asset('voice.js') }}" defer></script>{% endif %}{% endblock %}
+{% block main %}
+{{ ui.header("Work round", "The agent tells each worker their task, and calls once more to ask how far it is. Nothing counts as done before the worker says so.") }}
+<div class="mb-4 flex flex-wrap gap-2">{% for other, label in days %}<a href="/work-round?day={{ other }}" {% if other == day %}aria-current="true"{% endif %} class="chip">{{ label }}, {{ other.strftime("%d %b") }}</a>{% endfor %}</div>
+{% if demo %}<p class="notice-warn mb-4">No phone rings in this demo. Tap Play the worker, and answer as the worker would.</p>
+{% elif not is_on %}<p class="notice-warn mb-4">Calls for the work round are switched off. The list shows what the plan and the workers' own calls say.</p>
+{% elif test_numbers is not none %}<p class="notice-warn mb-4">Test mode: only the numbers on the test list are called.</p>
+{% else %}<p class="mb-4 text-sm text-muted">Everyone with an open task is asked by phone from {{ asks_at }} on.</p>{% endif %}
+{% if can_give %}
+<section class="panel mb-5 overflow-hidden" aria-labelledby="give">
+  <div class="border-b border-line p-5"><h2 id="give" class="font-semibold">Give work by speaking</h2><p class="mt-1 text-sm text-muted">Say who does what and where, in your own language. The agent repeats it and asks before it saves.</p></div>
+  {% if ready %}
+  <div id="log" class="p-5" aria-live="polite">
+    {% if demo %}<p class="mb-2 text-sm text-muted">Tap a ready sentence, or say your own:</p>
+    <div class="flex flex-col items-start gap-2">{% for code, words in example.items() %}<button type="button" data-say="{{ words }}" lang="{{ code | html_lang }}" class="min-h-11 cursor-pointer rounded-2xl border border-line px-4 py-2 text-left hover:bg-fill">{{ words }}</button>{% endfor %}</div>
+    {% else %}<p class="text-sm text-muted">What you give out appears here for you to check.</p>{% endif %}
+  </div>
+  {% set action, swap, longest_wait, typing, hang_up = "/work-round/turns", "innerHTML", 60000, "always", false %}
+  <div class="border-t border-line">{% include "_microphone.html" %}</div>
+  <input type="hidden" form="talk" name="day" value="{{ day }}">
+  {% else %}<p class="p-5">Set SARVAM_API_KEY in .env and restart. Until then type the work into the <a href="/plan?day={{ day }}" class="link">plan</a>.</p>{% endif %}
+</section>
+{% endif %}
+{% include "_work_list.html" %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% set lang = language | html_lang %}
+<div class="flex flex-col gap-4">
+  {% for said in before %}<p class="bubble self-end bg-primary text-on-primary" lang="{{ lang }}">{{ said }}</p><input type="hidden" form="talk" name="said" value="{{ said }}">{% endfor %}
+  <input type="hidden" form="talk" name="language" value="{{ language }}">
+  {% if silent %}<p class="notice-warn" data-clips="[]">I could not hear anything. Tap the button and speak again.</p>{% endif %}
+  {% if failed %}<p class="notice-warn" data-clips="[]" data-read><span>I cannot understand free words right now. Try again, or type the work into the</span> <a href="/plan?day={{ day }}" class="link">plan</a>.</p>{% endif %}
+  {% if spoken %}<p class="bubble self-start bg-fill" lang="{{ lang }}" data-clips='{{ clips | tojson }}' data-read>{{ spoken }}</p>{% endif %}
+  {% if tasks %}
+  <input type="hidden" form="talk" name="pending" value="{{ kept }}">
+  <ul class="flex flex-col gap-2">{% for one in tasks %}<li class="rounded-lg border border-line p-3"><strong class="font-semibold">{{ one.worker.label }}</strong><span class="block">{{ one.english }}</span>{% if one.old and one.old != one.english %}<span class="mt-1 block text-sm text-muted"><span>In place of:</span> <span>{{ one.old }}</span></span>{% endif %}</li>{% endfor %}</ul>
+  <div class="flex flex-wrap gap-3">
+    <form method="post" action="/work-round" data-busy="Saving"><input type="hidden" name="day" value="{{ day }}"><input type="hidden" name="pending" value="{{ kept }}"><button class="button">Yes, save it</button></form>
+    <a href="/work-round?day={{ day }}" class="button-quiet">Save nothing</a>
+  </div>
+  {% endif %}
+</div>
+{% if saved %}{% include "_work_list.html" %}{% endif %}

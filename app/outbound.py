@@ -15,6 +15,17 @@ BASE_URL = "https://apps.sarvam.ai/api/outbounds/v1"
 A_MINUTE_FOR_EACH = 4
 
 
+# In the afternoon, in minutes after midnight.
+USUAL_TIME = 16 * 60
+
+
+def minutes_of(clock: str) -> int:
+    """A time such as 16:00. Anything else is the usual time."""
+    hour, _, minute = clock.strip().partition(":")
+    is_time = hour.isdecimal() and minute.isdecimal() and len(minute) == 2 and int(hour) < 24 and int(minute) < 60
+    return int(hour) * 60 + int(minute) if is_time else USUAL_TIME
+
+
 class CallsNotSent(Exception):
     """Nobody's phone rang."""
 
@@ -50,6 +61,8 @@ class Outbound:
         self.a_minute = self.at_once * A_MINUTE_FOR_EACH
         self.most_for_an_alert = max(0, settings.emergency_calls_limit)
         self.calls_back = self.ready and settings.call_backs == "on"
+        self.goes_round = self.ready and settings.work_round == "on"
+        self.asks_at = minutes_of(settings.work_round_at)
         self.most_a_day = max(0, settings.call_backs_a_day)
         self._client = client or httpx.Client(timeout=20)
 

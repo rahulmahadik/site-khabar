@@ -10,12 +10,12 @@ from datetime import datetime, time, timedelta
 from sqlalchemy import event
 from sqlmodel import Session, delete, or_, select, update
 
-from app import alerting, own_records, pins, records, rules
+from app import alerting, own_records, pins, records, round_words, rules
 from app.callers import is_approved
 from app.config import SITE_TIMEZONE
 from app.danger_talk import keep_heard
 from app.languages import NAMES, language_of, names_a_danger, say
-from app.models import Alert, Answer, Call, Emergency, EmergencyCall, Report, Review, Site, Turn, Worker
+from app.models import Alert, Answer, Call, Emergency, EmergencyCall, Report, Review, Site, TaskCall, Turn, Worker
 from app.outbound import CallsNotSent, Outbound, TooManyCalls
 from app.passwords import is_password
 from app.sarvam import Sarvam, SarvamUnavailable
@@ -36,7 +36,9 @@ NO_RESULT_AFTER = alerting.NO_RESULT_AFTER
 # Something pressed long ago would only confuse. It is still told at the next call.
 WAITS_AT_MOST = timedelta(days=1)
 RINGING = ("sending", "calling")
-NOBODY_RANG = ("", "not_sent", "over_limit", "too_old", "no_consent", "sample", "not_on_test_list")
+NOBODY_RANG = ("", "not_sent", "over_limit", "too_old", "no_consent", "no_calls", "sample", "not_on_test_list")
+# Everything that rings a worker by itself shares one line and one limit for the day.
+CALLS = (Answer, TaskCall)
 # How it stands with the call, and its colour.
 STATUS = {
     "": ("Not called", "off"), "waiting": ("Will be called", "wait"), "sending": ("Calling", "wait"), "calling": ("Calling", "wait"),
@@ -46,7 +48,7 @@ STATUS = {
     "not_proven": ("Not clear who picked up", "bad"), "changed": ("The answer changed during the call", "off"),
     "stopped": ("Not called, the answer changed", "off"), "not_sent": ("Call not sent", "bad"),
     "over_limit": ("Not called, the limit for today is reached", "bad"), "too_old": ("Not called, it waited too long", "off"),
-    "no_consent": ("Not called, has not agreed to calls", "off"), "sample": ("Not called, sample number", "off"),
+    "no_consent": ("Not called, has not agreed to calls", "off"), "no_calls": ("Asked for no more calls", "bad"), "sample": ("Not called, sample number", "off"),
     "not_on_test_list": ("Not called, this is a test. Would be called in real use", "off"),
 }
 RESULTS = {"busy": "busy", "no_answer": "no_answer"}
@@ -65,6 +67,12 @@ AGAIN = {
     "type": "noul",
     "instructions": "The phone line has just told the worker something from the manager. Does the worker only ask to hear it "
     "again, or say that they did not hear or understand it?",
+}
+
+NO_MORE_CALLS = {
+    "type": "noul",
+    "instructions": "An automated call from a building site reached somebody. Do they ask not to be called again by it? It is "
+    "false if they only have no time now, or say that it is the wrong number or that somebody else should be called.",
 }
 
 
@@ -207,6 +215,8 @@ def mark_told(session: Session, answer: Answer, call_id: str) -> None:
 
 
 def why_not(session: Session, worker: Worker, outbound: Outbound) -> str:
+    if worker.no_calls:
+        return "no_calls"
     if not is_approved(worker):
         return "no_consent"
     allowed = alerting.first_status(worker, outbound)
@@ -252,7 +262,7 @@ def described(record: Report | Review) -> str:
 
 def tries_today(session: Session, now: datetime) -> int:
     midnight = datetime.combine(rules.site_day(now), time.min, SITE_TIMEZONE)
-    rung = session.exec(select(Answer.tries).where(Answer.sent_at >= midnight, Answer.mode != "demo"))
+    rung = [tries for kind in CALLS for tries in session.exec(select(kind.tries).where(kind.sent_at >= midnight, kind.mode != "demo"))]
     return sum(datetime.fromisoformat(one["at"]) >= midnight for tries in rung for one in tries)
 
 
@@ -275,9 +285,10 @@ def is_line_busy(session: Session, outbound: Outbound, now: datetime) -> bool:
         return True
     if session.exec(select(EmergencyCall.id).where(alerting.is_ringing(now))).first():
         return True
-    if session.exec(select(Answer.id).where(Answer.status.in_(RINGING), Answer.mode != "demo")).first():
+    if any(session.exec(select(kind.id).where(kind.status.in_(RINGING), kind.mode != "demo")).first() for kind in CALLS):
         return True
-    lately = session.exec(select(Answer.id).where(Answer.sent_at > now - timedelta(minutes=1), Answer.mode != "demo")).all()
+    since = now - timedelta(minutes=1)
+    lately = [one for kind in CALLS for one in session.exec(select(kind.id).where(kind.sent_at > since, kind.mode != "demo"))]
     return len(lately) >= outbound.a_minute
 
 
@@ -302,51 +313,67 @@ def place(session: Session, answer: Answer, outbound: Outbound, now: datetime) -
         session.add(answer)
         session.commit()
         return False
-    before = answer.sent_at, answer.tries
-    start(session, answer, now)
+    ring_up(session, answer, answer.id, outbound, now)
+    if answer.status in ("calling", "not_sent"):
+        did = "Called" if answer.status == "calling" else "Could not call"
+        note(session, answer, BY_AGENT, f"{did} {worker.label} back")
+        session.commit()
+    return answer.status != "not_sent"
+
+
+def ring_up(session: Session, call: Answer | TaskCall, name: int | str, outbound: Outbound, now: datetime) -> None:
+    """The phone rings now, unless the line is full or refuses. `name` tells the calls apart when the phone agent asks."""
+    before = call.sent_at, call.tries
+    start(session, call, now)
     # Kept before the call goes out, so a crash in between never calls twice.
     session.commit()
     try:
         outbound.call(
-            worker.phone, NAMES[answer.language], greeting(session, answer),
-            {"emergency_call_id": "", "call_back_id": str(answer.id)},
-            {"call_back_id": answer.id, "proof": answer.proof}, results="call-back",
+            session.get(Worker, call.worker_id).phone, NAMES[call.language], greeting(session, call),
+            {"emergency_call_id": "", "call_back_id": str(name)},
+            {"call_back_id": name, "proof": call.proof}, results="call-back",
         )
-        answer.status = "calling"
-        note(session, answer, BY_AGENT, f"Called {worker.label} back")
+        call.status = "calling"
     except TooManyCalls:
-        answer.sent_at, answer.tries = before
-        answer.status = "waiting"
+        call.sent_at, call.tries = before
+        call.status = "waiting"
     except CallsNotSent:
-        answer.sent_at, answer.tries = before
-        answer.status, answer.step = "not_sent", ""
-        note(session, answer, BY_AGENT, f"Could not call {worker.label} back")
-    session.add(answer)
+        call.sent_at, call.tries = before
+        call.status, call.step = "not_sent", ""
+    session.add(call)
     session.commit()
-    return answer.status != "not_sent"
 
 
-def start(session: Session, answer: Answer, now: datetime) -> None:
+def start(session: Session, answer: Answer | TaskCall, now: datetime) -> None:
     answer.status, answer.step, answer.misses, answer.not_before = "sending", "who", 0, None
     answer.sent_at, answer.proof = now, secrets.token_urlsafe(24)
     answer.tries = [*answer.tries, {"at": now.isoformat(), "result": ""}]
     session.add(answer)
 
 
-def greeting(session: Session, answer: Answer) -> str:
+def greeting(session: Session, answer: Answer | TaskCall) -> str:
     """Who is calling and for whom. Nothing yet about what it is."""
     worker = session.get(Worker, answer.worker_id)
     return say(answer.language, "back_hello", site=session.get(Site, worker.site_id).name, name=worker.name)
 
 
+def end_try(call: Answer | TaskCall, result: str | None) -> str:
+    """How a try ended, or nothing if that is known already. What the talk has settled is not changed by it."""
+    if not call.tries or call.tries[-1]["result"]:
+        return ""
+    if call.status in RINGING:
+        call.status = "hung_up" if result == "connected" else RESULTS.get(result, "failed")
+    call.tries = [*call.tries[:-1], call.tries[-1] | {"result": call.status}]
+    call.step = "over"
+    return call.status
+
+
 def record_result(session: Session, answer: Answer, result: str | None, now: datetime) -> None:
-    """How a try ended. What the talk has settled is not changed by it, and neither is it by the same result sent again."""
-    if not answer.tries or answer.tries[-1]["result"]:
-        return
+    """The same result sent again changes nothing."""
     ringing = answer.status in RINGING
-    ended = answer.status if not ringing else "hung_up" if result == "connected" else RESULTS.get(result, "failed")
-    answer.tries = [*answer.tries[:-1], answer.tries[-1] | {"result": ended}]
-    answer.step = "over"
+    ended = end_try(answer, result)
+    if not ended:
+        return
     if ringing:
         # Whoever hung up is not rung again. Nobody was reached by the others, so there is one more try.
         again = ended != "hung_up" and len(answer.tries) < MOST_TRIES
@@ -361,14 +388,18 @@ LOGGED = {
     "told": "they heard the answer", "asked": "they heard the question and gave no answer", "answered": "they answered",
     "hung_up": "they hung up", "busy": "the line was busy", "no_answer": "nobody picked up", "failed": "it failed",
     "other_person": "someone else picked up", "not_proven": "it was not clear who picked up", "changed": "the answer had changed",
-    "heard": "they had heard it in their own call",
+    "heard": "they had heard it in their own call", "no_calls": "they asked for no more calls",
 }
 
 
 def settle_lost(session: Session, now: datetime) -> None:
-    lost = select(Answer).where(Answer.status.in_(RINGING), Answer.sent_at < now - NO_RESULT_AFTER, Answer.mode != "demo")
-    for answer in session.exec(lost).all():
+    for answer in lost(session, Answer, now):
         record_result(session, answer, None, now)
+
+
+def lost(session: Session, kind: type[Answer] | type[TaskCall], now: datetime) -> list:
+    """Calls whose result never came."""
+    return list(session.exec(select(kind).where(kind.status.in_(RINGING), kind.sent_at < now - NO_RESULT_AFTER, kind.mode != "demo")).all())
 
 
 # The talk
@@ -383,10 +414,40 @@ def hear(session: Session, sarvam: Sarvam, answer: Answer, said: str, now: datet
         if answer.step == "told":
             keep(session, answer, said)
         return "done", say(answer.language, "danger_to_check")
-    handler = {"who": hear_who, "pin": hear_pin, "told": hear_answer}.get(answer.step)
-    if handler is None:
-        return "done", say(answer.language, "back_other", name=worker.name)
-    return handler(session, sarvam, answer, worker, said, now)
+    if wants_no_calls(sarvam, said):
+        return "done", end_all_calls(session, answer, worker)
+    if answer.step in ("who", "pin"):
+        return check_person(session, sarvam, answer, worker, said, now) or tell(session, answer, now)
+    if answer.step == "told":
+        return hear_answer(session, sarvam, answer, worker, said, now)
+    return "done", say(answer.language, "back_other", name=worker.name)
+
+
+def wants_no_calls(sarvam: Sarvam, said: str) -> bool:
+    """Plain code knows the usual words in every language, so this also works while Sarvam cannot be reached."""
+    if (one := round_words.known(said)) and one["is"] == "no_calls":
+        return True
+    if len(said.split()) < 2 or only_digits(said):
+        return False
+    try:
+        return sarvam.decide({"worker_said": said}, {"no_calls": NO_MORE_CALLS})["no_calls"] >= SURE
+    except SarvamUnavailable:
+        return False
+
+
+def end_all_calls(session: Session, call: Answer | TaskCall, worker: Worker) -> str:
+    """Whoever does not want calls gets none from now on, also not what waits already. Safety alerts still ring."""
+    worker.no_calls = True
+    session.add(worker)
+    for kind in CALLS:
+        session.exec(update(kind).where(kind.worker_id == worker.id, kind.status == "waiting").values(status="no_calls", not_before=None))
+    call.step = "over"
+    if call.status in RINGING:
+        call.status = "no_calls"
+    session.add(call)
+    records.write_down(session, worker, BY_AGENT, f"{worker.label} asked for no more calls")
+    session.commit()
+    return round_words.line(call.language, "no_calls")
 
 
 def warn(session: Session, answer: Answer, worker: Worker, said: str) -> None:
@@ -396,7 +457,7 @@ def warn(session: Session, answer: Answer, worker: Worker, said: str) -> None:
         keep_heard(session, turn_id, "", worker.phone, worker.id, said)
 
 
-def finish(session: Session, answer: Answer, status: str, step: str = "over") -> None:
+def finish(session: Session, answer: Answer | TaskCall, status: str, step: str = "over") -> None:
     answer.status, answer.step = status, step
     session.add(answer)
     session.commit()
@@ -413,14 +474,21 @@ def only_digits(said: str) -> bool:
     return said != "" and all(letter.isdecimal() or not letter.isalnum() for letter in said)
 
 
-def hear_who(session: Session, sarvam: Sarvam, answer: Answer, worker: Worker, said: str, now: datetime) -> tuple[str, str]:
+def check_person(
+    session: Session, sarvam: Sarvam, call: Answer | TaskCall, worker: Worker, said: str, now: datetime
+) -> tuple[str, str] | None:
+    """What to say until it is clear who is on the line, and nothing once it is the worker."""
+    return hear_pin(session, call, worker, said, now) if call.step == "pin" else hear_who(session, sarvam, call, worker, said, now)
+
+
+def hear_who(session: Session, sarvam: Sarvam, answer: Answer | TaskCall, worker: Worker, said: str, now: datetime) -> tuple[str, str] | None:
     """The name was said by the agent. The employee ID has to come from them."""
     if said and not only_digits(said) and is_someone_else(sarvam, said):
         finish(session, answer, "other_person")
         return "done", say(answer.language, "back_other", name=worker.name)
     if worker.number and str(worker.number) in digit_runs(said):
         if not pins.in_use(session, worker):
-            return tell(session, answer, now)
+            return None
         if pins.is_locked(worker, now):
             return not_proven(session, answer, worker)
         answer.step, answer.misses = "pin", 0
@@ -430,16 +498,16 @@ def hear_who(session: Session, sarvam: Sarvam, answer: Answer, worker: Worker, s
     return ask_again(session, answer, worker, "back_who")
 
 
-def hear_pin(session: Session, sarvam: Sarvam, answer: Answer, worker: Worker, said: str, now: datetime) -> tuple[str, str]:
+def hear_pin(session: Session, answer: Answer | TaskCall, worker: Worker, said: str, now: datetime) -> tuple[str, str] | None:
     given = "".join(digit_runs(said))
     if len(given) != pins.LENGTH:
         return ask_again(session, answer, worker, "ask_pin")
     if pins.is_right(session, worker, given, now):
-        return tell(session, answer, now)
+        return None
     return not_proven(session, answer, worker) if pins.is_locked(worker, now) else ask_again(session, answer, worker, "pin_wrong")
 
 
-def ask_again(session: Session, answer: Answer, worker: Worker, line: str) -> tuple[str, str]:
+def ask_again(session: Session, answer: Answer | TaskCall, worker: Worker, line: str) -> tuple[str, str]:
     """Once more. After that nothing is told in this call."""
     answer.misses += 1
     if answer.misses > 1:
@@ -449,7 +517,7 @@ def ask_again(session: Session, answer: Answer, worker: Worker, line: str) -> tu
     return "ask", say(answer.language, line, name=worker.name)
 
 
-def not_proven(session: Session, answer: Answer, worker: Worker) -> tuple[str, str]:
+def not_proven(session: Session, answer: Answer | TaskCall, worker: Worker) -> tuple[str, str]:
     finish(session, answer, "not_proven")
     return "done", say(answer.language, "back_other", name=worker.name)
 

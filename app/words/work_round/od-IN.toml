@@ -1,0 +1,145 @@
+[say]
+give_read_back = "{worker}: {task}।"
+give_replaces = "ଆଗରୁ ଏହି କାମ ଲେଖା ଥିଲା: {task}। ଏବେ ତାହା ଜାଗାରେ ନୂଆ କାମ ରହିବ।"
+give_confirm = "ଏହାକୁ ସେଭ୍ କରିଦେବି କି?"
+give_saved = "ସେଭ୍ ହୋଇଗଲା। ଶ୍ରମିକମାନେ ଏହାକୁ ନିଜ ଭାଷାରେ ଶୁଣିବେ।"
+give_nothing = "ଠିକ ଅଛି, କିଛି ସେଭ୍ କଲି ନାହିଁ।"
+give_nobody = "ଏହି କାମ କାହାକୁ ଦେବି?"
+give_which = "{name} ନାମରେ ଜଣକରୁ ଅଧିକ ଲୋକ ଅଛନ୍ତି। କାହାକୁ ଦେବି? ପୂରା ନାମ କିମ୍ବା ଆଇଡି କୁହନ୍ତୁ।"
+give_unknown = "ଏହି ସାଇଟ୍‌ର ଶ୍ରମିକଙ୍କ ଭିତରେ {name} ନାମ ମିଳିଲା ନାହିଁ। ଆପଣ କାହା କଥା କହୁଛନ୍ତି?"
+give_number = "କେତେ କହିଲେ, ଠିକ ବୁଝିପାରିଲି ନାହିଁ। ସଂଖ୍ୟାଟି ଆଉ ଥରେ କୁହନ୍ତୁ।"
+tell = "ଆଜି ଆପଣଙ୍କ କାମ: {task}।"
+tell_and_ask = "ଆଜି ଆପଣଙ୍କ କାମ: {task}। କାମ କେତେ ଦୂର ହେଲା?"
+ask = "ଆଜି ଆପଣଙ୍କ କାମ ଥିଲା: {task}। କାମ କେତେ ଦୂର ହେଲା?"
+tell_bye = "ଧନ୍ୟବାଦ। କାମ କେତେ ଦୂର ହେଲା, ମୁଁ ପରେ ପଚାରିବି।"
+again = "କ୍ଷମା କରନ୍ତୁ, ବୁଝିପାରିଲି ନାହିଁ। କାମ ସରିଗଲା, ଅଧା ହୋଇଛି, ନା କେଉଁଠି ଅଟକିଛି?"
+why = "କାମ କେଉଁଥି ପାଇଁ ଅଟକିଛି?"
+done = "ଭଲ, ମୁଁ ଲେଖିନେଲି: କାମ ସରିଗଲା।"
+half = "ମୁଁ ଲେଖିନେଲି: ଅଧା କାମ ହୋଇଛି।"
+not_started = "ମୁଁ ଲେଖିନେଲି: କାମ ଏପର୍ଯ୍ୟନ୍ତ ଆରମ୍ଭ ହୋଇନାହିଁ।"
+stuck = "ମୁଁ ଲେଖିନେଲି ଯେ କାମ ଅଟକିଛି। ସୁପରଭାଇଜର ଏହା ଦେଖିପାରିବେ।"
+to_check = "ଆପଣ ଯାହା କହିଲେ, ସେମିତି ଲେଖିନେଲି। ସୁପରଭାଇଜର ଏହା ଦେଖିବେ।"
+offer_material = "ମ୍ୟାନେଜରଙ୍କୁ {what} ମାଗିବି କି?"
+material_asked = "ମୁଁ ମ୍ୟାନେଜରଙ୍କୁ ଜଣାଇଦେଲି: {what} ଦରକାର।"
+material_not_asked = "ଠିକ ଅଛି, ମୁଁ କିଛି ମାଗୁନାହିଁ।"
+no_calls = "ଠିକ ଅଛି, ଏହି ଲାଇନ ଆପଣଙ୍କୁ କାମ ବିଷୟରେ ଆଉ କଲ କରିବ ନାହିଁ।"
+
+[[answers]]
+says = "ହଁ, କାମ ସରିଗଲା।"
+english = "Yes, the work is done."
+is = "done"
+
+[[answers]]
+says = "ସବୁ ସାରିଦେଲି, ସଫା ବି କରିଦେଲି।"
+english = "I finished all of it and cleaned up too."
+is = "done"
+
+[[answers]]
+says = "କାମ କମ୍ପ୍ଲିଟ୍, ଆସି ଦେଖିନିଅନ୍ତୁ।"
+english = "The work is complete, come and look."
+is = "done"
+
+[[answers]]
+says = "ଅଧା ହୋଇଛି, ଅଧା ବାକି ଅଛି।"
+english = "Half is done, half is left."
+is = "half"
+
+[[answers]]
+says = "ଅଧା ହିଁ ହେଲା, ସିମେଣ୍ଟ ସରିଗଲା।"
+english = "Only half is done, the cement ran out."
+is = "half"
+
+[[answers]]
+says = "ବାଲି ସରିଗଲା, କାମ ବନ୍ଦ ଅଛି।"
+english = "The sand ran out, the work has stopped."
+is = "stuck"
+
+[[answers]]
+says = "ଇଲେକ୍ଟ୍ରିସିଆନ ଆସିନାହାନ୍ତି, ସେ ଆସିଲେ ଯାଇ କାମ ଆଗକୁ ଯିବ।"
+english = "The electrician has not come, the work can only go on when they come."
+is = "stuck"
+
+[[answers]]
+says = "ମିକ୍ସର ଖରାପ ହୋଇଯାଇଛି, ଚାଲୁନାହିଁ, ତେଣୁ କାମ ଅଟକିଛି।"
+english = "The mixer is broken and does not run, so the work is stuck."
+is = "stuck"
+
+[[answers]]
+says = "ଏଠି ତାର ଖୋଲା ପଡ଼ିଛି, କାହାକୁ କରେଣ୍ଟ ମାରିବ।"
+english = "A bare wire is lying here, somebody will get a shock."
+is = "danger"
+
+[[answers]]
+says = "ଏବେ ଯାଏଁ ଆରମ୍ଭ କରିନାହିଁ।"
+english = "I have not started yet."
+is = "not_started"
+
+[[answers]]
+says = "ସେଥିରେ ତ ହାତ ବି ଦେଇନାହିଁ, ସକାଳୁ ଅନ୍ୟ କାମ ଚାଲିଛି।"
+english = "I have not even touched it, I have been on other work since the morning."
+is = "not_started"
+
+[[answers]]
+says = "ଆଉ ଦଶ ବସ୍ତା ସିମେଣ୍ଟ ଦରକାର।"
+english = "I need ten more bags of cement."
+is = "material"
+
+[[answers]]
+says = "ହୁମ୍।"
+english = "Hm."
+is = "unclear"
+
+[[answers]]
+says = "ହଁ ହଁ, ଦେଖୁଛି।"
+english = "Yes, yes, I am seeing to it."
+is = "unclear"
+
+[[answers]]
+says = "ନା।"
+english = "No."
+is = "no"
+
+[[answers]]
+says = "ନା, ଥାଉ।"
+english = "No, leave it."
+is = "no"
+
+[[answers]]
+says = "ଦୟାକରି ମୋତେ ଆଉ ଫୋନ କରନ୍ତୁ ନାହିଁ।"
+english = "Please do not call me again."
+is = "no_calls"
+
+[[answers]]
+says = "ଆରେ, ବାରମ୍ବାର ଫୋନ କରନି, କାମ କରିବାକୁ ଦିଅ।"
+english = "Do not keep calling me, let me work."
+is = "no_calls"
+
+[[answers]]
+says = "ପ୍ରାୟ ସରିଗଲାଣି, ଟିକେ ବାକି ଅଛି।"
+english = "It is almost done, only a little is left."
+is = "half"
+trap = true
+
+[[answers]]
+says = "ହୋଇଯିବ, ହୋଇଯିବ, ଟେନସନ ନିଅନ୍ତୁ ନାହିଁ।"
+english = "It will be done, do not worry."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "ଆଜି ତ ହେଲା ନାହିଁ, କାଲି ଆରମ୍ଭ କରିବି।"
+english = "It was not done today, I will start tomorrow."
+is = "not_started"
+trap = true
+
+[[answers]]
+says = "ସରିଗଲା କି? ମୁଁ ଜାଣିନାହିଁ।"
+english = "Is it done? I do not know."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "ଆଉ ଜଣଙ୍କ କାମ ସରିଗଲା, ମୋର ଏବେ ବି ଚାଲିଛି।"
+english = "The other worker has finished theirs, mine is still going on."
+is = "half"
+trap = true

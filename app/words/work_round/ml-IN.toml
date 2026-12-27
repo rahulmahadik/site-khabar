@@ -1,0 +1,145 @@
+[say]
+give_read_back = "{worker}: {task}."
+give_replaces = "നേരത്തേ എഴുതിയിരുന്ന ജോലി: {task}. ഇനി അതിന് പകരം പുതിയ ജോലിയായിരിക്കും."
+give_confirm = "ഇത് സേവ് ചെയ്യട്ടേ?"
+give_saved = "സേവ് ചെയ്തു. തൊഴിലാളികൾ ഇത് അവരുടെ ഭാഷയിൽ കേൾക്കും."
+give_nothing = "ശരി, ഒന്നും സേവ് ചെയ്തിട്ടില്ല."
+give_nobody = "ഈ ജോലി ആർക്കാണ് കൊടുക്കേണ്ടത്?"
+give_which = "{name} എന്ന പേരിൽ ഒന്നിൽ കൂടുതൽ ആളുകളുണ്ട്. ആർക്കാണ് കൊടുക്കേണ്ടത്? മുഴുവൻ പേരോ ഐഡിയോ പറയൂ."
+give_unknown = "ഈ സൈറ്റിലെ തൊഴിലാളികളിൽ {name} എന്ന പേര് കണ്ടില്ല. ആരെയാണ് ഉദ്ദേശിച്ചത്?"
+give_number = "എത്രയെന്ന് ശരിക്ക് മനസ്സിലായില്ല. എണ്ണം ഒന്നുകൂടി പറയൂ."
+tell = "ഇന്ന് നിങ്ങളുടെ ജോലി: {task}."
+tell_and_ask = "ഇന്ന് നിങ്ങളുടെ ജോലി: {task}. ജോലി എവിടെ വരെയായി?"
+ask = "ഇന്ന് നിങ്ങൾക്ക് തന്ന ജോലി: {task}. ജോലി എവിടെ വരെയായി?"
+tell_bye = "നന്ദി. ജോലി എവിടെ വരെയായെന്ന് ഞാൻ പിന്നീട് ചോദിക്കാം."
+again = "ക്ഷമിക്കണം, മനസ്സിലായില്ല. ജോലി തീർന്നോ, പകുതിയായോ, അതോ എവിടെയെങ്കിലും മുടങ്ങിയോ?"
+why = "ജോലി മുടങ്ങാൻ കാരണം എന്താണ്?"
+done = "നല്ലത്, ഞാൻ എഴുതി: ജോലി തീർന്നു."
+half = "ഞാൻ എഴുതി: പകുതി ജോലി കഴിഞ്ഞു."
+not_started = "ഞാൻ എഴുതി: ജോലി ഇതുവരെ തുടങ്ങിയിട്ടില്ല."
+stuck = "ജോലി മുടങ്ങിയെന്ന് ഞാൻ എഴുതി. സൂപ്പർവൈസർ ഇത് കാണും."
+to_check = "നിങ്ങൾ പറഞ്ഞത് അതുപോലെ എഴുതിയിട്ടുണ്ട്. സൂപ്പർവൈസർ അത് നോക്കും."
+offer_material = "മാനേജരോട് {what} ചോദിക്കട്ടേ?"
+material_asked = "മാനേജരോട് പറഞ്ഞിട്ടുണ്ട്: {what} വേണം."
+material_not_asked = "ശരി, ഞാൻ ഒന്നും ചോദിക്കുന്നില്ല."
+no_calls = "ശരി, ഈ ലൈൻ ഇനി ജോലിക്കാര്യത്തിന് നിങ്ങളെ വിളിക്കില്ല."
+
+[[answers]]
+says = "അതെ, പണി കഴിഞ്ഞു."
+english = "Yes, the work is done."
+is = "done"
+
+[[answers]]
+says = "എല്ലാം തീർത്തു, വൃത്തിയാക്കുകയും ചെയ്തു."
+english = "I finished all of it and cleaned up too."
+is = "done"
+
+[[answers]]
+says = "പണി കംപ്ലീറ്റായി, വന്ന് നോക്കിക്കോ."
+english = "The work is complete, come and look."
+is = "done"
+
+[[answers]]
+says = "പകുതി കഴിഞ്ഞു, പകുതി ബാക്കിയുണ്ട്."
+english = "Half is done, half is left."
+is = "half"
+
+[[answers]]
+says = "പകുതിയേ ആയുള്ളൂ, സിമന്റ് തീർന്നു."
+english = "Only half is done, the cement ran out."
+is = "half"
+
+[[answers]]
+says = "മണൽ തീർന്നു, പണി നിന്നുപോയി."
+english = "The sand ran out, the work has stopped."
+is = "stuck"
+
+[[answers]]
+says = "ഇലക്ട്രീഷ്യനെ കാത്തിരിക്കുവാ, അവർ വന്നാലേ ബാക്കി പണി നടക്കൂ."
+english = "I am waiting for the electrician, the rest can only be done when they come."
+is = "stuck"
+
+[[answers]]
+says = "മിക്സർ കേടായി, ഓടുന്നേയില്ല, അതുകൊണ്ട് പണി മുടങ്ങി."
+english = "The mixer is broken and does not run, so the work is stuck."
+is = "stuck"
+
+[[answers]]
+says = "ഇവിടെ വയർ തുറന്നു കിടക്കുവാ, ആർക്കെങ്കിലും ഷോക്ക് അടിക്കും."
+english = "A bare wire is lying here, somebody will get a shock."
+is = "danger"
+
+[[answers]]
+says = "ഇതുവരെ തുടങ്ങിയിട്ടില്ല."
+english = "I have not started yet."
+is = "not_started"
+
+[[answers]]
+says = "അതിൽ കൈ വെച്ചിട്ടേയില്ല, രാവിലെ മുതൽ വേറെ പണിയാ."
+english = "I have not even touched it, I have been on other work since the morning."
+is = "not_started"
+
+[[answers]]
+says = "പത്ത് ചാക്ക് സിമന്റ് കൂടി വേണം."
+english = "I need ten more bags of cement."
+is = "material"
+
+[[answers]]
+says = "ഉം."
+english = "Hm."
+is = "unclear"
+
+[[answers]]
+says = "ആ ആ, നോക്കുന്നുണ്ട്."
+english = "Yes, yes, I am seeing to it."
+is = "unclear"
+
+[[answers]]
+says = "വേണ്ട."
+english = "No, I do not want that."
+is = "no"
+
+[[answers]]
+says = "വേണ്ട, വിട്ടേക്ക്."
+english = "No, leave it."
+is = "no"
+
+[[answers]]
+says = "ദയവായി എന്നെ ഇനി വിളിക്കരുത്."
+english = "Please do not call me any more."
+is = "no_calls"
+
+[[answers]]
+says = "എപ്പോഴും ഇങ്ങനെ വിളിക്കല്ലേ, പണിയെടുക്കാൻ സമ്മതിക്ക്."
+english = "Do not keep calling me like this, let me work."
+is = "no_calls"
+
+[[answers]]
+says = "ഏതാണ്ട് കഴിഞ്ഞു, കുറച്ചേ ബാക്കിയുള്ളൂ."
+english = "It is almost done, only a little is left."
+is = "half"
+trap = true
+
+[[answers]]
+says = "അതൊക്കെ ആയിക്കോളും, ടെൻഷൻ വേണ്ട."
+english = "It will be done, do not worry."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "ഇന്ന് നടന്നതേയില്ല, നാളെ തുടങ്ങാം."
+english = "It was not done at all today, I will start tomorrow."
+is = "not_started"
+trap = true
+
+[[answers]]
+says = "കഴിഞ്ഞോ? എനിക്കറിയില്ല."
+english = "Is it done? I do not know."
+is = "unclear"
+trap = true
+
+[[answers]]
+says = "മറ്റേയാളുടെ പണി കഴിഞ്ഞു, എന്റേത് ഇപ്പോഴും നടക്കുന്നു."
+english = "The other worker has finished theirs, mine is still going on."
+is = "half"
+trap = true
