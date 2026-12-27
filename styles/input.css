@@ -323,7 +323,7 @@
 }
 /* The buttons beside the name in a talk that fills the screen. */
 @utility talk-button {
-  @apply hidden min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-base font-semibold text-white talking:inline-flex;
+  @apply hidden min-h-11 shrink-0 items-center gap-[6px] rounded-full px-[12px] text-base font-semibold text-white talking:inline-flex;
 }
 /* Round buttons at the lower right, above the menu of a phone and above a button to save. */
 @utility corner {
@@ -515,14 +515,16 @@ body {
     }
     & #line > header {
       display: flex;
-      flex-direction: row;
+      flex-flow: row wrap;
       align-items: center;
-      gap: 0.5rem;
+      gap: 4px 8px;
       padding: 4px 12px;
       text-align: left;
     }
+    /* With very large letters the name and the red button take a second line. */
     & #line > header > :is(div, span) {
-      flex: 1;
+      min-width: 0;
+      flex: 1 1 48px;
     }
     /* 0px and not 0, so that the column never grows with the talk. */
     & #log {
@@ -628,8 +630,11 @@ body {
     }
     & .talk-start > div > div:last-child {
       width: 100%;
-      flex-wrap: nowrap;
       justify-content: space-between;
+    }
+    /* Beside the language in every phone, and under it with very large letters. */
+    & .talk-start > div > div:last-child > a {
+      max-width: calc(100% - 118px);
     }
     &:has(#log .self-end) :is(p.talk-start, .talk-start p),
     &:has(#talk[data-state="ended"]) :is(.talk-start, .talk-button) {
@@ -742,8 +747,12 @@ body {
       overflow: hidden;
       clip-path: inset(50%);
     }
-    &:has(input[name="words"]:focus) :is(#samples, #line > #noted, .talk-start, #line ~ #noted) {
+    &:has(input[name="words"]:focus) :is(#samples, #line #noted, .talk-start, #line ~ #noted) {
       display: none;
+    }
+    /* Held sideways a keyboard leaves very little. The field stays in sight, with the last words above it. */
+    &:has(input[name="words"]:focus) #log {
+      min-height: 56px;
     }
   }
 }

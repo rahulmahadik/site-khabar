@@ -59,6 +59,15 @@ def share(page):
     return page.locator("#log").bounding_box()["height"] / page.evaluate("innerHeight")
 
 
+def see(page, **seen):
+    """Only this part of the page can be seen, as with an open keyboard or after zooming in."""
+    page.evaluate("""(seen) => {
+      for (const name in seen) Object.defineProperty(visualViewport, name, { value: seen[name], configurable: true });
+      visualViewport.dispatchEvent(new Event("resize"));
+    }""", seen)
+    page.wait_for_timeout(100)
+
+
 @pytest.mark.parametrize("language", ["en", "hi"])
 def test_the_talk_has_the_room_in_every_size(talk, language):
     page = talk(language=language)
@@ -105,24 +114,29 @@ def test_a_keyboard_that_only_covers_the_page_leaves_the_talk_in_sight(talk):
     page = talk()
     tell(page, "advance")
     page.locator("#talk [name=words]").tap()
-    page.evaluate("""() => {
-      const seen = { height: 420, offsetTop: 60, scale: 1 };
-      for (const name in seen) Object.defineProperty(visualViewport, name, { value: seen[name], configurable: true });
-      visualViewport.dispatchEvent(new Event("resize"));
-    }""")
-    page.wait_for_timeout(100)
+    see(page, height=420, offsetTop=60, scale=1)
     log, row = page.locator("#log").bounding_box(), page.locator("#talk [data-mic]").bounding_box()
     assert page.locator("#line > header").bounding_box()["y"] >= 60 and row["y"] + row["height"] <= 480
     assert log["height"] >= 0.6 * 420
     last = page.locator("#log .bubble").last.bounding_box()
     assert last["y"] >= log["y"] and last["y"] + last["height"] <= log["y"] + log["height"] + 1
+    # Nobody reads the list while they type.
+    expect(page.locator("#noted")).to_be_hidden()
     # Zooming in also makes less of the page seen, and must not squeeze the talk.
-    page.evaluate("""() => {
-      for (const [name, value] of Object.entries({ height: 100, offsetTop: 0, scale: 3 })) Object.defineProperty(visualViewport, name, { value, configurable: true });
-      visualViewport.dispatchEvent(new Event("resize"));
-    }""")
-    page.wait_for_timeout(100)
+    see(page, height=140, offsetTop=0, scale=3)
     assert page.locator("#log").bounding_box()["height"] == log["height"]
+    # Turned while it is zoomed in, the talk takes the new height.
+    see(page, height=120, offsetTop=0, scale=3)
+    assert page.locator("body > div:has(#line)").bounding_box()["height"] == 360
+
+
+def test_a_keyboard_on_a_phone_held_sideways_leaves_the_field_and_the_last_words(talk):
+    page = talk((740, 360))
+    tell(page, "advance")
+    page.locator("#talk [name=words]").tap()
+    see(page, height=170, offsetTop=0, scale=1)
+    field, log = page.locator("#talk [name=words]").bounding_box(), page.locator("#log").bounding_box()
+    assert log["height"] >= 56 and log["y"] + log["height"] <= field["y"] and field["y"] + field["height"] <= 170
 
 
 def test_a_tap_on_a_ready_sentence_counts_on_a_low_screen(talk):
@@ -134,10 +148,17 @@ def test_a_tap_on_a_ready_sentence_counts_on_a_low_screen(talk):
     tell(page, "advance")
 
 
+@pytest.mark.parametrize("language", ["en", "hi"])
 @pytest.mark.parametrize("percent", [130, 200])
-def test_large_letters_leave_every_button_reachable(talk, percent):
-    page = talk((320, 640))
+def test_large_letters_leave_every_button_reachable(talk, percent, language):
+    page = talk((320, 640), language)
     page.evaluate("(size) => (document.documentElement.style.fontSize = size)", f"{percent}%")
+    for size in UPRIGHT:
+        page.set_viewport_size({"width": size[0], "height": size[1]})
+        page.wait_for_timeout(80)
+        for one in page.locator(".talk-start a, .talk-start select, #line > header a").all():
+            box = one.bounding_box()
+            assert box["x"] >= 0 and box["x"] + box["width"] <= size[0], (size, one.inner_text()[:20])
     tell(page, "advance")
     for size in [(320, 640), (390, 844), (740, 360)]:
         page.set_viewport_size({"width": size[0], "height": size[1]})

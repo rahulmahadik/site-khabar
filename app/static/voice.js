@@ -263,13 +263,15 @@
   // A keyboard covers the lower part of a page and does not make it smaller. The talk takes only what can be seen.
   const inSight = window.visualViewport;
   function fit() {
-    if (!inSight || inSight.scale > 1.01) return;
+    if (!inSight) return;
     const log = document.getElementById("log");
     const isAtTheEnd = log && log.scrollHeight - log.scrollTop - log.clientHeight < 4;
     const root = document.documentElement;
-    root.style.setProperty("--seen-top", `${inSight.offsetTop}px`);
-    root.style.setProperty("--seen-height", `${inSight.height}px`);
-    root.toggleAttribute("data-low", inSight.height < 480);
+    // Zooming in shows less of the page as well, and must not squeeze the talk.
+    const height = Math.round(inSight.height * inSight.scale);
+    if (inSight.scale < 1.01) root.style.setProperty("--seen-top", `${inSight.offsetTop}px`);
+    root.style.setProperty("--seen-height", `${height}px`);
+    root.toggleAttribute("data-low", height < 480);
     if (isAtTheEnd) log.scrollTop = log.scrollHeight;
   }
   for (const change of ["resize", "scroll"]) inSight?.addEventListener(change, fit);
