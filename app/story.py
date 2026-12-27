@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from sqlalchemy.exc import InvalidRequestError
 from sqlmodel import Session, delete
 
 from app import giving_work, rules, task_call
@@ -91,13 +92,20 @@ def save(session: Db, sarvam: Voice, who: Who, now: Now, pending: Annotated[str,
     tasks, day = read_pending(pending), rules.site_day(now)
     if not tasks:
         raise HTTPException(422, "Something in the form is not right")
+    if (worker := session.get(Worker, tasks[0].worker)) and worker.no_calls:
+        raise HTTPException(409, REASONS["no_calls"].rstrip("."))
     clear_the_morning(session, now)
     save_tasks(session, sarvam, who, day, tasks)
     task = lines_for(session, day)[tasks[0].worker]
-    if session.get(Worker, task.worker_id).no_calls:
-        raise HTTPException(409, REASONS["no_calls"].rstrip("."))
-    task_call.press(session, task, now, who, "demo")
-    return RedirectResponse(f"{ADDRESS}/{task.id}", 303)
+    address = f"{ADDRESS}/{task.id}"
+    try:
+        task_call.press(session, task, now, who, "demo")
+    except InvalidRequestError:
+        # A second yes at the same moment began the story again. That one counts.
+        session.rollback()
+        newest = lines_for(session, day).get(tasks[0].worker)
+        address = f"{ADDRESS}/{newest.id}" if newest else ADDRESS
+    return RedirectResponse(address, 303)
 
 
 @router.get("/{line_id:int}")

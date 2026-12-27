@@ -6,9 +6,10 @@ from html import unescape
 import pytest
 from fastapi.testclient import TestClient
 from playwright.sync_api import expect
+from sqlalchemy.exc import InvalidRequestError
 from sqlmodel import Session, select
 
-from app import round_words
+from app import round_words, story
 from app.languages import ENGLISH, HINDI, LANGUAGES, ways
 from app.models import PlanLine, TaskCall, Worker
 from app.public_demo import COOKIE
@@ -221,14 +222,34 @@ def test_the_answer_also_stands_on_the_real_list(demo):  # noqa: F811
 
 
 def test_whoever_wants_no_calls_is_not_called(demo):  # noqa: F811
+    in_the_call(demo)
     with Session(demo.app.state.engine) as session:
         worker = session.exec(select(Worker).where(Worker.name == "Ramesh Yadav")).one()
         worker.no_calls = True
         session.add(worker)
         session.commit()
+        before = sorted(session.exec(select(PlanLine.id)))
     assert demo.post(f"{ADDRESS}/yes", data={"pending": pending(demo.get(ADDRESS, params={"said": "true"}).text)}).status_code == 409
     with Session(demo.app.state.engine) as session:
-        assert session.exec(select(TaskCall).where(TaskCall.text == "Plaster the third floor")).first() is None
+        # What was there before is not lost either.
+        assert len(session.exec(select(TaskCall).where(TaskCall.text == "Plaster the third floor")).all()) == 1
+        assert sorted(session.exec(select(PlanLine.id))) == before
+
+
+def test_a_second_yes_at_the_same_moment_is_no_error(demo, monkeypatch):  # noqa: F811
+    """It takes away the call of the first one just before that is read again."""
+    kept, press, taps = pending(demo.get(ADDRESS, params={"said": "true"}).text), story.task_call.press, []
+
+    def pressed(session, *more):
+        taps.append(1)
+        if len(taps) == 1:
+            demo.post(f"{ADDRESS}/yes", data={"pending": kept}, follow_redirects=False)
+            raise InvalidRequestError("Could not refresh")
+        return press(session, *more)
+
+    monkeypatch.setattr(story.task_call, "press", pressed)
+    page = demo.post(f"{ADDRESS}/yes", data={"pending": kept})
+    assert page.status_code == 200 and 'value="pick_up"' in page.text and len(taps) == 2
 
 
 def test_only_the_demo_tells_the_story(client, demo):  # noqa: F811
