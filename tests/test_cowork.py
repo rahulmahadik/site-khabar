@@ -133,8 +133,9 @@ def test_only_a_post(client, ask):
 
 def test_today(told):
     today = told("today_on_site")
-    assert today["day"] == "2026-12-25"
-    assert (today["approved_workers"] > 0, today["attendance_given"], today["open_dangers"]) == (True, 0, 0)
+    assert today["day"] == "25 Dec 2026"
+    assert today["came_today"].startswith("0 people have attendance today")
+    assert int(today["not_told_yet"].split()[0]) > 0 and "0 dangers are open" in today["waiting"] and today["plan"].startswith("Today's plan has 8 lines. Done: 0.")
 
 
 def test_requests_have_no_sum_and_no_name(told, db):
@@ -144,7 +145,7 @@ def test_requests_have_no_sum_and_no_name(told, db):
     db.add(report(worker, topic="material", item="Sand", quantity="1 truck", status="approved"))
     db.commit()
     found = told("open_requests")
-    assert found["how_many"] == 2
+    assert (found["how_many"], found["by_kind"]) == (2, "1 Material, 1 Advance")
     first, second = found["requests"]
     assert "20 bags" in first["what"] and "(name left out)" in first["what"] and first["from_a"] == worker.trade
     assert (second["kind"], second["what"]) == ("Advance", "The console has the details")
@@ -195,8 +196,8 @@ def test_sales_without_the_buyers(told, db):
     db.add(Enquiry(**given, status="visit", visit_on=FRIDAY.date(), visit_at=690, questions=["secret words"]))
     db.commit()
     found = told("sales_enquiries")
-    assert found["enquiries"]["Visit booked"] == 1 and found["partners"][0] | {"visits": 0} == {"buyers": 1, "visits": 0, "bookings": 0, "name": "Example Homes"}
-    assert found["visits"][0] == {"day": "2026-12-25", "time": "11:30", "flat": "2 BHK", "over": False}
+    assert found["since_the_beginning"]["Visit booked"] == found["visits_booked_for_the_next_7_days"] == 1 and found["partners"][0] | {"visits": 0} == {"buyers": 1, "visits": 0, "bookings": 0, "name": "Example Homes"}
+    assert found["booked_visits"][0] == {"day": "25 Dec", "time": "11:30", "flat": "2 BHK", "day_is_over": False}
     for private in ("Meena", "0000100", "Secret", "secret"):
         assert private not in str(found)
 
