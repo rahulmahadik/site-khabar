@@ -1,10 +1,10 @@
 import re
 from contextlib import contextmanager
 
-from sqlalchemy import JSON, UniqueConstraint, event, inspect, null, text
+from sqlalchemy import JSON, String, UniqueConstraint, event, inspect, null, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.schema import CreateTable
-from sqlmodel import SQLModel, create_engine
+from sqlmodel import AutoString, SQLModel, create_engine
 
 from app import models  # noqa: F401
 
@@ -69,10 +69,13 @@ def match_columns(engine) -> None:
 def fill(connection, column) -> None:
     """An older version that did not know this column has left it empty in the records it wrote."""
     default = column.default
-    if default is None:
+    if default is not None:
+        value = default.arg(None) if default.is_callable else default.arg
+    elif isinstance(column.type, (JSON, String, AutoString)):
         value = [] if isinstance(column.type, JSON) else ""
     else:
-        value = default.arg(None) if default.is_callable else default.arg
+        # Nobody knows the right day or number.
+        return
     connection.execute(column.table.update().where(column.is_(null())).values({column.name: value}))
 
 

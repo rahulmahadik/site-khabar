@@ -1,9 +1,23 @@
 """An older version on the records of a newer one, and back again."""
 
+from datetime import datetime
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import JSON, Column, ForeignKey, Integer, MetaData, String, Table, UniqueConstraint, insert, inspect, select
+from sqlalchemy import (
+    JSON,
+    Column,
+    DateTime,
+    ForeignKey,
+    Integer,
+    MetaData,
+    String,
+    Table,
+    UniqueConstraint,
+    insert,
+    inspect,
+    select,
+)
 from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session
 
@@ -82,6 +96,15 @@ def test_an_older_version_starts_though_a_newer_one_left_something_open(start):
     engine, workers = start(Column("floor", Integer, nullable=False))
     write(engine, workers, name="Bimal", floor=2)
     assert [row["floor"] for row in everything(engine, workers)] == [None, 2]
+
+
+def test_a_day_that_nobody_can_know_stays_open(start):
+    def due():
+        return Column("due", DateTime, nullable=False)
+
+    write(*start(due()), name="Asha", due=datetime(2026, 12, 28, 8, 0))
+    write(*start(), name="Bimal")
+    assert [row["due"] for row in everything(*start(due()))] == [datetime(2026, 12, 28, 8, 0), None]
 
 
 def test_records_that_the_older_version_cannot_keep_apart_stay_as_they_are(start):
