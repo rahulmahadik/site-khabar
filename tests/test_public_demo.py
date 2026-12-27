@@ -194,6 +194,16 @@ def test_every_page_leads_to_the_start_page(site):
         assert "Show the tour" in page and "Leave the demo" not in page
 
 
+@pytest.mark.parametrize("first", ["/attendance", "/wages", "/issues", "/visitors", "/requests", "/today", "/try"])
+def test_the_first_press_works_whichever_page_came_first(site, first):
+    client = TestClient(site)
+    client.get(first)
+    ask = re.search(r'href="(/suppliers/ask/\d+)"', client.get("/requests").text)[1]
+    suppliers = re.findall(r'name="supplier" value="(\d+)"', client.get(ask).text)
+    page = client.post(ask, data={"supplier": suppliers[:3]})
+    assert page.url.path == ask and "?pick=" in page.text
+
+
 def test_a_link_to_a_record_that_is_not_here_leads_to_the_start_page(site):
     client = stranger(site)
     assert "live demo" in client.get("/calls/of-another-copy").text

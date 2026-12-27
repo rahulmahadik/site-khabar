@@ -8,7 +8,6 @@ import asyncio
 import copy
 import hashlib
 import os
-import re
 import secrets
 import sqlite3
 import sys
@@ -250,8 +249,8 @@ class PublicDemo:
             return await to_the_start()
         starts = path in STARTS or (request.method == "POST" and path not in AT_THE_DOOR)
         if (starts and not visitor) or (visitor and path == "/logout"):
-            if re.search(r"\d", path):
-                # What it belongs to was in a copy that is gone.
+            if path.startswith("/voice/calls/"):
+                # The call was in a copy that is gone.
                 return await to_the_start()
             opened = await self.open(visitor, address)
             if not opened and path != "/today":
