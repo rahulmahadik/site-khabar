@@ -26,6 +26,7 @@ from starlette.datastructures import MutableHeaders, State
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
 
+from app import ask
 from app.budget import Budget, Metered, Replies
 from app.call_log import CallLog
 from app.config import Settings
@@ -105,7 +106,9 @@ class PublicDemo:
         self.folder, self.clock = folder, clock
         self.settings = blank_settings()
         self.health = Health()
-        key = Settings().sarvam_api_key.get_secret_value()
+        given = Settings()
+        key = given.sarvam_api_key.get_secret_value()
+        self.settings.cowork_agent_id = given.cowork_agent_id
         self.sarvam = sarvam or Sarvam(key, health=self.health)
         self.budget, self.replies = Budget(spent), Replies()
         self.site = create_app(self.settings, demo=True)
@@ -158,6 +161,8 @@ class PublicDemo:
                 "last_page": None if visitor == "door" else "",
                 "tried": {},
                 "undo": {},
+                "asked_now": Counts(60, ask.IN_A_MINUTE),
+                "asked_today": Counts(24 * 3600, ask.IN_A_DAY),
                 "feedback_from": self.site.state.feedback_from,
             }
         )

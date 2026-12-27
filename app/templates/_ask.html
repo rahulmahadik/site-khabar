@@ -1,0 +1,15 @@
+{# The question box. The agent that answers is described in docs/helper.md. #}
+<section id="ask" class="panel mb-6 scroll-mt-6 overflow-hidden" aria-labelledby="ask-title">
+  <div class="px-5 pt-5">
+    <h2 id="ask-title" class="flex items-center gap-2 text-lg font-semibold"><span class="text-accent">{{ icon("message-circle-question-mark") }}</span>Ask Site Khabar</h2>
+    <p class="mt-1 text-sm text-muted">Ask how the site is doing or how something works, in your own language. It looks into the records and answers. It cannot change anything.</p>
+  </div>
+  {% if ask_is_on(request) %}
+  <div class="flex flex-wrap gap-2 px-5 pt-4">{% for question in questions %}<button type="button" data-say="{{ question }}" class="chip min-h-11 cursor-pointer text-left" lang="{{ request.state.reader.language | html_lang }}">{{ question }}</button>{% endfor %}</div>
+  <div id="log" class="px-5 pt-4" aria-live="polite"></div>
+  <template data-waiting><p data-pending aria-hidden="true" class="font-semibold"></p><p data-pending class="mt-2 flex items-center gap-2 text-sm text-muted"><span class="animate-spin">{{ icon("loader-circle") }}</span>Looking into the records</p></template>
+  {% set action, swap, longest_wait, typing, hang_up = "/ask", "innerHTML", 70000, "always", "" %}
+  {% include "_microphone.html" %}
+  <p class="border-t border-line px-5 py-3 text-sm text-muted">Someone is in danger now? Go to them, or call 112. This box sends no alarm.</p>
+  {% else %}<p class="note px-5 pt-3 pb-5 text-sm text-soft">It is not switched on here. The setup guide says how.</p>{% endif %}
+</section>

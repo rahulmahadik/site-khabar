@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
 {% block title %}Help, Site Khabar{% endblock %}
+{% block scripts %}{% if ask_is_on(request) %}<script src="{{ asset('voice.js') }}" defer></script>{% endif %}{% endblock %}
 {% block main %}
 {{ ui.header("Help", "Site Khabar is a voice AI agent for construction sites. These are short answers for the people who run one.") }}
+{% if request.state.can_edit %}{% include "_ask.html" %}{% endif %}
 <div class="cards">
   {% for title, name, answers in groups %}
   <section class="panel p-5"><h2 class="flex items-center gap-2 font-semibold"><span class="text-accent">{{ icon(name) }}</span>{{ title }}</h2>

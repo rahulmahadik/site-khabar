@@ -4,6 +4,7 @@
 {% block main %}
 {% call ui.header("Today on site", request.state.site.name ~ ", " ~ today.strftime("%A, %d %B %Y")) %}
 {% if request.state.can_edit %}<a href="/reports/new" class="button-quiet">{{ icon("mic") }}Speak a report</a>{% endif %}
+{% if ask_is_on(request) and request.state.can_edit %}<a href="/help#ask" class="button-quiet">{{ icon("message-circle-question-mark") }}Ask</a>{% endif %}
 <a href="/emergency" class="button-danger">{{ icon("siren") }}Emergency alert</a>
 {% endcall %}
 <p id="board-problem" role="alert" hidden class="notice-bad mb-4">Not connected. What you see may be old. Trying again every few seconds.</p>

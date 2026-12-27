@@ -13,6 +13,7 @@ from starlette.exceptions import HTTPException
 from app import (
     answers,
     api_docs,
+    ask,
     attendance,
     audit,
     auth,
@@ -100,6 +101,7 @@ ROUTED = (
     settings_page,
     logins,
     help,
+    ask,
     api_docs,
     workers,
     leaving,
@@ -242,6 +244,7 @@ def create_app(
     app.state.tried = {}
     app.state.undo = {}
     app.state.feedback_from = Counts(feedback.AN_HOUR, feedback.FROM_ONE_ADDRESS)
+    app.state.asked_now, app.state.asked_today = Counts(60, ask.IN_A_MINUTE), Counts(24 * 3600, ask.IN_A_DAY)
     app.state.cowork_asked = Counts(60, cowork.IN_A_MINUTE)
     app.state.cowork_wrong = Counts(60, cowork.WRONG_IN_A_MINUTE)
     templates.env.globals["undo_offer"] = undo.on_offer

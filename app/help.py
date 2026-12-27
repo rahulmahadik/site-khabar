@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Request
 
 from app.auth import signed_in
+from app.languages import HINDI
 from app.templating import templates
 
 router = APIRouter(prefix="/help", dependencies=[Depends(signed_in)])
@@ -20,6 +21,7 @@ HELP = [
         ("Start with Today", "Danger first, then reports to check, then issues and requests that need someone."),
         ("Look at To check", "These came from another phone or from someone new. Approve what is true. Nothing here counts before that."),
         ("Write tomorrow's plan", "One line for each worker. They hear it when they ask what their work is, and can say when it is done."),
+        ("Ask when you are not sure", "At the top of this page. It answers questions about the site and the app in your language, and says what it looked at."),
         ("Speak the daily report", "Up to 2 minutes: work done, people and what is stuck. Check it, then save it."),
     ]),
     ("Money", "wallet", [
@@ -37,6 +39,13 @@ HELP = [
 ]
 
 
+# To tap under Ask Site Khabar, in English and in Hindi.
+QUESTIONS = {
+    False: ["Who has not come today?", "What is waiting for me?", "Is there enough cement?", "How do I add a worker?"],
+    True: ["आज कौन नहीं आया?", "मेरे लिए क्या बाकी है?", "क्या सीमेंट काफ़ी है?", "मज़दूर कैसे जोड़ें?"],
+}
+
+
 @router.get("")
 def help_page(request: Request):
-    return templates.TemplateResponse(request, "help.html", {"groups": HELP})
+    return templates.TemplateResponse(request, "help.html", {"groups": HELP, "questions": QUESTIONS[request.state.reader.language == HINDI]})

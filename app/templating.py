@@ -115,6 +115,11 @@ def is_here(current: str, path: str) -> bool:
     return current == path or (path != "/" and current.startswith(f"{path}/"))
 
 
+def ask_is_on(request: Request) -> bool:
+    state = request.app.state
+    return bool(state.settings.cowork_agent_id) and state.sarvam.ready
+
+
 def today_at(request: Request) -> str:
     """In the demo the main address is always the start page."""
     return "/today" if request.app.state.demo else "/"
@@ -189,4 +194,5 @@ templates.env.globals.update(
     ready_to_say=samples.to_say,
     icon=icon,
     line=say,
+    ask_is_on=ask_is_on,
 )

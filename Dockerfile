@@ -6,6 +6,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_PYTHON_DOWNLOADS=never PATH=
 COPY pyproject.toml uv.lock ./
 RUN --mount=from=uv,source=/uv,target=/bin/uv uv sync --locked --no-dev --no-cache --compile-bytecode
 COPY app app
+COPY docs/*.md docs/
 RUN python -m compileall -q app \
     && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin khabar \
     && install -d -o khabar -g khabar -m 700 /data /backups

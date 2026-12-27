@@ -1,0 +1,21 @@
+{% import "_ui.html" as ui with context %}
+<div data-clips="[]" data-read>
+  {% if question %}<p class="font-semibold break-words" lang="{{ asked_in | html_lang }}">{{ question }}</p>{% endif %}
+  {% if danger %}<p class="notice-bad mt-2 text-base font-semibold" role="alert" lang="{{ asked_in | html_lang }}">{{ danger }}</p>
+  <p class="mt-2 flex flex-wrap gap-2"><a href="tel:112" class="button-danger">{{ icon("phone") }}Call 112</a><a href="/emergency" class="button-quiet">Emergency alert</a></p>{% endif %}
+  {% if lines %}
+  <div class="mt-2 grid gap-1.5 break-words" lang="{{ asked_in | html_lang }}">{% for line in lines %}<p {% if line.step %}class="flex gap-2"{% endif %}>{% if line.step %}<span aria-hidden="true" class="text-accent">•</span><span class="min-w-0">{% endif %}{% for text, path in line.pieces %}{% if path %} <a href="{{ path }}" class="link">{{ text }}</a>{% else %}{{ text }}{% endif %}{% endfor %}{% if line.step %}</span>{% endif %}</p>{% endfor %}</div>
+  {% elif problem %}
+  <div class="notice-warn {{ 'mt-2' if question }}" role="status">
+    {% if problem == "unsure" %}<p>The answer had a number that is not in the records, so it is not shown. Look for yourself:</p>
+    {% elif problem == "silent" %}<p>I could not hear anything. Tap the button and speak again.</p>
+    {% elif problem == "often" %}<p>There were many questions just now. Try again in a minute.</p>
+    {% elif problem == "limit" %}<p>The free questions of this demo are used up for now. The pages have the same answers:</p>
+    {% elif problem == "off" %}<p>It is not switched on here. The setup guide says how.</p>
+    {% else %}<p>The answer takes too long just now. Try again in a moment. The pages have it too:</p>{% endif %}
+    {% if problem in ("limit", "slow") %}<p class="mt-1 flex flex-wrap gap-x-4">{% for path, name in [(today_at(request), "Today"), ("/attendance", "Attendance"), ("/requests", "Requests"), ("/stock", "Stock")] %}<a href="{{ path }}" class="link inline-flex min-h-11 items-center">{{ name }}</a>{% endfor %}</p>{% endif %}
+  </div>
+  {% endif %}
+  {% if not_marked %}<details class="mt-3 text-sm"><summary class="cursor-pointer font-medium">{{ not_marked | length }} without attendance today</summary><p class="mt-1 text-soft">{{ ui.people(not_marked, 30) }}</p><p class="mt-1 text-xs text-muted">This list comes from your own records. The names were not sent to the assistant.</p></details>{% endif %}
+  {% if looked is defined %}<p class="mt-3 text-sm text-muted">{% if looked %}<span>Looked at:</span> {% for name, path in looked %}<a href="{{ today_at(request) if path == "/today" else path }}" class="link">{{ name }}</a>{{ ", " if not loop.last }}{% endfor %} <span>at {{ now.strftime("%H:%M") }}</span>{% else %}It did not look into the records for this.{% endif %}</p>{% endif %}
+</div>

@@ -1,5 +1,6 @@
 import re
 import time
+from contextlib import contextmanager
 from datetime import datetime
 from shutil import copy
 from uuid import uuid4
@@ -8,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
+from app.ask import LOOK_FIRST
 from app.config import SITE_TIMEZONE, Settings
 from app.db import make_engine
 from app.deps import site_now
@@ -56,6 +58,8 @@ class FakeSarvam:
         self.same = None
         self.samples = []
         self.cannot_copy = set()
+        # What the managed agent looks up, what it answers one after the other, and what it was asked and told.
+        self.looks, self.answers, self.asked, self.told, self.deleted = [], [], [], [], 0
 
     def _step(self, name):
         self.calls.append(name)
@@ -129,6 +133,26 @@ class FakeSarvam:
         self._step("speak")
         self.spoken = (text, language)
         return ["UklGRg=="]
+
+    @contextmanager
+    def agent(self, agent_id, use, afterwards=lambda task: task()):
+        self._step("agent")
+        try:
+            self._use = use
+            yield self
+        finally:
+            afterwards(self._delete)
+
+    def _delete(self):
+        self.deleted += 1
+
+    def ask(self, words):
+        self.asked.append(words)
+        self.told += [self._use(name, given) for name, given in self.looks]
+        self.looks = []
+        # Asked to look first, it says the same again, unless the test has another answer.
+        self.answer = self.answers.pop(0) if self.answers or words != LOOK_FIRST else self.answer
+        return self.answer
 
     def speak_as(self, sample, text, language):
         self._step("speak_as")

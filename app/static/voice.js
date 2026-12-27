@@ -241,13 +241,15 @@
     sendWords(first);
   });
 
-  document.addEventListener("htmx:afterSwap", () => {
+  document.addEventListener("htmx:afterSwap", (event) => {
     const log = document.getElementById("log");
     if (!log) return;
     log.scrollTop = log.scrollHeight;
     const reply = lastReply();
     if (reply !== heard) stopWaiting();
     if (!reply) {
+      // Another part of the page was new, and the answer is still on its way.
+      if (event.detail.target !== log) return;
       part("mic").disabled = false;
       return status("ready");
     }
@@ -266,7 +268,7 @@
       keepReady(reply);
       return fetchVoice(reply, ended);
     }
-    const rest = ended ? "ended" : "limit" in reply.dataset ? "limit" : clips.length ? "ready" : "silent";
+    const rest = ended ? "ended" : "limit" in reply.dataset ? "limit" : clips.length || "read" in reply.dataset ? "ready" : "silent";
     status(rest);
     if (form().elements.words) form().elements.words.value = "";
     part("replay").hidden = !clips.length;

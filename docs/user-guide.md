@@ -55,6 +55,21 @@ If the worker says that it was a mistake, it goes away by itself. **Issues** kee
 
 **If something is down**, a yellow message at the top of every page says what still works. Fill in attendance by hand under **Attendance** until it goes away by itself. What was saved before is safe.
 
+### Ask Site Khabar
+
+![An answer under Ask Site Khabar, with what it looked at](images/ask.webp)
+
+Choose **Ask** on Today, or open **Help**. Type or speak a question in any of the languages, or tap a ready one:
+
+- Who has not come today?
+- What is waiting for me?
+- Is there enough cement?
+- How do I add a worker?
+
+It looks into the records or the guides and answers in the language of the question. Under each answer stands what it looked at, with a link. It cannot change, approve, order or call. It tells you the page where you can.
+
+It is not given the names of your workers, so for "who" it gives the number, and the app adds the names from your own records below.
+
 ### Answer requests
 
 ![A request for an advance with buttons to approve or refuse](images/requests.webp)
@@ -93,7 +108,9 @@ To record money you paid, open the worker under **Workers** and use **Record a p
 
 ### Add people and sites
 
-Add workers under **Workers**, or let them register by calling. A worker who registered by voice is **Waiting for approval**. Until the manager chooses **Approve**, everything they tell goes to **To check** and counts nowhere. **Refuse** takes them off the list.
+Open **Workers** and choose **Add worker**. Type the name, the phone number, the language and the daily wage, then choose **Save**. The app gives the next free employee ID by itself.
+
+Workers can also register by calling. A worker who registered by voice is **Waiting for approval**. Until the manager chooses **Approve**, everything they tell goes to **To check** and counts nowhere. **Refuse** takes them off the list.
 
 **Phone numbers can be from any country.** Type +, then the country code, then the number. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the agent knows who is calling, and the language you choose is the one it speaks with them.
 
