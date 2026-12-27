@@ -16,8 +16,8 @@ from app.budget import LimitReached
 from app.languages import LANGUAGES, say_date, say_time
 from app.models import Campaign, Enquiry, SalesProject, SalesTalk
 from app.sarvam import Sarvam, SarvamUnavailable
-from app.spoken_numbers import digit_runs
 from app.site_words import only_a_filler, plain_no, plain_words, plain_yes
+from app.spoken_numbers import digit_runs
 from app.supplier_talk import day_said
 from app.topics import DayWord, Shape
 

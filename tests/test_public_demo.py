@@ -257,6 +257,7 @@ def test_one_address_cannot_take_everything(site, monkeypatch):
     client = stranger(site)
     assert client.post("/logout").status_code == 503
     assert [client.get("/health").status_code for _ in range(8)][-1] == 429
+    assert client.head("/today").status_code == 429
     assert stranger(site, "203.0.113.2").get("/").status_code == 200
 
 

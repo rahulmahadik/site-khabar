@@ -101,6 +101,78 @@ async def read_body(request: Request, most: int) -> bytes:
     return bytes(body)
 
 
+class Visit:
+    """One request to the demo, and what is sent back."""
+
+    def __init__(self, demo: PublicDemo, scope, receive, send):
+        self.demo, self.receive, self.send = demo, receive, send
+        self.request = Request(scope, receive)
+        self.path = self.request.url.path
+        self.is_app = self.path.startswith("/api/")
+        asked_for = self.request.cookies.get(COOKIE, "")
+        self.visitor = asked_for if asked_for in demo.copies else ""
+        self.is_gone, self.opened = bool(asked_for) and not self.visitor, ""
+        scope["state"] = {"copy_is_gone": self.is_gone}
+        self.scope = scope | {"method": "GET"} if scope["method"] == "HEAD" else scope
+
+    @property
+    def needs_a_copy(self) -> bool:
+        starts = self.path in STARTS or (self.request.method == "POST" and self.path not in AT_THE_DOOR)
+        return bool((starts and not self.visitor) or (self.visitor and self.path == "/logout"))
+
+    async def answer(self, app) -> None:
+        """A finished response is a small app too."""
+        await app(self.scope, self.receive, self.send_marked)
+
+    async def send_marked(self, message) -> None:
+        if message["type"] == "http.response.start":
+            headers = MutableHeaders(scope=message)
+            # A page has to be allowed to be read for this to be seen, so there is no robots.txt.
+            headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
+            if self.opened:
+                secure = "; Secure" if self.scope["scheme"] == "https" else ""
+                headers.append("Set-Cookie", f"{COOKIE}={self.opened}; Path=/; Max-Age={COOKIE_SECONDS}; HttpOnly; SameSite=Lax{secure}")
+            elif self.is_gone and self.path == "/":
+                headers.append("Set-Cookie", f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")
+        await self.send(message)
+
+    async def to_the_start(self) -> None:
+        if self.is_app:
+            return await self.answer(JSONResponse({"detail": "This copy of the demo is gone"}, 410))
+        back = {"HX-Redirect": "/"} if "hx-request" in self.request.headers else {}
+        await self.answer(RedirectResponse("/", 200 if back else 303, back))
+
+    async def refuse(self, title: str, advice: str, status: int) -> None:
+        if self.is_app:
+            return await self.answer(JSONResponse({"detail": f"{title}. {advice}"}, status))
+        self.request.scope["app"] = self.demo.door.app
+        page = {"title": title, "advice": advice}
+        await self.answer(templates.TemplateResponse(self.request, "error.html", page, status_code=status))
+
+    async def show(self, app: FastAPI, body: bytes) -> None:
+        """A page of their copy. The body was read already, so the app is given it once more."""
+        given = is_missing = False
+
+        async def receive_again():
+            nonlocal given
+            if given:
+                return await self.receive()
+            given = True
+            return {"type": "http.request", "body": body, "more_body": False}
+
+        async def send_unless_missing(message):
+            """A link to something that is not in this copy leads to the start page, not to an error."""
+            nonlocal is_missing
+            if message["type"] == "http.response.start":
+                is_missing = message["status"] == 404 and not self.is_app
+            if not is_missing:
+                await self.send_marked(message)
+
+        await app(self.scope, receive_again, send_unless_missing)
+        if is_missing:
+            await self.to_the_start()
+
+
 class PublicDemo:
     def __init__(self, folder: Path, spent: Path, sarvam=None, clock=monotonic):
         self.folder, self.clock = folder, clock
@@ -202,92 +274,36 @@ class PublicDemo:
             return await self.live(receive, send)
         if scope["type"] != "http":
             return None
-        request = Request(scope, receive)
-        asked_for = request.cookies.get(COOKIE, "")
-        visitor = asked_for if asked_for in self.copies else ""
-        is_gone, opened = bool(asked_for) and not visitor, ""
-        scope["state"] = {"copy_is_gone": is_gone}
-        if scope["method"] == "HEAD":
-            scope = scope | {"method": "GET"}
-
-        async def send_marked(message):
-            if message["type"] == "http.response.start":
-                headers = MutableHeaders(scope=message)
-                # A page has to be allowed to be read for this to be seen, so there is no robots.txt.
-                headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
-                if opened:
-                    secure = "; Secure" if scope["scheme"] == "https" else ""
-                    headers.append("Set-Cookie", f"{COOKIE}={opened}; Path=/; Max-Age={COOKIE_SECONDS}; HttpOnly; SameSite=Lax{secure}")
-                elif is_gone and path == "/":
-                    headers.append("Set-Cookie", f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")
-            await send(message)
-
-        async def to_the_start():
-            if is_app:
-                return await JSONResponse({"detail": "This copy of the demo is gone"}, 410)(scope, receive, send_marked)
-            back = {"HX-Redirect": "/"} if "hx-request" in request.headers else {}
-            await RedirectResponse("/", 200 if back else 303, back)(scope, receive, send_marked)
-
-        async def refuse(title: str, advice: str, status: int):
-            if is_app:
-                return await JSONResponse({"detail": f"{title}. {advice}"}, status)(scope, receive, send_marked)
-            scope["app"] = self.door.app
-            page = {"title": title, "advice": advice}
-            response = templates.TemplateResponse(request, "error.html", page, status_code=status)
-            await response(scope, receive, send_marked)
-
-        path, address = request.url.path, self.address_of(request)
-        is_app = path.startswith("/api/")
+        visit = Visit(self, scope, receive, send)
+        request, path, address = visit.request, visit.path, self.address_of(visit.request)
         if path.startswith("/static/"):
-            return await self.door.app(scope, receive, send_marked)
+            return await visit.answer(self.door.app)
         if is_closed(request):
-            return await PlainTextResponse("Not part of the demo", 404)(scope, receive, send_marked)
+            return await visit.answer(PlainTextResponse("Not part of the demo", 404))
         if self.requests.is_too_many(address, self.clock()):
-            return await refuse(*BUSY, 429)
+            return await visit.refuse(*BUSY, 429)
         try:
             body = await read_body(request, most_bytes(path))
         except TooBig:
-            return await refuse("That is too big", "The demo takes a recording of up to 2 minutes or a photo of up to 3 MB.", 413)
+            return await visit.refuse("That is too big", "The demo takes a recording of up to 2 minutes or a photo of up to 3 MB.", 413)
         except TimeoutError:
-            return await refuse("That did not work", "The connection was too slow. Try again.", 408)
-        if is_gone and path not in ("/", *APP_BEGINS):
-            return await to_the_start()
-        starts = path in STARTS or (request.method == "POST" and path not in AT_THE_DOOR)
-        if (starts and not visitor) or (visitor and path == "/logout"):
+            return await visit.refuse("That did not work", "The connection was too slow. Try again.", 408)
+        if visit.is_gone and path not in ("/", *APP_BEGINS):
+            return await visit.to_the_start()
+        if visit.needs_a_copy:
             if path.startswith("/voice/calls/"):
                 # The call was in a copy that is gone.
-                return await to_the_start()
-            opened = await self.open(visitor, address)
-            if not opened and path != "/today":
-                return await refuse(*BUSY, 503)
-        theirs = self.copies.get(opened or visitor, self.door)
+                return await visit.to_the_start()
+            visit.opened = await self.open(visit.visitor, address)
+            if not visit.opened and path != "/today":
+                return await visit.refuse(*BUSY, 503)
+        theirs = self.copies.get(visit.opened or visit.visitor, self.door)
         # An open page looks for news by itself, which is not a person using it.
         if path != "/live":
             theirs.used_at = self.clock()
         if request.method == "POST" and path != "/logout" and theirs.file.stat().st_size > MAX_RECORDS:
-            return await refuse("Your copy is full", "Go back to the start page and choose Start fresh.", 413)
-        given = False
-
-        async def receive_again():
-            nonlocal given
-            if given:
-                return await receive()
-            given = True
-            return {"type": "http.request", "body": body, "more_body": False}
-
-        is_missing = False
-
-        async def send_unless_missing(message):
-            """A link to something that is not in this copy leads to the start page, not to an error."""
-            nonlocal is_missing
-            if message["type"] == "http.response.start":
-                is_missing = message["status"] == 404 and not is_app
-            if not is_missing:
-                await send_marked(message)
-
-        await theirs.app(scope, receive_again, send_unless_missing)
-        if is_missing:
-            await to_the_start()
+            return await visit.refuse("Your copy is full", "Go back to the start page and choose Start fresh.", 413)
+        await visit.show(theirs.app, body)
 
     async def keep_clean(self) -> None:
         while True:

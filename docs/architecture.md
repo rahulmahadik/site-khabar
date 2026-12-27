@@ -114,7 +114,13 @@ If the app does not know the number, it asks for an employee ID before anything 
 
 | File | What it holds |
 | --- | --- |
-| `app/conversation.py` | What the agent says and does in a call |
+| `app/conversation.py` | One turn of a call, from the words to the reply |
+| `app/greeting.py`, `app/who_is_talking.py` | The hello with the news, and who the caller is |
+| `app/sorting.py`, `app/parts.py` | What was said, and one part for each thing in it |
+| `app/filling.py`, `app/day_reports.py`, `app/earlier.py` | One record out of what was told, and changes to what is saved |
+| `app/own_questions.py` | A worker's questions about pay, work and their own records |
+| `app/noting.py`, `app/danger_talk.py` | The notes until the last yes, and the one question that does not wait |
+| `app/from_outside.py` | The talk with a caller who is not on the list |
 | `app/tools.py`, `app/hooks.py` | The same rules for a phone agent |
 | `app/agent_input.py` | Reads what the phone agent sends, and never guesses |
 | `app/rules.py` | Dates and wages |

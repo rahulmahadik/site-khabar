@@ -208,6 +208,12 @@ uv run --with pytest-cov pytest --cov=app --cov-branch
 
 There are more than 3,300 automated tests. They use a stand-in for Sarvam, so they need no key and cost nothing. The ones for phone screens open the pages in Chrome, and are left out if Chrome is not installed. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
 
+Ruff checks the code for unused names, common mistakes and the order of imports. GitHub runs the same check:
+
+```sh
+uv run ruff check
+```
+
 ## Change the words
 
 - Each language is one file in `app/words/languages`. Adding a file adds a language, if Bulbul can speak it. Then run `uv run python -m app.spoken_clips` to record its two lines for when speech fails.

@@ -785,38 +785,58 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam
     turn = Turn(id=body.draft_id, call_id=call.id, done=True)
     conversation = Conversation(session, sarvam, call, turn, now)
     waiting = waiting_for_yes(call)
-    if call.roll_call and not waiting:
-        return answer("ask", conversation.say("alert_again"))
-    if call.asked_by_manager and body.answer and not waiting:
-        # The agent took the answer to the manager's question for a yes or no of its own.
-        call_back.answered_in(session, call, SITE_WORDS[body.answer][call.language][0])
-        session.commit()
-        return answer("done", f"{conversation.say('back_noted')} {conversation.say('ask_topic')}")
-    if call.worker_id is None and not waiting and body.answer and conversation.guest["tour"]:
-        practises = conversation.practises
-        reply = conversation.help_to_practise() if practises else conversation.say_yes_on_tour() if body.answer == "yes" else conversation.say_no_on_tour()
-        session.add(call)
-        session.commit()
-        return answer(conversation.outcome, reply)
-    if call.worker_id is None and not waiting:
-        # There is nothing to say yes to, so this answers "anything else?" or comes after the end.
-        return answer("ask", conversation.say("ask_topic")) if body.answer == "yes" else sum_up(session, call, now)
-    if call.worker_id is None and body.draft_id and body.draft_id != waiting:
-        # They said more after this question, so the yes may not be about what is noted now.
-        return answer("confirm", open_question(call), waiting)
-    if not waiting or (body.draft_id and body.draft_id != waiting):
+    if not waiting:
+        return no_question_open(session, call, conversation, body.answer, now)
+    if body.draft_id and body.draft_id != waiting:
+        if call.worker_id is None:
+            # They said more after this question, so the yes may not be about what is noted now.
+            return answer("confirm", open_question(call), waiting)
         return answer("not_saved", conversation.say("dropped"))
     if not body.answer or not body.draft_id:
         # Without a clear answer to a known question, the question is asked again.
         return unclear_answer(session, call, conversation)
-    if body.answer == "no":
-        with within(ANSWER_WITHIN):
-            reply = say_no(conversation)
-        call.last_line, call.last_at = reply, utc_now()
+    return take_no(session, call, conversation) if body.answer == "no" else take_yes(session, call, conversation, turn)
+
+
+def no_question_open(session: Session, call: Call, conversation: Conversation, given: str, now: datetime) -> dict:
+    """A yes or no without a question of its own. It can still be meant for something else."""
+    if call.roll_call:
+        return answer("ask", conversation.say("alert_again"))
+    if call.asked_by_manager and given:
+        # The agent took the answer to the manager's question for a yes or no of its own.
+        call_back.answered_in(session, call, SITE_WORDS[given][call.language][0])
+        session.commit()
+        return answer("done", f"{conversation.say('back_noted')} {conversation.say('ask_topic')}")
+    if call.worker_id is not None:
+        return answer("not_saved", conversation.say("dropped"))
+    if given and conversation.guest["tour"]:
+        practises = conversation.practises
+        reply = conversation.help_to_practise() if practises else conversation.say_yes_on_tour() if given == "yes" else conversation.say_no_on_tour()
         session.add(call)
         session.commit()
-        return answer("confirm" if waiting_for_yes(call) else conversation.settled or "not_saved", reply, waiting_for_yes(call))
-    whose = not call.danger and call.draft["topic"] == "other"
+        return answer(conversation.outcome, reply)
+    # There is nothing to say yes to, so this answers "anything else?" or comes after the end.
+    return answer("ask", conversation.say("ask_topic")) if given == "yes" else sum_up(session, call, now)
+
+
+def take_no(session: Session, call: Call, conversation: Conversation) -> dict:
+    with within(ANSWER_WITHIN):
+        reply = say_no(conversation)
+    call.last_line, call.last_at = reply, utc_now()
+    session.add(call)
+    session.commit()
+    return answer("confirm" if waiting_for_yes(call) else conversation.settled or "not_saved", reply, waiting_for_yes(call))
+
+
+def say_no(conversation: Conversation) -> str:
+    call = conversation.call
+    if call.danger:
+        return conversation.take_alert_back()
+    return conversation.not_right_yet(is_no=True) if call.draft["topic"] == "all" else conversation.drop()
+
+
+def take_yes(session: Session, call: Call, conversation: Conversation, turn: Turn) -> dict:
+    draft_id, whose = turn.id, not call.danger and call.draft["topic"] == "other"
     turn.status = "identified" if whose else "saved"
     session.add(turn)
     try:
@@ -824,8 +844,8 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam
     except IntegrityError:
         # The same yes came twice at once, and the other one has saved it.
         session.rollback()
-        saved = session.get(Turn, body.draft_id)
-        return answer(saved.status, saved.reply, body.draft_id, waiting_for_yes(call))
+        saved = session.get(Turn, draft_id)
+        return answer(saved.status, saved.reply, draft_id, waiting_for_yes(call))
     with within(ANSWER_WITHIN), session.no_autoflush:
         if call.danger:
             turn.reply = conversation.send_alert()
@@ -839,14 +859,7 @@ def confirm(body: Annotated[ConfirmBody, sent(ConfirmBody)], session: Db, sarvam
     call.last_line, call.last_at = turn.reply, utc_now()
     session.add_all([call, turn])
     session.commit()
-    return answer(turn.status, turn.reply, body.draft_id, waiting_for_yes(call))
-
-
-def say_no(conversation: Conversation) -> str:
-    call = conversation.call
-    if call.danger:
-        return conversation.take_alert_back()
-    return conversation.not_right_yet(is_no=True) if call.draft["topic"] == "all" else conversation.drop()
+    return answer(turn.status, turn.reply, draft_id, waiting_for_yes(call))
 
 
 def unclear_answer(session: Session, call: Call, conversation: Conversation) -> dict:

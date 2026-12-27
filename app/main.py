@@ -11,6 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 
 from app import (
+    adverts,
     answers,
     api_docs,
     ask,
@@ -36,15 +37,14 @@ from app import (
     morning,
     notices,
     own_voice,
+    papers,
+    partners,
     phone_app,
     plan,
     printing,
     reports,
     requests,
     review,
-    papers,
-    partners,
-    adverts,
     sales,
     search,
     settings_page,

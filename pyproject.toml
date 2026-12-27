@@ -23,6 +23,7 @@ dev = [
     "httpx2>=2.18.2",
     "playwright>=1.66.1",
     "pytest>=9.2.0",
+    "ruff>=0.17.8",
 ]
 
 [tool.uv]
@@ -31,3 +32,10 @@ package = false
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+# Long lines are fine here. This is only the width at which a list of imports is folded.
+line-length = 130
+
+[tool.ruff.lint]
+select = ["E9", "F", "B", "I", "UP"]

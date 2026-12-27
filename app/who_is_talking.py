@@ -1,0 +1,194 @@
+"""Who is talking: the welcome, the PIN on another phone, a new worker, and a report for a coworker."""
+
+from app import callers, identity, pins, records
+from app import parts as parts_of
+from app.about_line import SAFETY_QUESTION, TOUR_QUESTION
+from app.from_outside import are_alike
+from app.greeting import ask_if_safe
+from app.languages import names_a_danger, supported
+from app.models import Worker
+from app.notices import news_for
+from app.noting import LIKELY, MAX_MISSES, SURE, UNCLEAR_TWICE, id_after, in_own_words
+from app.site_words import nothing_more
+from app.spoken_numbers import digit_runs, one_by_one, spoken_id
+from app.topics import IdentityShape, instructions
+
+CANCEL_QUESTION = {
+    "type": "noul",
+    "instructions": "Does the worker want to cancel instead of answering the question?",
+}
+
+
+class WhoIsTalking:
+    """The part of a conversation that settles who the caller is, and whose report it is."""
+
+    def now_talking_to(self, worker: Worker) -> str:
+        self.worker, self.call.worker_id = worker, worker.id
+        self.settled = "identified"
+        told = callers.now_known(self.session, self.call)
+        if self.call.source == "phone" and not self.call.switched_language:
+            self.call.language = supported(worker.language)
+        self.clear()
+        if told:
+            self.ask_about(told)
+        if worker.phone == self.call.phone:
+            return ("" if told else ask_if_safe(self.session, self.call, worker)) or self.welcome("")
+        if not pins.in_use(self.session, worker):
+            return self.welcome(self.say("other_phone") + " ")
+        if pins.is_locked(worker, self.now):
+            return self.go_on_without_pin("pin_locked")
+        self.call.state = "pin"
+        return f"{self.say('person_known', name=worker.name, notice='').strip()} {self.say('ask_pin')}"
+
+    def is_someone_else(self) -> str:
+        """The name was wrong. Someone who was only just signed up under it is taken off the list again."""
+        wrong = self.worker
+        self.worker, self.call.worker_id, self.call.pin_was_right = None, None, False
+        self.call.state, self.call.draft, self.call.misses, self.call.guest = "identity", None, 0, None
+        if wrong.number is None and not wrong.verified and wrong.phone == self.call.phone:
+            self.session.flush()
+            self.session.delete(wrong)
+        return self.say("ask_identity")
+
+    @property
+    def may_be_someone_else(self) -> bool:
+        return self.worker is not None and not self.call.noted and (self.worker.phone != self.call.phone or not self.worker.verified)
+
+    def hear_pin(self) -> str:
+        """Code compares the digits. They are never sent on to a model or kept with the words."""
+        given = "".join(digit_runs(self.turn.said))
+        words = " ".join(word for word in self.turn.said.split() if not digit_runs(word))
+        self.turn.said = words or "•" * pins.LENGTH
+        if words and (not given or names_a_danger(words)):
+            self.hear_safety_first()
+        if self.call.danger:
+            return ""
+        if self.turn.alerted:
+            return self.go_on_without_pin()
+        if len(given) == pins.LENGTH:
+            return self.check_pin(given)
+        self.call.misses += 1
+        return self.go_on_without_pin() if self.call.misses >= MAX_MISSES else self.say("ask_pin")
+
+    def check_pin(self, given: str) -> str:
+        if pins.is_right(self.session, self.worker, given, self.now):
+            self.call.pin_was_right = True
+            self.clear()
+            return self.welcome(self.say("pin_right") + " ")
+        if pins.is_locked(self.worker, self.now):
+            return self.go_on_without_pin("pin_locked")
+        return self.say("pin_wrong")
+
+    def go_on_without_pin(self, *reason: str) -> str:
+        self.clear()
+        return self.welcome("".join(f"{self.say(key)} " for key in (*reason, "other_phone")))
+
+    def welcome(self, notice: str) -> str:
+        notice += news_for(self.session, self.call, self.worker, self.today)
+        self.answers.append(self.say("person_known", name=self.worker.name, notice=notice).strip())
+        return self.go_on()
+
+    def go_on(self) -> str:
+        """The phone agent goes on by itself, because it may already have heard the report."""
+        if earlier := self.guest["said"]:
+            self.remember(said=[])
+            self.take_up(earlier)
+        if self.call.danger or self.call.waiting:
+            hello, self.answers, self.settled = self.answers, [], ""
+            noted = self.go_through()
+            return " ".join([*hello, noted]) if noted else ""
+        return " ".join([*self.answers, *([] if self.call.source == "phone" else [self.say("ask_topic")])])
+
+    def gave_their_name(self) -> bool:
+        """A name that is not the one of the worker behind the ID may never have been said."""
+        return are_alike(parts_of.words_of(f"{self.guest['name']} {self.guest['name_en']}"), parts_of.words_of(self.worker.name))
+
+    def sign_up(self, name: str, site: str) -> str:
+        self.worker = Worker(name=name, stated_site=site, phone=self.call.phone, language=self.call.language, verified=False)
+        self.session.add(self.worker)
+        self.session.flush()
+        self.call.worker_id = self.worker.id
+        self.clear()
+        self.settled = "identified"
+        self.turn.record = {"topic": "identity", "shown": {"Name": name, "Site": site}}
+        self.answers.append(self.say("identity_saved", name=name))
+        return self.go_on()
+
+    def hear_message(self) -> str:
+        """The caller could not be made out, so the words are kept for a supervisor."""
+        if nothing_more(self.turn.said):
+            return self.finish()
+        answers = self.sort({"safety": SAFETY_QUESTION, "tour": TOUR_QUESTION}, self.say("ask_message"))
+        if answers and answers["tour"] >= LIKELY and not self.turn.alerted and not self.guest["why"]:
+            return self.give_tour()
+        return self.keep_message(self.so_far() or [self.turn.said])
+
+    def keep_message(self, said: list[str], english: str = "") -> str:
+        self.hold_message(said, english)
+        self.remember(said=[], saved=True)
+        self.call.draft, self.call.state = None, "identity" if self.call.source == "phone" else "ended"
+        self.settled = "saved"
+        return f"{self.say('noted')} {self.say('goodbye', who='')}"
+
+    def hold_message(self, said: list[str], english: str = "") -> None:
+        note = in_own_words(id_after({"id": self.call.id}, " / ".join(said)), said)
+        note["fields"]["summary_en"] = english
+        origin = records.Origin(self.call.source, self.call.id, self.call.phone)
+        records.hold_for_review(self.session, None, note, origin, self.now)
+
+    def is_told_whose(self, said: list[str]) -> bool:
+        """Finds the other worker the waiting reports are about, if their ID was said."""
+        shape = self.sarvam.extract(
+            instructions("coworker", self.language_name()), "\n".join(said), IdentityShape
+        )
+        spoken = spoken_id(self.turn.said, shape.employee_id)
+        other = identity.coworker(self.session, self.worker, spoken)
+        if other:
+            about = None if other.id == self.worker.id else other.id
+            self.call.waiting = [
+                {**item, "about": about} if item["about"] == "ask" else item for item in self.call.waiting
+            ]
+        return other is not None
+
+    def find_whose(self, said: list[str]) -> str:
+        return self.go_through() if self.is_told_whose(said) else self.ask_whose(said)
+
+    def ask_whose(self, said: list[str]) -> str:
+        self.call.misses += 1
+        if self.call.misses > UNCLEAR_TWICE:
+            for item in [item for item in self.call.waiting if item["about"] == "ask"]:
+                self.note_words([item["said"]])
+            self.call.waiting = [item for item in self.call.waiting if item["about"] != "ask"]
+            self.clear()
+            return self.go_through()
+        self.start_draft("whose", said)
+        self.call.state = "whose"
+        return self.tell(self.ask_for("ask_other_id"))
+
+    def hear_whose(self) -> str:
+        answers = self.ask({"cancel": CANCEL_QUESTION}, self.call.draft["read_back"])
+        if self.call.danger:
+            return ""
+        if answers["cancel"] >= SURE:
+            self.refused = "dropped"
+            self.call.waiting = [item for item in self.call.waiting if item["about"] != "ask"]
+            self.clear()
+            self.answers.append(self.say("dropped"))
+            return self.go_through()
+        return self.find_whose([*self.call.draft["said"], self.turn.said])
+
+    def ask_if_other(self, other: Worker) -> str:
+        """Someone gave another ID on a phone that is known. The phone stays theirs, but the next report can be for the other."""
+        self.start_draft("other", [self.turn.said])
+        self.set_fields({"worker_id": other.id}, {"For": f"ID {other.number}"})
+        whose = {"name": self.worker.name, "number": one_by_one(self.worker.number or "")}
+        return self.read_back("ask_if_other", other=one_by_one(other.number), **whose)
+
+    def speak_for(self) -> str:
+        """The next report is for the other worker."""
+        other = self.session.get(Worker, self.call.draft["fields"]["worker_id"])
+        self.call.speaks_for = None if self.call.waiting else other.id
+        self.call.waiting = [item if item["topic"] == "cancel" else item | {"about": other.id} for item in self.call.waiting]
+        self.clear()
+        self.answers.append(self.say("for_other", other=one_by_one(other.number)))
+        return self.go_on()

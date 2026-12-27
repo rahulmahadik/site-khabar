@@ -11,8 +11,8 @@ from app.config import SITE_TIMEZONE
 from app.languages import say_date, say_time
 from app.models import Enquiry, Partner, SalesProject, SalesTalk
 from app.phones import readings
-from app.sample_numbers import is_sample
 from app.sales_talk import FLAT, LONGEST, MOST_TURNS, NAME, OVER, RIGHT, TRIES, first_with, flat, line
+from app.sample_numbers import is_sample
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.site_words import only_a_filler, plain_no, plain_yes
 from app.spoken_numbers import digit_runs, one_by_one

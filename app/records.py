@@ -173,15 +173,18 @@ def save_record(
     old = target(session, worker, topic, fields)
     if topic == "cancel":
         cancel(session, worker, old, now, who)
-        return
+    elif old and old.status in LIVE:
+        change_report(session, worker, old, topic, what_was_said(draft, origin), who)
+    else:
+        save_report(session, worker, draft, origin, now)
 
-    kind = fields.get("what", topic)
-    routed_to = "manager" if draft["danger"] else ROUTES[kind]
-    only_progress = topic == "work_update" and not fields["blocked"]
-    amount = fields.get("amount_rupees")
+
+def what_was_said(draft: dict, origin: Origin) -> dict:
+    """The part of a report that new words can change."""
+    fields = draft["fields"]
+    amount, needed_on = fields.get("amount_rupees"), fields.get("needed_on")
     leave_from, leave_to = fields.get("leave_from"), fields.get("leave_to")
-    needed_on = fields.get("needed_on")
-    said = {
+    return {
         "draft_id": draft["id"],
         "said": " / ".join(draft["said"]),
         "summary": fields.get("summary", ""),
@@ -198,21 +201,28 @@ def save_record(
         "told_in_call": "",
         "compared": False,
     }
-    if old and old.status in LIVE:
-        before = describe(old)
-        # New words about a problem do not say anything about the rest of it.
-        kept = ("said", "summary", "summary_en", "told_in_call", "compared") if topic == "correction" else said
-        old.sqlmodel_update({key: said[key] for key in kept})
-        session.add(old)
-        write_down(session, worker, who, f"Changed for {worker.label}: {before}. Now: {describe(old)}")
-        return
+
+
+def change_report(session: Session, worker: Worker, old: Report, topic: str, said: dict, who: str) -> None:
+    before = describe(old)
+    # New words about a problem do not say anything about the rest of it.
+    kept = ("said", "summary", "summary_en", "told_in_call", "compared") if topic == "correction" else said
+    old.sqlmodel_update({key: said[key] for key in kept})
+    session.add(old)
+    write_down(session, worker, who, f"Changed for {worker.label}: {before}. Now: {describe(old)}")
+
+
+def save_report(session: Session, worker: Worker, draft: dict, origin: Origin, now: datetime) -> None:
+    topic, fields = draft["topic"], draft["fields"]
+    kind = fields.get("what", topic)
+    only_progress = topic == "work_update" and not fields["blocked"]
     session.exec(
         insert(Report)
         .values(
-            **said,
+            **what_was_said(draft, origin),
             worker_id=worker.id,
             topic=kind,
-            routed_to=routed_to,
+            routed_to="manager" if draft["danger"] else ROUTES[kind],
             status="noted" if only_progress else "open",
             danger=draft["danger"],
             source=origin.source,
