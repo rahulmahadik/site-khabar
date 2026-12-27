@@ -1,4 +1,4 @@
-"""The story of the start page, played by taps on the work round: the supervisor gives out work, one worker answers, and the list is there.
+"""The story of the start page, played by taps on the work round: the supervisor gives out work, one worker answers, and the evening brings the news.
 
 Everything it does is what the work round does. Only the visitor of the demo sees it, in their own copy of the sample site.
 """
@@ -38,15 +38,15 @@ from app.work_round import (
 ADDRESS = "/work-round/story"
 router = APIRouter(prefix=ADDRESS, dependencies=[Depends(signed_in), Depends(not_for_guests), Depends(only_in_the_demo)])
 
-STEPS = ("Morning", "Day", "The list")
-# What the one main button after the list opens, and what it says.
-AFTER_THE_LIST = ("/try", "Now talk as a worker")
+STEPS = ("Morning", "Day", "Evening")
+# How the story ends: the news of the day, and in it the answer of the visitor.
+EVENING = "/khabar"
 # The visitor taps one of these. They are ready answers of the work round.
 HOW_IT_WENT = [label for label, kind in ANSWERS if kind in (DONE, HALF, STUCK)]
 
 
 def at_step(number: int) -> dict:
-    return {"story": {"step": number, "steps": STEPS, "address": ADDRESS}}
+    return {"story": {"step": number, "steps": STEPS, "address": ADDRESS, "evening": EVENING}}
 
 
 def sentence(language: str) -> str:
@@ -121,4 +121,4 @@ def the_list(request: Request, session: Db, outbound: Phones, now: Now, line_id:
     task = find(session, line_id)
     page = the_round(request, session, outbound, now, task.day)
     page["rows"].sort(key=lambda row: row["task"].id != line_id)
-    return templates.TemplateResponse(request, "story.html", page | at_step(3) | {"you": line_id, "after": AFTER_THE_LIST})
+    return templates.TemplateResponse(request, "story.html", page | at_step(2) | {"you": line_id})

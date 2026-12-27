@@ -6,7 +6,7 @@
 {% if story.step == 1 %}
 <div class="mx-auto max-w-2xl">
   {{ told.head(story, "The supervisor says the work once.", "" if tasks else "No calling around. You play the supervisor first, and a worker after that.") }}
-  <section class="panel flex flex-col gap-4 p-4 sm:p-6" aria-label="Give work by speaking">
+  <section class="panel flex flex-col gap-3 p-4 sm:gap-4 sm:p-6" aria-label="Give work by speaking">
     {% if not tasks %}
     <p class="text-sm text-muted">This is what the supervisor says:</p>
     <p class="text-xl leading-snug font-semibold" lang="{{ language | html_lang }}">{{ said }}</p>
@@ -15,7 +15,7 @@
     <p class="bubble self-end bg-primary text-on-primary" lang="{{ language | html_lang }}">{{ said }}</p>
     <div class="self-start">
       <p class="text-sm text-muted">The agent repeats it, and tells each worker in their own language:</p>
-      <ul class="mt-2 flex flex-col gap-2">{% for one in tasks %}<li class="rounded-xl border border-line px-4 py-3"><strong class="font-semibold">{{ one.worker.name }}</strong><span class="block">{{ one.task.said }}</span>{% if one.own and one.own != one.task.said %}<span class="block text-muted"><span>{{ one.worker.language | language }}</span>: <span lang="{{ one.worker.language | html_lang }}">{{ one.own }}</span></span>{% endif %}</li>{% endfor %}</ul>
+      <ul class="mt-1.5 flex flex-col gap-1.5 sm:gap-2">{% for one in tasks %}<li class="rounded-xl border border-line px-4 py-1.5 sm:py-3"><strong class="font-semibold">{{ one.worker.name }}</strong><span class="block">{{ one.task.said }}</span>{% if one.own and one.own != one.task.said %}<span class="block text-muted"><span>{{ one.worker.language | language }}</span>: <span lang="{{ one.worker.language | html_lang }}">{{ one.own }}</span></span>{% endif %}</li>{% endfor %}</ul>
     </div>
     <p class="bubble self-start bg-fill font-semibold" lang="{{ language | html_lang }}">{{ asked }}</p>
     <form method="post" action="{{ story.address }}/yes" data-busy="Saving"><input type="hidden" name="pending" value="{{ kept }}"><button class="{{ told.next_button }}">{{ icon("check") }}<span>Yes, save it</span></button></form>
@@ -23,7 +23,7 @@
   </section>
 </div>
 {% else %}
-{% macro next() %}<a href="{{ after[0] }}" class="{{ told.next_button }}"><span>{{ after[1] }}</span>{{ icon("chevron-right") }}</a><a href="/" class="{{ told.other_button }}">{{ icon("house") }}<span>Home</span></a>{% endmacro %}
+{% macro next() %}<a href="{{ story.evening }}" class="{{ told.next_button }}">{{ icon("volume-2") }}<span>Hear the news of today</span></a><a href="/" class="{{ told.other_button }}">{{ icon("house") }}<span>Home</span></a>{% endmacro %}
 {% call told.head(story, "One list. Nobody had to be chased.", "Your answer is on top. The others are sample answers. Done is only what the worker said.") %}{{ next() }}{% endcall %}
 {% include "_work_list.html" %}
 {% endif %}

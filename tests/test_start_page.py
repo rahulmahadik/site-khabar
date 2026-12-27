@@ -55,7 +55,7 @@ def test_the_phone_line_and_the_talk_in_the_browser_are_told_apart(demo):  # noq
 
 
 # Every place inside the app that the start page has ever led to, and the two of the story.
-LINKS = {"/try", "/today", "/reports/new", "/help#ask", "/ask-suppliers", "/sales", "/attendance", "/wages", "/issues", "/visitors", "/help", "/work-round", "/work-round/story",
+LINKS = {"/try", "/today", "/reports/new", "/help#ask", "/ask-suppliers", "/sales", "/attendance", "/wages", "/issues", "/visitors", "/help", "/work-round", "/work-round/story", "/khabar",
          *(f"/try?say={key}" for key in ON_THE_CARDS)}
 
 
@@ -71,7 +71,7 @@ def test_the_first_screen_says_what_it_does_and_why_it_helps(chrome, address):  
     context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block", reduced_motion="reduce")
     page = context.new_page()
     page.goto("/")
-    for words in ("Say it once.", "Play the story", "You play the worker, and no phone rings.", "brings you one list", "it is put off", "asks today"):
+    for words in ("Say it once.", "Play the story", "You play the worker, and no phone rings.", "the news of your site", "it is put off", "asks today"):
         box = page.get_by_text(words).first.bounding_box()
         assert box["y"] >= 0 and box["y"] + box["height"] <= 844, words
     # One main button, everything else is a quiet link.
@@ -88,7 +88,7 @@ def test_from_the_first_screen_into_the_story(chrome, address, language, press):
     page.get_by_role("link", name=press).first.click()
     page.wait_for_url("**/work-round/story")
     assert play(page, 1) <= 7
-    expect(page.locator("tbody tr").first).to_contain_text("Ramesh Yadav")
+    expect(page.locator("#you")).to_contain_text("Ramesh Yadav")
     context.close()
 
 

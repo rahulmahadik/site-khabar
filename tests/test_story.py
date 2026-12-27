@@ -20,6 +20,7 @@ from tests.test_phone_talk import LOW, UPRIGHT, WIDE, talk  # noqa: F401
 from tests.test_public_demo import clock, service, site  # noqa: F401
 
 ADDRESS = "/work-round/story"
+# With the start button it is one more.
 MOST_TAPS = 7
 
 
@@ -72,7 +73,7 @@ def play(page, answer: int, look=lambda: None) -> int:
     tap(choices.nth(answer))
     if choices.count():
         tap(choices.first)
-    tap(page.locator('main a[href$="/list"]'))
+    tap(page.locator('main a[href="/khabar"]'))
     look()
     return taps
 
@@ -85,6 +86,13 @@ def test_a_new_visitor_gets_through_by_taps(talk, language, answer, state):  # n
     assert play(page, answer) <= MOST_TAPS
     # From the first page on it is their own copy, and nobody asked for a microphone or an account.
     assert [one["value"] for one in page.context.cookies() if one["name"] == "site_khabar_visitor"] == [one["value"] for one in before if one["name"] == "site_khabar_visitor"] != []
+    # The story ends in the news, and the visitor's own answer is there at once.
+    assert page.url.endswith("/khabar")
+    notice = page.locator("main .notice-warn strong")
+    expect(notice).to_be_in_viewport()
+    assert notice.inner_text() == page.locator("#you summary [data-words]").inner_text() and "Ramesh Yadav" in notice.inner_text()
+    page.go_back()
+    page.locator('main a[href$="/list"]').click()
     mine = page.locator("tbody tr").first
     expect(mine).to_contain_text("You, as Ramesh Yadav" if language == "en" else "आप, Ramesh Yadav बनकर")
     expect(mine).to_contain_text(round_words.ready(ENGLISH if language == "en" else HINDI, state)["english" if language == "en" else "says"] if language == "hi" else round_words.ready(HINDI, state)["english"])
@@ -118,10 +126,14 @@ def test_every_step_fits_at_every_size(talk, language, theme):  # noqa: F811
         page.set_viewport_size({"width": 390, "height": 844})
 
     play(page, 1, look)
-    assert step >= 7 and wrong == [] and page.problems == [], "\n".join(wrong)
+    page.go_back()
+    page.locator('main a[href$="/list"]').click()
+    page.wait_for_load_state()
+    look()
+    assert step >= 8 and wrong == [] and page.problems == [], "\n".join(wrong)
 
 
-@pytest.mark.parametrize("size", [(360, 800), (390, 844), (1440, 900)])
+@pytest.mark.parametrize("size", [(360, 740), (360, 800), (390, 844), (1440, 900)])
 def test_the_next_button_is_in_sight_without_scrolling(talk, size):  # noqa: F811
     page = talk(size, path=ADDRESS)
     page.set_viewport_size({"width": size[0], "height": size[1]})
@@ -143,6 +155,9 @@ def test_the_story_needs_no_script(chrome, address):  # noqa: F811
     page = context.new_page()
     page.goto(ADDRESS)
     assert play(page, 0) <= MOST_TAPS
+    expect(page.locator("#you")).to_be_visible()
+    page.go_back()
+    page.locator('main a[href$="/list"]').click()
     expect(page.locator("tbody tr").first).to_contain_text("Yes, the work is done.")
     context.close()
 
