@@ -158,7 +158,7 @@ It is written after six each morning from yesterday's records. Read it, or hear 
 
 ![Reports from phones that do not belong to the worker](images/review.webp)
 
-A report lands under **To check** when it came from a phone that is not the worker's own, when one worker reported for another, when the caller is new, or when a worker tells yesterday's attendance or times a day late. The labels say what to look at, such as "The register says full day". Nothing here counts until you approve it.
+A report lands under **To check** when it came from a phone that is not the worker's own, when one worker reported for another, when the caller is new, when a worker tells yesterday's attendance or times a day late, or when a worker changes the overtime of a day that is already marked. The labels say what to look at, such as "The register says full day". Nothing here counts until you approve it.
 
 **Danger to confirm** is at the top of this page. A danger from someone who is not an approved worker starts no alarm and no call. It waits here, with a yellow line on **Today**. Go and look, or send someone. **Confirm danger** then makes it a real danger with the alarm, the call to the manager and an open issue. **Not real** closes it with your reason. What one phone number said is one item, however many times it called.
 

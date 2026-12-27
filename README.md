@@ -47,7 +47,7 @@ On a construction site the small jobs of the day are put off: attendance, an adv
 | <img src="docs/images/app-talk.webp" alt="A worker says what they did, and three tickets show what was noted: full day, overtime and an advance" width="200"> | <img src="docs/images/app-answer.webp" alt="A request for leave with Approve, Refuse and Ask" width="200"> | <img src="docs/images/app-iphone.webp" alt="The first page of the app: I am a worker, I am the manager, and eleven languages" width="200"> |
 
 **Workers**
-- **Attendance:** say the day and the overtime, and one yes saves it.
+- **Attendance:** say the day and the overtime, and one yes saves it. Overtime told later waits for the manager.
 - **Requests:** ask for leave, an advance, material or a tool, and hear the answer on the next call.
 - **Danger:** say it once, and after your yes the manager gets the alert.
 
