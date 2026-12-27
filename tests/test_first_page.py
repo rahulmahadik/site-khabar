@@ -69,8 +69,9 @@ def test_the_talk_opens_with_the_microphone_in_sight(chrome, address, size, lang
     page = context.new_page()
     page.goto("/try")
     page.wait_for_timeout(300)
-    big, bar = page.locator("[data-mic]").bounding_box(), page.locator("body > nav").bounding_box()
-    assert big["y"] >= 0 and big["y"] + big["height"] <= bar["y"]
+    big = page.locator("[data-mic]").bounding_box()
+    assert big["y"] >= 0 and big["y"] + big["height"] <= size[1]
+    expect(page.locator("body > nav")).to_be_hidden()
     context.close()
 
 

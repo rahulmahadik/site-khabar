@@ -4,6 +4,14 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant side-closed (&:where([data-side="closed"] *));
 @custom-variant tour-closed (&:where([data-tour="closed"] *));
+/* A talk on a phone, upright or held sideways. It fills the screen. */
+@custom-variant talking {
+  @media (width < 48rem), (height < 30rem) {
+    :root:has(#line #talk) & {
+      @slot;
+    }
+  }
+}
 
 @theme {
   --font-sans: "Anek", ui-sans-serif, system-ui, sans-serif;
@@ -313,6 +321,10 @@
     @apply *:break-inside-avoid @4xl:columns-2;
   }
 }
+/* The buttons beside the name in a talk that fills the screen. */
+@utility talk-button {
+  @apply hidden min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-base font-semibold text-white talking:inline-flex;
+}
 @utility bubble {
   @apply max-w-[85%] rounded-2xl px-4 py-2.5 text-base animate-enter;
 }
@@ -416,4 +428,294 @@
 
 body {
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+/* A talk on a phone: a line with the name, the talk with all the room that is left, and one row to answer.
+   The parts are in one column, so a new danger above them only makes the talk smaller. */
+@media (width < 48rem), (height < 30rem) {
+  :root:has(#line #talk) {
+    & body {
+      overflow: hidden;
+    }
+    & :is(body > nav, body > aside, body > div > :is(header, footer)),
+    & main > :not(#trouble, .talk-start, :has(#line)),
+    & #line [data-row] > span:empty {
+      display: none;
+    }
+    & body > div:has(#line) {
+      position: fixed;
+      inset: var(--seen-top, 0) 0 auto;
+      z-index: 30;
+      display: flex;
+      height: var(--seen-height, 100dvh);
+      flex-direction: column;
+      background: var(--color-side);
+      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+    & #alarm {
+      flex: none;
+    }
+    & #alarm:empty ~ main {
+      padding-top: env(safe-area-inset-top);
+    }
+    & main {
+      position: relative;
+      display: flex;
+      width: 100%;
+      max-width: none;
+      min-height: 0;
+      flex: 1;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 0;
+    }
+    & main > :has(#line) {
+      display: contents;
+    }
+    & #line {
+      display: flex;
+      width: 100%;
+      height: auto;
+      max-width: none;
+      min-height: 0;
+      max-height: none;
+      flex: 1 0 auto;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    & #line > :not(#log) {
+      flex: none;
+    }
+    & #line > header {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 4px 12px;
+      text-align: left;
+    }
+    & #line > header > :is(div, span) {
+      flex: 1;
+    }
+    /* 0px and not 0, so that the column never grows with the talk. */
+    & #log {
+      min-height: 120px;
+      flex: 1 1 0px;
+      padding: 4px 12px 8px;
+      overscroll-behavior: contain;
+    }
+    & #log .bubble {
+      flex: none;
+      font-size: 1.125rem;
+    }
+    /* Their newest words stay in sight while a long answer goes on under them. */
+    & #log .bubble.self-end:not(:has(~ .self-end)) {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      max-height: calc(3 * 1.5rem + 1.25rem);
+      overflow-y: auto;
+      box-shadow: 0 4px 12px rgb(14 22 38 / 0.6);
+    }
+    & #log .did {
+      flex: none;
+      overflow: hidden;
+      font-size: 0.8rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    & #samples {
+      padding: 4px 12px;
+    }
+    /* One row: hear it again, type, send, speak. */
+    & #talk {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 4px 8px;
+      padding: 0 12px 8px;
+    }
+    & #talk > * {
+      grid-column: 1 / -1;
+    }
+    & #talk > [data-row] {
+      display: contents;
+    }
+    & #talk [data-replay] {
+      width: 44px;
+      height: 44px;
+    }
+    & #talk [data-row] > :first-child {
+      order: 1;
+    }
+    & #talk [data-row] > :is(input, [data-send]) {
+      order: 2;
+    }
+    & #talk [name="words"] {
+      grid-column: 2;
+      min-height: 44px;
+      width: 100%;
+    }
+    & #talk [data-mic] {
+      order: 3;
+      grid-column: 4;
+      width: 64px;
+      height: 64px;
+      font-size: 28px;
+    }
+    & #talk [data-status] {
+      min-height: 0;
+      font-size: 0.95rem;
+      line-height: 1.25rem;
+    }
+    /* Where nobody types, the words of the microphone stand beside it. */
+    & #talk:not(:has([data-send])) [data-status] {
+      order: 2;
+      grid-column: 2 / 4;
+    }
+    & #talk[data-state="ended"] [data-row] {
+      display: none;
+    }
+    & #talk[data-state="ended"] [data-status] {
+      order: 0;
+      grid-column: 1 / -1;
+    }
+
+    /* The line to begin with. On a low screen it leaves its room to the talk after the first sentence. */
+    & .talk-start {
+      margin: 0;
+      flex: none;
+      border-radius: 0;
+      padding: 4px 12px;
+    }
+    & .talk-start h1 {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    & .talk-start p {
+      margin: 0 0 4px;
+      font-size: 0.95rem;
+    }
+    & .talk-start > div > div:last-child {
+      width: 100%;
+      flex-wrap: nowrap;
+      justify-content: space-between;
+    }
+    &:has(#log .self-end) :is(p.talk-start, .talk-start p),
+    &:has(#talk[data-state="ended"]) :is(.talk-start, .talk-button.bg-alarm) {
+      display: none;
+    }
+    @media (height < 43.75rem) {
+      &:has(#log .self-end) .talk-start {
+        display: none;
+      }
+    }
+
+    /* What was noted opens over the talk, and stands above it once the call is over. */
+    & #record {
+      display: none;
+      gap: 8px;
+      background: var(--canvas);
+      padding: 8px 12px;
+      color: var(--ink);
+    }
+    & #record:target {
+      position: absolute;
+      inset: 0 0 auto;
+      z-index: 2;
+      display: flex;
+      max-height: 75%;
+      overflow-y: auto;
+      box-shadow: var(--shadow-pop);
+    }
+    & #record > .panel {
+      padding: 12px 16px;
+    }
+    & #line:has([data-state="ended"]) ~ #record {
+      position: static;
+      order: -1;
+      display: flex;
+      max-height: 34%;
+      flex: none;
+      overflow-y: auto;
+    }
+    & #line:has([data-state="ended"]) ~ #record > :is(a, div:not(:has(ul))) {
+      display: none;
+    }
+
+    /* The same for a buyer: one line while they talk, all of it at the end. */
+    & #line ~ #noted {
+      order: -1;
+      max-height: 34%;
+      flex: none;
+      overflow: auto;
+      border: 0;
+      border-radius: 0;
+      padding: 8px 12px;
+    }
+    & #line ~ #noted:not(:has(dl, a)) {
+      display: none;
+    }
+    & #line:not(:has([data-state="ended"])) ~ #noted {
+      overflow: auto hidden;
+      background: var(--color-side);
+      padding: 4px 12px;
+      color: #ffe0a3;
+      white-space: nowrap;
+      & :is(h2, dl, dl > div, dd) {
+        display: inline;
+        color: inherit;
+        font-size: 1rem;
+      }
+      & h2::after {
+        content: ": ";
+      }
+      & :is(dt, p) {
+        display: none;
+      }
+      & dl > div:not(:last-child)::after {
+        content: ", ";
+      }
+    }
+    /* A message of the page stays under the buttons at the top. */
+    & :is([data-offer], #offline) {
+      inset-block: calc(var(--seen-top, 0px) + 64px) auto;
+    }
+  }
+  /* The keyboard is open, or the phone is held sideways. */
+  :root[data-low]:has(#line #talk) {
+    & :is(#line > header p:last-child, p.talk-start, .talk-start p) {
+      display: none;
+    }
+    & #log .bubble.self-end {
+      position: static !important;
+    }
+    & #record:not(:target) {
+      display: none !important;
+    }
+    & #talk [data-after] {
+      @media (width >= 40rem) {
+        flex-wrap: nowrap;
+      }
+    }
+    & #talk [data-mic] {
+      width: 48px;
+      height: 48px;
+    }
+    & #talk:has([data-send]):not([data-state="ended"]) [data-status] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    &:has(input[name="words"]:focus) :is(#samples, #line > #noted, .talk-start, #line ~ #noted) {
+      display: none;
+    }
+  }
 }

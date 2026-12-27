@@ -1,5 +1,6 @@
 {% import "_ui.html" as ui with context %}
 <section id="record" aria-live="polite" {% if turn is defined %}hx-swap-oob="true"{% endif %} class="flex min-w-0 flex-col gap-5">
+  <a href="#line" class="button-quiet hidden talking:in-target:inline-flex">Back to the call</a>
   <div class="panel p-5">
     <h2 class="font-semibold">Noted so far</h2>
     {% if notes | default([]) %}<ul class="mt-2 divide-y divide-line text-sm">

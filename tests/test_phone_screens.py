@@ -214,7 +214,7 @@ def test_a_call_fills_the_phone_and_shows_each_state(open_at, site, height):
     page.evaluate(MICROPHONE, 0.05)
     line, big = page.locator("#line").bounding_box(), button.bounding_box()
     assert (line["x"], line["y"], line["width"], line["height"]) == (0, 0, 360, height)
-    assert big["width"] >= 100 and big["y"] + big["height"] < height
+    assert big["width"] >= 64 and big["y"] + big["height"] < height
     assert page.locator("#log").bounding_box()["height"] > 150
     button.click()
     expect(talk).to_have_attribute("data-state", "listening")
@@ -224,7 +224,7 @@ def test_a_call_fills_the_phone_and_shows_each_state(open_at, site, height):
     expect(talk).to_have_attribute("data-state", "ready")
     page.get_by_role("button", name="Hear it again").click()
     expect(talk).to_have_attribute("data-state", "speaking")
-    page.get_by_role("link", name="Hang up").click()
+    page.get_by_role("link", name="End").click()
     expect(page.get_by_text("Who is calling?")).to_be_visible()
 
 

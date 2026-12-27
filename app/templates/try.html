@@ -3,7 +3,7 @@
 {% block title %}Speak or type as a worker, Site Khabar{% endblock %}
 {% block scripts %}<script src="{{ asset('voice.js') }}" defer></script>{% if say_first %}<noscript><meta http-equiv="refresh" content="0;url={{ without_script }}"></noscript>{% endif %}{% endblock %}
 {% block main %}
-<div class="relative isolate mb-6 overflow-hidden rounded-3xl bg-dusk px-5 py-5 text-white max-sm:mb-4 max-sm:rounded-2xl max-sm:py-4 sm:px-8 sm:py-8">
+<div class="talk-start relative isolate mb-6 overflow-hidden rounded-3xl bg-dusk px-5 py-5 text-white max-sm:mb-4 max-sm:rounded-2xl max-sm:py-4 sm:px-8 sm:py-8">
   <svg aria-hidden="true" viewBox="140 0 420 150" class="absolute right-0 bottom-0 -z-10 h-full max-h-44 text-[#241f38] max-sm:hidden">
     <g fill="none" stroke="currentColor" stroke-width="5"><path d="M330 150V54h190v96M330 78h190M330 102h190M330 126h190M378 54v96M426 54v96M474 54v96"/><path d="M236 150V18M150 30h196M236 6l-70 24M236 6l96 24M178 30v44" stroke-width="4"/></g>
     <path fill="#ffc65c" d="M384 84h36v12h-36zM480 108h34v12h-34zM336 132h36v12h-36z"/>
@@ -16,9 +16,9 @@
     </div>
   </div>
 </div>
-{% if not ready %}<p class="notice-warn mb-4">Only the ready sentences are understood here, because this demo has no Sarvam key.</p>{% endif %}
+{% if not ready %}<p class="talk-start notice-warn mb-4">Only the ready sentences are understood here, because this demo has no Sarvam key.</p>{% endif %}
 <div class="grid items-start gap-6 lg:grid-cols-[25rem_1fr] xl:gap-10">
-  <section id="line" aria-label="Phone" data-shows-mic {% if say_first %}data-say-first="{{ say_first }}"{% endif %} class="mx-auto flex h-[40rem] w-full max-w-[25rem] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-night-line text-white shadow-pop max-md:h-[38rem] max-md:rounded-2xl max-md:border-0 dark:border-slate-700">
+  <section id="line" aria-label="Phone" {% if say_first %}data-say-first="{{ say_first }}"{% endif %} class="mx-auto flex h-[40rem] w-full max-w-[25rem] flex-col overflow-hidden rounded-[2rem] border-[6px] border-slate-800 bg-night-line text-white shadow-pop max-md:rounded-2xl max-md:border-0 dark:border-slate-700">
     {% with clips = [] %}{% include "_call.html" %}{% endwith %}
   </section>
   {% with turn = said_so_far %}{% include "_record.html" %}{% endwith %}

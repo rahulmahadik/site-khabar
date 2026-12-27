@@ -140,5 +140,5 @@ def test_on_a_phone_the_whole_question_and_what_was_noted_are_in_sight(visit, la
     expect(page.locator("#noted")).to_be_hidden()
     tell(page, "advance")
     expect(page.locator("#noted")).to_contain_text("₹2,000")
-    noted, bar = page.locator("#noted").bounding_box(), page.locator("body > nav").bounding_box()
-    assert noted["y"] + noted["height"] < bar["y"]
+    noted, ready = page.locator("#noted").bounding_box(), page.locator("#samples").bounding_box()
+    assert noted["y"] + noted["height"] <= ready["y"]

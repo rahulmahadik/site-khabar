@@ -12,7 +12,7 @@ from pathlib import Path
 WORDS = tomllib.loads((Path(__file__).parent / "words" / "console_hindi.toml").read_text())
 PHRASES, DATES = WORDS["phrases"], WORDS["dates"]
 
-READ_ALOUD = "aria-label|title|placeholder|data-tip|data-label|data-confirm|data-busy|data-opening"
+READ_ALOUD = "aria-label|title|placeholder|data-tip|data-label|data-confirm|data-leave|data-busy|data-opening"
 LABEL = rf'(?P<before>\s(?:{READ_ALOUD})=")(?P<label>[^"]*)(?=")'
 PARTS = re.compile(
     r"(?P<skip><(script|style)\b.*?</\2>|<section data-as-is.*?</section>|<span[^>]* lang=\"[^\"]+\">[^<]*</span>)"

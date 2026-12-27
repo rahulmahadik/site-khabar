@@ -1,7 +1,8 @@
-<header class="flex flex-col items-center px-6 pt-7 pb-4 text-center max-md:grid max-md:grid-cols-[auto_1fr] max-md:gap-x-3 max-md:px-4 max-md:pt-3 max-md:text-left">
-  <span class="grid size-18 place-items-center rounded-full bg-amber text-2xl font-semibold text-slate-900 max-md:row-span-2 max-md:size-12 max-md:text-lg" aria-hidden="true">{{ (worker.name if worker else "Unknown number") | initials }}</span>
-  <p class="mt-3 text-xl font-semibold max-md:mt-0">{{ worker.name if worker else "Unknown number" }}</p>
-  <p class="text-sm text-slate-400">{% if worker and worker.number %}ID {{ worker.number }}, {% endif %}{{ call.phone | mask }}, <span data-timer role="timer">0:00</span></p>
+<header class="flex flex-col items-center px-6 pt-7 pb-4 text-center">
+  <span class="grid size-18 place-items-center rounded-full bg-amber text-2xl font-semibold text-slate-900 talking:hidden" aria-hidden="true">{{ (worker.name if worker else "Unknown number") | initials }}</span>
+  <div class="min-w-0"><p class="mt-3 text-xl font-semibold talking:mt-0 talking:truncate talking:text-lg">{{ worker.name if worker else "Unknown number" }}</p>
+  <p class="text-sm text-slate-400 talking:truncate">{% if worker and worker.number %}ID {{ worker.number }}, {% endif %}{{ call.phone | mask }}, <span data-timer role="timer">0:00</span></p></div>
+  <a href="/voice" class="talk-button bg-alarm">{{ icon("phone-off") }}<span>End</span></a>
 </header>
 {% set lang = call.language | html_lang %}
 <div id="log" {% if request.app.state.demo %}data-as-worker{% endif %} class="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-4 pb-4 scroll-dark" aria-live="polite" tabindex="0" aria-label="What was said">
@@ -10,6 +11,7 @@
 </div>
 {% if request.app.state.demo %}<template data-waiting><p data-pending aria-hidden="true" class="bubble self-end bg-amber font-medium text-slate-900 max-md:text-lg" lang="{{ lang }}"></p><p data-pending aria-hidden="true" class="bubble self-start bg-[#fff8e9]"><span class="thinking"><i></i><i></i><i></i></span></p></template>{% endif %}
 {% set action, swap, longest_wait = "/voice/calls/" ~ call.id ~ "/turns", "beforeend", 25000 %}{% set typing, after = true, ("/try" if request.app.state.demo else "/voice", "Start a new call") %}
+{% set manager_at = ("/emergency" if alert | default(none) and alert.state == "calling" else "/today") if request.app.state.demo else "" %}
 <div class="bg-black/20">
   {% include "_samples.html" %}
   {% if turns is defined %}<noscript>

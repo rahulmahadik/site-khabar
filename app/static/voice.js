@@ -260,10 +260,30 @@
     if (heard) keepReady(heard);
   }
 
-  // On a phone the menu bar lies over the page. The microphone and the words under it start above the bar.
-  document.addEventListener("DOMContentLoaded", () => {
-    const bar = document.querySelector("[data-shows-mic]") && document.querySelector("body > nav").getBoundingClientRect();
-    if (bar?.height) scrollBy(0, Math.max(0, part("status").getBoundingClientRect().bottom + 8 - bar.top));
+  // A keyboard covers the lower part of a page and does not make it smaller. The talk takes only what can be seen.
+  const inSight = window.visualViewport;
+  function fit() {
+    if (!inSight || inSight.scale > 1.01) return;
+    const log = document.getElementById("log");
+    const isAtTheEnd = log && log.scrollHeight - log.scrollTop - log.clientHeight < 4;
+    const root = document.documentElement;
+    root.style.setProperty("--seen-top", `${inSight.offsetTop}px`);
+    root.style.setProperty("--seen-height", `${inSight.height}px`);
+    root.toggleAttribute("data-low", inSight.height < 480);
+    if (isAtTheEnd) log.scrollTop = log.scrollHeight;
+  }
+  for (const change of ["resize", "scroll"]) inSight?.addEventListener(change, fit);
+  fit();
+
+  // Whoever leaves in the middle of a talk is asked once, so nothing they said is lost without a word.
+  const isUnfinished = () => {
+    const talk = form();
+    if (!talk || talk.dataset.state === "ended") return false;
+    return Boolean(recording || talk.dataset.state === "working" || talk.elements.words?.value.trim() || document.querySelector("#noted:not([hidden]) :is(a, dl)"));
+  };
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest("[data-leave]");
+    if (link && isUnfinished() && !confirm(link.dataset.leave)) event.preventDefault();
   });
 
   // A card on the start page was pressed. Opened again, the page does not say it a second time.
