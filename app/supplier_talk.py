@@ -227,6 +227,26 @@ def without_a_yes(shape: SupplierShape | None, said: str, may_be_gone: bool) -> 
     return shape.model_copy(update={"right": "not_said"}) if unsure else shape
 
 
+def without_a_made_up_no(shape: SupplierShape | None, said: str, tax: str) -> SupplierShape | None:
+    """"GST comes on top" refuses nothing, but the model now and then hears a no in it. Only if there is not one word beside
+    the tax. A "can't" has too many forms in eleven languages to look for it."""
+    if shape and tax and "no" in (shape.has_it, shape.right) and all(names_only_a_tax(word) for word in plain_words(without_a_percent(said))):
+        return shape.model_copy(update={"has_it": "not_said", "right": "not_said"})
+    return shape
+
+
+def without_a_percent(said: str) -> str:
+    """Any other number can be a new price or how many they have."""
+    signs = "|".join(["%", "per cent", *TAX_WORDS["percent"]])
+    return re.sub(rf"\d+(\.\d+)?\s*({signs})(?!\w)|[@+]", " ", normalize("NFC", said).lower())
+
+
+def names_only_a_tax(word: str) -> bool:
+    """With a short ending at most. In some languages "to others" begins like "extra" and is one word with its verb."""
+    starts = [*TAX_WORDS["names"], *TAX_WORDS["on_top"]]
+    return word in TAX_WORDS["beside"] or any(word == start or (not start.isascii() and word.startswith(start) and len(word) <= len(start) + 2) for start in starts)
+
+
 def is_for_the_truck(shape: SupplierShape, said: str, step: str, price: dict) -> bool:
     """Whether the sum that was read as the price is for the delivery. The price is what the manager decides by, so a sum
     for the truck never takes its place, and a new price is never lost behind the question about the truck."""
@@ -362,6 +382,7 @@ def answer(session: Session, call: SupplierCall, said: str, shape: SupplierShape
         percent = shape.charge == "extra" and re.search(rf"\b{shape.charge_rupees:g}\s*(%|per ?cent|परसेंट|प्रतिशत|टक्के)", said.lower())
         kind = shape.condition if shape.condition == "advance" else "other" if condition else "none"
         shape = shape.model_copy(update={"condition": kind} | ({"charge": "not_said", "charge_rupees": 0} if percent else {}))
+    shape = without_a_made_up_no(shape, said, tax)
     if call.kind == "order":
         if condition:
             # It is said once, in the question that follows.

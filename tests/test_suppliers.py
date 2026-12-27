@@ -484,6 +484,28 @@ def test_a_tax_in_the_order_call_is_read_out_before_the_yes_counts(demo, play, d
     assert order.status == "calling" and "18 percent GST" in order.talk[-1]["text"]
 
 
+@pytest.mark.parametrize("heard", [{"has_it": "no"}, {"right": "no"}, {"has_it": "no", "right": "yes"}])
+@pytest.mark.parametrize("said", ["जीएसटी अलग लगेगा", "जीएसटी 18 परसेंट अलग", "GST 18 percent extra", "GST@18% extra", "ஜிஎஸ்டி தனி", "जीएसटी वेगळा", "জিএসটি আলাদা", "ಜಿಎಸ್‌ಟಿ ಬೇರೆ"])
+def test_a_tax_alone_is_no_refusal(demo, play, db, said, heard):
+    first, order = order_after(demo, play, db, ("है, 385 रुपये बोरी, कल, गाड़ी 500", FULL_ANSWER | TRUCK), ("हाँ", {}))
+    call = play(said, call_id=order, **heard)
+    assert call.status == "calling" and call.heard["stock"]["is"] == "yes" and said in call.talk[-1]["text"]
+    assert play("हाँ", call_id=order).status == "ordered" and db.get(SupplierCall, first).heard["stock"]["is"] == "yes"
+
+
+@pytest.mark.parametrize("said", [
+    "नहीं है, और जीएसटी भी अलग", "नहीं, जीएसटी अलग लगेगा", "Sorry, we can't, and GST is extra", "No, GST is extra", "जीएसटी अलग, पर माल ख़त्म हो गया",
+    "இல்லை, ஜிஎஸ்டி தனி", "नाही, जीएसटी वेगळा", "లేదు, జీఎస్టీ అదనం", "না, জিএসটি আলাদা", "ਨਹੀਂ, ਜੀਐਸਟੀ ਵੱਖ", "ના, જીએસટી અલગ", "ಇಲ್ಲ, ಜಿಎಸ್ಟಿ ಬೇರೆ", "ഇല്ല, ജിഎസ്ടി വേറെ", "ନାହିଁ, ଜିଏସଟି ଅଲଗା",
+    "முடியாது, ஜிஎஸ்டி தனி", "தர மாட்டேன், ஜிஎஸ்டி தனி", "ఇవ్వలేను, జీఎస్టీ అదనం", "ಆಗಲ್ಲ, ಜಿಎಸ್ಟಿ ಬೇರೆ", "പറ്റില്ല, ജിഎസ്ടി വേറെ", "We don’t have it, and GST is extra",
+    "I dont have it, GST extra", "sold to another customer, GST extra", "दूसरे को बेच दिया, जीएसटी अलग", "कैंसल कर दो, जीएसटी अलग",
+    "410, GST extra", "GST extra 410", "30, GST extra", "0 है, जीएसटी अलग", "30 है, GST 18% extra", "410 और जीएसटी 18 परसेंट अलग",
+    "ಬೇರೆಯವರಿಗಾಯ್ತು, ಜಿಎಸ್ಟಿ ಬೇರೆ", "వేరేవాళ్ళకిచ్చేశాను, జీఎస్టీ అదనం", "അധികമില്ല, ജിഎസ്ടി വേറെ", "വേറെയാൾക്ക്, ജിഎസ്ടി വേറെ", "தனியாகத்தரமுடியாது, ஜிஎஸ்டி தனி",
+])
+def test_a_real_no_beside_a_tax_stays_a_no(demo, play, db, said):
+    _, order = order_after(demo, play, db, ("है, 385 रुपये बोरी, कल, गाड़ी 500", FULL_ANSWER | TRUCK), ("हाँ", {}))
+    assert play(said, call_id=order, has_it="no", right="no").status == "changed"
+
+
 def test_a_tax_and_an_advance_both_stay(play):
     play("है, 385 रुपये बोरी, कल, गाड़ी 500, जीएसटी अलग", **FULL_ANSWER, **TRUCK)
     call = play("हाँ, पर पहले एडवांस", right="yes", condition="advance")
