@@ -9,6 +9,7 @@ from app import hours, overtime, records, rules
 from app.models import Attendance, DayTimes, Review, Ride, Worker
 from app.own_records import in_check
 from app.site_words import is_only_a_number
+from app.topics import AttendanceShape
 
 
 class DayReports:
@@ -16,14 +17,17 @@ class DayReports:
 
     # What the phone agent passed on beside the details, and whether this turn told of overtime that is still to come.
     words_beside, to_come = "", False
+    # Whether only the words of this turn are judged, as they change a day that is noted.
+    only_new_words = False
 
-    def fill_attendance(self, shape) -> None:
+    def fill_attendance(self, shape, is_settled: bool = False) -> None:
         day = self.day_of(shape.day)
         if shape.part == "absent":
             self.fill_absence(shape, day)
             return
         existing, noted = self.on_register(day), self.noted_day(day)
-        shape = self.settle_overtime(shape, bool(noted or existing))
+        if not is_settled:
+            shape = self.settle_overtime(shape, bool(noted or existing))
         if self.to_come and not self.told_again and self.tells_nothing_else(shape, noted or existing):
             self.call.draft = None
             return
@@ -73,7 +77,8 @@ class DayReports:
 
     def own_words(self) -> list[str]:
         """What they said about this day, one after the other. A phone tool only has the name of its topic there."""
-        said = [words for words in self.call.draft["said"] if words != "attendance"]
+        said = [self.turn.said] if self.only_new_words else self.call.draft["said"]
+        said = [words for words in said if words != "attendance"]
         return said or [self.words_beside]
 
     def settle_overtime(self, shape, marked: bool):
@@ -134,6 +139,12 @@ class DayReports:
             if not fields.get("unconfirmed"):
                 return SimpleNamespace(half_days=fields["half_days"], overtime_minutes=fields["overtime_minutes"], review=review)
         return None
+
+    def take_out_overtime(self) -> None:
+        """"Take out the overtime" leaves the day of work as it is."""
+        told = {"day": "today", "part": "not_said", "overtime_said": True, "overtime_hours": 0, "overtime_minutes": 0}
+        self.call.draft = self.call.draft | {"topic": "attendance", "read": told | {"overtime_later": False}}
+        self.fill_attendance(AttendanceShape(**told), is_settled=True)
 
     def forget_older(self, note: dict, subject: Worker) -> None:
         """The last words about a day count, so the manager gets one correction and not two."""

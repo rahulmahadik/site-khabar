@@ -77,7 +77,7 @@ def test_a_day_on_the_register_told_as_half_has_no_overtime_nobody_said(tell, db
     db.add(Attendance(worker_id=1, day=FRIDAY.date(), half_days=2, overtime_minutes=120, earned_paise=0))
     db.commit()
     told = tell("आज आधा दिन ही काम किया", FULL | {"part": "half"}, topic="attendance")
-    assert "पूरा दिन, ओवरटाइम 2 घंटे की जगह आज आधा दिन।" in told["say"]
+    assert "पूरा दिन, ओवरटाइम 2 घंटे की जगह आज आधा दिन, ओवरटाइम नहीं।" in told["say"]
     assert (noted(db)["attendance"]["half_days"], noted(db)["attendance"]["overtime_minutes"]) == (1, 0)
 
 

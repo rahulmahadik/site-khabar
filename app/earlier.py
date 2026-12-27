@@ -4,8 +4,8 @@ import re
 from datetime import date
 from textwrap import shorten
 
+from app import overtime, records, rules
 from app import parts as parts_of
-from app import records, rules
 from app.languages import say_date, say_overtime, say_time, with_day
 from app.models import Attendance, DayTimes, Report, Ride
 from app.own_records import as_sentence
@@ -79,8 +79,8 @@ class Earlier:
         about = as_sentence(self.aloud(record))
         if isinstance(record, Attendance) and record.day == self.today:
             part = self.say("full" if record.half_days == 2 else "half")
-            overtime = say_overtime(self.call.language, record.overtime_minutes)
-            return rules.NotAllowed("already_saved", self.say("attendance_known", part=part, overtime=overtime))
+            extra = say_overtime(self.call.language, record.overtime_minutes)
+            return rules.NotAllowed("already_saved", self.say("attendance_known", part=part, overtime=extra))
         return rules.NotAllowed("already_saved", f"{about}. {self.say('already_saved')}")
 
     def aloud(self, record: records.Record) -> str:
@@ -119,6 +119,9 @@ class Earlier:
 
     def fill_cancel(self, shape) -> None:
         """Something from this call only leaves the notes. Something saved earlier today is cancelled with the last yes."""
+        if shape.what in ("attendance", "not_said") and self.says_overtime_is_wrong():
+            self.take_out_overtime()
+            return
         noted = [note for note in self.call.noted if note["topic"] == shape.what or shape.what == "not_said"]
         if noted:
             self.take_out(noted[-1:])
@@ -140,6 +143,11 @@ class Earlier:
         # "I do not need the advance" can also sound like a request for one.
         said = " ".join(self.call.draft["said"])
         self.call.waiting = [item for item in self.call.waiting if item["topic"] != topic or not parts_of.is_within(item["said"], said)]
+
+    def says_overtime_is_wrong(self) -> bool:
+        """"Take out the overtime" is said about a day of work that is known here."""
+        day = self.shift_day
+        return overtime.is_named(self.call.draft["said"][-1]) and bool(self.noted_day(day) or self.on_register(day))
 
     def fill_correction(self, shape) -> None:
         if self.corrected is None:

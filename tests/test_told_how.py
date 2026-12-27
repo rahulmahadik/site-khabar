@@ -104,10 +104,11 @@ def test_what_waits_for_a_check_keeps_it_too(write, db):
 
 
 def test_a_typed_change_is_not_by_voice(write, phone, db):
-    phone.speak("आज पूरा दिन", FULL, topic="attendance")
+    # Without overtime, because a change of the hours waits for the manager.
+    phone.speak("आज पूरा दिन", FULL | {"overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}, topic="attendance")
     phone.yes()
     phone.ring()
-    write("आज आधा दिन, ओवरटाइम नहीं", HALF | {"overtime_said": True}, **IN_FULL)
+    write("आज आधा दिन", HALF, **IN_FULL)
     end(write)
     assert [change.who for change in rows(db, Change)] == ["Typed"]
 

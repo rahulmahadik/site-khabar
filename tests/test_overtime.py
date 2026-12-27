@@ -316,3 +316,118 @@ def test_a_correction_approved_before_it_is_taken_back_stays_until_the_manager_l
     phone.yes()
     db.expire_all()
     assert register(db)[0][:2] == (2, 120) and waiting(db) == [(2, 0)]
+
+
+@pytest.mark.parametrize(
+    "words",
+    [
+        "मी २ तास ओव्हरटाइम करत आहे", "मी २ तास ओव्हरटाइम करतो", "मला २ तास ओव्हरटाइम करावा लागेल", "मैं दो घंटे ओवरटाइम कर रहा हूँ", "2 घंटे ओवरटाइम होने वाला है",
+        "I am doing 2 hours of overtime", "I want to do 2 hours of overtime", "நான் 2 மணி நேரம் ஓவர்டைம் செய்கிறேன்", "నేను 2 గంటలు ఓవర్‌టైమ్ చేస్తున్నాను", "আমি ২ ঘণ্টা ওভারটাইম করছি",
+    ],
+)
+def test_work_that_is_not_finished_is_not_written_as_worked(mark, call, db, words):
+    mark()
+    told = unescape(call().speak(words, overtime(2), topic="attendance"))
+    assert when(words) == "later" and any(say(language, "overtime_later") in told for language in LANGUAGES)
+    assert rows(db, Call)[-1].noted == []
+
+
+@pytest.mark.parametrize("words", ["दोन ते तीन तास ओव्हरटाइम केला", "दो तीन घंटे ओवरटाइम किया", "2-3 hours of overtime done", "இரண்டு முதல் மூன்று மணி நேரம் ஓவர்டைம் செய்தேன்"])
+def test_two_to_three_hours_is_no_number(words):
+    assert when(words) == "worked" and hours_in(words) == 0
+
+
+@pytest.mark.parametrize(
+    ("language", "words", "answer"),
+    [(HI, "एक घंटा ओवरटाइम किया और एक घंटा और करूँगा", "एक घंटा हो गया"), (EN, "I did one hour of overtime and will do two more hours", "One hour is done")],
+)
+def test_some_done_and_some_to_come_is_asked_about(mark, call, db, language, words, answer):
+    mark(language)
+    phone = call()
+    assert say(language, "ask_overtime_done") in phone.speak(words, overtime(1), topic="attendance", language=language)
+    assert say_overtime(language, 60) in phone.speak(answer, overtime(1), topic="attendance", language=language)
+    phone.yes(language=language)
+    assert waiting(db) == [(2, 60)]
+
+
+def test_a_no_about_something_else_takes_no_overtime_away(mark, call, db):
+    mark(minutes=120)
+    assert say(HI, "bad_overtime") in call().speak("ओवरटाइम भी किया, खाना नहीं मिला", overtime(0), topic="attendance")
+    assert rows(db, Call)[-1].noted == []
+
+
+def test_worked_hours_stay_when_the_day_changes_after_talk_of_later(mark, call, db):
+    mark()
+    phone, change = call(), {"does": {"changes": 0.95}}
+    phone.speak("1 घंटा ओवरटाइम किया", overtime(1), topic="attendance")
+    phone.speak("और 2 घंटे ओवरटाइम करूँगा", overtime(2), topic="attendance", **change)
+    told = phone.speak("आज आधा दिन था", NOTHING | {"part": "half"}, topic="attendance", **change)
+    assert say(HI, "overtime_later") not in told and say_overtime(HI, 60) in told
+    phone.yes()
+    assert waiting(db) == [(1, 60)]
+
+
+@pytest.mark.parametrize("words", ["ओवरटाइम हटा दो", "मेरा 2 घंटे का ओवरटाइम रद्द कर दो", "cancel the overtime"])
+@pytest.mark.parametrize("what", ["attendance", "not_said"])
+def test_taking_out_the_overtime_never_takes_out_the_day(mark, call, db, words, what):
+    mark(minutes=120)
+    phone = call()
+    told = phone.speak(words, {"what": what}, topic="cancel")
+    assert say_overtime(HI, 120) in told and say_overtime(HI, 0) in told
+    phone.yes()
+    assert register(db) == [(2, 120, 100)] and waiting(db) == [(2, 0)]
+
+
+def test_a_day_that_is_noted_stays_without_its_overtime(call, db):
+    phone = call()
+    phone.speak("आज पूरा दिन और 2 घंटे ओवरटाइम किया", overtime(2, "full"), topic="attendance")
+    phone.speak("ओवरटाइम हटा दो", overtime(0), topic="attendance", does={"removes": 0.95})
+    phone.yes()
+    assert [(row.half_days, row.overtime_minutes) for row in rows(db, Attendance)] == [(2, 0)]
+
+
+def test_a_day_changed_later_takes_back_what_still_waits(mark, call, db):
+    mark()
+    phone = call()
+    phone.speak("2 घंटे ओवरटाइम किया", overtime(2), topic="attendance")
+    phone.yes()
+    phone = call()
+    phone.speak("आज आधा दिन ही काम किया", NOTHING | {"part": "half"}, topic="attendance")
+    phone.yes()
+    assert register(db)[0][:2] == (1, 0) and waiting(db) == []
+
+
+def test_the_manager_compares_with_the_day_as_it_is_now(mark, call, client, db):
+    mark()
+    phone = call()
+    phone.speak("2 घंटे ओवरटाइम किया", overtime(2), topic="attendance")
+    client.post("/attendance/1", data={"half_days": "2", "overtime_minutes": "60"})
+    phone.yes()
+    assert "2 h overtime, in place of full day, overtime 1 h" in client.get("/review").text
+    client.post("/attendance/1", data={"half_days": "2", "overtime_minutes": "30"})
+    assert "The register was changed after this was told" in client.get("/review").text
+
+
+def test_a_call_that_breaks_off_and_the_next_one_make_one_correction(mark, call, db):
+    mark()
+    call().speak("2 घंटे ओवरटाइम किया", overtime(2), topic="attendance")
+    phone = call()
+    assert waiting(db) == [(2, 120)]
+    phone.speak("3 घंटे ओवरटाइम किया", overtime(3), topic="attendance")
+    phone.yes()
+    db.expire_all()
+    assert waiting(db) == [(2, 180)] and register(db) == [(2, 0, 100)]
+
+
+@pytest.mark.parametrize(("words", "minutes"), [("मैंने 2 घंटे ओवरटाइम किया", 120), ("मैं 2 घंटे ओवरटाइम करूँगा", None)])
+def test_overtime_that_a_model_takes_for_a_question_is_still_heard(mark, call, db, words, minutes):
+    mark()
+    told = call().speak(words, overtime(2), topic="my_records")
+    assert (say_overtime(HI, 120) if minutes else say(HI, "overtime_later")) in told
+    assert [note["fields"]["overtime_minutes"] for note in rows(db, Call)[-1].noted] == ([minutes] if minutes else [])
+
+
+def test_a_question_about_overtime_is_answered(mark, call, db):
+    mark(minutes=60)
+    told = call().speak("आज मैंने कितने घंटे ओवरटाइम किया?", {"what": "attendance", "day": "today"}, topic="my_records")
+    assert say_overtime(HI, 60) in told and rows(db, Call)[-1].noted == []

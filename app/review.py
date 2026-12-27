@@ -90,6 +90,8 @@ def attendance_flags(session: Session, review: Review) -> list[str]:
         flags.append(
             "Already on the register" if same else f"The register says {rules.day_text(row.half_days).lower()}"
         )
+        if not same and fields.get("old") not in (None, "", records.describe(row)):
+            flags.append("The register was changed after this was told")
     if review.worker_id in on_leave(session, day):
         flags.append("On approved leave that day")
     others = session.exec(

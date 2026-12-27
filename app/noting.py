@@ -9,7 +9,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from sqlmodel import Session, and_, or_, select
 
-from app import alarms, records, rules, visits
+from app import alarms, overtime, records, rules, visits
 from app import parts as parts_of
 from app.languages import ENGLISH, say_date, say_overtime, ways
 from app.models import Call, Report, Review, Turn, Worker, utc_now
@@ -324,7 +324,8 @@ class Notes:
 
     def day_worked(self, fields: dict) -> str:
         minutes = fields["overtime_minutes"]
-        extra = f", {say_overtime(self.call.language, minutes)}" if minutes or fields.get("taken_back") else ""
+        # Next to what it was before, also that there was none.
+        extra = f", {say_overtime(self.call.language, minutes)}" if minutes or fields.get("old") or fields.get("taken_back") else ""
         part = self.say("full" if fields["half_days"] == 2 else "half")
         if fields["day"] == self.today.isoformat():
             return self.say("about_today", part=part) + extra
@@ -427,6 +428,9 @@ class Notes:
         if best == "removes" and does[best] < SURE and self.turn_is(answers) == "nothing_more":
             # "Well... let it be" ends the call, and the day of work that was noted stays.
             return ""
+        if best == "removes" and overtime.is_named(self.turn.said) and any(note["topic"] == "attendance" for note in self.meant(answers)):
+            # Without the overtime, the day of work still counts.
+            best, does = "changes", does | {"changes": does[best]}
         return best if best != "adds" and does[best] >= LIKELY else ""
 
     def meant(self, answers: dict | None) -> list[dict]:
@@ -471,6 +475,7 @@ class Notes:
         self.separate = chosen.get("beside", False)
         self.source = one_source(self.source, chosen.get("source"))
         shape, is_same = self.changed_shape(chosen)
+        self.only_new_words = shape is not None
         told, misses = self.call.told, self.call.misses
         asked = self.fill(chosen["topic"], [*chosen["said"], self.turn.said], chosen["id"], chosen["danger"], chosen["about"], shape)
         if asked and shape is None and chosen.get("read"):

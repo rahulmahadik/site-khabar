@@ -50,11 +50,22 @@ def names_hours(words: str) -> bool:
     return bool(places(plain(words), HOURS))
 
 
+def about_overtime(words: str) -> list[str]:
+    """Only these parts of a sentence. In "I did overtime, the food did not come" the no is about the food."""
+    return [part for part in re.split(BREAK, words) if is_named(part) or names_hours(part)]
+
+
 def says_none(words: str) -> bool:
     """That there was no overtime, or that it is to be taken out. A no in front only answers a question."""
-    text = plain(words)
-    first, _, rest = text.strip().partition(" ")
-    return bool(places(f" {rest} " if first in NO and hours_in(rest) else text, NONE))
+    for text in map(plain, about_overtime(words) or [words]):
+        first, _, rest = text.strip().partition(" ")
+        if places(f" {rest} " if first in NO and hours_in(rest) else text, NONE):
+            return True
+    return False
+
+
+def is_number(word: str) -> bool:
+    return word[0].isdigit() or word in NUMBERS
 
 
 def hours_in(words: str) -> float:
@@ -65,22 +76,31 @@ def hours_in(words: str) -> float:
         return float(number) if number[0].isdigit() else NUMBERS.get(number, 0)
     if has_a_half(words) or any(word in text for word in MINUTES):
         return 0
+    if any(is_number(word) for spot in IN_FRONT.finditer(text) for word in text[: spot.start()].split()[-2:]):
+        # Two to three hours, or two three hours.
+        return 0
     found = {float(number) if number[0].isdigit() else NUMBERS[number] for number in IN_FRONT.findall(text)}
     return found.pop() if len(found) == 1 and all(number * 2 % 1 == 0 for number in found) else 0
 
 
 def when(words: str) -> str:
     """Whether the overtime was worked or is still to come, or nothing if the words do not tell."""
-    parts = [part for part in re.split(BREAK, words) if is_named(part) or names_hours(part)]
-    told = {one for part in parts if (one := verb_beside(part))} or {verb_beside(words)}
-    return BOTH if len(told) > 1 else told.pop()
+    told = set().union(*map(verbs_beside, about_overtime(words))) or verbs_beside(words)
+    return BOTH if len(told) > 1 else "".join(told)
 
 
-def verb_beside(words: str) -> str:
+def is_told(words: str) -> bool:
+    """That they did or will do so many hours. "How much overtime did I do?" only asks."""
+    return is_named(words) and bool(hours_in(words) and when(words))
+
+
+def verbs_beside(words: str) -> set[str]:
     """In "I did two hours of overtime and will go home" the did counts. It comes before in English and after in the others."""
     text = plain(words).replace(" will you ", " ")
     verbs = sorted([(at, LATER) for at in places(text, STILL_TO_COME)] + [(at, WORKED) for at in places(text, IS_DONE)])
-    overtime = max(places(text, OVERTIME) + places(text, HOURS), default=0)
-    before = [kind for at, kind in verbs if at < overtime][-1:]
-    after = [kind for at, kind in verbs if at >= overtime][:1]
-    return "".join((before or after) if text.isascii() else (after or before))
+    told = set()
+    for named in places(text, OVERTIME) + places(text, HOURS) or [0]:
+        before = [kind for at, kind in verbs if at < named][-1:]
+        after = [kind for at, kind in verbs if at >= named][:1]
+        told.update((before or after) if text.isascii() else (after or before))
+    return told

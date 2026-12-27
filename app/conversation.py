@@ -462,6 +462,10 @@ class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Ear
         late = draft["fields"].get("late", False)
         old = records.target(self.session, subject, draft["topic"], draft["fields"])
         settled = records.already_settled(self.session, old) or records.changes_overtime(old, draft["fields"])
+        if draft["topic"] == "attendance" and subject is self.worker and self.may_hear_private:
+            # The day can have changed since it was noted, and the manager compares with what is there now.
+            before = {"old": records.describe(old)} if old else {}
+            draft = draft | {"fields": {key: value for key, value in draft["fields"].items() if key != "old"} | before}
         if draft["fields"].get("taken_back") and not records.changes_overtime(old, draft["fields"]):
             self.forget_older(draft, subject)
             return True
@@ -469,6 +473,7 @@ class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Ear
         if (self.is_proven(draft["topic"]) and not late and not settled) or (draft["topic"] == "safety" and trusted):
             who = rules.SOURCES[origin.source] if origin.source in ("ready", "typed") else records.BY_VOICE
             records.save_record(self.session, subject, draft, origin, self.now, who)
+            self.forget_older(draft, subject)
             return True
         if not (draft["danger"] and records.waits_to_be_confirmed(self.session, self.call.id)):
             records.hold_for_review(self.session, subject, draft, origin, self.now)

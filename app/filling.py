@@ -4,8 +4,8 @@ from datetime import date
 
 from sqlmodel import select
 
+from app import overtime, records, rules
 from app import parts as parts_of
-from app import records, rules
 from app.amounts import amounts, has_a_half, numbers
 from app.earlier import in_place_of
 from app.models import PlanLine, Report, Review
@@ -96,6 +96,9 @@ class Filling:
             self.note_words(said, about)
             self.clear()
             return ""
+        if topic == "my_records" and overtime.is_told(said[-1]):
+            # "I did two hours of overtime" is no question about the register.
+            topic = "attendance"
         if topic in ("help", "todays_work") and not self.may_tell(topic):
             return ""
         if topic in ANSWERED:
