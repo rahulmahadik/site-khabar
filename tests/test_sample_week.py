@@ -1,6 +1,7 @@
-from app import morning
+from app import alarms, morning
 from app.models import MorningSummary
 from app.sample_week import fill
+from app.tour import STEPS
 from tests.conftest import FRIDAY
 
 
@@ -44,3 +45,16 @@ def test_sample_summary_names_cement_once(client, db):
     summary = page.split('id="summary-text"')[1].split("</p>")[0]
     assert summary.lower().count("cement") == 1
     assert "Cement is running low, 15 bags left" in summary
+
+
+def test_the_broken_railing_is_one_story(client, db):
+    """Two workers told of it. The danger box, the list below it and the tour say the same."""
+    fill(db, FRIDAY)
+    words = "The railing on the third floor is broken"
+    [told] = alarms.open_dangers(db)
+    assert {alert.worker_id for alert in told} == {1, 3} and max(alert.created_at for alert in told) - min(alert.created_at for alert in told) <= alarms.SAME_WITHIN
+    box, needs = client.get("/").text.split('id="alerts"')[1].split('id="needs"')
+    assert words in box and "2 people said it" in box and words in needs
+    assert STEPS[0][0] == "/today" and words.lower() in STEPS[0][1].lower() and STEPS[0][1].startswith("Two workers")
+    client.post(f"/issues/alerts/{told[0].id}", data={"decision": "false_alarm"})
+    assert words not in client.get("/").text.split('id="needs"')[1].split("</section>")[0]

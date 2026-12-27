@@ -1,7 +1,7 @@
 """The walkthrough shown in the demo. Each step is a real page with sample records."""
 
 STEPS = [
-    ("/today", "A worker saw a loose railing and told the agent. It asked at once if it should alert you, and the yes put it here, before anything else."),
+    ("/today", "Two workers told the agent that the railing on the third floor is broken. It asked each of them at once if it should alert you, and the yes put it here, near the top."),
     ("/help", "Ask Site Khabar in your own words about today's attendance, open requests and dangers, stock and flat enquiries, such as: is there enough cement? It looks into the records and shows you where."),
     ("/voice", "This is the worker's side. Pick a worker and start the call. Speak, type or tap a ready sentence. The agent notes each thing. Days, money, leave and material are saved after a yes."),
     ("/calls", "Every call keeps its words, and shows which records came out of it."),

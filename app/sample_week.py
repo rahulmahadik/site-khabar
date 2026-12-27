@@ -8,7 +8,7 @@ from datetime import date, datetime, time, timedelta
 
 from sqlmodel import Session, select
 
-from app import hours, morning, rules, sites
+from app import alarms, hours, morning, rules, sites
 from app.config import SITE_TIMEZONE, Settings
 from app.db import make_engine
 from app.deps import site_now
@@ -51,8 +51,8 @@ STOCK = [("Cement", "bags", 20, 60, 45), ("Bricks", "pieces", 500, 4000, 1200), 
 
 # worker, days ago, topic, danger, item, count, English, what was said. A work update here is progress.
 ISSUES = [
-    (1, 3, "safety", True, "", 0, "The railing on the third floor is broken", "तीसरी मंज़िल की रेलिंग टूटी है"),
-    (3, 2, "safety", True, "", 0, "Third floor railing has come off", "तीसरी मंज़िल की रेलिंग निकल गई है"),
+    (1, 2, "safety", True, "", 0, "The railing on the third floor is broken", "तीसरी मंज़िल की रेलिंग टूटी है"),
+    (3, 2, "safety", True, "", 0, "The railing on the third floor is broken", "तीसरी मंज़िल की रेलिंग टूटी है"),
     (6, 1, "tools", False, "Helmet", 2, "Needs two helmets", "ଦୁଇଟି ହେଲମେଟ୍ ଦରକାର"),
     (8, 1, "work_update", False, "", 0, "The second floor water line is finished", "दुसऱ्या मजल्याची पाण्याची लाइन पूर्ण झाली"),
 ]
@@ -96,7 +96,6 @@ IN_HINDI = {
     "কাজ খুব ভালো হয়েছে": "काम बहुत अच्छा हुआ है",
     "ராத்திரி முழுக்க மிஷின் சத்தம், தூங்க முடியல": "रात भर मशीन की आवाज़, नींद नहीं आती",
     "The railing on the third floor is broken": "तीसरी मंज़िल की रेलिंग टूटी है",
-    "Third floor railing has come off": "तीसरी मंज़िल की रेलिंग निकल गई है",
     "Needs two helmets": "दो हेलमेट चाहिए",
     "Brick work": "ईंट का काम",
     "Third floor": "तीसरी मंज़िल",
@@ -163,7 +162,8 @@ def add_times(session: Session, today: date) -> None:
 
 def add_translations(session: Session) -> None:
     session.add_all(Translation(said=said, language="hi-IN", text=text) for said, text in IN_HINDI.items())
-    session.add_all(Translation(said=said, language="en-IN", text=english) for *_, english, said in ISSUES)
+    in_english = {said: english for *_, english, said in ISSUES}
+    session.add_all(Translation(said=said, language="en-IN", text=english) for said, english in in_english.items())
 
 
 def add_stock(session: Session, today: date) -> None:
@@ -177,12 +177,7 @@ def add_stock(session: Session, today: date) -> None:
 
 
 def add_issues(session: Session, today: date, workers: dict[int, Worker]) -> None:
-    first = None
-    session.add_all(
-        Alert(turn_id=f"railing-{who}", worker_id=who, phone=workers[who].phone, said=said, created_at=at(today, ago, 10))
-        for who, ago, _topic, danger, _item, _count, _english, said in ISSUES
-        if danger and who != 1
-    )
+    first = first_alert = None
     for worker_id, days_ago, topic, danger, item, count, english, said in ISSUES:
         call = Call(
             phone=workers[worker_id].phone,
@@ -211,6 +206,16 @@ def add_issues(session: Session, today: date, workers: dict[int, Worker]) -> Non
             same_as=first if topic == "safety" else None,
             created_at=at(today, days_ago, 10),
         )
+        if danger:
+            told = at(today, days_ago, 10)
+            alert = Alert(
+                turn_id=f"railing-{worker_id}", worker_id=worker_id, phone=workers[worker_id].phone, said=said,
+                same_as=first_alert, compared=True, created_at=told, live_at=told,
+            )
+            session.add(alert)
+            session.flush()
+            first_alert = first_alert or alert.id
+            report.draft_id = alarms.report_id_of(alert)
         session.add(report)
         session.flush()
         first = first or report.id
