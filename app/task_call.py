@@ -97,9 +97,11 @@ class Heard:
 def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
     """A danger that plain code knows counts whatever the model says. Without a model only words that somebody wrote down count."""
     one, has_danger_words, missing = known(said), names_a_danger(said), missing_in(said)
-    if one and one["is"] in (DONE, HALF, NOT_STARTED, STUCK) and not (one["is"] == DONE and "?" in said):
-        # Somebody wrote down what these very words mean, such as the ready answers of the demo. A model could only get it
-        # wrong. "Is it done?" has the words of a finished task and is a question.
+    if one and one["is"] == DONE and "?" in said:
+        # "Is it done?" has the words of a finished task and is a question.
+        one = None
+    if one and one["is"] in (DONE, HALF, NOT_STARTED, STUCK):
+        # Somebody wrote down what these very words mean, such as the ready answers of the demo. A model could only get it wrong.
         return stored(one, said, has_danger_words, missing)
     try:
         answers = sarvam.decide({"worker_said": said}, QUESTIONS)

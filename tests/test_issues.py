@@ -180,14 +180,25 @@ def test_a_handled_danger_that_is_told_again_counts_again(client, report, db):
     assert alarms.repair_still_open(db) == set() and "repair still open" not in client.get("/issues").text
 
 
-def test_more_about_a_handled_danger_in_the_same_call_brings_it_back(client, report, db, sarvam):
+@pytest.mark.parametrize("state", ["live", "unconfirmed"])
+def test_more_about_a_handled_danger_in_the_same_call_brings_it_back(client, report, db, sarvam, state):
     report("safety", summary="रेलिंग टूटी है")
     alert = db.exec(select(Alert)).one()
     client.post(f"/issues/alerts/{alert.id}")
     db.expire_all()
+    alert.state = state
     sarvam.same = {str(alert.id): .95}
     talk = SimpleNamespace(call=db.get(Call, alert.call_id), turn=SimpleNamespace(id="later"), session=db, sarvam=sarvam)
     assert DangerTalk.told_before(talk, "अब एक आदमी नीचे गिर गया")
     db.commit()
     [[known]] = alarms.open_dangers(db)
     assert known.id == alert.id and "गिर गया" in known.said and alarms.repair_still_open(db) == set()
+
+
+def test_more_after_a_false_alarm_is_a_danger_of_its_own(client, report, db, sarvam):
+    report("safety", summary="रेलिंग टूटी है")
+    alert = db.exec(select(Alert)).one()
+    alert.state, sarvam.same = "false_alarm", {str(alert.id): .95}
+    db.commit()
+    talk = SimpleNamespace(call=db.get(Call, alert.call_id), turn=SimpleNamespace(id="later"), session=db, sarvam=sarvam)
+    assert not DangerTalk.told_before(talk, "अब एक आदमी नीचे गिर गया")

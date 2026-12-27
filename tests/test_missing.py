@@ -576,3 +576,8 @@ def test_a_question_with_the_words_of_a_finished_task_is_no_answer(work):  # noq
     work.is_asked()
     work.says("हाँ जी, काम हो गया?", state={"done": .9})
     assert work.line().done_at is None and work.call().state != "done"
+
+
+def test_a_question_is_no_answer_without_a_model_either(sarvam):
+    sarvam.fail_on = {"decide"}
+    assert task_call.understand(sarvam, "हाँ जी, काम हो गया?", "hi-IN").state != "done"

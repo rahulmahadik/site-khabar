@@ -154,13 +154,16 @@ def understood(shape: SupplierShape, said: str, today: date, step: str, known: d
     """What these words answer, by step. Someone may answer two questions in one breath, and what was asked decides what an
     unclear word is about: once the price is known, a sum after the question about delivery is for the delivery."""
     found = {}
-    # "No" to what was read back, with a new sum or another day, corrects that. It does not say that nothing is there.
-    corrects = shape.has_it == "no" and (shape.price_rupees or shape.charge != "not_said" or day_said(shape, today))
+    # "No" to what was read back, with a new sum, corrects that. It does not say that nothing is there.
+    told = {known.get(one, {}).get("paise") for one in (PRICE, CHARGE)}
+    corrects = shape.has_it == "no" and names_another_sum(shape, told)
     if step == STOCK or (step == RIGHT and not corrects):
         found |= {STOCK: {"is": shape.has_it}} if shape.has_it != "not_said" else {}
     paise, before = None if shape.vague else rupees_said(shape.price_rupees, said), known.get(PRICE, {})
-    # Once the price is known, a new one can be named without saying again what it is for.
-    price_for = before.get("for", "not_said") if shape.price_for == "not_said" and step in (CHARGE, RIGHT) else shape.price_for
+    price_for = shape.price_for
+    if paise and price_for == "not_said" and step == CHARGE and shape.charge == "free" and before.get("paise", 0) / 3 < paise < before.get("paise", 0) * 3:
+        # "The truck is free, but a bag is 400" names a new price for the same. A sum far away is something else.
+        price_for = before["for"]
     if paise and is_for_the_truck(shape, said, step, before):
         # Who names the price once more has not said what the truck costs.
         if paise != before.get("paise"):
@@ -188,9 +191,31 @@ def is_for_the_truck(shape: SupplierShape, said: str, step: str, price: dict) ->
     return step == CHARGE and not (price.get("unclear") and shape.price_for == "one")
 
 
-def names_another_sum(shape: SupplierShape, known: dict) -> bool:
-    sums = {known.get(step, {}).get("paise") for step in (PRICE, CHARGE)}
+def number_of(quantity: str) -> tuple[float, str]:
+    """"50 bags" is fifty and bags."""
+    first, _, unit = quantity.partition(" ")
+    try:
+        return float(first.replace(",", "")), unit.strip().lower()
+    except ValueError:
+        return 0, ""
+
+
+def sums_of(session: Session, call: SupplierCall) -> set[int]:
+    """Every sum that says only what is known: the price, the delivery, and both worked out for the whole quantity."""
+    price, charge, ask = call.heard.get(PRICE, {}), call.heard.get(CHARGE, {}).get("paise") or 0, session.get(SupplyAsk, call.ask_id)
+    each = price.get("paise") or 0
+    whole = round(each * number_of(ask.quantity)[0]) if ask and price.get("for") == "one" else each
+    return {each, charge, whole, whole + charge}
+
+
+def names_another_sum(shape: SupplierShape, sums: set) -> bool:
     return any(given and round(given * 100) not in sums for given in (shape.price_rupees, shape.charge_rupees))
+
+
+def changes(call: SupplierCall, found: dict, sums: set[int]) -> dict:
+    """What is new in the answer to what was read back."""
+    new = {step: given for step, given in found.items() if differs(given, call.heard.get(step, {}))}
+    return {step: given for step, given in new.items() if step != PRICE or given["paise"] not in sums}
 
 
 def day_said(shape: SupplierShape, today: date) -> date | None:
@@ -227,7 +252,7 @@ def answer(session: Session, call: SupplierCall, said: str, shape: SupplierShape
         return refused + hear_order(session, call, said, shape, today)
     found = understood(shape, said, today, call.step, call.heard) if shape else {}
     if call.step == RIGHT:
-        return refused + hear_right(call, said, shape, found)
+        return refused + hear_right(call, said, shape, found, sums_of(session, call))
     if found.get(STOCK, {}).get("is") == "no":
         call.heard = call.heard | {STOCK: found[STOCK]}
         return over(call, "no_stock", "no_stock")
@@ -251,13 +276,13 @@ def go_on(call: SupplierCall) -> str:
     return line(call.language, "read_back", facts=facts(call)) if facts(call) else over(call, "answered", "thanks")
 
 
-def hear_right(call: SupplierCall, said: str, shape: SupplierShape | None, found: dict) -> str:
+def hear_right(call: SupplierCall, said: str, shape: SupplierShape | None, found: dict, sums: set[int]) -> str:
     """A new price is a correction and is read back again. Without a yes it is shown as not confirmed."""
-    changed = {step: given for step, given in found.items() if differs(given, call.heard.get(step, {}))}
+    changed = changes(call, found, sums)
     if changed.get(STOCK, {}).get("is") == "no":
         call.heard = call.heard | changed
         return over(call, "no_stock", "no_stock")
-    if shape and shape.right == "yes" and not changed and not shape.vague:
+    if shape and shape.right == "yes" and not changed and not shape.vague and not names_another_sum(shape, sums):
         call.confirmed = True
         return over(call, "answered", "thanks")
     call.misses += 1
@@ -275,8 +300,9 @@ def differs(given: dict, before: dict) -> bool:
 def hear_order(session: Session, call: SupplierCall, said: str, shape: SupplierShape | None, today: date) -> str:
     """Ordered only on a clear yes to exactly what the manager picked."""
     found = understood(shape, said, today, call.step, call.heard) if shape else {}
-    changed = {step: given for step, given in found.items() if differs(given, call.heard.get(step, {}))}
-    if changed or (shape and (shape.right == "no" or shape.vague or names_another_sum(shape, call.heard))):
+    sums = sums_of(session, call)
+    changed = changes(call, found, sums)
+    if changed or (shape and (shape.right == "no" or shape.has_it == "no" or shape.vague or names_another_sum(shape, sums))):
         call.heard = call.heard | {step: given | {"changed": True} for step, given in changed.items()} | {"last": {"said": said}}
         return over(call, "changed", "not_ordered")
     if shape and shape.right == "yes" and not shape.wants_a_promise and shape.condition == "none":

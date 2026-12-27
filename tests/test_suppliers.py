@@ -259,6 +259,7 @@ def test_a_sum_for_the_truck_never_becomes_the_price(demo, need, play, more):
 
 
 FULL_ANSWER = {"has_it": "yes", "price_rupees": 385, "price_for": "one", "day": "tomorrow"}
+TRUCK = {"charge": "extra", "charge_rupees": 500}
 
 
 @pytest.mark.parametrize("price_for", ["one", "not_said"])
@@ -293,6 +294,44 @@ def test_a_no_with_a_correction_is_no_empty_stock(play):
     call = play("नहीं, गाड़ी का 300 अलग", has_it="no", right="no", charge="extra", charge_rupees=300)
     assert (call.step, call.heard["stock"]["is"], call.heard["charge"]["paise"]) == ("right", "yes", 30000)
     assert play("नहीं, माल ख़त्म हो गया", has_it="no", right="no").status == "no_stock"
+
+
+@pytest.mark.parametrize(("said", "more"), [
+    ("नहीं, आज माल ख़त्म हो गया", {"day": "today"}), ("नहीं, कल माल नहीं है", {"day": "tomorrow"}), ("नहीं, 385 वाला माल ख़त्म हो गया", {"price_rupees": 385, "price_for": "one"}),
+])
+def test_what_has_run_out_is_heard_at_the_read_back(play, said, more):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    assert play(said, has_it="no", right="no", **more).status == "no_stock"
+
+
+@pytest.mark.parametrize(("said", "more"), [
+    ("हाँ, 385 और गाड़ी का 500", {"price_rupees": 385, "price_for": "one", **TRUCK}), ("हाँ, गाड़ी का 500 सही है", {"price_rupees": 500}),
+    ("हाँ, कुल 19750", {"price_rupees": 19750}), ("हाँ, कुल 19750", {"price_rupees": 19750, "price_for": "all"}), ("हाँ, 50 बोरी का 19250 और गाड़ी", {"price_rupees": 19250}),
+    ("हाँ, 50 बोरी कल भेज दूँगा", {"day": "tomorrow"}),
+])
+def test_a_yes_can_repeat_every_sum_that_is_known(demo, play, db, said, more):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play(said, right="yes", **more)
+    assert call.confirmed and (call.heard["price"]["paise"], call.heard["price"]["for"], call.heard["charge"]["paise"]) == (38500, "one", 50000)
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    assert play(said, call_id=order.id, right="yes", **more).status == "ordered"
+
+
+def test_nothing_is_ordered_when_it_has_run_out(demo, play, db):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ")
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    assert play("कल माल नहीं है", call_id=order.id, has_it="no", day="tomorrow").status == "changed"
+
+
+def test_a_yes_with_another_price_is_not_confirmed(play):
+    play("है, 385 रुपये बोरी, कल, गाड़ी फ्री", **FULL_ANSWER, charge="free")
+    call = play("हाँ, पर अब 400 लगेगा", right="yes", price_rupees=400)
+    assert not call.confirmed and call.step == "right"
 
 
 def test_price_and_truck_can_cost_the_same(play):

@@ -20,7 +20,7 @@ from app.models import Challan, Report, Site, Supplier, SupplierCall, SupplyAsk,
 from app.phones import is_full, typed_phone
 from app.sample_numbers import only_a_sample, sample_phone
 from app.sarvam import Sarvam, SarvamUnavailable
-from app.supplier_talk import CHARGE, CONDITION, DAY, OVER, PRICE, STEPS, STOCK, WORDS, SupplierShape
+from app.supplier_talk import CHARGE, CONDITION, DAY, OVER, PRICE, STEPS, STOCK, WORDS, SupplierShape, number_of
 from app.templating import templates
 from app.voice import speak_on_the_line
 
@@ -261,15 +261,6 @@ def shown(step: str, given: dict | None) -> tuple[str, str]:
     if step == DAY:
         return f"{datetime.fromisoformat(given['day']):%d %b}", ""
     return (rules.money(given["paise"]), "") if given["paise"] else ("Free", "good")
-
-
-def number_of(quantity: str) -> tuple[float, str]:
-    """"50 bags" is fifty and bags."""
-    first, _, unit = quantity.partition(" ")
-    try:
-        return float(first.replace(",", "")), unit.strip().lower()
-    except ValueError:
-        return 0, ""
 
 
 def is_counted(unit: str) -> bool:
