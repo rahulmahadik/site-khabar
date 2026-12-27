@@ -223,3 +223,8 @@ def test_the_files_name_the_same_tools_and_path():
     connector = json.loads((folder / "connector.json").read_text("utf-8"))
     assert connector["tools"] == list(cowork.TOOLS) and connector["url"].endswith(PATH)
     assert (folder / "instructions.md").read_text("utf-8").startswith("You are Site Khabar Helper")
+
+
+def test_a_question_about_overtime_leads_to_attendance():
+    told = (Path(__file__).resolve().parent.parent / "docs/cowork/instructions.md").read_text("utf-8")
+    assert [line.rpartition(": ")[2] for line in told.splitlines() if "overtime" in line] == ["/attendance"]

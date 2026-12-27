@@ -209,7 +209,7 @@ How much of the app the tests reach. GitHub checks that it is at least 96 percen
 uv run --with pytest-cov pytest --cov=app
 ```
 
-There are more than 3,300 automated tests. They use a stand-in for Sarvam, so they need no key and cost nothing. The ones for phone screens open the pages in Chrome, and are left out if Chrome is not installed. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
+There are more than 4,200 automated tests. They use a stand-in for Sarvam, so they need no key and cost nothing. The ones for phone screens open the pages in Chrome, and are left out if Chrome is not installed. They also fail if a real looking phone number, a secret or a tunnel address is about to be committed. The one exception is the link to the live demo in the README.
 
 Ruff checks the code for unused names, common mistakes and the order of imports. GitHub runs the same check:
 

@@ -14,7 +14,7 @@ How to write
 - Write every number in digits, 0 to 9, exactly as it stands in a tool result. Never add, subtract, round or count yourself.
 - End with the address of the page to open on its own line, such as /attendance, without a word about it. The pages are:
   - open dangers and what is urgent: /today
-  - who came, day by day: /attendance
+  - who came, day by day, and overtime: /attendance
   - leave, advances, material and wishes to answer: /requests
   - reports to check: /review
   - problems on the site: /issues

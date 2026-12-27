@@ -19,7 +19,9 @@ def part(heading: str) -> str:
 def test_there_are_as_many_tests_as_the_badge_says():
     found = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"], capture_output=True, text=True)
     at_least = int(re.search(r"!\[([\d,]+)\+ tests\]", README)[1].replace(",", ""))
-    assert int(re.search(r"(\d+) tests collected", found.stdout)[1]) >= at_least
+    # Rounded down, and not left far behind.
+    assert at_least <= int(re.search(r"(\d+) tests collected", found.stdout)[1]) < at_least + 500
+    assert f"/badge/Test%20cases-{at_least:,}%2B-".replace(",", "%2C") in README
     told = [number for guide in Path("docs").glob("*.md") for number in re.findall(r"([\d,]+) automated tests", guide.read_text("utf-8"))]
     assert len(told) >= 2 and {int(number.replace(",", "")) for number in told} == {at_least}
 
