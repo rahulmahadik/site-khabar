@@ -13,9 +13,10 @@ from functools import lru_cache
 from fastapi import Request
 from sqlmodel import Session, select
 
+from app.danger_talk import words_asked
 from app.hindi import PHRASES
 from app.languages import ENGLISH, HINDI, LANGUAGES, language_of, say, say_date, say_overtime, say_time, ways
-from app.models import Answer, Call, Emergency, Notice, PlanLine, Translation, Worker
+from app.models import Alert, Answer, Call, Emergency, Notice, PlanLine, Translation, Worker
 from app.own_records import as_sentence
 from app.samples import READY, plain
 from app.site_words import inside_a_sentence, to_you
@@ -74,11 +75,12 @@ def line_in(language: str, spoken: str, key: str, at: int) -> str:
 
 
 class Meaning:
-    """The replies of one call in the language of the visitor. `known` holds words of the site that are saved in both."""
+    """The replies of one call in the language of the visitor. `known` holds words of the site that are saved in both, and
+    `quoted` what the caller said in their own words, which stands as it was said where nothing better is known."""
 
-    def __init__(self, spoken: str, wanted: str, name: str = "", known: dict[str, str] | None = None):
+    def __init__(self, spoken: str, wanted: str, name: str = "", known: dict[str, str] | None = None, quoted: dict[str, str] | None = None):
         self.spoken, self.wanted, self.name = spoken, wanted, name
-        self.known = known or {}
+        self.known, self.quoted = known or {}, quoted or {}
 
     def of(self, reply: str) -> str:
         told = self.sentences_of(reply.strip(), {})
@@ -143,7 +145,7 @@ class Meaning:
         if slot == "pay_day":
             return self.sentences_of(value.strip(), {})
         things = [self.thing(one) for one in value.split("; ")]
-        return "; ".join(things) if all(things) else None
+        return "; ".join(things) if all(things) else self.quoted.get(plain(value))
 
     def who(self, slot: str, value: str) -> str | None:
         if not value.strip():
@@ -218,6 +220,20 @@ def kept_in_both(session: Session, worker: Worker | None, spoken: str, wanted: s
     return known
 
 
+def dangers_of(session: Session, call: Call, wanted: str) -> dict[str, str]:
+    """Nobody shall say yes to a danger without knowing what is asked. The words are those of the caller."""
+    quoted = {}
+    for said in session.exec(select(Alert.said).where(Alert.call_id == call.id)):
+        told = said.split(" / ")
+        # More about the danger can have come after the first question.
+        for so_far in (" / ".join(told[:many]) for many in range(1, len(told) + 1)):
+            asked = words_asked(so_far)
+            kept = session.get(Translation, (so_far, wanted))
+            meant = asked if language_of(asked) == wanted else words_asked(kept.text) if kept else f"“{asked}”"
+            quoted |= {plain(asked): meant, plain(to_you(asked)): meant}
+    return quoted
+
+
 def meaning_in(request: Request, session: Session, call: Call) -> Callable[[str, bool], str]:
     """For the pages of the call: what a reply or a ready sentence means. Always nothing outside of the demo."""
     wanted = request.state.reader.language
@@ -236,7 +252,7 @@ def meaning_in(request: Request, session: Session, call: Call) -> Callable[[str,
 
     def in_the_call(spoken: str) -> Meaning:
         if spoken not in found:
-            found[spoken] = Meaning(spoken, wanted, worker.name if worker else "", kept_in_both(session, worker, spoken, wanted))
+            found[spoken] = Meaning(spoken, wanted, worker.name if worker else "", kept_in_both(session, worker, spoken, wanted), dangers_of(session, call, wanted))
         return found[spoken]
 
     return meaning

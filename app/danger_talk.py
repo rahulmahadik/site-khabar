@@ -81,6 +81,11 @@ def is_no_danger(answers: dict) -> bool:
     return max(answers["danger"], now["now"], answers["hurt"]) < SURELY_NOT and sum(now.values()) - now["now"] >= SURE
 
 
+def words_asked(said: str) -> str:
+    """As much of the danger as stands in the question."""
+    return shorten(said, 200, placeholder="").strip(" .।,?")
+
+
 class DangerTalk:
     """The part of a conversation that asks about a danger. The talk stands still behind the question, and goes on from
     the same place after the answer."""
@@ -126,7 +131,7 @@ class DangerTalk:
     def ask_about_danger(self) -> str:
         """The danger is in the question, so the worker hears whether it was understood."""
         danger = self.call.danger
-        said = shorten(danger["said"], 200, placeholder="").strip(" .।,?")
+        said = words_asked(danger["said"])
         said = as_sentence(to_you(said)) if self.call.language == ENGLISH else said
         again = danger["tries"] > 0
         text = self.say("ask_danger_again" if again else "ask_danger", said=said)

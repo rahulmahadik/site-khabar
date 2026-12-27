@@ -90,6 +90,28 @@ def test_own_words_have_no_meaning_and_what_repeats_them_neither(one_site):  # n
     assert own[1] == "" and "साइकिल" in answer[0] and answer[1] == ""
 
 
+@pytest.mark.parametrize("reads, asks", [
+    (ENGLISH, "“{}”. Shall I send the alert to the manager now?"), (HINDI, "“{}”। अभी मैनेजर को अलर्ट भेज दूँ?"),
+])
+def test_nobody_says_yes_to_a_danger_without_knowing_the_question(one_site, reads, asks):  # noqa: F811
+    """The words of the visitor are their own, so they stand as they were said. What the agent asks about them is known."""
+    one_site.post("/language", data={"language": reads[:2]})
+    one_site.app.state.sarvam.script |= {"danger": 0.97, "safety": 0.95}
+    call, words = Talk(one_site, "ta-IN"), "இரண்டாவது மாடியில் நெருப்பு; கதவு பூட்டி இருக்கிறது"
+    answer = call.say(words)[1]
+    assert words in answer[0] and answer[1].endswith(asks.format(words))
+    # The second question about it is known too.
+    assert f"“{words}" in call.say("தெரியாது")[1][1]
+
+
+def test_starting_again_keeps_the_worker_and_the_language(demo):  # noqa: F811
+    again = re.search(r'<a href="([^"]+)"[^>]*>Start a new call<', Talk(demo, "ta-IN").page)[1]
+    # Somebody else was played in another tab.
+    Talk(demo, "bn-IN")
+    name = re.compile(r"You are ([^,<]+), a worker")
+    assert name.search(demo.get(again).text)[1] == name.search(demo.get("/try?language=ta-IN").text)[1]
+
+
 def test_what_the_manager_answered_and_an_emergency_are_understood(demo):  # noqa: F811
     call = Talk(demo, "te-IN")
     for key in ("advance", "leave", "done", "yes"):
