@@ -23,8 +23,8 @@
   // A form that was not accepted says why, and that has to be seen.
   const problem = [...document.querySelectorAll("main [role=alert]")].find((one) => isShown(one) && one.textContent.trim() && !one.closest("#talk"));
   if (problem && location.pathname === place.to) return show(problem);
-  // A page that came without a new address has something new to say at the top.
-  if (!performance.getEntriesByType("navigation")[0]?.redirectCount) return;
+  // A page that is itself the answer, such as one with a new password, says it at the top.
+  if (document.querySelector("main[data-answer]")) return;
   // In a played call the newest sentence is what changed.
   if (location.pathname === place.pathname && location.pathname.endsWith("/play")) return show([...document.querySelectorAll("[data-as-worker] .bubble")].at(-1));
   const now = new URLSearchParams(location.search);

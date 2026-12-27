@@ -71,6 +71,9 @@ def test_the_start_page_does_not_move_under_the_finger(phone, language):
 
 @pytest.mark.parametrize("part", [2, 5, 7])
 def test_the_start_page_stays_at_its_part_when_the_language_changes(phone, part):
+    # On every other page the browser gets the small program for when there is no internet, and that stands in between from then on.
+    phone.goto("/today")
+    phone.evaluate("navigator.serviceWorker?.ready.then(() => true)")
     phone.goto("/")
     phone.evaluate("(n) => scrollTo(0, document.querySelectorAll('main > section')[n].getBoundingClientRect().top + scrollY - 60)", part)
     before = phone.evaluate(READING)
