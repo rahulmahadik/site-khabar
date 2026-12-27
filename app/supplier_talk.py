@@ -157,8 +157,12 @@ def understood(shape: SupplierShape, said: str, today: date, step: str, known: d
     if shape.has_it != "not_said" and step in (STOCK, RIGHT):
         found[STOCK] = {"is": shape.has_it}
     paise = None if shape.vague else rupees_said(shape.price_rupees, said)
-    if step == CHARGE and PRICE in known and paise and shape.charge == "not_said":
-        found[CHARGE] = {"paise": paise}
+    # A sum for the truck never takes the place of the price, also if it was read as one.
+    for_the_truck = step == CHARGE or (PRICE in known and shape.charge == "extra" and shape.charge_rupees == shape.price_rupees)
+    if for_the_truck:
+        # Who names the price once more has not said what the truck costs.
+        if paise and shape.charge != "free" and shape.charge_rupees in (0, shape.price_rupees) and paise != (known.get(PRICE) or {}).get("paise"):
+            found[CHARGE] = {"paise": paise}
     elif paise and shape.price_for != "not_said":
         found[PRICE] = {"paise": paise, "for": shape.price_for}
     if day := day_said(shape, today):

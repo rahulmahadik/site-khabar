@@ -10,12 +10,12 @@ from pydantic import Field, ValidationInfo, field_validator
 from sqlalchemy import event
 from sqlmodel import Session, delete, select, update
 
-from app import call_back, rules, supplier_talk
+from app import call_back, rules, supplier_play, supplier_talk
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.deps import Db, Now, Voice
 from app.forms import ConsoleForm, Given, check
-from app.languages import ENGLISH, NAMES, say_date
+from app.languages import ENGLISH, HINDI, NAMES, say_date
 from app.models import Challan, Report, Site, Supplier, SupplierCall, SupplyAsk, Translation, Worker
 from app.phones import is_full, typed_phone
 from app.sample_numbers import only_a_sample, sample_phone
@@ -289,11 +289,13 @@ def whole_sum(ask: SupplyAsk, call: SupplierCall) -> int | None:
 
 def order_state(ask: SupplyAsk, call: SupplierCall) -> tuple[str, str]:
     """Ordered only after the supplier's clear yes."""
-    if ask.state in ("ordered", "delivered"):
-        return ("Ordered", "good") if ask.state == "ordered" else ("Delivered", "good")
-    if ask.state == "closed":
-        return "Nothing ordered", "off"
-    return ("Waiting for the supplier", "wait") if call.status in STILL_OPEN else STATUS[call.status]
+    if ask.state == "delivered":
+        return ("Came, but not as ordered", "wait") if ask.differences else ("Delivered", "good")
+    if ask.state == "ordered":
+        return "Ordered", "good"
+    if ask.state == "ordering":
+        return "Waiting for the supplier", "wait"
+    return ("Nothing ordered", "off") if ask.state == "closed" or call.status in ("no_answer", "busy", "hung_up") else STATUS[call.status]
 
 
 def best_of(ask: SupplyAsk, cards: list[dict]) -> list[dict]:
@@ -310,9 +312,9 @@ def best_of(ask: SupplyAsk, cards: list[dict]) -> list[dict]:
             continue
         best = min(value for value, _ in given)
         winners = [one for value, one in given if value == best]
+        named = winners if len(winners) < len(given) else []
         found.append({
-            "label": name if len(winners) < len(given) else same, "value": show(best), "names": [one["supplier"].name for one in winners] if len(winners) < len(given) else [],
-            "condition": len(winners) == 1 and winners[0]["condition"], "late": all(is_late(ask, one["call"]) for one in winners), "left_out": [one["supplier"].name for one in usable if all(one is not other for _, other in given)],
+            "label": name if named else same, "value": show(best), "names": [one["supplier"].name for one in named], "conditions": [one["condition"] for one in named], "late": all(is_late(ask, one["call"]) for one in winners), "left_out": [one["supplier"].name for one in usable if all(one is not other for _, other in given)],
         })
     return found
 
@@ -402,10 +404,11 @@ def order(request: Request, session: Db, now: Now, who: Who, ask: FoundAsk, call
         session.add(call)
         session.flush()
         note(session, who, f"Picked {supplier.name} for {supplier_talk.ask_text(ask)}")
-        play_made_up(session, call, supplier, now)
+        if not was_played(picked, supplier):
+            play_made_up(session, call, supplier, now)
         settle(session, call, now)
     session.commit()
-    return RedirectResponse(f"/suppliers/ask/{ask.report_id}", 303)
+    return RedirectResponse(f"/suppliers/ask/{ask.report_id}#order", 303)
 
 
 def settle(session: Session, call: SupplierCall, now: datetime) -> None:
@@ -446,6 +449,12 @@ def tell_who_asked(session: Session, ask: SupplyAsk, call: SupplierCall, now: da
 # The played call of the demo
 
 
+def was_played(call: SupplierCall, supplier: Supplier) -> bool:
+    """The visitor answered for this supplier, so they also answer the call with the order."""
+    own = [given["said"] for given in MADE_UP.get(supplier.name, {}).get("answers", [])]
+    return [one["text"] for one in call.talk if one["who"] == "supplier"] != own
+
+
 def play_made_up(session: Session, call: SupplierCall, supplier: Supplier, now: datetime) -> None:
     """A sample supplier plays its part by itself, with stored readings. For anything else the visitor plays the supplier."""
     part = MADE_UP.get(supplier.name)
@@ -478,12 +487,14 @@ Played = Annotated[SupplierCall, Depends(played)]
 
 
 @router.get("/calls/{call_id:int}/play")
-def play_page(request: Request, session: Db, sarvam: Voice, call: Played):
+def play_page(request: Request, session: Db, sarvam: Voice, now: Now, call: Played):
     lines = [one["text"] for one in call.talk if one["who"] == "line"]
-    talking, ask = call.status == "calling", session.get(SupplyAsk, call.ask_id)
+    talking, ask, reader = call.status == "calling", session.get(SupplyAsk, call.ask_id), request.state.reader
     page = {
         "call": call, "supplier": session.get(Supplier, call.supplier_id), "site": session.get(Site, call.site_id), "talking": talking,
         "ringing": call.status == "waiting", "back": f"/suppliers/ask/{ask.report_id}", "status": STATUS[call.status],
+        "meaning": supplier_play.meanings(reader, ask, call),
+        "ready": [(one.says, supplier_play.meaning_of(call, one, reader.language)) for one in supplier_play.ready_answers(call, rules.site_day(now))] if talking else [],
         "clips": speak_on_the_line(session, sarvam, lines[-1], call.language) if talking and lines and sarvam.ready else [],
     }
     return templates.TemplateResponse(request, "supplier_play.html", page)
@@ -504,12 +515,23 @@ def play(
     elif (act in ("no_answer", "busy") and call.status == "waiting") or (act == "hang_up" and call.status == "calling"):
         supplier_talk.ended(call, "hung_up" if act == "hang_up" else act)
     elif act == "say" and call.status == "calling":
-        supplier_talk.hear(session, sarvam, call, words, rules.site_day(now))
+        today = rules.site_day(now)
+        ready = next((one for one in supplier_play.ready_answers(call, today) if one.says == words), None)
+        if ready:
+            keep_the_meaning(session, call, ready)
+        supplier_talk.hear(session, sarvam, call, words, today, ready.reads if ready else None)
     session.add(call)
     settle(session, call, now)
     session.commit()
     over = call.kind == "order" and call.step == OVER
-    return RedirectResponse(f"/suppliers/ask/{ask.report_id}" if over else f"/suppliers/calls/{call.id}/play", 303)
+    return RedirectResponse(f"/suppliers/ask/{ask.report_id}#order" if over else f"/suppliers/calls/{call.id}/play#now", 303)
+
+
+def keep_the_meaning(session: Session, call: SupplierCall, ready: supplier_play.ReadyAnswer) -> None:
+    """The card of this supplier shows it below their words."""
+    for language in (ENGLISH, HINDI):
+        if text := supplier_play.meaning_of(call, ready, language):
+            session.merge(Translation(said=ready.says, language=language, text=text))
 
 
 # On delivery
@@ -529,29 +551,26 @@ def same_thing(one: str, other: str) -> bool:
 
 
 def order_for(session: Session, supplier: str, names: list[str]) -> SupplyAsk | None:
-    """The order this delivery belongs to: the same material, and first the supplier it was ordered from."""
-    fits = [ask for ask in waiting_orders(session) if any(same_thing(ask.item, name) for name in names)]
-    return min(fits, key=lambda ask: not same_thing(supplier_of(session, ask).name, supplier), default=None)
+    """The order this delivery belongs to: the same material from the same supplier."""
+    fits = (ask for ask in waiting_orders(session) if same_thing(supplier_of(session, ask).name, supplier) and any(same_thing(ask.item, name) for name in names))
+    return next(fits, None)
 
 
-def compared(session: Session, ask: SupplyAsk, supplier: str, lines: list[tuple[str, int, str]]) -> list[str]:
+def compared(ask: SupplyAsk, lines: list[tuple[str, int, str]]) -> list[str]:
     """What is different from the order. Quantities are whole thousandths. Nothing means that it fits."""
-    found, ordered_from = [], supplier_of(session, ask).name
-    if not same_thing(ordered_from, supplier):
-        found.append(f"Ordered from {ordered_from}, this delivery note is from {supplier or 'nobody named'}")
     count, unit = number_of(ask.quantity)
     mine = [(quantity, its_unit.strip().lower()) for name, quantity, its_unit in lines if same_thing(ask.item, name)]
     if not mine:
-        return [*found, f"{ask.item} was ordered and is not on this delivery note"]
+        return [f"{ask.item} was ordered and is not on this delivery note"]
     if not count:
-        return [*found, "The order named no quantity, so it cannot be compared"]
+        return ["The order named no quantity, so it cannot be compared"]
     if unit and any(unit.rstrip("s") != its_unit.rstrip("s") for _, its_unit in mine):
-        return [*found, f"Ordered in {unit}, this delivery note counts in {mine[0][1] or 'nothing named'}"]
+        return [f"Ordered in {unit}, this delivery note counts in {mine[0][1] or 'nothing named'}"]
     came, wanted = sum(quantity for quantity, _ in mine), round(count * 1000)
     if came != wanted:
         less = f"{abs(came - wanted) / 1000:g} {unit} {'less' if came < wanted else 'more'} than ordered"
-        found.append(f"{ask.item}: {less.replace('  ', ' ')}")
-    return found
+        return [f"{ask.item}: {less.replace('  ', ' ')}"]
+    return []
 
 
 def on_challan(session: Session, challan: Challan) -> dict | None:
@@ -564,7 +583,7 @@ def on_challan(session: Session, challan: Challan) -> dict | None:
     ask = order_for(session, str(read["supplier"]["value"]), [name for name, _, _ in lines])
     if ask is None:
         return None
-    differences = compared(session, ask, str(read["supplier"]["value"]), lines)
+    differences = compared(ask, lines)
     return {"ask": ask, "what": supplier_talk.ask_text(ask), "supplier": supplier_of(session, ask), "differences": differences}
 
 
@@ -580,6 +599,6 @@ def delivered(session: Session, challan_id: str, supplier: str, lines: list, now
     ask = order_for(session, supplier, [name for name, _, _ in lines])
     if ask is None:
         return []
-    differences = compared(session, ask, supplier, lines)
+    differences = compared(ask, lines)
     move(session, ask, "ordered", "delivered", now, challan_id=challan_id, differences=differences)
     return differences

@@ -27,7 +27,7 @@
       {% for clip in clips %}<audio controls {% if loop.first %}autoplay{% endif %} class="h-10 w-full" src="data:audio/{{ 'wav' if clip.startswith('UklG') else 'mpeg' }};base64,{{ clip }}"></audio>{% endfor %}
     </div>
     {% if talking %}
-    <div class="flex flex-col gap-3 bg-black/20 p-4">
+    <div data-in-a-call class="flex flex-col gap-3 bg-black/20 p-4">
       {% if asks_pin %}<p class="text-sm text-slate-400">Type the PIN of this worker. A wrong one is not told anything.</p>{% endif %}
       {% if story is defined and ready %}<p class="font-semibold text-amber">{{ "Tap how the work went:" if call.step == "asked" else "Tap your answer:" }}</p>{% endif %}
       {% for label, text in ready %}<form method="post"><input type="hidden" name="words" value="{{ text }}"><button class="min-h-11 w-full cursor-pointer rounded-2xl border px-4 py-2 text-left {{ "border-amber" if story is defined else "border-white/25" }}"><span class="block {{ "text-lg font-semibold" if story is defined else "text-xs text-slate-400" }}">{{ label }}</span><span lang="{{ lang }}">{{ text }}</span>{% if says_more(label, text) %}<span class="mt-1 block text-sm text-slate-300" data-meaning>{{ says_more(label, text) }}</span>{% endif %}</button></form>{% endfor %}

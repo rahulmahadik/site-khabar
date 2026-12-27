@@ -389,7 +389,7 @@ def test_every_step_with_the_suppliers_fits_and_can_be_tapped(open_at, site, mon
     page.locator("[value=pick_up]").wait_for()
     look("ringing")
     page.click("[value=pick_up]")
-    page.locator("[name=words]").wait_for()
+    page.locator("[name=words]:not([type=hidden])").wait_for()
     look("talking")
     page.goto(address)
     page.locator("article, li, section, div").filter(has=page.get_by_role("heading", name="Sample Traders")).locator("a[href*='pick=']").last.click()

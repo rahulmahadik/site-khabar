@@ -248,6 +248,31 @@ def test_what_was_asked_decides_what_a_sum_is_for(play):
     assert (call.step, call.heard["price"]["paise"], call.heard["charge"]["paise"]) == ("right", 40000, 50000)
 
 
+@pytest.mark.parametrize("more", [{"charge": "extra", "charge_rupees": 300}, {"charge": "extra"}, {}])
+def test_a_sum_for_the_truck_never_becomes_the_price(demo, need, play, more):
+    play("है, 385 रुपये बोरी, कल", has_it="yes", price_rupees=385, price_for="one", day="tomorrow")
+    said = "हाँ, गाड़ी का 300 रुपये अलग"
+    call = play(said, price_rupees=300, price_for="one", **more)
+    assert (call.step, call.heard["price"]["paise"], call.heard["charge"]["paise"]) == ("right", 38500, 30000)
+    page = demo.get(f"/suppliers/ask/{need.id}").text
+    assert "₹385 each" in page and "₹300 each" not in page and said in page
+
+
+def test_a_price_beside_the_answer_about_delivery_stays_in_their_words(demo, need, play):
+    play("है, 385 रुपये बोरी, कल", has_it="yes", price_rupees=385, price_for="one", day="tomorrow")
+    said = "गाड़ी फ्री, पर बोरी 400 की"
+    call = play(said, price_rupees=400, price_for="one", charge="free")
+    assert (call.heard["price"]["paise"], call.heard["charge"]) == (38500, {"paise": 0, "said": said})
+
+
+def test_a_sum_for_the_truck_is_not_the_price_in_the_other_steps(play):
+    play("है, 385 रुपये बोरी", has_it="yes", price_rupees=385, price_for="one")
+    call = play("कल, गाड़ी का 300 अलग", day="tomorrow", price_rupees=300, price_for="one", charge="extra", charge_rupees=300)
+    assert (call.heard["price"]["paise"], call.heard["charge"]["paise"]) == (38500, 30000)
+    call = play("नहीं, गाड़ी का 400", right="no", price_rupees=400, price_for="one", charge="extra", charge_rupees=400)
+    assert (call.step, call.heard["price"]["paise"], call.heard["charge"]["paise"]) == ("right", 38500, 40000)
+
+
 def test_a_correction_is_read_back_again(play):
     play("है, पूरे का 20000, कल, गाड़ी फ्री", has_it="yes", price_rupees=20000, price_for="all", day="tomorrow", charge="free")
     call = play("नहीं नहीं, पूरे का 21000", right="no", price_rupees=21000, price_for="all")
@@ -307,6 +332,66 @@ def test_an_order_call_nobody_takes_orders_nothing(demo, play, db, act):
     assert rows(db, SupplyAsk)[0].state == "asking"
 
 
+def test_who_plays_a_supplier_also_plays_the_order_call(demo, need, three, ask, db):
+    """The sample one of them lets it ring, but the visitor has picked up."""
+    ask(*three[1:])
+    third, depot = rows(db, SupplierCall)
+    assert third.status == "no_answer"
+
+    def say(call, act="say", words=""):
+        return demo.post(f"/suppliers/calls/{call}/play", data={"act": act, "words": words})
+
+    for one in (third.id, depot.id):
+        for act in ("again", "pick_up"):
+            say(one, act)
+        db.expire_all()
+        while db.get(SupplierCall, one).step != "over":
+            say(one, words=ready(demo, one)[0])
+            db.expire_all()
+        assert db.get(SupplierCall, one).confirmed
+    for ending in ("no_answer", "hang_up", "yes"):
+        demo.post(f"/suppliers/asks/{third.ask_id}/order", data={"call_id": third.id})
+        order = rows(db, SupplierCall)[-1].id
+        link = f'href="/suppliers/calls/{order}/play"'
+        assert link in demo.get(f"/suppliers/ask/{need.id}").text
+        if ending != "no_answer":
+            say(order, "pick_up")
+            assert link in demo.get(f"/suppliers/ask/{need.id}").text
+        say(order, "say" if ending == "yes" else ending, "हाँ")
+        page = demo.get(f"/suppliers/ask/{need.id}").text
+        assert "Waiting for the supplier" not in page and (">Nothing ordered<" in page) == (ending != "yes")
+    assert rows(db, SupplyAsk)[0].state == "ordered"
+
+
+def ready(demo, call):
+    page = demo.get(f"/suppliers/calls/{call}/play").text
+    return re.findall(r'name="words" value="([^"]+)"', page)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_ready_answers_lead_to_the_end_and_every_line_has_its_meaning(demo, sarvam, ask, add, db, language):
+    """Without a request to a model, and with nothing written twice for who reads the language."""
+    ask(add("Visitor Stores", language))
+    [call] = rows(db, SupplierCall)
+    demo.post(f"/suppliers/calls/{call.id}/play", data={"act": "pick_up"})
+    sarvam.calls.clear()
+    heard = []
+    for _ in range(5):
+        words = ready(demo, call.id)
+        assert 2 <= len(words) <= 3
+        heard += words[:1]
+        answer = demo.post(f"/suppliers/calls/{call.id}/play", data={"words": words[0]}, follow_redirects=False)
+        assert answer.headers["location"].endswith("/play#now")
+    [call] = rows(db, SupplierCall)
+    assert (call.status, call.confirmed, "extract" in sarvam.calls) == ("answered", True, False)
+    assert {step: given.get("paise", given.get("day", given.get("is"))) for step, given in call.heard.items()} == {"stock": "yes", "price": 39000, "day": "2026-12-26", "charge": 0}
+    for reads, said in (("en", "delivery on 26 December, no delivery charge"), ("hi", "26 दिसंबर को पहुँचेगा, पहुँचाने का कोई ख़र्च नहीं")):
+        demo.post("/language", data={"language": reads})
+        page = demo.get(f"/suppliers/calls/{call.id}/play").text
+        same = language == {"en": "en-IN", "hi": "hi-IN"}[reads]
+        assert page.count("data-meaning") == (0 if same else len(call.talk)) and said in page and 'id="now"' in page
+
+
 FULL = {"has_it": "yes", "price_rupees": 20000, "price_for": "all", "day": "tomorrow", "charge": "free"}
 
 
@@ -349,7 +434,7 @@ def test_with_a_condition_only_a_yes_to_the_order_itself_counts(demo, need, play
     assert call.step == "right" and call.talk[-1]["text"].count("मैनेजर") == 1
     assert play("हाँ, पर पहले एडवांस भेजो", call_id=order, right="yes", condition="advance").status == "not_clear"
     page = demo.get(f"/suppliers/ask/{need.id}").text
-    assert "Waiting for the supplier" in page and "They gave no clear yes to the order" in page and ">Ordered<" not in page
+    assert "No clear yes, nothing ordered" in page and "They gave no clear yes to the order" in page and ">Ordered<" not in page
     assert (rows(db, SupplyAsk)[0].state, rows(db, Report)[0].status, rows(db, Answer)) == ("asking", "open", [])
 
 
@@ -368,7 +453,7 @@ def test_until_a_clear_yes_it_waits_for_the_supplier(demo, need, play, db, act, 
     assert "Waiting for the supplier" in page and "has not been made yet" in page and "It is checked against this order" not in page
     play(act=act, call_id=rows(db, SupplierCall)[-1].id)
     page = demo.get(f"/suppliers/ask/{need.id}").text
-    assert "Waiting for the supplier" in page and why in page
+    assert ">Nothing ordered<" in page and "Waiting for the supplier" not in page and why in page
     demo.post(f"/suppliers/asks/{call.ask_id}/nobody")
     page = demo.get(f"/suppliers/ask/{need.id}").text
     assert "Nothing ordered" in page and "Waiting for the supplier" not in page
@@ -385,7 +470,7 @@ def answers(*given):
 
 def told(cards):
     asked = SupplyAsk(report_id=1, item="Cement", needed_on=date(2026, 12, 26), asked_by="")
-    return [(one["label"], one["names"], one["value"], bool(one["late"]), one["condition"] or "", one["left_out"]) for one in suppliers.best_of(asked, cards)]
+    return [(one["label"], one["names"], one["value"], bool(one["late"]), ", ".join(filter(None, one["conditions"])), one["left_out"]) for one in suppliers.best_of(asked, cards)]
 
 
 def test_the_usable_answers_are_compared():
@@ -393,6 +478,8 @@ def test_the_usable_answers_are_compared():
     assert told(answers(one)) == []
     assert told(answers(one, two)) == [("Cheapest", ["Two"], "₹19,000", True, "", []), ("Fastest", ["One"], "26 Dec", False, "Wants an advance first", [])]
     assert told(answers(one, ("Two", 20000, 1, "", "yes"))) == [("Same price", [], "₹20,000", False, "", []), ("Same day", [], "26 Dec", False, "", [])]
+    three = told(answers(one, ("Two", 19000, 1, "", "yes"), ("Three", 21000, 2, "", "yes")))
+    assert three[1] == ("Fastest", ["One", "Two"], "26 Dec", False, "Wants an advance first", [])
     # The fastest can be too late as well.
     assert told(answers(two, ("Three", 21000, 3, "", "yes"))) == [("Cheapest", ["Two"], "₹19,000", True, "", []), ("Fastest", ["Two"], "27 Dec", True, "", [])]
     # A price that stayed unclear, or is for a part only, wins nothing.
@@ -495,20 +582,28 @@ def ordered(demo, three, ask, db):
 
 
 CASES = [
-    ("Sample Traders", [("Cement", 50_000, "bags")], []),
-    ("Sample Traders", [("OPC cement 53", 50_000, "Bag")], []),
-    ("Sample Traders", [("Cement", 40_000, "bags"), ("Bricks", 2_000_000, "pieces")], ["Cement: 10 bags less than ordered"]),
-    ("Sample Traders", [("Cement", 30_000, "bags"), ("Cement", 25_000, "bags")], ["Cement: 5 bags more than ordered"]),
-    ("Sample Traders", [("Cement", 2_000, "tonnes")], ["Ordered in bags, this delivery note counts in tonnes"]),
-    ("Sample Traders", [("Sand", 1_000, "trucks")], ["Cement was ordered and is not on this delivery note"]),
-    ("Other Shop", [("Cement", 50_000, "bags")], ["Ordered from Sample Traders, this delivery note is from Other Shop"]),
-    ("", [("Cement", 50_000, "bags")], ["Ordered from Sample Traders, this delivery note is from nobody named"]),
+    ([("Cement", 50_000, "bags")], []),
+    ([("OPC cement 53", 50_000, "Bag")], []),
+    ([("Cement", 40_000, "bags"), ("Bricks", 2_000_000, "pieces")], ["Cement: 10 bags less than ordered"]),
+    ([("Cement", 30_000, "bags"), ("Cement", 25_000, "bags")], ["Cement: 5 bags more than ordered"]),
+    ([("Cement", 2_000, "tonnes")], ["Ordered in bags, this delivery note counts in tonnes"]),
+    ([("Sand", 1_000, "trucks")], ["Cement was ordered and is not on this delivery note"]),
 ]
 
 
-@pytest.mark.parametrize(("supplier", "lines", "expected"), CASES)
-def test_what_is_different_from_the_order(ordered, db, supplier, lines, expected):
-    assert suppliers.compared(db, ordered, supplier, lines) == expected
+@pytest.mark.parametrize(("lines", "expected"), CASES)
+def test_what_is_different_from_the_order(ordered, lines, expected):
+    assert suppliers.compared(ordered, lines) == expected
+
+
+@pytest.mark.parametrize("supplier", ["Sample Cement Depot", ""])
+def test_a_note_of_another_supplier_leaves_the_order_open(demo, ordered, need, db, supplier):
+    page = demo.post("/stock/challans", data={"made_up": "yes"}).text
+    challan = re.search(r'action="/stock/challans/([^/"]+)"', page)[1]
+    demo.post(f"/stock/challans/{challan}", data={"supplier": supplier, "number": "DC-2", "day": "2026-12-25", "name-0": "Cement", "quantity-0": "50", "unit-0": "bags"})
+    [asked] = rows(db, SupplyAsk)
+    assert (asked.state, asked.challan_id) == ("ordered", None) and rows(db, StockItem)
+    assert "This was ordered" not in demo.get(f"/stock/challans/{challan}").text and ">Ordered<" in demo.get(f"/suppliers/ask/{need.id}").text
 
 
 def test_the_challan_is_checked_against_the_order(demo, ordered, need, db):
@@ -520,7 +615,8 @@ def test_the_challan_is_checked_against_the_order(demo, ordered, need, db):
     [asked] = rows(db, SupplyAsk)
     assert (asked.state, asked.challan_id, asked.differences) == ("delivered", challan, ["Cement: 10 bags less than ordered"])
     assert "Cement" in {item.name for item in rows(db, StockItem)}
-    assert "Not as ordered" in demo.get(f"/suppliers/ask/{need.id}").text
+    page = demo.get(f"/suppliers/ask/{need.id}").text
+    assert "Came, but not as ordered" in page and ">Delivered<" not in page and "Cement: 10 bags less than ordered" in page
     assert "10 bags less than ordered" in demo.get(f"/stock/challans/{challan}").text
 
 

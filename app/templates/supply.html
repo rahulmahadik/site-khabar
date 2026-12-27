@@ -25,14 +25,15 @@
 
 {% if order %}
 <section class="panel mt-5 p-5" aria-labelledby="order">
-  <div class="flex flex-wrap items-center justify-between gap-2"><h2 id="order" class="font-semibold">The order</h2>
+  <div class="flex flex-wrap items-center justify-between gap-2"><h2 id="order" class="scroll-mt-24 font-semibold">The order</h2>
     <span class="tag {{ tone[order_state[1]] }}">{{ order_state[0] }}</span></div>
   <p class="mt-2 text-lg font-semibold">{{ asked }}</p>
   <p class="text-sm text-muted"><span>{{ by.name }}</span>{% if ask.picked_by %}, <span>picked by {{ ask.picked_by }}</span>{% endif %}</p>
   {% if still_open %}<p class="mt-3">{{ still_open }}{% if ask.state == "asking" %} <span>Pick them again to call once more, or pick someone else.</span>{% endif %}</p>{% endif %}
   {% if order.talk %}
   <details class="mt-3" {% if ask.state == "asking" %}open{% endif %}><summary class="link inline-flex min-h-11 cursor-pointer items-center text-sm">What was said in the call</summary>{{ talk(order) }}</details>
-  {% elif order.status == "waiting" %}<a href="/suppliers/calls/{{ order.id }}/play" class="button mt-4">Play this call yourself{{ icon("chevron-right") }}</a>{% endif %}
+  {% endif %}
+  {% if order.status in ("waiting", "calling") %}<a href="/suppliers/calls/{{ order.id }}/play" class="button mt-4">Play this call yourself{{ icon("chevron-right") }}</a>{% endif %}
   {% if ask.state == "ordered" and had_condition %}<p class="notice-warn mt-3"><span class="font-semibold"><span>Condition</span>: <span>{{ had_condition }}</span>.</span> <span>The agent has not promised or paid it. Settle it with them yourself.</span></p>{% endif %}
   {% if ask.state == "ordered" %}<p class="mt-3 text-sm text-muted">The worker hears on the next call that it is ordered. When it comes, read its delivery note under Stock. It is checked against this order.</p>{% endif %}
   {% if ask.state == "delivered" %}{{ differences(ask.differences) }}{% endif %}
@@ -54,7 +55,7 @@
 {% if cards and ask.state != "closed" %}
 <section class="mt-6" aria-labelledby="answers">
   <h2 id="answers" class="mb-3 font-semibold">What they answered about {{ asked }}</h2>
-  {% if compared %}<ul class="mb-4 flex flex-col gap-1.5">{% for best in compared %}<li><span class="font-semibold">{{ best.label }}</span>: {% for name in best.names %}<span>{{ name }}</span>, {% endfor %}<span class="font-semibold">{{ best.value }}</span>{% if best.late %} <span class="tag {{ tone['wait'] }}">Later than needed</span>{% endif %}{% if best.condition %} <span class="tag {{ tone['wait'] }}">{{ best.condition }}</span>{% endif %}{% if best.left_out %} <span class="text-muted">Not compared</span>: {% for name in best.left_out %}<span>{{ name }}</span>{{ ", " if not loop.last }}{% endfor %}{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% if compared %}<ul class="mb-4 flex flex-col gap-1.5">{% for best in compared %}<li><span class="font-semibold">{{ best.label }}</span>: {% for name in best.names %}<span>{{ name }}</span>{% if best.conditions[loop.index0] %} <span class="tag {{ tone['wait'] }}">{{ best.conditions[loop.index0] }}</span>{% endif %}, {% endfor %}<span class="font-semibold">{{ best.value }}</span>{% if best.late %} <span class="tag {{ tone['wait'] }}">Later than needed</span>{% endif %}{% if best.left_out %} <span class="text-muted">Not compared</span>: {% for name in best.left_out %}<span>{{ name }}</span>{{ ", " if not loop.last }}{% endfor %}{% endif %}</li>{% endfor %}</ul>{% endif %}
   <div class="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
     {% for one in cards %}
     <article class="panel p-5" aria-label="{{ one.supplier.name }}">

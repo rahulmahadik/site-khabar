@@ -9,7 +9,7 @@
   const anyInSight = (which) => [...document.querySelectorAll(which)].some(isInSight);
   const people = document.querySelector("[data-people]");
   const show = () => {
-    const isTalking = anyInSight("[data-mic], [data-record], [data-send]");
+    const isTalking = anyInSight("[data-mic], [data-record], [data-send], [data-in-a-call]");
     // The same three choices are on the screen already, or a button that needs this place is.
     if (people) people.hidden = isTalking || anyInSight(".roles ul, .first .go, .save-bar");
     up.hidden = scrollY <= innerHeight || isTalking;
