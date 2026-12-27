@@ -33,6 +33,7 @@ def test_it_is_closed_and_opens_three_choices_at_every_size(talk, path, language
             page.set_viewport_size({"width": width, "height": height})
             page.evaluate("scrollTo({ top: innerHeight * 1.5, behavior: 'instant' })")
             page.wait_for_timeout(60)
+            assert path != "/" or page.evaluate("document.documentElement.scrollWidth <= innerWidth"), size
             if not people.is_visible():
                 # Only where the start page shows the same choices anyway.
                 assert path == "/" and page.evaluate("[...document.querySelectorAll('.roles ul, .first .go')].some((one) => { const box = one.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; })"), size
