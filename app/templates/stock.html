@@ -35,6 +35,7 @@
   </table>
   {% else %}{{ ui.empty("package", "Nothing in stock yet", "Add a material, or read a delivery note." if can_edit else "") }}{% endif %}
 </div>
+{% if other_orders %}<section class="panel mt-5 p-5"><h2 class="font-semibold">On order, not in this list</h2><ul class="mt-2">{% for what in other_orders %}<li>{{ what }}</li>{% endfor %}</ul></section>{% endif %}
 <section class="panel mt-5 overflow-hidden" aria-labelledby="recent">
   <h2 id="recent" class="border-b border-line px-5 py-4 font-semibold">Recent changes</h2>
   <ul class="divide-y divide-line text-sm">

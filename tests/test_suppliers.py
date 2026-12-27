@@ -231,7 +231,7 @@ def test_a_part_has_no_sum_for_the_whole(demo, need, play):
     play("थोड़ा है, 390 रुपये बोरी, कल, गाड़ी फ्री", has_it="some", price_rupees=390, price_for="one", day="tomorrow", charge="free")
     call = play("हाँ")
     page = demo.get(f"/suppliers/ask/{need.id}?pick={call.id}").text
-    assert "Only a part" in page.split('id="confirm"')[1].split("</section>")[0] and "Together, worked out here" not in page
+    assert "Only a part" in page and "Together, worked out here" not in page
 
 
 @pytest.mark.parametrize(("quantity", "paise"), [("50 bags", 1_950_000), ("1 box", 39_000), ("50", 1_950_000), ("50 sheets", 1_950_000), ("50 cement bags", 1_950_000), ("12 rods", None), ("2 truck bricks", None), ("50 kg bags", None), ("2 tonnes", None), ("3 trucks", None), ("", None)])
@@ -371,6 +371,86 @@ def test_a_yes_beside_run_out_is_asked_again_before_anything_is_ordered(demo, pl
     play(act="pick_up", call_id=order.id)
     assert play(said, call_id=order.id, right="yes").status == "calling"
     assert play("हाँ", call_id=order.id).status == "ordered"
+
+
+@pytest.mark.parametrize("said", [
+    "450 plus GST", "haan sahi hai, but GST 18 percent extra lagega", "450 रुपये, जीएसटी अलग", "450 + G.S.T.", "450, ஜிஎஸ்டி தனி", "₹450 और 18% जीएसटी", "450 and tax on top", "450, జీఎస్టీ అదనం", "450, ಜಿಎಸ್‌ಟಿ ಬೇರೆ", "450, ജിഎസ്ടി വേറെ",
+    "गाड़ी फ्री, जीएसटी अलग", "GST not included", "जीएसटी शामिल नहीं है", "450 plus GST now",
+])
+def test_a_tax_on_top_is_heard(said):
+    assert supplier_talk.tax_on_top(said)
+
+
+@pytest.mark.parametrize("said", ["450 with GST included", "come by taxi", "जीएसटी मिलाकर 450", "GST bill भी मिलेगा", "450 रुपये", "No GST", "जीएसटी नहीं लगेगा", "वारी आज नहीं", "450 ரூபாய், வரும் திங்கள்"])
+def test_a_tax_that_is_in_the_price_is_no_condition(said):
+    assert not supplier_talk.tax_on_top(said)
+
+
+def test_a_tax_on_top_stands_at_the_sum_and_is_not_the_cheapest(demo, need, play, db):
+    call = play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ, पर 18 percent GST अलग", right="yes", charge="extra", charge_rupees=18)
+    assert (call.heard["condition"]["is"], call.heard["charge"]["paise"], call.status) == ("tax", 50000, "answered")
+    page = demo.get(f"/suppliers/ask/{need.id}?pick={call.id}").text
+    assert page.count("Together, without the tax") == 2 and "GST or tax comes on top" in page
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    assert "18 percent GST" in play(act="pick_up", call_id=order.id).talk[0]["text"]
+    assert play("हाँ", call_id=order.id).status == "ordered"
+    page = demo.get(f"/suppliers/ask/{need.id}").text
+    assert "GST or tax comes on top" in page.split('id="answers"')[0] and "₹19,750" in page.split('id="answers"')[0]
+
+
+def test_a_tax_in_the_order_call_is_read_out_before_the_yes_counts(demo, play, db):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ")
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    order = play("Yes confirmed, plus 18 percent GST on top", call_id=order.id, right="yes")
+    assert order.status == "calling" and "18 percent GST" in order.talk[-1]["text"]
+
+
+def test_a_tax_and_an_advance_both_stay(play):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500, जीएसटी अलग", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ, पर पहले एडवांस", right="yes", condition="advance")
+    assert call.heard["condition"]["tax"] and "जीएसटी अलग" in call.heard["condition"]["said"] and "एडवांस" in call.heard["condition"]["said"]
+
+
+def test_the_new_price_of_the_order_call_counts_from_then_on(demo, need, play, db):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ")
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    play("अब 400 की बोरी है", call_id=order.id, right="no", price_rupees=400, price_for="one")
+    db.expire_all()
+    call = db.get(SupplierCall, call.id)
+    assert (call.heard["price"]["paise"], call.heard["charge"]["paise"], call.confirmed) == (40000, 50000, False)
+    assert "₹20,500" in demo.get(f"/suppliers/ask/{need.id}?pick={call.id}").text
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    assert "400" in play(act="pick_up", call_id=rows(db, SupplierCall)[-1].id).talk[0]["text"]
+
+
+def test_who_has_only_a_part_never_gets_the_whole_order(demo, need, play, db):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ सही है, पर मेरे पास सिर्फ़ 30 बोरी ही है", has_it="some", right="yes")
+    call = play("हाँ")
+    assert (call.status, call.heard["stock"]["is"]) == ("answered", "some")
+    page = demo.get(f"/suppliers/ask/{need.id}?pick={call.id}").text
+    assert "An order is for the whole" in page and "Yes, order it" not in page and "Pick this one" not in page
+    assert demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id}).status_code == 409
+
+
+def test_only_a_part_said_beside_the_price_is_asked_about(play):
+    play("है", has_it="yes")
+    call = play("370 की बोरी, पर मेरे पास सिर्फ़ 30 है", has_it="some", price_rupees=370, price_for="one")
+    assert (call.step, call.heard["price"]["paise"]) == ("stock", 37000)
+    assert play("सिर्फ़ 30 बोरी", has_it="some").heard["stock"]["is"] == "some"
+
+
+def test_an_order_that_is_not_in_the_list_is_seen_in_stock(demo, order_call, play):
+    play("हाँ", call_id=order_call())
+    assert "On order, not in this list" in demo.get("/stock").text and "Cement, 50 bags" in demo.get("/stock").text
 
 
 def test_a_newer_answer_takes_the_difference_away(demo, need, play, db):
@@ -661,7 +741,7 @@ def answers(*given):
     cards = []
     for name, rupees, day, condition, stock in given:
         heard = {"stock": {"is": stock}} | ({"day": {"day": f"2026-12-{25 + day}"}} if day else {})
-        cards.append({"supplier": Supplier(name=name, phone=""), "call": SupplierCall(ask_id=1, supplier_id=1, language="hi-IN", what="", heard=heard), "sum": rupees and rupees * 100, "condition": condition, "can_pick": True})
+        cards.append({"supplier": Supplier(name=name, phone=""), "call": SupplierCall(ask_id=1, supplier_id=1, language="hi-IN", what="", heard=heard), "sum": rupees and rupees * 100, "condition": condition, "can_pick": stock == "yes", "part": stock == "some", "tax": False})
     return cards
 
 

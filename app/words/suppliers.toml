@@ -343,31 +343,37 @@ language = "mr-IN"
 sells = "Cement"
 answers_about = "cement"
 again = "हो, बरोबर आहे, पाठवतो"
+again_hindi = "हाँ, सही है, भेजता हूँ"
 again_english = "Yes, that is right, I will send it"
 again_reads = { right = "yes" }
 
 [[made_up.answers]]
 said = "हो, आहे की"
+hindi = "हाँ, है"
 english = "Yes, we have it"
 reads = { has_it = "yes" }
 
 [[made_up.answers]]
 said = "380 रुपये गोणी"
+hindi = "380 रुपये बोरी"
 english = "380 rupees a bag"
 reads = { price_rupees = 380, price_for = "one" }
 
 [[made_up.answers]]
 said = "परवा सकाळी पोहोचवू"
+hindi = "परसों सुबह तक पहुँचा देंगे"
 english = "We will bring it the day after tomorrow, in the morning"
 reads = { day = "day_after_tomorrow" }
 
 [[made_up.answers]]
 said = "नाही, गाडी आमचीच आहे"
+hindi = "नहीं, गाड़ी हमारी अपनी है"
 english = "No, the truck is our own"
 reads = { charge = "free" }
 
 [[made_up.answers]]
 said = "हो, बरोबर आहे"
+hindi = "हाँ, सही है"
 english = "Yes, that is right"
 reads = { right = "yes" }
 
@@ -377,3 +383,10 @@ language = "hi-IN"
 sells = "Cement, steel, tiles"
 answers_about = "cement"
 picks_up = false
+
+# A tax that comes on top of the price. A word counts from its beginning, one in English letters as a whole.
+[tax]
+names = "gst tax taxes जीएसटी জিএসটি ଜିଏସଟି ஜிஎஸ்டி జీఎస్టీ జిఎస్టి ಜಿಎಸ್ಟಿ ಜಿಎಸ್‌ಟಿ ਜੀਐਸਟੀ જીએસટી ജിഎസ്ടി टैक्स टॅक्स ট্যাক্স ଟ୍ୟାକ୍ସ வரி టాక్స్ ట్యాక్స్ ತೆರಿಗೆ ಟ್ಯಾಕ್ಸ್ ਟੈਕਸ ટેક્સ ടാക്സ് നികുതി"
+in_it = "incl inclusive included including includes शामिल मिलाकर मिलाके समेत सहित सकट धरून সহ মিলিয়ে ধরে ସହିତ ମିଶାଇ சேர்த்து சேர்ந்து உட்பட కలిపి సహా ಸೇರಿ ਸਮੇਤ ਮਿਲਾ ਸ਼ਾਮਲ સહિત સાથે સામેલ ഉൾപ്പെടെ ചേർത്ത്"
+not = "no not without नहीं नाही बिना নেই না ନାହିଁ இல்லை లేదు ಇಲ್ಲ ਨਹੀਂ નથી નહીં ഇല്ല"
+bill = "bill invoice number बिल नंबर বিল ବିଲ பில் బిల్ ಬಿಲ್ ਬਿੱਲ ਬਿਲ બિલ ബിൽ"

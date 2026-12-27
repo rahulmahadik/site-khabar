@@ -89,7 +89,9 @@ def show(request: Request, session: Session, status: int = 200, **more):
     ).all()
     listed = levels(session)
     ordered = {level["item"].id: [supplier_talk.ask_text(ask) for ask in suppliers.on_order(session, level["item"].name)] for level in listed}
-    page = {"levels": listed, "ordered": ordered, "recent": recent, "waiting": waiting, "deliveries": deliveries(session), "given": {}, "problems": {}}
+    in_list = {one for ones in ordered.values() for one in ones}
+    others = [text for ask in suppliers.waiting_orders(session) if (text := supplier_talk.ask_text(ask)) not in in_list]
+    page = {"levels": listed, "ordered": ordered, "other_orders": others, "recent": recent, "waiting": waiting, "deliveries": deliveries(session), "given": {}, "problems": {}}
     return templates.TemplateResponse(request, "stock.html", page | more, status_code=status)
 
 

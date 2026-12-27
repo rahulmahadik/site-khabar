@@ -22,6 +22,7 @@ STOCK, PRICE, DAY, CHARGE, RIGHT, OVER = "stock", "price", "day", "charge", "rig
 STEPS = (STOCK, PRICE, DAY, CHARGE)
 # Something they want first, such as an advance. It is passed on, never promised.
 CONDITION = "condition"
+TAX = "tax"
 # Asked once more in other words. After that it stays unclear, and is shown like that.
 TRIES = 2
 LONGEST = 300
@@ -187,8 +188,11 @@ def heard_now(call: SupplierCall, said: str, shape: SupplierShape | None, today:
 
     found = understood(shape, said, today, call.step, call.heard) if shape else {}
     has_it = shape.has_it if shape else "no"
-    if has_it in ("yes", "some") or STOCK in found:
+    if has_it == "yes" or STOCK in found:
         return found, False
+    if has_it == "some":
+        # "370 a bag, but I have only 30." Whether that is enough decides about the order.
+        return found, call.heard.get(STOCK, {}).get("is") == "yes"
     if has_run_out(said, call.what):
         return (found, True) if has_it == "not_said" else (found | {STOCK: {"is": "no", "said": said}}, False)
     return found, bool(shape) and has_it == "no" and call.step not in found and may_have_run_out(said, call.what)
@@ -262,17 +266,48 @@ def hear(session: Session, sarvam: Sarvam, call: SupplierCall, said: str, today:
     return reply
 
 
+def tax_on_top(said: str) -> bool:
+    """"450 plus GST". The price is then not the whole price. A tax that is in it, or only a bill, is something else."""
+    spelled = re.sub(r"\bg\.?\s?s\.?\s?t\b\.?", "gst", said.lower().replace("जी एस टी", "जीएसटी"))
+    return any(is_on_top(part.split()) for part in re.split(r"[,;।.!?\n+]+", spelled))
+
+
+def is_on_top(words: list[str]) -> bool:
+    names, in_it, is_not, bill = (
+        any(word == start or (not start.isascii() and word.startswith(start)) for word in words for start in WORDS["tax"][kind].split())
+        for kind in ("names", "in_it", "not", "bill")
+    )
+    # "GST not included" comes on top, "no GST" does not.
+    return names and not bill and in_it == is_not
+
+
+def condition_in(call: SupplierCall, shape: SupplierShape | None, said: str) -> dict:
+    """What they want beside the price, in their own words. A tax and another condition both stay."""
+    kind, tax, before = shape.condition if shape else "none", tax_on_top(said), call.heard.get(CONDITION)
+    if tax and kind in ("none", "other"):
+        kind = TAX
+    if kind == "none":
+        return {}
+    if before and TAX in (kind, before["is"]) and before["is"] != kind:
+        return {CONDITION: {"is": "other", "said": f"{before['said'].rstrip(' .।')}, {said}", TAX: True}}
+    return {CONDITION: {"is": kind, "said": said} | ({TAX: True} if tax or (before or {}).get(TAX) else {})}
+
+
 def answer(session: Session, call: SupplierCall, said: str, shape: SupplierShape | None, today: date) -> str:
     if shape and shape.no_more_calls:
         supplier = session.get(Supplier, call.supplier_id)
         supplier.no_calls, supplier.agreed_to_calls = True, False
         session.add(supplier)
         return over(call, "no_calls", "no_calls")
-    refused = f"{line(call.language, 'manager_decides')} " if shape and (shape.wants_a_promise or shape.condition != "none") else ""
-    if shape and shape.condition != "none":
-        call.heard = call.heard | {CONDITION: {"is": shape.condition, "said": said}}
+    condition = condition_in(call, shape, said)
+    refused = f"{line(call.language, 'manager_decides')} " if condition or (shape and shape.wants_a_promise) else ""
+    call.heard = call.heard | condition
+    if shape and condition and shape.condition == "none":
+        # The model does not see a tax as a condition, and can take its percent for the cost of the truck.
+        percent = shape.charge == "extra" and re.search(rf"\b{shape.charge_rupees:g}\s*(%|per ?cent|परसेंट|प्रतिशत|टक्के)", said.lower())
+        shape = shape.model_copy(update={"condition": "other"} | ({"charge": "not_said", "charge_rupees": 0} if percent else {}))
     if call.kind == "order":
-        if shape and shape.condition != "none":
+        if condition:
             # It is said once, in the question that follows.
             refused = ""
         return refused + hear_order(session, call, said, shape, today)
