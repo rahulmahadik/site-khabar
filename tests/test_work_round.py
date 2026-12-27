@@ -1392,3 +1392,17 @@ def test_the_played_call_is_in_hindi(demo):
     pages += [plays(demo, path, ready[0]), plays(demo, path, "हम्म")]
     for page in pages:
         assert left_in_english(page, known) == []
+
+
+def test_the_last_words_of_a_played_call_are_heard_too(demo, sarvam):  # noqa: F811
+    demo.app.state.sarvam = sarvam
+    with Session(demo.app.state.engine) as session:
+        task = session.exec(select(PlanLine).where(PlanLine.worker_id == 1, PlanLine.day == datetime.now(SITE_TIMEZONE).date())).first()
+    call = f"/work-round/{task.id}/play"
+    ringing = demo.post(f"/work-round/{task.id}/call").text
+    assert "<audio" not in ringing
+    demo.post(call, data={"act": "pick_up"})
+    demo.post(call, data={"words": "1001"})
+    demo.post(call, data={"words": "धन्यवाद"})
+    ended = demo.get(call).text
+    assert "The call has ended" in ended and ended.count("<audio") == 1

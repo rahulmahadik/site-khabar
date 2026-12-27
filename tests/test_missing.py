@@ -277,6 +277,21 @@ def test_the_worker_hears_that_it_is_approved(work, sarvam, db, language):  # no
     assert in_other_words(last("material_approved", language, what=word), language, "en-IN", lambda _: "Pipe") == last("material_approved", "en-IN", what="Pipe")
 
 
+@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("kind", ["done", "half", "stuck"])
+def test_a_written_answer_is_what_it_says(sarvam, language, kind):
+    """The model hears that the cement ran out, and calls it stuck."""
+    sarvam.script = {"state": {"half": 0.28, "stuck": 0.69}, "material": 0.0 if kind == "done" else 0.97}
+    heard = task_call.understand(sarvam, round_words.ready(language, kind)["says"], language)
+    assert (heard.state, heard.unclear) == (kind, False)
+
+
+@pytest.mark.parametrize(("half", "state"), [(0.6, "half"), (0.28, "stuck")])
+def test_a_part_can_be_done_when_something_is_missing(sarvam, half, state):
+    sarvam.script = {"state": {"half": half, "stuck": 0.95 - half}, "material": 0.97}
+    assert task_call.understand(sarvam, "थोड़ा काम हुआ, बाकी के लिए पाइप नहीं आया", "hi-IN").state == state
+
+
 def waits(db, work, item):  # noqa: F811
     report = Report(draft_id="d1", said="x", worker_id=work.asha, topic="material", item=item, quantity="50 bags", status="open", source="phone", summary="x", routed_to="manager")
     db.add(report)

@@ -112,8 +112,13 @@ def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
     if unclear:
         state = ""
     if missing[0] and is_material and state in ("", NOT_STARTED):
-        # Put off until tomorrow because something has not come.
-        state = STUCK
+        # Put off until tomorrow because something has not come. A part can be done all the same.
+        is_half = answers["state"][HALF] > max(answers["state"][STUCK], answers["state"][NOT_STARTED])
+        state = HALF if is_half else STUCK
+    if one and one["is"] in (DONE, HALF, NOT_STARTED, STUCK):
+        # Somebody wrote down what these very words mean, such as the ready answers of the demo.
+        state, unclear = one["is"], False
+        is_material = is_material or (state in (HALF, STUCK) and bool(material_word(said)[0]))
     return Heard(
         state, has_danger_words or is_danger(answers), sounds_hurt(answers, said) or has_danger_words,
         answers["no_calls"] >= SURE or is_no_calls(said), answers["again"] >= SURE, is_material, missing, is_material or answers["why"] >= LIKELY, unclear,
@@ -508,8 +513,11 @@ def material_in(session, sarvam, call, worker, said, heard, now) -> tuple[list[d
     plain = Material(material=item, name_said=word, quantity=0, unit="", unit_said="", summary=said, summary_en="")
     talk = call_back.talk_for(session, call, now)
     talk.sarvam, talk.call.draft = sarvam, {"said": [said]}
+    one = known(said)
+    is_written = one is not None and one["is"] in (HALF, STUCK) and item != ANY
     try:
-        items = sarvam.extract(f"{instructions('material', talk.language_name())} {HAS_NOT_COME}", said, SHAPES["material"]).items
+        # What these very words lack is known, so no model is asked.
+        items = [] if is_written else sarvam.extract(f"{instructions('material', talk.language_name())} {HAS_NOT_COME}", said, SHAPES["material"]).items
     except SarvamUnavailable:
         items = []
     # A model can name something that nobody said, the helper who has not come, or what is there.

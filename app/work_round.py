@@ -370,7 +370,7 @@ def the_call(request: Request, session: Session, sarvam: Sarvam, line_id: int, c
         "ready": ready_answers(call, worker) if talking else [], "says_more": says_more(request, call), "asks_pin": call.step == "pin", "has_pin": in_use(session, worker),
         "status": task_call.STATUS[call.status], "back": f"/work-round?day={call.day}", "line_id": line_id,
         "again": task_call.may_ring(session.get(PlanLine, line_id), call) and not worker.no_calls and not talking,
-        "is_on": is_playing(call), "clips": speak_on_the_line(session, sarvam, lines[-1], call.language) if talking and lines and sarvam.ready else [],
+        "is_on": is_playing(call), "clips": speak_on_the_line(session, sarvam, lines[-1], call.language) if lines and sarvam.ready and call.status != "waiting" else [],
     }
 
 
