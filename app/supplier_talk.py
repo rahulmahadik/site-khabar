@@ -215,7 +215,9 @@ def names_another_sum(shape: SupplierShape, sums: set) -> bool:
 def changes(call: SupplierCall, found: dict, sums: set[int]) -> dict:
     """What is new in the answer to what was read back."""
     new = {step: given for step, given in found.items() if differs(given, call.heard.get(step, {}))}
-    return {step: given for step, given in new.items() if step != PRICE or given["paise"] not in sums}
+    # A new price can be as high as the delivery. That is no sum they have said for it before.
+    known = sums - {call.heard.get(CHARGE, {}).get("paise")}
+    return {step: given for step, given in new.items() if step != PRICE or given["paise"] not in known}
 
 
 def day_said(shape: SupplierShape, today: date) -> date | None:

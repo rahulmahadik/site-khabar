@@ -328,6 +328,20 @@ def test_nothing_is_ordered_when_it_has_run_out(demo, play, db):
     assert play("कल माल नहीं है", call_id=order.id, has_it="no", day="tomorrow").status == "changed"
 
 
+def test_a_new_price_as_high_as_the_delivery_is_still_a_new_price(demo, play, db):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    call = play("हाँ")
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    assert play("हाँ, पर बोरी अब 500 की", call_id=order.id, right="yes", price_rupees=500, price_for="one").status == "changed"
+
+
+def test_a_correction_as_high_as_the_delivery_is_read_back(play):
+    play("है, 385 रुपये बोरी, कल, गाड़ी 500", **FULL_ANSWER, **TRUCK)
+    assert play("नहीं, बोरी 500 की", right="no", price_rupees=500, price_for="one").heard["price"]["paise"] == 50000
+
+
 def test_a_yes_with_another_price_is_not_confirmed(play):
     play("है, 385 रुपये बोरी, कल, गाड़ी फ्री", **FULL_ANSWER, charge="free")
     call = play("हाँ, पर अब 400 लगेगा", right="yes", price_rupees=400)

@@ -245,7 +245,7 @@ class DangerTalk:
 
     def told_before(self, words: str) -> bool:
         """The phone agent can pass on one danger twice, with two tools. The console then keeps one report."""
-        mine = select(Alert).where(Alert.call_id == self.call.id, Alert.turn_id != self.turn.id, Alert.state.in_(alarms.OPEN))
+        mine = select(Alert).where(Alert.call_id == self.call.id, Alert.turn_id != self.turn.id, Alert.state.in_((*alarms.OPEN, alarms.TO_CONFIRM)))
         alerts = self.session.exec(mine).all()
         if self.call.source != "phone" or not alerts:
             return False
