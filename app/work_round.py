@@ -27,11 +27,12 @@ from app.outbound import Outbound
 from app.pins import in_use
 from app.plan import lines_for, note_change, write_line
 from app.round_words import english_of, hindi_of, line, ready
+from app.same_line import in_other_words
 from app.samples import SAYINGS
 from app.sarvam import Heard, Sarvam, SarvamUnavailable, hear_parts
 from app.site_words import plain_no, plain_yes
 from app.spoken_numbers import one_by_one
-from app.task_call import DONE, HALF, NOT_STARTED, STUCK, TO_CHECK
+from app.task_call import DONE, HALF, NOT_STARTED, STUCK, TO_CHECK, material_word
 from app.templating import templates
 from app.topics import in_order
 from app.voice import speak, speak_on_the_line
@@ -320,18 +321,37 @@ def ready_answers(call: TaskCall, worker: Worker) -> list[tuple[str, str]]:
     return [(label, ready(call.language, kind)["says"]) for label, kind in ANSWERS] if call.step == "asked" else []
 
 
-@router.get("/{line_id:int}/play")
-def play_page(request: Request, session: Db, sarvam: Voice, line_id: int, call: Played):
+def in_the_language_of_the_visitor(request: Request, call: TaskCall) -> dict[str, str]:
+    """What the agent and the ready answers say in this call, for somebody who does not read the language of the worker."""
+    wanted, reader = request.state.reader.language, request.state.reader
+    if call.language == wanted:
+        return {}
+
+    def known(value: str) -> str:
+        if value == call.spoken.strip(" .।"):
+            return reader.read(call.spoken, call.text, call.language).first
+        return reader.line(material_word(value)[0] or value).first if value else ""
+
+    lines = {one["text"]: in_other_words(one["text"], call.language, wanted, known) for one in call.talk if one["who"] == "line"}
+    own = {one["text"]: english_of(one["text"]) if wanted == ENGLISH else hindi_of(one["text"]) for one in call.talk if one["who"] == "worker"}
+    return lines | own
+
+
+def the_call(request: Request, session: Session, sarvam: Sarvam, line_id: int, call: TaskCall) -> dict:
     worker = session.get(Worker, call.worker_id)
     lines, talking = [one["text"] for one in call.talk if one["who"] == "line"], call.step not in ("", "over")
-    page = {
-        "call": call, "worker": worker, "ringing": call.status == "waiting", "talking": talking, "second": len(call.tries) == 1,
+    return {
+        "call": call, "worker": worker, "meaning": in_the_language_of_the_visitor(request, call), "ringing": call.status == "waiting", "talking": talking, "second": len(call.tries) == 1,
         "ready": ready_answers(call, worker) if talking else [], "asks_pin": call.step == "pin", "has_pin": in_use(session, worker),
         "status": task_call.STATUS[call.status], "back": f"/work-round?day={call.day}", "line_id": line_id,
         "again": task_call.may_ring(session.get(PlanLine, line_id), call) and not worker.no_calls and not talking,
         "is_on": is_playing(call), "clips": speak_on_the_line(session, sarvam, lines[-1], call.language) if talking and lines and sarvam.ready else [],
     }
-    return templates.TemplateResponse(request, "task_play.html", page)
+
+
+@router.get("/{line_id:int}/play")
+def play_page(request: Request, session: Db, sarvam: Voice, line_id: int, call: Played):
+    return templates.TemplateResponse(request, "task_play.html", the_call(request, session, sarvam, line_id, call))
 
 
 @router.post("/{line_id:int}/play", dependencies=[Depends(staff_only), Depends(follow_up)])
@@ -340,9 +360,14 @@ def play(
     act: Annotated[Literal["pick_up", "no_answer", "busy", "hang_up", "say"], Form()] = "say",
     words: Annotated[str, Form(max_length=300)] = "",
 ):
+    act_in_the_call(session, sarvam, now, call, act, words)
+    return RedirectResponse(f"/work-round/{line_id}/play", 303)
+
+
+def act_in_the_call(session: Session, sarvam: Sarvam, now: datetime, call: TaskCall, act: str, words: str, late: bool = False) -> None:
     """The visitor plays the worker. It takes the same way as a real call, only the phone is missing."""
     if act in ("pick_up", "no_answer", "busy") and call.status == "waiting":
-        task_call.prepare(session, call, late=False)
+        task_call.prepare(session, call, late)
         call_back.start(session, call, now)
         call.status = "calling"
         call.talk = [{"who": "line", "text": call_back.greeting(session, call)}] if act == "pick_up" else []
@@ -359,4 +384,3 @@ def play(
         session.commit()
         if call.step == "over":
             task_call.record_result(session, call, "connected", now)
-    return RedirectResponse(f"/work-round/{line_id}/play", 303)

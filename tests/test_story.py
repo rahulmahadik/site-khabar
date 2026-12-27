@@ -1,0 +1,236 @@
+"""The played story of the start page: somebody who was never here gets through it by taps alone, at every size and in both languages."""
+
+import re
+from html import unescape
+
+import pytest
+from fastapi.testclient import TestClient
+from playwright.sync_api import expect
+from sqlmodel import Session, select
+
+from app import round_words
+from app.languages import ENGLISH, HINDI, LANGUAGES, ways
+from app.models import PlanLine, TaskCall, Worker
+from app.public_demo import COOKIE
+from app.same_line import in_other_words
+from tests.test_demo import demo  # noqa: F401
+from tests.test_first_page import address, chrome  # noqa: F401
+from tests.test_phone_screens import CUT, SMALL
+from tests.test_phone_talk import LOW, UPRIGHT, WIDE, talk  # noqa: F401
+from tests.test_public_demo import clock, service, site  # noqa: F401
+
+ADDRESS = "/work-round/story"
+MOST_TAPS = 7
+
+
+def pending(page: str) -> str:
+    return unescape(re.search(r'name="pending" value="([^"]+)"', page)[1])
+
+
+def in_the_call(visitor) -> str:
+    """Gives out the work, and returns the address of the call that rings."""
+    ringing = visitor.post(f"{ADDRESS}/yes", data={"pending": pending(visitor.post(ADDRESS).text)}, follow_redirects=False)
+    assert ringing.status_code == 303
+    return ringing.headers["location"]
+
+
+def answers(visitor, call: str, kind: str) -> str:
+    """Plays the whole call without a browser and returns the list."""
+    visitor.post(call, data={"act": "pick_up"})
+    visitor.post(call, data={"words": "1 0 0 1"})
+    ended = visitor.post(call, data={"words": round_words.ready(HINDI, kind)["says"]}).text
+    if f'href="{call}/list"' not in ended:
+        ended = visitor.post(call, data={"words": "नहीं"}).text
+    assert f'href="{call}/list"' in ended
+    return unescape(visitor.get(f"{call}/list").text)
+
+
+def first_row(page: str) -> str:
+    return " ".join(re.sub("<[^>]+>", " ", re.findall(r"<tr.*?</tr>", page, re.S)[1]).split())
+
+
+# By taps, as a visitor
+
+
+def play(page, answer: int, look=lambda: None) -> int:
+    """Taps the one button of each step. Returns how many taps it took."""
+    taps = 0
+
+    def tap(button):
+        nonlocal taps
+        look()
+        button.click()
+        page.wait_for_load_state()
+        taps += 1
+
+    tap(page.locator(f'main form[action="{ADDRESS}"] button'))
+    tap(page.locator(f'main form[action="{ADDRESS}/yes"] button'))
+    tap(page.locator('main [value="pick_up"]'))
+    tap(page.locator("[data-as-worker] form button"))
+    choices = page.locator("[data-as-worker] form button")
+    expect(choices).to_have_count(3)
+    tap(choices.nth(answer))
+    if choices.count():
+        tap(choices.first)
+    tap(page.locator('main a[href$="/list"]'))
+    look()
+    return taps
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+@pytest.mark.parametrize("answer, state", [(0, "done"), (1, "half"), (2, "stuck")])
+def test_a_new_visitor_gets_through_by_taps(talk, language, answer, state):  # noqa: F811
+    page = talk(language=language, path=ADDRESS)
+    before = page.context.cookies()
+    assert play(page, answer) <= MOST_TAPS
+    # From the first page on it is their own copy, and nobody asked for a microphone or an account.
+    assert [one["value"] for one in page.context.cookies() if one["name"] == "site_khabar_visitor"] == [one["value"] for one in before if one["name"] == "site_khabar_visitor"] != []
+    mine = page.locator("tbody tr").first
+    expect(mine).to_contain_text("You, as Ramesh Yadav" if language == "en" else "आप, Ramesh Yadav बनकर")
+    expect(mine).to_contain_text(round_words.ready(ENGLISH if language == "en" else HINDI, state)["english" if language == "en" else "says"] if language == "hi" else round_words.ready(HINDI, state)["english"])
+    expect(page.locator("tbody")).to_contain_text("Sample answer" if language == "en" else "सैंपल जवाब")
+    assert page.locator("[data-mic], [type=password]").count() == 0 and page.problems == []
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_every_step_fits_at_every_size(talk, language, theme):  # noqa: F811
+    page, wrong, step = talk(language=language, path=ADDRESS), [], 0
+
+    def look():
+        nonlocal step
+        step += 1
+        page.evaluate("(theme) => (document.documentElement.dataset.theme = theme)", theme)
+        for letters in ("100%", "130%", "200%"):
+            page.evaluate("(size) => (document.documentElement.style.fontSize = size)", letters)
+            for width, height in UPRIGHT + LOW + WIDE:
+                page.set_viewport_size({"width": width, "height": height})
+                for wait in (20, 400):
+                    # What still moves after the new size is measured once more.
+                    page.wait_for_timeout(wait)
+                    found = page.evaluate(CUT) + (page.evaluate(SMALL) if width < 700 else [])
+                    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                        found.append("wider than the screen")
+                    if not found:
+                        break
+                wrong.extend(f"step {step}, {width} x {height}, letters {letters}: {one}" for one in found)
+        page.evaluate("document.documentElement.style.fontSize = ''")
+        page.set_viewport_size({"width": 390, "height": 844})
+
+    play(page, 1, look)
+    assert step >= 7 and wrong == [] and page.problems == [], "\n".join(wrong)
+
+
+@pytest.mark.parametrize("size", [(360, 800), (390, 844), (1440, 900)])
+def test_the_next_button_is_in_sight_without_scrolling(talk, size):  # noqa: F811
+    page = talk(size, path=ADDRESS)
+    page.set_viewport_size({"width": size[0], "height": size[1]})
+
+    def look():
+        page.wait_for_timeout(80)
+        bar = page.locator('nav[aria-label="Quick"]')
+        low = bar.bounding_box()["y"] if bar.is_visible() else size[1]
+        for button in page.locator("main form button, main section:first-of-type a").all():
+            box = button.bounding_box()
+            assert box["y"] >= 0 and box["y"] + box["height"] <= low, (page.url, button.inner_text())
+            break
+
+    play(page, 1, look)
+
+
+def test_the_story_needs_no_script(chrome, address):  # noqa: F811
+    context = chrome.new_context(base_url=address, java_script_enabled=False)
+    page = context.new_page()
+    page.goto(ADDRESS)
+    assert play(page, 0) <= MOST_TAPS
+    expect(page.locator("tbody tr").first).to_contain_text("Yes, the work is done.")
+    context.close()
+
+
+# What it does with the records
+
+
+def test_nothing_is_saved_before_the_yes(demo):  # noqa: F811
+    page = unescape(demo.post(ADDRESS).text)
+    assert "तीसरी मंज़िल पर प्लास्टर" in page and "সিঁড়ির রড বাঁধা" in page
+    with Session(demo.app.state.engine) as session:
+        assert session.exec(select(PlanLine).where(PlanLine.text == "Plaster the third floor")).first() is None
+    call = in_the_call(demo)
+    with Session(demo.app.state.engine) as session:
+        assert session.exec(select(PlanLine).where(PlanLine.text == "Plaster the third floor")).one().spoken == "तीसरी मंज़िल पर प्लास्टर"
+        assert session.exec(select(PlanLine).where(PlanLine.text == "Tie the steel for the stairs")).one().spoken == "সিঁড়ির রড বাঁধা"
+    assert "No phone rings." in demo.get(call).text
+
+
+def test_it_can_be_played_again_with_another_answer(demo):  # noqa: F811
+    for kind, words in (("done", "Yes, the work is done."), ("stuck", "The sand ran out"), ("half", "Only half is done")):
+        row = first_row(answers(demo, in_the_call(demo), kind))
+        assert row.startswith("You, as Ramesh Yadav") and words in row
+
+
+def test_the_answer_also_stands_on_the_real_list(demo):  # noqa: F811
+    answers(demo, in_the_call(demo), "half")
+    page = unescape(demo.get("/work-round").text)
+    assert "Only half is done, the cement ran out." in page and "You, as" not in page and "Sample answer" not in page
+
+
+def test_whoever_wants_no_calls_is_not_called(demo):  # noqa: F811
+    with Session(demo.app.state.engine) as session:
+        worker = session.exec(select(Worker).where(Worker.name == "Ramesh Yadav")).one()
+        worker.no_calls = True
+        session.add(worker)
+        session.commit()
+    assert demo.post(f"{ADDRESS}/yes", data={"pending": pending(demo.post(ADDRESS).text)}).status_code == 409
+    with Session(demo.app.state.engine) as session:
+        assert session.exec(select(TaskCall).where(TaskCall.text == "Plaster the third floor")).first() is None
+
+
+def test_only_the_demo_tells_the_story(client, demo):  # noqa: F811
+    assert client.get(ADDRESS).status_code == client.post(ADDRESS).status_code == client.get(f"{ADDRESS}/1").status_code == 404
+    assert demo.post(f"{ADDRESS}/yes", data={"pending": ""}).status_code == 422
+    assert demo.get(f"{ADDRESS}/1/list").status_code == 200
+
+
+def test_every_step_is_in_hindi(demo):  # noqa: F811
+    demo.post("/language", data={"language": "hi"})
+    call = in_the_call(demo)
+    pages = [demo.get(ADDRESS).text, demo.get(call).text, demo.post(call, data={"act": "pick_up"}).text, demo.post(call, data={"words": "1001"}).text]
+    pages += [demo.post(call, data={"words": round_words.ready(HINDI, "done")["says"]}).text, demo.get(f"{call}/list").text]
+    heads = [unescape(re.sub("<[^>]+>|\\s", " ", re.search(r'<ol .*?aria-label="कहानी".*?</section>', page, re.S)[0])) for page in pages]
+    assert [re.findall("[A-Za-z]{3,}", head.replace("Ramesh Yadav", "")) for head in heads] == [[]] * 6
+
+
+def test_a_new_visitor_gets_a_copy_of_their_own(site):  # noqa: F811
+    for path in (ADDRESS, "/work-round"):
+        visitor = TestClient(site, client=("203.0.113.1", 50000))
+        assert visitor.get(path).status_code == 200 and COOKIE in visitor.cookies, path
+    assert len(site.copies) == 2
+
+
+# The meaning beside the words of the worker's language
+
+
+def test_the_agent_can_be_understood_by_somebody_who_reads_only_english(demo):  # noqa: F811
+    call = in_the_call(demo)
+    page = unescape(demo.post(call, data={"act": "pick_up"}).text)
+    assert "I am calling for Ramesh Yadav. If that is you, tell me your employee ID." in page
+    page = unescape(demo.post(call, data={"words": "1001"}).text)
+    assert "Your work today: Plaster the third floor. How much of it is done?" in page
+    demo.post("/language", data={"language": "hi"})
+    assert "data-meaning" not in demo.get(call).text
+
+
+@pytest.mark.parametrize("spoken", sorted(LANGUAGES))
+def test_each_line_of_the_calls_is_known_again_in_every_language(spoken):
+    given = {"task": "Paint", "what": "Cement", "name": "Asha Rao", "site": "Neem Tower", "worker": "Asha", "who": ""}
+    for key, text in round_words.WORDS[spoken]["say"].items():
+        filled = {name: given[name] for name in re.findall(r"\{(\w+)\}", text)}
+        if set(filled) - {"task", "what"} or key == "give_read_back":
+            continue
+        said = round_words.line(spoken, key, **filled)
+        assert in_other_words(said, spoken, ENGLISH, str) == round_words.line(ENGLISH, key, **filled), key
+    hello = ways(spoken, "back_hello")[0].format(site="Neem Tower", name="Asha Rao")
+    assert in_other_words(hello, spoken, ENGLISH, str) == ways(ENGLISH, "back_hello")[0].format(site="Neem Tower", name="Asha Rao")
+    assert in_other_words("Something that was never written down", spoken, ENGLISH, str) == ""
+
+

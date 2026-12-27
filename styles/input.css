@@ -338,6 +338,44 @@
   & [data-to-top] .icon {
     rotate: 90deg;
   }
+  /* Worker, supervisor or manager: closed until somebody taps it. */
+  & [data-people] {
+    @apply relative;
+  }
+  & summary {
+    @apply grid size-14 cursor-pointer list-none place-items-center rounded-full border-2 border-surface bg-amber text-2xl text-slate-900 shadow-pop transition hover:brightness-105 [&::-webkit-details-marker]:hidden;
+  }
+  & [open] summary .icon:first-child,
+  & :not([open]) > summary .icon:last-child,
+  &:has([open]) [data-to-top] {
+    @apply hidden;
+  }
+  & nav {
+    @apply absolute right-0 bottom-full mb-3 flex w-max max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-pop;
+    /* On a phone held sideways there is room beside the button, not above it. */
+    @media (height < 30rem) and (width >= 30rem) {
+      @apply right-full bottom-0 mr-3 mb-0;
+    }
+  }
+  & nav a {
+    @apply flex min-h-12 items-center gap-3 px-4 py-2 hover:bg-fill;
+  }
+  & nav a + a {
+    @apply border-t border-line;
+  }
+  & nav .icon {
+    @apply shrink-0 text-xl text-accent;
+  }
+  & nav b {
+    @apply block leading-tight font-semibold;
+  }
+  & nav small {
+    @apply block text-sm leading-tight text-muted;
+  }
+  /* It never stands on a played call. */
+  :root:has([data-as-worker]) & [data-people] {
+    @apply hidden;
+  }
   /* A button to save is in sight. */
   &[data-lifted] {
     --save: 5rem;
@@ -398,6 +436,7 @@
     & thead {
       @apply sr-only;
     }
+    &,
     & tbody,
     & tr {
       @apply block;
@@ -411,9 +450,21 @@
     & td[data-label] {
       @apply flex items-center justify-between gap-4;
     }
+    & td[data-label] > * {
+      @apply min-w-0;
+    }
     & td[data-label]::before {
       @apply shrink-0 text-muted;
       content: attr(data-label);
+    }
+  }
+  /* With very large letters the name of a cell stands above it. */
+  @container (width < 17rem) {
+    & td[data-label] {
+      @apply flex-col items-start gap-1;
+    }
+    & .tag {
+      @apply whitespace-normal;
     }
   }
 }
@@ -427,6 +478,10 @@
 
 /* On a phone the small words are larger. */
 @media (width < 48rem) {
+  /* The last line of a page ends above the round buttons. */
+  body:has(.corner [data-people]) footer {
+    padding-bottom: 8rem;
+  }
   :root {
     --text-xs: 0.85rem;
     --text-sm: 0.95rem;

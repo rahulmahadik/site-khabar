@@ -1,14 +1,17 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
+{% import "_story.html" as told with context %}
 {% block title %}Demo call, Site Khabar{% endblock %}
 {% block main %}
 {% set lang = call.language | html_lang %}
 {% macro act(name, label, style="rounded-full border border-white/25 px-4 min-h-11") %}<form method="post"><button name="act" value="{{ name }}" class="{{ style }} w-full cursor-pointer font-semibold">{{ label }}</button></form>{% endmacro %}
 <div class="mx-auto max-w-md">
-  <p class="notice-warn mb-4"><strong>This is a demo call.</strong> No phone rings. You play {{ worker.name }}, or whoever picks up.</p>
+  {% if story is defined and is_on %}{{ told.head(story, "Now you play " ~ worker.name ~ ".", "The agent calls and asks how the work went. Answer for them. No phone rings.") }}
+  {% elif story is defined %}{% call told.head(story, "The agent noted your answer.", "The supervisor chased nobody. Every answer comes to one list.") %}<a href="{{ back }}" class="{{ told.next_button }}"><span>See the list</span>{{ icon("chevron-right") }}</a>{% endcall %}
+  {% else %}<p class="notice-warn mb-4"><strong>This is a demo call.</strong> No phone rings. You play {{ worker.name }}, or whoever picks up.</p>{% endif %}
   <section aria-label="Phone" data-as-worker class="flex flex-col overflow-hidden rounded-[2rem] bg-side text-white shadow-pop">
     <header class="flex flex-col items-center px-6 pt-7 pb-4 text-center">
-      <span class="grid size-16 place-items-center rounded-full bg-amber text-2xl font-semibold text-slate-900" aria-hidden="true">{{ icon("phone") }}</span>
+      {% if story is not defined or ringing %}<span class="grid size-16 place-items-center rounded-full bg-amber text-2xl font-semibold text-slate-900" aria-hidden="true">{{ icon("phone") }}</span>{% endif %}
       <p class="mt-3 text-xl font-semibold">{{ request.state.site.name }}</p>
       <p class="text-sm text-slate-400">{% if ringing %}Calls {{ worker.name }}{% elif talking %}In the call{% else %}The call has ended{% endif %}</p>
     </header>
@@ -16,26 +19,27 @@
     <div class="flex flex-col gap-3 px-6 pb-7">
       {% if second %}<p class="text-center text-sm text-slate-400">The second call. A real one comes later, and there is no third.</p>{% endif %}
       {{ act("pick_up", "Pick up", "rounded-full bg-amber text-slate-900 min-h-12") }}
-      <div class="grid grid-cols-2 gap-3">{{ act("no_answer", "Let it ring") }}{{ act("busy", "Be busy") }}</div>
+      {% if story is not defined %}<div class="grid grid-cols-2 gap-3">{{ act("no_answer", "Let it ring") }}{{ act("busy", "Be busy") }}</div>{% endif %}
     </div>
     {% else %}
     <div class="flex flex-col gap-2.5 px-4 pb-4" aria-live="polite">
-      {% for said in call.talk %}<p class="bubble {{ 'self-start bg-white/10' if said.who == 'line' else 'self-end bg-amber font-medium text-slate-900' }}" lang="{{ lang }}">{{ said.text }}</p>{% endfor %}
+      {% for said in call.talk %}<p {% if loop.last and talking and story is defined %}id="now"{% endif %} class="bubble scroll-mt-20 {{ 'self-start bg-white/10' if said.who == 'line' else 'self-end bg-amber font-medium text-slate-900' }}"><span lang="{{ lang }}">{{ said.text }}</span>{% if meaning.get(said.text) %}<span class="mt-1 block text-sm {{ 'text-slate-300' if said.who == 'line' else 'text-slate-800' }}" data-meaning>{{ meaning[said.text] }}</span>{% endif %}</p>{% endfor %}
       {% for clip in clips %}<audio controls {% if loop.first %}autoplay{% endif %} class="h-10 w-full" src="data:audio/{{ 'wav' if clip.startswith('UklG') else 'mpeg' }};base64,{{ clip }}"></audio>{% endfor %}
     </div>
     {% if talking %}
     <div class="flex flex-col gap-3 bg-black/20 p-4">
       {% if asks_pin %}<p class="text-sm text-slate-400">Type the PIN of this worker. A wrong one is not told anything.</p>{% endif %}
-      {% for label, text in ready %}<form method="post"><input type="hidden" name="words" value="{{ text }}"><button class="min-h-11 w-full cursor-pointer rounded-2xl border border-white/25 px-4 py-2 text-left"><span class="block text-xs text-slate-400">{{ label }}</span><span lang="{{ lang }}">{{ text }}</span></button></form>{% endfor %}
-      <form method="post" class="flex gap-2"><input name="words" maxlength="300" required aria-label="Type instead of speaking" placeholder="Or type here" class="min-h-11 min-w-0 flex-1 rounded-full border border-white/25 bg-transparent px-4 text-base"><button class="min-h-11 cursor-pointer rounded-full border border-white/25 px-4">Send</button></form>
-      {{ act("hang_up", "Hang up", "rounded-full bg-danger min-h-11") }}
+      {% if story is defined and ready %}<p class="font-semibold text-amber">{{ "Tap how the work went:" if call.step == "asked" else "Tap your answer:" }}</p>{% endif %}
+      {% for label, text in ready %}<form method="post"><input type="hidden" name="words" value="{{ text }}"><button class="min-h-11 w-full cursor-pointer rounded-2xl border px-4 py-2 text-left {{ "border-amber" if story is defined else "border-white/25" }}"><span class="block {{ "text-lg font-semibold" if story is defined else "text-xs text-slate-400" }}">{{ label }}</span><span lang="{{ lang }}">{{ text }}</span></button></form>{% endfor %}
+      {% if story is not defined or asks_pin %}<form method="post" class="flex gap-2"><input name="words" maxlength="300" required aria-label="Type instead of speaking" placeholder="Or type here" class="min-h-11 min-w-0 flex-1 rounded-full border border-white/25 bg-transparent px-4 text-base"><button class="min-h-11 cursor-pointer rounded-full border border-white/25 px-4">Send</button></form>{% endif %}
+      {% if story is not defined %}{{ act("hang_up", "Hang up", "rounded-full bg-danger min-h-11") }}{% endif %}
     </div>
     {% endif %}
     {% endif %}
   </section>
-  {% if not ringing %}<p class="mt-4 text-center text-sm"><span class="tag {{ tone[status[1]] }}">{{ status[0] }}</span></p>{% endif %}
+  {% if not ringing and story is not defined %}<p class="mt-4 text-center text-sm"><span class="tag {{ tone[status[1]] }}">{{ status[0] }}</span></p>{% endif %}
   {% if again %}<form method="post" action="/work-round/{{ line_id }}/call" class="mt-4"><button class="button-quiet w-full">Play the second call</button></form>{% endif %}
-  {% if not is_on %}<a href="/khabar" class="button mt-4 w-full">{{ icon("volume-2") }}<span>Hear the news of today</span></a>
+  {% if not is_on and story is not defined %}<a href="/khabar" class="button mt-4 w-full">{{ icon("volume-2") }}<span>Hear the news of today</span></a>
   <a href="{{ back }}" class="button-quiet mt-4 w-full">See it on the work round</a>{% endif %}
 </div>
 {% endblock %}
