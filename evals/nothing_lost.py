@@ -18,13 +18,12 @@ from pathlib import Path
 from sqlmodel import Session, select
 
 from app import own_words
-from app.config import Settings
 from app.conversation import start_call
 from app.db import make_engine
 from app.deps import site_now
 from app.models import Alert, Attendance, DayTimes, Report, Review, Site, Turn, Visit, Worker, utc_now
 from app.site_words import SITE_WORDS
-from evals.ask import Meter, TooDear, Watched
+from evals.ask import Meter, TooDear, Watched, the_key
 from evals.talk import PHONE, set_the_scene
 
 OTHER_PHONE = "+910000000002"
@@ -136,7 +135,7 @@ def judged(case: dict, meter: Meter, key: str, unknown: bool = False) -> dict:
 
 
 def main() -> None:
-    key, meter = Settings().sarvam_api_key.get_secret_value(), Meter(options.at_most)
+    key, meter = the_key(), Meter(options.at_most)
     cases = tomllib.loads(Path(options.cases).read_text("utf-8"))["case"]
     if options.unknown:
         cases = [case for case in cases if case.get("after", "start") == "start"]

@@ -1,7 +1,7 @@
 <div align="center">
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml)
-![3,300+ tests](https://img.shields.io/badge/Tests%20written-3%2C300%2B-1c7a45)
+![3,300+ tests](https://img.shields.io/badge/Test%20cases-3%2C300%2B-1c7a45)
 ![Coverage 96%](https://img.shields.io/badge/Coverage-96%25-1c7a45)
 [![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Built%20with%20Sarvam%20AI-11%20products-f5a300)](#built-with-sarvam)
 ![11 languages](https://img.shields.io/badge/Languages-11-f5a300)
@@ -21,7 +21,7 @@
 
 **The voice AI agent for construction sites**
 
-Workers, supervisors, managers, suppliers and buyers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages. In the browser and the app it speaks English too.
+Workers, supervisors, managers and suppliers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English, on the phone, in the browser and in the app.
 
 Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track
 
@@ -33,7 +33,7 @@ Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-ha
 
 ## Why
 
-On a construction site the small jobs of the day wait: attendance, an advance, a broken tool, a delivery. They are told in passing, then written down late or forgotten.
+On a construction site the small jobs of the day are put off: attendance, an advance, a broken tool, a delivery. They are told in passing, then written down late or forgotten. Here one call does them.
 
 ## Features
 
@@ -95,7 +95,7 @@ On a phone, **Requests** and **Help** are under **More**.
 | Saaras | Hears the caller in the browser |
 | Bulbul | Speaks every answer |
 | Sarvam 105B | Finds the day, the amount, the place |
-| Prism | Sorts the request, spots danger, confirms the yes |
+| Prism | Sorts the request, spots danger, checks an unclear yes |
 | Mayura | Translates answers, plans and alerts |
 | Dictate | Writes down the daily report |
 | Document AI | Reads the photo of a delivery note |
@@ -120,7 +120,7 @@ git clone https://github.com/rahulmahadik/site-khabar && cd site-khabar
 uv run python -m app.demo
 ```
 
-- **Without a key** the ready sentences and all pages work, without sound.
+- **Without a key** the ready sentences and all pages work, without sound. Ask Site Khabar is off.
 - **To speak or type freely**, write `SARVAM_API_KEY=<YOUR_KEY>` into a new file named `.env` in this folder, and start it again.
 - **If port 8010 is taken**, add another one: `uv run python -m app.demo 8011`
 
@@ -130,7 +130,7 @@ uv run python -m app.demo
 
 | **69 of 70** | **30 of 30** | **66 of 73** | **51 of 66** |
 | --- | --- | --- | --- |
-| spoken sentences became the right record | dangers were noticed | everyday sentences, new to the app, were understood | newer and harder sentences were understood at the first try |
+| spoken sentences, the ones I built it with, became the right record | dangers were noticed | everyday sentences, new to the app, were understood | harder sentences, also new to it, were understood |
 
 My own test in ten languages, computer voices and typed words, 25 and 26 December 2026. [How it was checked](docs/how-well-it-works.md#how-it-was-checked) · [Every number](docs/proof.md)
 

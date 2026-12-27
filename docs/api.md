@@ -243,7 +243,7 @@ Notes a full or half day, with overtime.
 | `for_another_worker` | boolean | The caller speaks for someone else |
 | `words` | string | What the caller said, complete and in their own language |
 | `day` | `not_said` or `today` or `yesterday` or `earlier_day` | Which day it is about |
-| `part` | `full` or `half` or `not_said` | A full or a half day |
+| `part` | `full` or `half` or `absent` or `not_said` | A full or a half day, or absent for a day they did not come. That goes to the manager as leave |
 | `overtime_said` | boolean | The caller spoke about overtime |
 | `overtime_hours` | number | Hours of overtime. 2.5 is two and a half hours |
 | `overtime_minutes` | integer | Minutes of overtime, beside the hours |

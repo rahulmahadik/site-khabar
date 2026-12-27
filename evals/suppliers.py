@@ -10,10 +10,9 @@ import tomllib
 from datetime import date, timedelta
 from pathlib import Path
 
-from app.config import Settings
 from app.models import SupplierCall
 from app.supplier_talk import CHARGE, DAY, PRICE, STEPS, STOCK, read, understood
-from evals.ask import Meter, Watched
+from evals.ask import Meter, Watched, the_key
 from evals.talk import HERE
 
 TODAY = date(2026, 12, 28)
@@ -44,7 +43,7 @@ def is_right(case: dict, got: dict) -> bool:
 
 
 def main(at_most: float, keep: str) -> None:
-    key, meter, kept = Settings().sarvam_api_key.get_secret_value(), Meter(at_most), []
+    key, meter, kept = the_key(), Meter(at_most), []
     for case in tomllib.loads((HERE / "suppliers.toml").read_text("utf-8"))["case"]:
         call = SupplierCall(ask_id=0, supplier_id=0, language=case["language"], what="", step=case["step"])
         for tries in range(1, TRIES + 1):

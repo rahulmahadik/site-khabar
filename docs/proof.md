@@ -6,7 +6,7 @@ Each line has its number and how it was checked. These are my own tests.
 
 | What works | Number | How it was checked |
 | --- | --- | --- |
-| A spoken sentence becomes the right record | [**69 of 70**](how-well-it-works.md#results) | Ten languages, computer voices, from the sound to the saved record. The answers were set down before any model was asked |
+| A spoken sentence becomes the right record | [**69 of 70**](how-well-it-works.md#results) | Ten languages, computer voices, from the sound to the saved record. The answers were set down before any model was asked. The app was built with these sentences |
 | A danger is noticed | [**30 of 30**](benchmarks.md#each-sarvam-product) | The dangers among the same 70 sentences |
 | Everyday talk it had never seen is understood | [**66 of 73**](how-well-it-works.md#plain-talk) and 51 of 66 | Two sets of typed turns, counted when they were first asked. The second is newer and harder |
 | A danger is told from everyday talk | [**351 of 352**](how-well-it-works.md#danger-or-everyday-talk) without a false alarm, and 91 of 91 dangers noticed | Typed sentences in 11 languages, such as an advance for medicine and a fall that needs medicine |
@@ -32,7 +32,7 @@ Each line has its number and how it was checked. These are my own tests.
 ## Check it yourself
 
 - **Try it:** `uv run python -m app.demo` opens a sample site and calls nobody. [Setup](setup.md)
-- **Read the raw answers:** the answers behind the tables are [kept](../evals/answers), and the tables are worked out from them again with `uv run python -m evals.table`. This is free.
+- **Read the raw answers:** the answers to the 70 sentences, the danger check, the benchmarks and the load test are [kept](../evals/answers). The tables of the 70 sentences are worked out from them again with `uv run python -m evals.table`, those of the benchmarks and the load test with `uv run python -m evals.benchmarks`. This is free. Of the plain talk and the 6 test calls only the counts were kept.
 - **Ask the models again:** the commands are under [Run it again](how-well-it-works.md#run-it-again). This spends Sarvam credits.
 - **Run the tests:** `uv run pytest`. They use stand-ins, cost nothing and also check that the numbers on this page stand in the linked guide.
 

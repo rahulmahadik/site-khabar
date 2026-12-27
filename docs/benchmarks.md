@@ -6,7 +6,7 @@ My own tests, with computer voices. [How it was checked](how-well-it-works.md#ho
 
 ## Each Sarvam product
 
-The first eight rows use the [70 sentences in ten languages](how-well-it-works.md). The others use [their own cases](../evals/more.toml), written before any model was asked and not changed after that. Slow means that 19 of 20 were faster, or the slowest one where there are fewer than 20. The price comes from Sarvam's public list for pay as you go, without tax, for the average request in these checks.
+Most rows use the [70 sentences in ten languages](how-well-it-works.md), or the 50 of the main set. "Are you safe?" and the delivery papers have [their own cases](../evals/more.toml), written before any model was asked and not changed after that. Slow means that 19 of 20 were faster, or the slowest one where there are fewer than 20. The price comes from Sarvam's public list for pay as you go, without tax, for the average request in these checks.
 
 <!-- products: written by evals/benchmarks.py -->
 

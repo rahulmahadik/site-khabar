@@ -9,11 +9,10 @@ import time
 import tomllib
 from pathlib import Path
 
-from app.config import Settings
 from app.conversation import LIKELY, topic_questions
 from app.danger_talk import DANGER_QUESTIONS, is_danger, is_no_danger
 from app.sarvam import SarvamUnavailable
-from evals.ask import Meter, Watched
+from evals.ask import Meter, Watched, the_key
 from evals.sentences import SENTENCES
 from evals.talk import FILES, HERE
 
@@ -47,7 +46,7 @@ def ask(key: str, meter: Meter, said: str) -> dict:
 
 
 def main(at_most: float, keep: str, only: str) -> None:
-    key, meter = Settings().sarvam_api_key.get_secret_value(), Meter(at_most)
+    key, meter = the_key(), Meter(at_most)
     everyone = [case for case in cases() if only in case[0]]
     answers = [ask(key, meter, said) for _, said, _ in everyone]
     found = [(*case, heard(answer), answer) for case, answer in zip(everyone, answers, strict=True)]

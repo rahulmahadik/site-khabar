@@ -60,19 +60,17 @@ Insert the variable `@greeting` and nothing else. The app fills it with a hello 
 | Setting | Value |
 | --- | --- |
 | Starting language | Hindi |
-| Languages allowed | Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu |
+| Languages allowed | Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu, English |
 | Switch language during call | On |
 | Auto-detected language switch | On |
 | Voice | Any voice that speaks these languages. With **Per-language voices** you can choose one for each |
-| Model temperature | 0.1, because replies have to be spoken exactly |
+| Model temperature | 0.1, the lowest step next to Compliant, because replies have to be spoken exactly. A new agent starts at 0.3 |
 | Let callers interrupt | On |
-| Nudge quiet callers | 3 times, after 8 seconds each: "आवाज़ नहीं आई। फिर से बोलिए।" Generate the translations |
+| Nudge quiet callers | Twice, after 8 and after 10 seconds: "आवाज़ नहीं आई। फिर से बोलिए।" Generate the translations |
 | Hang up after unanswered nudges | On |
 | Max call length | 5 minutes |
-| Protect sensitive info | On, because a worker may say a PIN |
+| Protect sensitive info | On. It stands under **Advanced** and masks phone numbers and similar details in Sarvam's logs |
 | Voicemail, call transfer | Off |
-
-English is not on the list, so the phone line does not speak it. In the browser and the app English works too. Give a worker who calls by phone one of the ten languages.
 
 ## 5. Instructions
 
@@ -260,13 +258,13 @@ Use only when a reply has status message. Keeps the caller's words for the super
 
 `POST /tools/attendance`
 
-Use when the caller says they came to work today or yesterday, a full or half day, or did overtime.
+Use when the caller says they came to work today or yesterday, a full or half day, or did overtime, or that they did not come on one of these days.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `words` | text | What the caller said, complete, in their own words and language. The reply comes back in that language |
 | `day` | text, one of: `not_said`, `today`, `yesterday`, `earlier_day` | The day they mean. today if they do not say. Never leave it empty. Yesterday waits for a supervisor. Any older day is refused |
-| `part` | text, one of: `full`, `half`, `not_said` | How much they worked. full if they say they came or worked and do not say half |
+| `part` | text, one of: `full`, `half`, `absent`, `not_said` | How much they worked. full if they say they came or worked and do not say half. absent if they say they did not come that day, which goes to the manager as leave |
 | `overtime_said` | `true` or `false` | true if they mention overtime, even to say there was none |
 | `overtime_hours` | number, as text | Whole hours. Two and a half hours is 2 here and 30 below. 0 if none |
 | `overtime_minutes` | whole number, as text | The minutes on top of the hours, 0 to 59. 0 if none |

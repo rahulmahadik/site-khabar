@@ -31,7 +31,7 @@ Check the local rules for automatic calls. Call only people who agreed.
 
 Make a new agent for calling out. The agent of the phone line greets people who call in and does not fit here.
 
-- **Languages:** the same ten as the phone line. English is not one of them.
+- **Languages:** the same eleven as the phone line.
 - **Variable:** `emergency_call_id`, text, empty by default. The app fills it for each call.
 - **First message:** anything short. The app replaces it with the checked message in the worker's language.
 

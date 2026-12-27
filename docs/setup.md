@@ -29,20 +29,22 @@ It runs on http://localhost:8030 and can be put behind an HTTPS address.
 
 - Every visitor gets a private copy of the sample site. It is deleted after two quiet hours.
 - The main address always shows the start page. Someone who comes back can continue where they were or start fresh.
-- Nobody has to give a phone number. Where one is needed, a sample number is there already, and a real one is refused in every form and every talk.
+- Nobody has to give a phone number. Where one is needed, a sample number is there already, and a real one is refused in every form, in everything that is typed and when it is spoken to the sales line.
 - There is no phone line, no password sign in and no way to call out. Uploads are small, and search engines are asked not to list it.
-- Ready sentences and own words both use Sarvam, up to an estimated ₹20 for a visitor and ₹100 a day for everyone. After that a message points to the ready sentences, which then get a stored answer. That answer also helps out when the models are slow or down, and no Sarvam product is named under it. The limits are at the top of `app/budget.py`.
+- Ready sentences and own words both use Sarvam, up to an estimated ₹20 a day for a visitor, ₹50 for all visitors from one network and ₹100 for everyone. After that a message points to the ready sentences, which then get a stored answer. That answer also helps out when the models are slow or down, and no Sarvam product is named under it. The limits are at the top of `app/budget.py`.
 
 ## Your own site
 
+If you already made `.env` for the demo, keep it and add the line `CONSOLE_PASSWORD=` to it. If not:
+
 ```sh
-cp .env.example .env
+cp -n .env.example .env
 ```
 
 Open `.env` and fill in `CONSOLE_PASSWORD` with at least 12 characters. Without it nobody can sign in. Everything else can wait. Then start the app:
 
 ```sh
-uv run uvicorn app.main:app
+uv run uvicorn app.main:app --no-access-log
 ```
 
 Open http://localhost:8000 and sign in with that password. If the port is taken, add `--port 8001`. After a change in `.env`, start the app again. The app starts with eight sample workers. Your records are kept in `site_khabar.db`, next to the code.
@@ -65,7 +67,7 @@ Open http://localhost:8000 and sign in with that password. If the port is taken,
 | `BACKUP_FOLDER` | A copy of the records each day | The last seven are kept. See [Back up](#back-up) |
 | `FETCH_MISSED_CALLS`, `VOICE_AGENTS_APP_ID` | Fetching calls that came while the app was off | Off unless the first is `on`. See [below](#calls-while-the-app-was-off) |
 
-The **Settings** page shows which of these are switched on, never their values.
+The **Settings** page shows which of the main ones are switched on, never their values.
 
 A phone agent needs the app at an HTTPS address that Sarvam can reach. The microphone works on `localhost` or over HTTPS. Browsers block it on any other address.
 
@@ -94,7 +96,7 @@ Wants=network-online.target
 [Service]
 User=<USER>
 WorkingDirectory=<FOLDER>
-ExecStart=<FOLDER>/.venv/bin/uvicorn app.main:app --port 8000
+ExecStart=<FOLDER>/.venv/bin/uvicorn app.main:app --port 8000 --no-access-log
 Restart=always
 RestartSec=2
 
@@ -116,6 +118,7 @@ On a Mac, save this as `~/Library/LaunchAgents/site-khabar.plist` and run `launc
     <string><FOLDER>/.venv/bin/uvicorn</string>
     <string>app.main:app</string>
     <string>--port</string><string>8000</string>
+    <string>--no-access-log</string>
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
@@ -162,7 +165,7 @@ docker compose ps
 curl -i <YOUR_ADDRESS>/health
 ```
 
-`"sarvam": "failing"` still comes with 200. Attendance and danger by phone go on without Sarvam's models.
+`"sarvam": "failing"` still comes with 200. Attendance and danger by phone go on without Sarvam's models. `"sarvam": "off"` means that no key is set.
 
 ## Calls while the app was off
 
@@ -177,7 +180,7 @@ Without any of this, look at the call log in Sarvam after the app was off.
 
 ## Back up
 
-Set `BACKUP_FOLDER` to a folder that exists, and the app puts a copy of the records there each day and keeps the last seven. Copy them to another machine too, because a broken disk takes both. With Docker this is on, and this brings back a day:
+Set `BACKUP_FOLDER` to the full path of a folder that exists, and the app puts a copy of the records there each day and keeps the last seven. The copy is made in the first hours of a day, so it holds everything up to the day before. To get the 26th back, take the file of the 27th. Copy them to another machine too, because a broken disk takes both. With Docker this is on, and this brings a copy back:
 
 ```sh
 docker compose stop phone
@@ -200,10 +203,10 @@ This can take half an hour. Four at a time are faster:
 uv run --with pytest-xdist pytest -n 4
 ```
 
-How much of the app the tests reach, 96 percent of the lines and branches on 26 December 2026:
+How much of the app the tests reach. GitHub checks that it is at least 96 percent of the lines:
 
 ```sh
-uv run --with pytest-cov pytest --cov=app --cov-branch
+uv run --with pytest-cov pytest --cov=app
 ```
 
 There are more than 3,300 automated tests. They use a stand-in for Sarvam, so they need no key and cost nothing. The ones for phone screens open the pages in Chrome, and are left out if Chrome is not installed. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.

@@ -112,7 +112,7 @@ Open **Workers** and choose **Add worker**. Type the name, the phone number, the
 
 Workers can also register by calling. A worker who registered by voice is **Waiting for approval**. Until the manager chooses **Approve**, everything they tell goes to **To check** and counts nowhere. **Refuse** takes them off the list.
 
-**Phone numbers can be from any country.** Type +, then the country code, then the number. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the agent knows who is calling, and the language you choose is the one it speaks with them. The phone line speaks the ten Indian languages. English works in the browser and the app.
+**Phone numbers can be from any country.** Type +, then the country code, then the number. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the agent knows who is calling, and the language you choose is the one it speaks with them. The phone line speaks the ten Indian languages and English.
 
 Each worker gets a 4 digit employee ID that is unique on the site. It is printed on the payslip. Tell them the number, because the agent asks for it when they call from another phone.
 
@@ -120,7 +120,7 @@ If workers often call from another phone, turn on worker PINs under **Settings**
 
 Fill in when work starts and ends under **Settings**, and the app shows who came late or left early. If work ends after midnight, the whole shift counts for the day it began. Add the length of the break, and it is taken off the time on site for anyone who was there more than five hours. This never changes pay. A site has one set of work hours, and changing them also changes what is shown as late on past days. Without them, a night shift is not recognised, and what is told after midnight counts for the new day.
 
-**Old records** under **Settings** removes old calls, checked reports and closed issues after the time you choose. It is off until you choose one, and what it removes cannot be brought back.
+**Old records** under **Settings** removes old calls, checked reports, closed issues, closed visitor entries and enquiries, daily reports, summaries, plans, rides, announcements and emergency alerts after the time you choose. It is off until you choose one, and what it removes cannot be brought back.
 
 Under **Settings** you can also change the site name and the pay day, and add another site. Each site has its own workers and records. All sites share one clock.
 
@@ -192,7 +192,7 @@ A delivery driver, a supplier, a neighbour or a client can use the same line wit
 
 ![The week, one row for each worker](images/attendance.webp)
 
-Workers fill this in by speaking. Choose a day to correct it. A worker can still tell yesterday's attendance in a call, and it waits under **To check**. Older days can only be changed here.
+Workers fill this in by speaking. Choose a day to correct it. A worker can still tell yesterday's attendance in a call, and it waits under **To check**. Older days can only be changed here. On a site that works by day, what is told after midnight counts for the new day, so whoever worked late says "yesterday".
 
 Below the week, **Transport and times** shows what workers told about their ride and when they came and left on the chosen day. The small print says when they told it. Choose a day in the week to correct the times. Times never change the day, the overtime or the pay. If someone should be paid less or more for a day, change the day itself.
 
@@ -210,7 +210,7 @@ Write the task and the place in English. It is translated when you save. A worke
 
 ![Saved daily reports](images/reports.webp)
 
-Choose **Speak a report** and talk for up to 2 minutes: what was done, where, how many people came, and what is stuck. Check what was written, then save. Only what you said gets a line. If something fits into no line, the page shows it, so you can say it again in other words. To correct something, speak again before saving.
+Choose **Speak a report** and talk for up to 2 minutes: what was done, where, how many people came, and what is stuck. Check what was written, then save. Only what you said gets a line. If something fits into no line, the page shows it, so you can say it again in other words. To correct something, speak again before saving. A new number replaces the old one, so say the total.
 
 ### Announce something
 

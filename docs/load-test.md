@@ -43,7 +43,7 @@ Records that got a yes: 2380. Lost: 0. Double: 0. Without a yes: 0.
 
 <!-- long: end -->
 
-Memory rose from 130 MB to about 285 MB in the first half and was at 261 MB at the end. One request of 11,773 lost its connection.
+Memory began at 130 MB and then went up and down between about 210 and 420 MB, on average 290 MB in the first half and 314 MB in the second. After the last call it was 261 MB. One request of 11,773 lost its connection.
 
 ## Why it holds
 

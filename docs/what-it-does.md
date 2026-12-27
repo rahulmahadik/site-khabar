@@ -6,7 +6,7 @@ Everything that works today. [Good to know](limits.md)
 
 All of this works in the browser. By phone, attendance with overtime and danger were taken in real calls, and the other reports are connected to the same line.
 
-- **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in ten Indian languages: Hindi, Bengali, Marathi, Odia, Gujarati, Tamil, Telugu, Kannada, Punjabi and Malayalam. In the browser and the app English works too.
+- **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in Hindi, Bengali, Marathi, Odia, Gujarati, Tamil, Telugu, Kannada, Punjabi, Malayalam and English, on the phone, in the browser and in the app.
 - **Just talk.** The agent says in a few words what it noted and listens for more. At the end it reads everything back once. Days, money, leave and material are saved after one yes. A message only for the manager is passed on without that question, and if the caller takes it back, nothing is sent. Okay, no, wait and say that again are understood as answers to what the agent just said.
 - **Ask the manager for something.** "Ask the manager to raise my pay" or "the food is not good" goes to Requests in the worker's own words. A question about pay is still answered from the records.
 - **No menus.** If the agent does not understand, it asks one short question about what it heard, then offers to pass the words on, and never asks a third time.

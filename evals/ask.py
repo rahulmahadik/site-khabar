@@ -124,9 +124,13 @@ class Watched(Sarvam):
         return super().extract(instructions, said, shape, seconds)
 
 
+def the_key() -> str:
+    return Settings().sarvam_api_key.get_secret_value() or sys.exit("Write SARVAM_API_KEY into .env first. This check asks the real models.")
+
+
 class Asker:
     def __init__(self, at_most: float):
-        self.key = Settings().sarvam_api_key.get_secret_value()
+        self.key = the_key()
         self.meter = Meter(at_most)
 
     def ask(self, step: str, about: str, use, model=None) -> dict:

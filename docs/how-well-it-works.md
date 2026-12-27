@@ -61,6 +61,7 @@ People do not speak in clean sentences. They begin with okay, wish for something
 | When first asked | | **66 of 73** | **51 of 66** |
 | Today | 140 of 146 | 70 of 73 | 61 of 66 |
 
+- One right answer of the closed part was changed after the first try: a vehicle for tomorrow is a request to the manager. This counts only in the row Today.
 - **The first row counts for sentences the app does not know.** The rules were changed after the closed part and the new part were first asked.
 - **The new part is harder on purpose.** It has six turns for each language about things that are hard to sort: a vehicle for tomorrow, whether an advance was approved, and when someone came and left.
 
@@ -76,11 +77,11 @@ Each sentence is a whole call, up to the last yes. It counts only if the manager
 | 68 sentences | No, I used them while building | 68 of 68 |
 | 42 of the 68 from a phone nobody knows, with the ID said only afterwards | No, I used them while building | 42 of 42 |
 
-**30 of 32 is the result for new sentences.** After that first try I added one question, and since then all 32 are right. The 68 only show that what was repaired stays repaired.
+**30 of 32 is the result for new sentences.** After that first try I added one question, and since then all 32 are right. The 68 only show that what was repaired stays repaired. Gujarati, Kannada, Malayalam, Punjabi and Odia have only one or two sentences each here.
 
 ## Danger or everyday talk
 
-"I need an advance for medicine" is no danger, and "he fell, bring medicine" is one. All sentences on this page, and 88 more about medicine and money in 11 languages, were asked about danger alone.
+"I need an advance for medicine" is no danger, and "he fell, bring medicine" is one. The 70 sentences, the 285 turns of plain talk, and 88 more about medicine and money in 11 languages, were asked about danger alone.
 
 | What was checked | Right |
 | --- | --- |
@@ -97,6 +98,7 @@ The agent reads everything back before the yes, so the worker can say no.
 - **Two things in one sentence:** in Marathi, "six bags of cement and a ladder" was saved as cement twice. In English, "put half day for me today, and tell them the room has no light" is noted as a half day and also as a leave.
 - **A question about an advance** in Odia is answered, and also passed to the manager.
 - **A danger and what it could do**, such as "someone could fall", can become two reports.
+- **Suppliers, in the demo:** 42 of 47 typed answers were read right. "Yes, but only if you confirm the order right now" was taken for an advance.
 - **Mayura** changed the meaning of some warnings. So a worker's own words go to Sarvam 105B first, and to Mayura only if that fails.
 
 ## Run it again
@@ -106,11 +108,13 @@ uv run python -m evals.ask main --at-most 40       # spends credits, and stops a
 uv run python -m evals.ask separate --at-most 15
 uv run python -m evals.talk all --at-most 9      # the plain talk
 uv run python -m evals.nothing_lost --at-most 4  # nothing a caller says is lost
+uv run python -m evals.nothing_lost --at-most 2 --cases evals/nothing_lost_new.toml
+uv run python -m evals.nothing_lost --at-most 4 --unknown  # from a phone nobody knows
 uv run python -m evals.dangers --at-most 4       # danger or everyday talk
 uv run python -m evals.table                       # free, writes the tables above again
 ```
 
-The [raw answers](../evals/answers) are kept. Times, prices and a loud site are in [Benchmarks](benchmarks.md).
+The [raw answers](../evals/answers) to the 70 sentences and the danger check are kept. Of the plain talk and the messy sentences only the counts were kept. Times, prices and a loud site are in [Benchmarks](benchmarks.md).
 
 ## How it was checked
 
@@ -122,7 +126,7 @@ This is my own test, not an independent one.
 - **Main set:** 50 sentences, five for each language: a day with overtime, a danger, an advance, helmets, and two things in one sentence. Also 20 answers to a record that was read back.
 - **Separate set:** 20 other sentences and 10 unclear answers.
 - The sentences and the right answers were [written](../evals/sentences.toml) and committed before any model was asked. They were not changed after that.
-- I worked on the app with these 70 sentences in view, so their results are not from unseen sentences. [Plain talk](#plain-talk) has the unseen part.
+- I worked on the app with these 70 sentences in view, so their results are not from unseen sentences. In the first run 63 of 70 became the right record. [Plain talk](#plain-talk) has the unseen part.
 - The rules for telling a danger from everyday talk were made with some of its sentences in view.
 - **Facts count, not only words:** the number, the floor, the item, broken or not, today or tomorrow. One missing fact makes the whole sentence a miss.
 - The list of right words is strict. "Tomorrow off" counts as a miss because the list says leave, day off or holiday, and "handrail" is a miss where the list says rail.

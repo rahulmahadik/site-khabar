@@ -37,7 +37,7 @@ Ramesh needs an advance. This is one example, from the first call to a finished 
 | 3. What he wants | An advance, and not a danger | **Decisions API** scores every topic, and danger, in one go |
 | 4. Details | He gave no amount, so it asks how much. He says two thousand | **Sarvam 105B** fills in the request. Code sees what is missing |
 | 5. Note and go on | "Noted: an advance of 2000 rupees. Anything else?" He says that this was all, hears it once more and is asked if everything is right | **Bulbul** speaks every reply |
-| 6. Act | He says yes. The request is saved and waits for the manager, who approves it | **Decisions API** makes sure the yes is clear. Code saves it |
+| 6. Act | He says yes. The request is saved and waits for the manager, who approves it | Code knows a plain yes, the **Decisions API** judges any other answer. Code saves it |
 | 7. Follow up | His next call begins with the answer. The manager pays him and marks it as paid, and it comes off what he is owed | Code keeps the answer. **Bulbul** says it |
 
 Plain code does the arithmetic and never saves the same report twice.
@@ -109,7 +109,7 @@ If the app does not know the number, it asks for an employee ID before anything 
 ## Where things are
 
 - `app` is the product, with the spoken lines and site words in `app/words`
-- `tests` has the automated tests, which reach 96 percent of the lines and branches, and `evals` the check of the models with its answers
+- `tests` has the automated tests, which reach at least 96 percent of the lines, and `evals` the check of the models with its answers
 - `docs` has the guides, and `styles` the source of the look
 
 | File | What it holds |
@@ -147,4 +147,4 @@ If the app does not know the number, it asks for an employee ID before anything 
 | `app/templates/`, `styles/` | The pages and their look |
 | `app/static/` | Small scripts for the menu, search, alerts and recording |
 
-The other files in `app/` are one console page each, named after the page.
+Of the other files in `app/`, those with a console page are named after it. The rest are helpers, and most say in their first line what they are for.

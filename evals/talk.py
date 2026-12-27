@@ -19,7 +19,6 @@ from uuid import uuid4
 from sqlmodel import Session, select
 
 from app import own_words
-from app.config import Settings
 from app.conversation import Conversation, start_call
 from app.db import make_engine
 from app.deps import site_now
@@ -27,7 +26,7 @@ from app.languages import say
 from app.models import Attendance, PlanLine, Report, Site, Turn, Worker
 from app.site_words import SITE_WORDS, language_in
 from app.topics import SHAPES
-from evals.ask import Meter, TooDear, Watched
+from evals.ask import Meter, TooDear, Watched, the_key
 
 HERE = Path(__file__).parent
 FILES = {"seen": HERE / "talk.toml", "unseen": HERE / "talk_unseen.toml", "new": HERE / "talk_new.toml"}
@@ -251,7 +250,7 @@ def show(name: str, results: list[dict]) -> None:
 
 def main() -> None:
     watch_the_answers()
-    key, meter = Settings().sarvam_api_key.get_secret_value(), Meter(options.at_most)
+    key, meter = the_key(), Meter(options.at_most)
     everything = {}
     for name in FILES if options.which == "all" else [options.which]:
         cases = tomllib.loads(FILES[name].read_text("utf-8"))["case"]

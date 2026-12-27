@@ -12,7 +12,7 @@ Look at the page named under the answer before you act. The app checks the numbe
 
 1. The app takes names and long numbers out of the question and sends it to the agent, with the language to answer in.
 2. The agent calls the functions it needs. They run in this app, only read, and leave out what is private.
-3. The agent writes the answer. If it looked up nothing, it is told to look first, unless it refused. The app checks that every number in it stands in what the functions returned. If not, the agent gets one more try, and after that the answer is not shown.
+3. The agent writes the answer. If it looked up nothing, it is told to look first, unless it refused. The app checks that every number written in digits stands in what the functions returned or in your question. If not, the agent gets one more try, and after that the answer is not shown.
 4. The page shows the answer, what was looked at, and links to the pages.
 5. The app deletes the talk at Sarvam.
 

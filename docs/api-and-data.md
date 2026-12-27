@@ -22,7 +22,7 @@ A call the app did not hear, or one from a time when it was failing, also puts t
 
 ## Is it running?
 
-`GET /health` needs no sign in. It answers 200 with `{"records": "ok", "sarvam": "ok"}`, or 503 when nothing can be saved.
+`GET /health` needs no sign in. It answers 200 with `{"records": "ok", "sarvam": "ok"}`, or 503 when nothing can be saved. `"sarvam"` is `"failing"` when Sarvam does not answer, and `"off"` without a key.
 
 ## Console parts that renew themselves
 
@@ -48,6 +48,7 @@ Everything is in one SQLite file.
 | `review` | Reports waiting for someone to check who sent them |
 | `visit` | What people from outside told the agent or wrote on the feedback page, with their name or company and a mark from 1 to 5 if they gave one |
 | `blocked` | Phone numbers the manager has blocked |
+| `appphone` | Phones with the app: whose each one is, its name, who added it and when it was last used. Of the code and the key only a hash |
 | `alert` | Danger reports, and how each one ended: alarm, taken back, could not be confirmed, or false alarm |
 | `call`, `turn`, `callend` | Each call, what was noted, said and answered, and how it ended |
 | `planline`, `dailyreport`, `morningsummary` | Plans, daily reports and summaries |

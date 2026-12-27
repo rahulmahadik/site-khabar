@@ -13,7 +13,7 @@
 
 **Languages**
 
-- The phone line speaks ten Indian languages and no English. English works in the browser and the app.
+- It speaks ten Indian languages and English, on the phone, in the browser and in the app. No others.
 
 **Size**
 
