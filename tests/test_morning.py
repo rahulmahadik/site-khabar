@@ -47,21 +47,32 @@ def test_facts_are_counted_from_the_records(db, busy_day):
 
 
 def test_summary_is_shown_with_its_facts(client, busy_day, sarvam):
-    sarvam.records = [{"summary": "2 of 8 workers came.", "summary_hi": ""}]
     page = client.post("/summary").text
-    assert "2 of 8 workers came." in page and "No cement, 5 bags left" in page
+    assert "On 24 December, 2 of 8 workers came." in page and "No cement, 5 bags left" in page
     assert "2 of 8 workers came." in client.get("/").text
 
 
-@pytest.mark.parametrize("text", ["", "7 workers came.", "2 of 8 came, 25% of the site.", "x" * 901])
-def test_text_that_does_not_match_the_facts_is_not_used(client, busy_day, sarvam, text):
-    sarvam.records = [{"summary": text, "summary_hi": ""}]
-    page = client.post("/summary").text
-    assert "On 24 December, 2 of 8 workers came." in page
+def test_no_model_words_the_summary(client, busy_day, sarvam):
+    """The model once wrote of a gas leak and a fire that stood in no record."""
+    client.post("/summary")
+    assert "extract" not in sarvam.calls
 
 
-def test_summary_works_without_the_model(client, busy_day, sarvam):
-    sarvam.fail_on = {"extract"}
+def test_the_summary_says_only_what_is_in_the_records(db, busy_day):
+    assert morning.plain_text(morning.gather(db, FRIDAY.date())) == (
+        "Danger, open for 3 days: Issue 1. On 24 December, 2 of 8 workers came. Brick laying, Third floor, 200 bricks. "
+        "Stuck: No cement, 5 bags left. Open issues: 2. Requests waiting: 0."
+    )
+
+
+def test_a_long_summary_leaves_out_whole_lines(db, busy_day):
+    facts = morning.gather(db, FRIDAY.date()) | {"work_done": ["Plaster " * 60, "Tiles " * 80, "Wiring"]}
+    text = morning.plain_text(facts)
+    assert len(text) <= morning.MAX_TEXT and "Tiles" not in text and "Wiring." in text and text.endswith("Requests waiting: 0.")
+
+
+def test_summary_works_without_sarvam(client, busy_day, sarvam):
+    sarvam.fail_on = {"extract", "translate"}
     assert "Stuck: No cement, 5 bags left" in client.post("/summary").text
 
 
@@ -69,21 +80,23 @@ def test_it_is_written_once_and_not_before_six(engine, db, sarvam):
     early = datetime(2026, 12, 25, 5, 59, tzinfo=SITE_TIMEZONE)
     morning.write_if_missing(engine, sarvam, early)
     assert db.exec(select(MorningSummary)).all() == []
-    sarvam.records = [{"summary": "First", "summary_hi": ""}, {"summary": "Second", "summary_hi": ""}]
     morning.write_if_missing(engine, sarvam, FRIDAY)
+    db.add(Attendance(worker_id=1, day=THURSDAY, half_days=2))
+    db.commit()
     morning.write_if_missing(engine, sarvam, FRIDAY)
-    assert db.exec(select(MorningSummary)).one().text == "First"
+    assert "0 of 8 workers came" in db.exec(select(MorningSummary)).one().text
 
 
 def test_audio_is_made_once_for_each_language(client, sarvam):
-    sarvam.records = [{"summary": "All well.", "summary_hi": ""}]
+    sarvam.fail_on = {"translate"}
     client.post("/summary")
+    sarvam.fail_on = set()
     sarvam.calls.clear()
     for _ in range(2):
         response = client.get("/summary/2026-12-25/audio.mp3?language=hi-IN")
         assert response.headers["content-type"] == "audio/mpeg"
     assert sarvam.calls == ["translate", "speak"]
-    assert sarvam.spoken == ("[hi-IN] All well.", "hi-IN")
+    assert sarvam.spoken == ("[hi-IN] On 24 December, 0 of 8 workers came. Open issues: 0. Requests waiting: 0.", "hi-IN")
     sarvam.fail_on = {"speak"}
     assert client.get("/summary/2026-12-25/audio.mp3").status_code == 503
 
@@ -145,31 +158,26 @@ def test_an_amount_already_in_the_work_is_not_added():
     assert morning.work_lines({"work": [line]}) == ["Laid 200 bricks, Third floor"]
 
 
-def test_empty_facts_are_not_given_to_the_model(client, sarvam):
-    sarvam.records = [{"summary": "0 of 8 workers came.", "summary_hi": ""}]
-    client.post("/summary")
-    assert '"workers_who_came": 0' in sarvam.said_to_extract
-    assert "low_stock" not in sarvam.said_to_extract and "half_days" not in sarvam.said_to_extract
-
-
 def test_the_same_news_in_another_order_is_said_once():
     lines = ["Water line finished, Second floor", "The second floor water line is finished.", "Water line, Third floor"]
     assert morning.without_repeats(lines) == ["Water line finished, Second floor", "Water line, Third floor"]
 
 
 def test_the_summary_is_kept_in_hindi_too(client, busy_day, sarvam):
-    sarvam.records = [{"summary": "2 of 8 workers came.", "summary_hi": "8 में से 2 कामगार आए।"}]
     page = client.post("/summary").text
-    assert "2 of 8 workers came." in page and "8 में से 2 कामगार आए।" in page
+    assert "2 of 8 workers came." in page and "[hi-IN] Danger" in page
     client.post("/language", data={"language": "hi"})
     page = client.get("/summary").text
-    assert page.index("8 में से 2 कामगार आए।") < page.index("2 of 8 workers came.")
-    assert "8 में से 2 कामगार आए।" in client.get("/").text
+    assert page.index("[hi-IN] Danger") < page.index('<p lang="en"')
+    assert "[hi-IN] Danger" in client.get("/").text
     sarvam.calls.clear()
     client.get("/summary/2026-12-25/audio.mp3?language=hi-IN")
-    assert sarvam.calls == ["speak"] and sarvam.spoken == ("8 में से 2 कामगार आए।", "hi-IN")
+    assert sarvam.calls == ["speak"] and sarvam.spoken[1] == "hi-IN"
 
 
-def test_hindi_with_other_numbers_is_not_used(client, busy_day, sarvam):
-    sarvam.records = [{"summary": "2 of 8 workers came.", "summary_hi": "8 में से 1 कामगार आया।"}]
-    assert "कामगार" not in client.post("/summary").text
+def test_hindi_with_other_numbers_is_not_used(sarvam, monkeypatch):
+    text = "2 of 8 workers came."
+    monkeypatch.setattr(sarvam, "translate", lambda *given: "8 में से 1 कामगार आया।")
+    assert morning.in_hindi(sarvam, text) == ""
+    monkeypatch.setattr(sarvam, "translate", lambda *given: "8 में से 2 कामगार आए।")
+    assert morning.in_hindi(sarvam, text) == "8 में से 2 कामगार आए।"

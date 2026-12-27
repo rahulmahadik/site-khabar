@@ -192,6 +192,7 @@ templates.env.globals.update(
     clip_address=clip_address,
     samples=samples,
     ready_to_say=samples.to_say,
+    buyer_ready_to_say=samples.for_a_buyer,
     icon=icon,
     line=say,
     ask_is_on=ask_is_on,

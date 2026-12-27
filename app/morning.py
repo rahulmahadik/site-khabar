@@ -1,7 +1,6 @@
-"""The morning summary. Code gathers the facts, the model only words them."""
+"""The morning summary. Code gathers the facts and words them, so nothing in it is made up."""
 
 import asyncio
-import json
 import logging
 import re
 from base64 import b64decode, b64encode
@@ -21,7 +20,7 @@ from app.models import Attendance, DailyReport, MorningSummary, Report
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.stock import levels
 from app.templating import templates
-from app.topics import NEED_ANSWER, WORDS, Shape
+from app.topics import NEED_ANSWER
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/summary", dependencies=[Depends(signed_in), Depends(not_for_guests)])
@@ -30,21 +29,6 @@ READY_AT_HOUR = 6
 MAX_TEXT = 900
 
 SMALL_WORDS = frozenset("a an and are at has have in is of on the was were".split())
-
-INSTRUCTIONS = (
-    f"Write the morning summary for the company that owns a {WORDS['place']}, in simple English, "
-    "in at most 110 words, as plain sentences that will be read aloud. summary_hi is the same in simple spoken Hindi, "
-    "in Devanagari with the same digits. Start with anything urgent or "
-    "dangerous. Then who came yesterday, what work was done, what is stuck, low stock, and issues "
-    "still open with their age. Use only the facts given. Write every number as digits exactly as "
-    "given and never add, count or work out a number yourself. Say each thing only once, even if two "
-    "facts are about the same thing. Leave out anything that is empty."
-)
-
-
-class SummaryShape(Shape):
-    summary: str
-    summary_hi: str
 
 
 def work_lines(record: dict) -> list[str]:
@@ -150,40 +134,43 @@ def gather(session: Session, today: date) -> dict:
     }
 
 
+def for_days(days: int) -> str:
+    return "new" if days < 1 else "open for 1 day" if days == 1 else f"open for {days} days"
+
+
 def plain_text(facts: dict) -> str:
-    """Used when the model cannot be reached or says a number that is not in the facts."""
+    """Only what is in the facts, the urgent and dangerous first."""
     came, total = facts["workers_who_came"], facts["workers_on_the_list"]
     sentences = [f"Urgent: {news}" for news in facts["urgent"]]
+    sentences += [f"Danger, {for_days(one['days_open'])}: {one['issue']}" for one in facts["oldest_and_dangerous_issues"] if one["danger"]]
     sentences.append(f"On {facts['date']}, {came} of {total} workers came")
     sentences += facts["work_done"]
     sentences += [f"Stuck: {reason}" for reason in facts["stuck"]]
     sentences += [f"Low on stock: {item}" for item in facts["low_stock"]]
     sentences.append(f"Open issues: {facts['open_issues']}")
     sentences.append(f"Requests waiting: {facts['requests_waiting_for_an_answer']}")
-    return ". ".join(sentence.strip(" .") for sentence in sentences)[:MAX_TEXT].rstrip() + "."
+    text = ""
+    for sentence in sentences:
+        longer = f"{text} {sentence.strip(' .')}.".strip()
+        if len(longer) <= MAX_TEXT:
+            text = longer
+    return text
 
 
 def numbers(text: str) -> set[str]:
     return set(re.findall(r"\d+(?:\.\d+)?", text.replace(",", "")))
 
 
-def fits(text: str, given: str) -> bool:
-    return bool(text) and len(text) <= MAX_TEXT and numbers(text) <= numbers(given)
-
-
-def word(sarvam: Sarvam, facts: dict) -> tuple[str, str]:
-    """In English and in Hindi. The Hindi is left out if it does not match the facts, and translated when it is needed."""
-    worth_saying = {key: value for key, value in facts.items() if value or key == "workers_who_came"}
-    given = json.dumps(worth_saying, ensure_ascii=False)
+def in_hindi(sarvam: Sarvam, text: str) -> str:
+    """Left out when a number got lost on the way. It is translated again when someone needs it."""
     try:
-        shape = sarvam.extract(INSTRUCTIONS, given, SummaryShape, seconds=30)
+        hindi = sarvam.translate(text, "en-IN", HINDI).strip()
     except SarvamUnavailable:
-        return plain_text(facts), ""
-    text, hindi = shape.summary.strip(), shape.summary_hi.strip()
-    if not fits(text, given):
-        log.warning("The morning summary did not match its facts, so the plain one is used")
-        return plain_text(facts), ""
-    return text, hindi if fits(hindi, given) and numbers(hindi) == numbers(text) else ""
+        return ""
+    if numbers(hindi) == numbers(text):
+        return hindi
+    log.warning("The Hindi summary has other numbers than the English one, so it is not used")
+    return ""
 
 
 def on_day(session: Session, day: date) -> MorningSummary | None:
@@ -194,7 +181,8 @@ def write(session: Session, sarvam: Sarvam, today: date) -> MorningSummary:
     facts = gather(session, today)
     summary = on_day(session, today) or MorningSummary(day=today, facts=facts, text="")
     summary.facts, summary.spoken = facts, {}
-    summary.text, summary.text_hi = word(sarvam, facts)
+    summary.text = plain_text(facts)
+    summary.text_hi = in_hindi(sarvam, summary.text)
     session.add(summary)
     session.commit()
     return summary

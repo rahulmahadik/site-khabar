@@ -15,6 +15,7 @@ from app.export import csv_file
 from app.forms import Typed, read_parts
 from app.languages import NAMES, language_of, say, supported
 from app.models import Attendance, DailyReport, Report, Worker
+from app.report_lines import read
 from app.rules import site_day
 from app.sarvam import Heard, hear_parts
 from app.templating import templates
@@ -72,7 +73,7 @@ def hear(
     audio: Annotated[list[UploadFile], File()] = (),
     draft_id: Annotated[UUID | None, Form()] = None,
 ):
-    """Speaking again adds to the same draft, so a correction needs no typing."""
+    """Speaking again adds to the same draft, so a correction needs no typing. Only the new words are read again."""
     draft = session.get(DailyReport, str(draft_id or turn_id))
     if draft is None or draft.saved_at:
         draft = DailyReport(id=str(turn_id), day=now.date())
@@ -83,14 +84,13 @@ def hear(
             return templates.TemplateResponse(request, "_report_draft.html", page)
         language = supported(heard.language)
         said = [*draft.said, heard.text]
-        record = sarvam.extract(
-            instructions("daily_report", NAMES[language]), "\n".join(said), DailyReportShape, seconds=30
-        )
-        draft.said, draft.language, draft.record = said, language, record.model_dump()
+        asked = instructions("daily_report", NAMES[language])
+        record = read(lambda words: sarvam.extract(asked, words, DailyReportShape, seconds=30), said, draft.record)
+        draft.said, draft.language, draft.record = said, language, record
         draft.turns = [*draft.turns, str(turn_id)]
         session.add(draft)
         session.commit()
-    spoken = say(draft.language, "confirm_report", summary=draft.record["summary"][:1500].rstrip(" .।"))
+    spoken = say(draft.language, "confirm_report", summary=draft.record["told"][:1500].rstrip(" .।"))
     page = {"draft": draft, "spoken": spoken, "clips": speak(sarvam, spoken, draft.language)}
     return templates.TemplateResponse(request, "_report_draft.html", page)
 

@@ -9,7 +9,7 @@
   {% for turn in turns | default([]) %}{% with did = did if loop.last else none %}{% include "_said.html" %}{% endwith %}{% endfor %}
 </div>
 {% if request.app.state.demo %}<template data-waiting><p data-pending aria-hidden="true" class="bubble self-end bg-amber font-medium text-slate-900 max-md:text-lg" lang="{{ lang }}"></p><p data-pending aria-hidden="true" class="bubble self-start bg-[#fff8e9]"><span class="thinking"><i></i><i></i><i></i></span></p></template>{% endif %}
-{% set action, swap, longest_wait = "/voice/calls/" ~ call.id ~ "/turns", "beforeend", 25000 %}{% set typing = true %}
+{% set action, swap, longest_wait = "/voice/calls/" ~ call.id ~ "/turns", "beforeend", 25000 %}{% set typing, after = true, ("/try" if request.app.state.demo else "/voice", "Start a new call") %}
 <div class="bg-black/20">
   {% include "_samples.html" %}
   {% if turns is defined %}<noscript>

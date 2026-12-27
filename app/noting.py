@@ -17,6 +17,7 @@ from app.own_records import as_record
 from app.repeats import same_problem
 from app.sarvam import SarvamUnavailable
 from app.site_words import (
+    A_SENTENCE,
     count_said,
     is_only_a_number,
     item_named,
@@ -161,10 +162,18 @@ def in_own_words(draft_id: str, said: list[str], about: int | None = None) -> di
 def left_open(call: Call) -> list[dict]:
     """Everything of a call that no yes was said to, also what a question was still open about."""
     draft, notes = call.draft, [*call.noted]
-    if draft and draft["topic"] not in (*WHO, "all", "message") and draft.get("said"):
+    # The line went dead before they could say it better. A word or two alone tells nobody anything.
+    a_sentence = draft and draft["topic"] == "message" and len(set(" ".join(draft["said"]).split())) >= A_SENTENCE
+    if a_sentence:
+        notes.append(in_own_words(draft["id"], draft["said"], draft.get("about")))
+    elif draft and draft["topic"] not in (*WHO, "all", "message") and draft.get("said"):
         whole = draft.get("fields") and draft["topic"] != "visit"
         notes.append(draft if whole else in_own_words(draft["id"], draft["said"], draft.get("about")))
     notes += [in_own_words(id_after({"id": call.id}, item["said"]), [item["said"]]) for item in call.waiting]
+    guest = call.guest or {}
+    if guest.get("said") and guest.get("why") and not (draft and draft["topic"] in ("visit", "question")):
+        # They told what it is about, and the line went dead before it was clear who they are.
+        notes.append(in_own_words(id_after({"id": call.id}, "guest"), guest["said"]))
     return notes
 
 
@@ -399,6 +408,9 @@ class Notes:
             return "changes"
         does = (answers or {}).get("does") or {}
         best = max(does, key=does.get, default="adds")
+        if best == "removes" and does[best] < SURE and self.turn_is(answers) == "nothing_more":
+            # "Well... let it be" ends the call, and the day of work that was noted stays.
+            return ""
         return best if best != "adds" and does[best] >= LIKELY else ""
 
     def meant(self, answers: dict | None) -> list[dict]:
@@ -685,7 +697,7 @@ class Notes:
         if answer["yes"] >= SURE and does not in ("changes", "removes"):
             found = self.topics_in(answers)
             # Better one question too many than something told and lost.
-            more = found and (answers["beside_yes"] >= MAYBE_MORE or answers[found[0]] >= SURE)
+            more = self.trouble or (found and (answers["beside_yes"] >= MAYBE_MORE or answers[found[0]] >= SURE))
             text = self.save_all()
             if not (more or self.turn.alerted):
                 return f"{text} {self.say_goodbye()}"
@@ -698,7 +710,7 @@ class Notes:
             return self.whole_list_again()
         self.call.state, self.call.draft = "listening", None
         misses = self.call.misses
-        if does or self.topics_in(answers) or self.turn.alerted:
+        if does or self.topics_in(answers) or self.turn.alerted or self.trouble:
             return self.hear_among_notes(answers, does)
         self.call.misses = misses
         self.call.draft = draft

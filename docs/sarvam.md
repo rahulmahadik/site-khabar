@@ -5,9 +5,10 @@ Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.
 | Product | Model | Where it is used | Why | Code |
 | --- | --- | --- | --- | --- |
 | Voice Agents, incoming calls | A Sarvam Voice Agent | The phone line | It hears, speaks and holds the call. It calls the app's endpoints for every decision. See [Connect a phone agent](phone-agent.md) | [`tools.py`](../app/tools.py) |
+| Voice Agents, calls out | A second Voice Agent | [Emergency calls](emergency-calls.md) and [calls back](call-back.md), when they are switched on | One call at a time, through the instant outbound API | [`outbound.py`](../app/outbound.py) |
 | Saaras, speech to text | `saaras:v4` | Every turn on the browser line | Workers mix languages in one sentence. A list of site words, such as shuttering and TMT, helps it hear them | [`conversation.py`](../app/conversation.py) |
 | Sarvam Prism (Decisions API) | `sarvam-prism` | Topics, danger, yes or no, joining repeat reports | It returns a score, so the app can ask again when it is not sure | [`conversation.py`](../app/conversation.py), [`repeats.py`](../app/repeats.py) |
-| Chat | `sarvam-105b` | Splitting a sentence into reports, filling in each one, picking out a spoken ID or name, the daily report, wording the morning summary, and a worker's own words in the reader's language | It follows a strict JSON form, and keeps to what was said: "someone could fall" does not become "someone fell" | [`parts.py`](../app/parts.py), [`reading.py`](../app/reading.py), [`sales_talk.py`](../app/sales_talk.py), [`adverts.py`](../app/adverts.py) |
+| Chat | `sarvam-105b` | Splitting a sentence into reports, filling in each one, picking out a spoken ID or name, the daily report, and a worker's own words in the reader's language | It follows a strict JSON form, and keeps to what was said: "someone could fall" does not become "someone fell" | [`parts.py`](../app/parts.py), [`reading.py`](../app/reading.py), [`sales_talk.py`](../app/sales_talk.py), [`adverts.py`](../app/adverts.py) |
 | Dictate | Default model | The supervisor's daily report and spoken announcements | It gives finished text, with numbers as digits | [`reports.py`](../app/reports.py), [`notices.py`](../app/notices.py) |
 | Token Factory, open models | `gemma4` | The same work as `sarvam-105b`, only when that model fails or is resting | The agent keeps filling in records. The same request and the same checks in code apply | [`sarvam.py`](../app/sarvam.py) |
 | Content Studio (voice cloning, beta) | Default model | An announcement in the voice of the manager or supervisor who recorded it | Workers hear a voice they know, in their own language. Off until someone reads a consent sentence | [`own_voice.py`](../app/own_voice.py) |
@@ -18,12 +19,7 @@ Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.
 
 ## Languages
 
-The agent speaks ten Indian languages and English. Sarvam can hear 12 more, but Bulbul has no voice for them, so the agent could not read anything back in them. They are left out.
-
-## Built, not tried for real yet
-
-- **Voice Agents, calls out.** Used for [emergency calls](emergency-calls.md) and for ringing the manager, one call at a time through the instant outbound API. Tested with faked calls only.
-- **Your own Cowork chat.** The [extra connector](helper.md#your-own-cowork-chat) is tested with the official MCP client. It has not been connected to a Cowork workspace yet.
+On the phone the agent speaks ten Indian languages. In the browser and the app it speaks English too. Bulbul has a voice for each of them.
 
 ## When Sarvam cannot be reached
 
@@ -40,6 +36,5 @@ A request gets one more try, and only after a quick failure, never after a slow 
 | Speech | The reply is shown as text, and a ready-made line says so |
 | Translation | The original words are kept and translated later. For plans and announcements, the page says which languages are missing |
 | Reading a delivery note | The page says so, and the material can be added by hand |
-| Summary wording | A plain summary made by code is used |
 | Joining repeats | Each report stays its own issue |
 | Ask Site Khabar | A calm message with links to the pages that have the answer |

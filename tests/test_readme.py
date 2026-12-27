@@ -20,6 +20,18 @@ def test_there_are_as_many_tests_as_the_badge_says():
     found = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"], capture_output=True, text=True)
     at_least = int(re.search(r"!\[([\d,]+)\+ tests\]", README)[1].replace(",", ""))
     assert int(re.search(r"(\d+) tests collected", found.stdout)[1]) >= at_least
+    told = [number for guide in Path("docs").glob("*.md") for number in re.findall(r"([\d,]+) automated tests", guide.read_text("utf-8"))]
+    assert len(told) >= 2 and {int(number.replace(",", "")) for number in told} == {at_least}
+
+
+def test_every_limit_stands_only_once():
+    """The other pages say what works, and link to Good to know."""
+    lines = [line for line in Path("docs/limits.md").read_text("utf-8").splitlines() if line.startswith("- ")]
+    assert len(lines) <= 9
+    again = re.compile(r"native speaker|not (been )?tried|not tried|do worse|only on an emulator|there is no iphone", re.IGNORECASE)
+    pages = [Path("README.md"), Path("mobile/README.md"), Path("app/templates/_start_more.html"), *Path("docs").glob("*.md")]
+    # The whole method of the checks stands in one guide.
+    assert [str(page) for page in pages if again.search(page.read_text("utf-8"))] == ["docs/how-well-it-works.md"]
 
 
 def test_the_badges_name_what_is_used():

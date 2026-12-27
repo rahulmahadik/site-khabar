@@ -455,8 +455,9 @@ class Weeks:
                 self.noted(ago, 18, f"Saved the daily report for {self.day(ago):%d %b}", "supervisor")
             else:
                 yesterday = self.session.get(DailyReport, "week")
-                yesterday.said = [f"तीसरी मंज़िल पर 200 ईंटें लगीं। {len(came)} लोग आए। सीमेंट कम है।"]
-                yesterday.record = yesterday.record | {"people": people}
+                yesterday.said = [words.replace("8 लोग", f"{len(came)} लोग") for words in yesterday.said]
+                english = yesterday.record["summary_en"].replace("8 people", f"{len(came)} people")
+                yesterday.record = yesterday.record | {"people": people, "summary": yesterday.said[0], "summary_en": english}
                 self.session.add(yesterday)
 
     def record_of(self, given: dict) -> dict:
@@ -579,6 +580,11 @@ class Weeks:
     def summary_in_hindi(self, facts: dict, ago: int) -> str:
         day = self.day(ago + 1)
         lines = [f"ज़रूरी: {in_hindi(news)}" for news in facts["urgent"]]
+        for issue in facts["oldest_and_dangerous_issues"]:
+            if issue["danger"]:
+                known = self.translations.get((issue["issue"], HINDI)) or in_hindi(issue["issue"])
+                since = f"{issue['days_open']} दिन से खुला" if issue["days_open"] else "नया"
+                lines.append(f"ख़तरा, {since}: {known.strip(' .।')}")
         lines.append(f"{day:%d} {MONTHS[day.month - 1]} को {facts['workers_on_the_list']} में से {facts['workers_who_came']} मज़दूर आए")
         lines += [in_hindi(work) for work in facts["work_done"]]
         lines += [f"रुका हुआ: {in_hindi(reason)}" for reason in facts["stuck"]]

@@ -220,7 +220,7 @@ def test_a_danger_told_in_a_practice_is_real(line, db, path, open_yes):
         reply = call.tool("request", phone=OTHER_PHONE, interaction="out", words=words)
     else:
         reply = call.tool("safety", phone=OTHER_PHONE, interaction="out", summary=words, danger=True)
-    assert reply["say"].startswith(call.line("danger_to_check"))
+    assert reply["say"].startswith(call.line("danger_to_check" if path == "request" else "hurt_to_check"))
     [alert] = rows(db, Alert)
     assert alert.said == words
     # The practice is over with it. A yes now is about nothing that was practised.

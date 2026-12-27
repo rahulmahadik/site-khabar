@@ -8,7 +8,7 @@ from app.help import HELP
 
 FOLDER = Path(__file__).resolve().parent.parent / "docs"
 GUIDES = {
-    "user-guide.md": "User guide", "what-it-does.md": "What it does", "troubleshooting.md": "Troubleshooting", "limits.md": "Known limits",
+    "user-guide.md": "User guide", "what-it-does.md": "What it does", "troubleshooting.md": "Troubleshooting", "limits.md": "Good to know",
     "emergency-calls.md": "Emergency calls", "privacy-and-security.md": "Privacy and security", "sales.md": "Sales",
 }
 MOST_PARTS, MOST_LETTERS = 3, 1500

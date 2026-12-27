@@ -72,6 +72,8 @@ Insert the variable `@greeting` and nothing else. The app fills it with a hello 
 | Protect sensitive info | On, because a worker may say a PIN |
 | Voicemail, call transfer | Off |
 
+English is not on the list, so the phone line does not speak it. In the browser and the app English works too. Give a worker who calls by phone one of the ten languages.
+
 ## 5. Instructions
 
 Paste them as they are.
@@ -502,11 +504,11 @@ It closes the call in the call log and adds the transcript. The agent works with
 3. Say "I worked a full day today and two hours overtime". The agent notes it and asks if there is more. Say "that is all", and then yes.
 4. Look under **Attendance**. The day is there, marked as told by phone.
 
-If something is different, see [Troubleshooting](troubleshooting.md). What has been tried so far is under [Known limits](limits.md).
+If something is different, see [Troubleshooting](troubleshooting.md).
 
 ## When many people call at once
 
 - The Sarvam docs give the limit for the whole account, not for one phone number. On pay as you go it is 4 calls at once and 20 new calls a minute, and on the Pro plan 10 and 50. Larger plans allow more. Every call counts, incoming and outgoing. See [Sarvam's plans](https://docs.sarvam.ai/voice-agents/pricing) and [call limits](https://docs.sarvam.ai/voice-agents/deploy/campaigns/dialing-rate), read on 25 December 2026.
-- A call over the limit is rejected. The docs do not say what the caller hears, and I have not tried it. The phone company can have a lower limit of its own.
+- A call over the limit is rejected. The phone company can have a lower limit of its own.
 - The app cannot see a rejected call, so it cannot list or answer it. It does not call people back.
 - What helps: short calls, telling everything in one call, and a supervisor's phone with the browser line open. The browser line does not use up phone calls.

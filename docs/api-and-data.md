@@ -52,7 +52,7 @@ Everything is in one SQLite file.
 | `call`, `turn`, `callend` | Each call, what was noted, said and answered, and how it ended |
 | `planline`, `dailyreport`, `morningsummary` | Plans, daily reports and summaries |
 | `stockitem`, `stockupdate`, `challan` | Materials, every change, and deliveries read from photos |
-| `salesproject`, `salestalk`, `enquiry`, `buyerreview` | The facts sheet of the flats, each talk with a buyer, what they want, and what they said after the visit |
+| `salesproject`, `salestalk`, `enquiry`, `buyerreview` | The facts sheet of the flats, each talk with a buyer, the enquiry, and what they said after the site visit |
 | `partner`, `campaign`, `ad` | Partners who bring buyers, advertisements with their cost, and the texts for them |
 | `paper` | What was read from a buyer's document. No picture, and only the last four digits of an Aadhaar number |
 | `supplier`, `supplyask`, `suppliercall` | Saved suppliers, each question to them with the one the manager picked, and what they said in the demo calls |

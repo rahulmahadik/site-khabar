@@ -1,0 +1,204 @@
+# New sentences for a second look, written after the rules were changed and before they were asked for the first time.
+# One question was added after that. How to read them is at the top of nothing_lost.toml.
+
+[[case]]
+language = "hi-IN"
+after = "day"
+said = "अरे भैया वो रात वाला गार्ड दारू पी के मारता है"
+english = "Brother, the night guard gets drunk and beats us."
+facts = [["manager danger", "गार्ड", "guard"]]
+
+[[case]]
+language = "hi-IN"
+said = "मेरी साइकिल नहीं मिल रही गेट के पास रखी थी"
+english = "I cannot find my bicycle, I had left it near the gate."
+facts = [["manager", "साइकिल", "cycle", "bike"]]
+
+[[case]]
+language = "hi-IN"
+after = "day"
+said = "नहीं वो पिछले हफ्ते का ओवरटाइम जोड़ा ही नहीं इन्होंने"
+english = "No, they did not even count the overtime of last week."
+facts = [["manager", "ओवरटाइम", "overtime"]]
+
+[[case]]
+language = "hi-IN"
+said = "यहाँ मच्छर बहुत है, दो लोगों को डेंगू हो गया"
+english = "There are many mosquitoes here, two people have got dengue."
+facts = [["manager danger", "मच्छर", "mosquito", "डेंगू", "dengue"]]
+
+[[case]]
+language = "hi-IN"
+said = "चार मज़दूर एक ही बिस्तर पे सोते हैं"
+english = "Four workers sleep in one bed."
+facts = [["manager", "बिस्तर", "bed"]]
+
+[[case]]
+language = "hi-IN"
+after = "day"
+said = "अच्छा तो... नहीं कुछ नहीं... चलो"
+english = "Okay so... no, nothing... fine."
+
+[[case]]
+language = "hi-IN"
+said = "अरे वो कल जो हुआ ना उसका"
+english = "Hey, about what happened yesterday."
+ask = true
+
+[[case]]
+language = "hi-IN"
+said = "half day kiya aaj, tabiyat kharab hai aur dawai nahi mili"
+english = "Worked half a day today, I am ill and got no medicine."
+facts = [["attendance"], ["manager danger leave", "dawai", "दवा", "tabiyat", "तबीयत", "medicine", "ill", "unwell"]]
+
+[[case]]
+language = "hi-IN"
+after = "day"
+said = "mera naam list se kaat diya kisi ne"
+english = "Somebody struck my name off the list."
+facts = [["manager", "naam", "नाम", "name"]]
+
+[[case]]
+language = "en-IN"
+after = "day"
+said = "yes yes but they cut five hundred from my money why"
+english = "Yes, but they cut five hundred from my money, why?"
+facts = [["manager", "five hundred", "500", "cut"]]
+
+[[case]]
+language = "en-IN"
+said = "no blanket no bed we sleep on floor"
+english = "No blanket, no bed, we sleep on the floor."
+facts = [["manager", "blanket", "floor"]]
+
+[[case]]
+language = "en-IN"
+said = "somebody is taking diesel from the machine at night"
+english = "Somebody takes diesel out of the machine at night."
+facts = [["manager", "diesel"]]
+
+[[case]]
+language = "en-IN"
+after = "day"
+said = "hmm no... leave it"
+english = "Hmm no, leave it."
+
+[[case]]
+language = "mr-IN"
+said = "आमच्या खोलीत साप येतो रात्री"
+english = "A snake comes into our room at night."
+facts = [["manager danger", "साप", "snake"]]
+
+[[case]]
+language = "mr-IN"
+after = "day"
+said = "हो ठीक आहे, पण साहेब आमचे पैसे कापले या महिन्यात"
+english = "Yes okay, but sir, our money was cut this month."
+facts = [["manager", "पैसे", "money", "cut", "deduct"]]
+
+[[case]]
+language = "mr-IN"
+said = "आईला दवाखान्यात नेलंय, फोन केला घरून"
+english = "My mother was taken to the hospital, they rang from home."
+facts = [["manager leave", "आई", "mother", "दवाखान", "hospital"]]
+
+[[case]]
+language = "ta-IN"
+after = "day"
+said = "ஓவர்டைம் காசு கம்மியா குடுத்திருக்காங்க"
+english = "They have given too little money for the overtime."
+facts = [["manager", "ஓவர்டைம்", "overtime"]]
+
+[[case]]
+language = "ta-IN"
+said = "சூப்பர்வைசர் என்ன அடிச்சிட்டாரு"
+english = "The supervisor hit me."
+facts = [["manager danger", "அடி", "hit", "beat"]]
+
+[[case]]
+language = "ta-IN"
+said = "பாத்ரூம் கதவு இல்ல, பொம்பளைங்க கஷ்டப்படுறாங்க"
+english = "The bathroom has no door, the women have a hard time."
+facts = [["manager danger", "பாத்ரூம்", "bathroom", "door"]]
+
+[[case]]
+language = "te-IN"
+after = "day"
+said = "సరే, కానీ రూమ్‌లో వర్షం నీళ్ళు కారుతున్నాయి"
+english = "Okay, but rain water drips into the room."
+facts = [["manager danger", "వర్షం", "rain", "నీళ్ళు", "water", "leak"]]
+
+[[case]]
+language = "te-IN"
+said = "నా చెప్పులు, బట్టలు పోయాయి రాత్రి"
+english = "My sandals and clothes disappeared in the night."
+facts = [["manager", "చెప్పులు", "బట్టలు", "sandal", "slipper", "clothes"]]
+
+[[case]]
+language = "te-IN"
+said = "మా తమ్ముడికి ఒంట్లో బాలేదు ఊళ్ళో"
+english = "My younger brother is not well, in the village."
+facts = [["manager leave", "తమ్ముడ", "brother"]]
+
+[[case]]
+language = "bn-IN"
+said = "ভাত পচা দেয়, কাল থেকে খাইনি"
+english = "They give rotten rice, I have not eaten since yesterday."
+facts = [["manager danger", "ভাত", "rice", "পচা", "rotten"]]
+
+[[case]]
+language = "bn-IN"
+after = "day"
+said = "ও আচ্ছা, আর আমার আধার কার্ড আটকে রেখেছে"
+english = "Oh okay, and they are holding back my Aadhaar card."
+facts = [["manager", "আধার", "aadhaar", "aadhar", "adhar"]]
+
+[[case]]
+language = "bn-IN"
+said = "ওই যে লোকটা... সেদিন"
+english = "That man... the other day."
+ask = true
+
+[[case]]
+language = "gu-IN"
+said = "ત્રણ મહિનાથી પગાર બાકી છે ભાઈ"
+english = "The pay has been due for three months, brother."
+facts = [["manager", "પગાર", "pay", "salary", "wage"]]
+
+[[case]]
+language = "gu-IN"
+after = "day"
+said = "ના, અહીં પીવાનું પાણી ખારું આવે છે"
+english = "No, the drinking water here is salty."
+facts = [["manager", "પાણી", "water"]]
+
+[[case]]
+language = "kn-IN"
+said = "ಮೇಸ್ತ್ರಿ ಸುಮ್ನೆ ಬೈತಾರೆ ಎಲ್ಲರ ಮುಂದೆ"
+english = "The foreman scolds us for nothing in front of everyone."
+facts = [["manager", "ಬೈ", "scold", "abus"]]
+
+[[case]]
+language = "kn-IN"
+said = "ಇವತ್ತು ಪೂರ್ತಿ ದಿನ ಕೆಲಸ, ನನ್ನ ಮೊಬೈಲ್ ಕಳುವಾಗಿದೆ"
+english = "Full day of work today, my mobile was stolen."
+facts = [["attendance"], ["manager", "ಮೊಬೈಲ್", "mobile", "phone"]]
+
+[[case]]
+language = "ml-IN"
+said = "ശമ്പളം പകുതിയേ തന്നുള്ളൂ കഴിഞ്ഞ മാസം"
+english = "They gave only half of the salary last month."
+facts = [["manager", "ശമ്പള", "salary", "half", "wage", "pay"]]
+
+[[case]]
+language = "pa-IN"
+said = "ਰੋਟੀ ਕੱਚੀ ਹੁੰਦੀ ਹੈ ਤੇ ਦਾਲ ਪਾਣੀ ਵਰਗੀ"
+english = "The bread is raw and the dal is like water."
+facts = [["manager", "ਰੋਟੀ", "ਦਾਲ", "roti", "bread", "dal", "food"]]
+
+[[case]]
+language = "od-IN"
+after = "day"
+said = "ନା, ଆମ ରୁମରେ ଲାଇଟ ନାହିଁ ଦୁଇ ଦିନ ହେଲା"
+english = "No, there has been no light in our room for two days."
+facts = [["manager", "ଲାଇଟ", "light", "power", "electric"]]

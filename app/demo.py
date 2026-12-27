@@ -38,9 +38,10 @@ def fill_records(file: Path, **options):
 
 
 def make_demo(folder: Path):
-    """Never calls anyone and never opens the real records. Only the Sarvam key is taken from .env."""
+    """Never calls anyone and never opens the real records. Only the Sarvam key and the agent of Ask Site Khabar are taken from .env."""
     settings = blank_settings()
-    settings.sarvam_api_key = Settings().sarvam_api_key
+    given = Settings()
+    settings.sarvam_api_key, settings.cowork_agent_id = given.sarvam_api_key, given.cowork_agent_id
     return create_app(settings, engine=fill_records(folder / "demo.db"), demo=True)
 
 

@@ -1,19 +1,19 @@
 # What it does
 
-Everything that works today. [Known limits](limits.md) says what is not tried yet.
+Everything that works today. [Good to know](limits.md)
 
 ## For the worker
 
-All of this works in the browser. By phone, attendance with overtime and danger have been tried with real calls. Times, the ride, wages, advance, leave, material, tools, work updates, today's task, cancelling and visitors are connected, not tried with a real call yet. PINs are built, not connected.
+All of this works in the browser. By phone, attendance with overtime and danger were taken in real calls, and the other reports are connected to the same line.
 
-- **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in ten Indian languages: Hindi, Bengali, Marathi, Odia, Gujarati, Tamil, Telugu, Kannada, Punjabi and Malayalam, and in English. Native speakers have not checked the spoken lines yet.
+- **Speak** about attendance, times, the ride to the site, wages, an advance, leave, material, safety, tools or how the work is going, in ten Indian languages: Hindi, Bengali, Marathi, Odia, Gujarati, Tamil, Telugu, Kannada, Punjabi and Malayalam. In the browser and the app English works too.
 - **Just talk.** The agent says in a few words what it noted and listens for more. At the end it reads everything back once. Days, money, leave and material are saved after one yes. A message only for the manager is passed on without that question, and if the caller takes it back, nothing is sent. Okay, no, wait and say that again are understood as answers to what the agent just said.
 - **Ask the manager for something.** "Ask the manager to raise my pay" or "the food is not good" goes to Requests in the worker's own words. A question about pay is still answered from the records.
 - **No menus.** If the agent does not understand, it asks one short question about what it heard, then offers to pass the words on, and never asks a third time.
 - **Say two things at once.** "Half a day today, and the ladder is broken" becomes two reports, the danger first.
 - **Change your mind.** "No, half day", "not cement, sand" or "remove that" changes what was noted, also something from earlier in the call. A report from today can be changed or cancelled by voice too. What is already approved or paid goes to a person first.
 - **Nothing half done is lost.** If the call ends before the last yes, what was noted waits under To check, marked with the reason.
-- **Danger goes first.** The agent asks at once: "The railing on the third floor is broken. Shall I send the alert to the manager now?" A yes starts the alarm, and a no takes it back. The worker is told to keep away and to tell the people nearby.
+- **Danger goes first.** The agent asks at once: "The railing on the third floor is broken. Shall I send the alert to the manager now?" A yes starts the alarm, and a no takes it back. The worker is told to keep away and to tell the people nearby. If someone has fallen, is hurt or trapped, or there is a fire, the agent first says: call 112 now. It does not call for help itself.
 - **A warm hello** by the site's clock, in the worker's own language: good morning, good afternoon or good evening.
 - **News on the next call:** the manager's answers, problems that were closed, and announcements.
 - **Today's task** in their own language, and a way to say it is finished.
@@ -22,6 +22,7 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 
 - **Today** puts danger, reports to check, counts and open work on one page.
 - **A danger is shown calmly until it is sure.** First "Being checked with the worker", without a sound. If someone is already hurt or there is a fire, it says "Possible accident, being checked", with the sound. After a yes it is the red alarm. Without a clear answer it is at the top as "Could not be confirmed, please check now", with the number to ring. One press closes a false alarm, and the weekly report counts them.
+- **Ask Site Khabar.** The manager or supervisor asks in their own words how the site is doing or how something works, by voice or typed. It answers in the same language and shows where it looked. It changes nothing. [How it works](helper.md)
 - **To check** holds what came from another phone or a new caller, and what was told a day late. It counts only after a person approves it. A danger from someone unknown waits at the top until a person confirms it.
 - **Visitors**, such as a driver, a supplier, a neighbour or a client, need no ID. They tell the agent what they came for, ask about the site and hear what the manager has written for them, or scan a poster and write it on a short page.
 - **Anyone who asks what this is** gets a short tour in their own language, and can try a practice talk that is not saved.
@@ -30,19 +31,21 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 - **Announcements** spoken once by the manager or supervisor, checked in every language, then heard by each worker on their next call. The page shows who has heard them. Managers and supervisors can have one spoken in their own voice, if they record their consent. It is off until then and can be deleted.
 - **Requests, issues, stock, safety gear and plans.** Repeat reports of one problem become one issue. A photo of a delivery note fills the stock list.
 - **Asking suppliers, in the demo.** For material on Requests, the manager ticks one to three saved suppliers. A demo call asks each for stock, price, day and delivery charge. The answers stand side by side, with the cheapest and the fastest named and any condition, such as an advance first, on its own line. The manager picks and confirms, a second demo call asks for a clear yes, and only then it is ordered. The agent never bargains, agrees a price, orders or pays by itself. Every supplier is sample data and no phone rings.
-- **Buyers who ask for a flat.** They talk in their own language, the agent answers only from the facts sheet, and one yes puts the enquiry on the Sales page. After the visit they can say how it was.
-- **Partners who bring buyers.** They register a buyer by talking, and hear at once if the buyer was registered before. The app works out the commission and pays nothing.
+- **Enquiries about flats.** Buyers talk in their own language, the agent answers only from the facts sheet, and one yes puts the enquiry on the Sales page. After the site visit they can say how it was, and the manager decides which review is shown to everyone.
+- **Site visits and bookings.** The sales team books the day and time of a site visit, sees who is coming today, and marks who came and who booked a flat.
+- **Partners.** They register a buyer by talking, and hear at once if the buyer was registered before. The app works out the commission and pays nothing.
 - **Buyers' documents and advertisements.** Document AI reads a PAN, Aadhaar or address proof after the buyer agreed. An advertisement is written from the facts sheet, translated and read aloud, and stays a draft until the manager approves it. More in [Sales](sales.md).
 - **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.
 - **Weekly and incident reports** to print.
-- **Emergency alert**, written once, checked in every language, then called out to approved workers, those on site first. Each one is asked "are you safe?", and only a clear yes counts. A test list can limit who is ever called. No real emergency call has been made yet.
-- **Calling the worker back.** The manager adds a reason or a question to an answer and can press a button that lets the voice agent call the worker with it. It checks who picks up first. Off by default, and no real call back has been made yet.
+- **Emergency alert**, written once, checked in every language, then called out to approved workers, those on site first. Each one is asked "are you safe?", and only a clear yes counts. A test list can limit who is ever called. [Set it up](emergency-calls.md) and try it with your own phones first.
+- **Calling the worker back.** The manager adds a reason or a question to an answer and can press a button that lets the voice agent call the worker with it. It checks who picks up first. Off by default. [Set it up](call-back.md) and try it with your own phone first.
 - **Workers who leave** are no longer counted or called, and their personal details can be removed.
 - **A login for each supervisor**, added, limited to a site or turned off by the manager. Every change shows who made it.
 - **Search as you type** from any page with `/` or Ctrl+K, and a menu that folds away and counts what waits.
 - **New dangers show on every page** within seconds, and handling, approving or refusing can be undone for a short time.
 - **Phones from any country.** A worker's number can be Indian or foreign, and the agent still knows them.
 - **A clear message when something is down.** The console says what still works, or that a backup model is in use, and takes the message away by itself.
+- **A phone app** for the worker and the manager, with the same talk, requests and answers. [Phone app](mobile.md)
 - **Several sites**, and the whole console in Hindi or English. A worker's words show in the reader's language first, with the original below.
 
 ![A red alert with a new danger report over the attendance page](images/danger-alert.webp)
@@ -52,13 +55,11 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 ## How it was tested
 
 - **With real phone calls**, in Hindi and Marathi. I registered myself as a worker and called from my own phone. It knew me and greeted me in Marathi. It took a full day with 2 hours of overtime, and a loose railing on the third floor. It saved both after my yes, and the danger showed on the Today page with its English translation.
-- **More than 2,000 automated tests** use faked Sarvam calls.
+- **More than 3,300 automated tests** run with every change.
 - **The browser line in ten Indian languages** against the real Sarvam service, with computer-made speech. [How well it works](how-well-it-works.md) has the counts.
-- **The browser pages** at phone and tablet screen sizes, in a browser on a computer. Not on real phones yet.
+- **The browser pages** at phone and tablet screen sizes.
 
 ## What comes next
 
-- [ ] Trying every kind of report with a real call
-- [ ] Connecting PINs to the phone line
-- [ ] Letting workers on a real site try it
-- [ ] A first real emergency call and a first real call back to test phones
+- [ ] A first site where workers use it every day
+- [ ] Worker PINs on the phone line

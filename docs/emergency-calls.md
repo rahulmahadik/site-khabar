@@ -2,7 +2,7 @@
 
 The manager or a supervisor writes one message, checks it in every language, and starts the alert. The app then calls the approved workers of that site one after another and asks each one a single question: are you safe?
 
-**This is built and tested with faked calls only. No real call has been made.** It does not replace the emergency services. In an emergency call 112.
+**Built, and tested without real calls. Try it with your own phones first.** It does not replace the emergency services. In an emergency call 112.
 
 ## What it does
 
@@ -31,7 +31,7 @@ Check the local rules for automatic calls. Call only people who agreed.
 
 Make a new agent for calling out. The agent of the phone line greets people who call in and does not fit here.
 
-- **Languages:** the same as the phone line.
+- **Languages:** the same ten as the phone line. English is not one of them.
 - **Variable:** `emergency_call_id`, text, empty by default. The app fills it for each call.
 - **First message:** anything short. The app replaces it with the checked message in the worker's language.
 

@@ -5,11 +5,13 @@ from html import unescape
 
 import pytest
 from playwright.sync_api import expect
+from sqlmodel import Session
 
 from app.front import ON_THE_CARDS
 from app.models import Call
 from app.samples import SAYINGS, to_say
 from app.sarvam import STORED
+from app.stock import levels
 from app.templating import STATIC
 from app.voice import who_did_what
 from tests.test_demo import demo  # noqa: F401
@@ -22,11 +24,34 @@ PRODUCTS = ["Voice Agents", "Saaras", "Prism", "Sarvam 105B", "Token Factory", "
 def test_a_reader_without_scripts_gets_every_part(demo):  # noqa: F811
     page = " ".join(unescape(demo.get("/").text).split())
     for words in ("One call, and the day’s small jobs are done.", "Put off all day.", "Speak the way you speak at home.",
-                  "The whole site in your pocket.", "How well it works", "A phone app for the worker and the manager", *PRODUCTS):
+                  "The whole site in your pocket.", "How well it works", "One agent for the whole site", "A phone app for the worker and the manager", *PRODUCTS):
         assert words in page, words
     assert len(re.findall("<h1", page)) == 1
     for key in ON_THE_CARDS:
         assert f'href="/try?say={key}"' in page and SAYINGS[key]["words"]["hi-IN"] in page
+
+
+@pytest.mark.parametrize("place, shown", [
+    ("/try", "data-mic"), ("/reports/new", "Use a ready example"), ("/help#ask", 'id="ask"'), ("/ask-suppliers", "Whom should the agent ask?"),
+])
+def test_each_person_has_a_button_to_their_own_part(demo, place, shown):  # noqa: F811
+    assert f'href="{place}"' in demo.get("/").text.partition('id="people"')[2].partition("</section>")[0]
+    page = demo.get(place)
+    assert page.status_code == 200 and shown in page.text
+    if place == "/ask-suppliers":
+        assert "Cement" in page.text
+
+
+def test_a_buyer_talks_with_one_press(demo):  # noqa: F811
+    assert '<form method="post" action="/sales/talk#line"><button class="press-it">Talk as a buyer</button>' in demo.get("/").text
+    assert demo.post("/sales/talk").status_code == 200
+
+
+def test_the_answer_on_the_start_page_is_what_the_records_say(demo):  # noqa: F811
+    assert "Cement is low with only 15 bags left." in demo.get("/").text
+    with Session(demo.app.state.engine) as session:
+        cement = next(one for one in levels(session) if one["item"].name == "Cement")
+    assert (cement["left"], cement["item"].unit, cement["low"]) == (15_000, "bags", True)
 
 
 def test_a_shared_link_has_words_and_a_picture(demo):  # noqa: F811

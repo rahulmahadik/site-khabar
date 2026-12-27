@@ -128,8 +128,8 @@ def test_a_visitor_without_a_name_is_asked_once_and_goes_on(tell, answer, client
 def test_a_worker_taken_for_a_visitor_is_asked_who_they_are(tell, db, words, worker):
     tell("रेत का ट्रक", SAND | {"name": ""})
     reply = tell(words, visitor=0.1, worker=worker)
-    # An ID in the words is taken at once.
-    assert reply["status"] == ("identified" if "एक" in words else "ask")
+    # An ID in the words is taken at once, and the truck is not forgotten.
+    assert reply["status"] == "ask" and ("रेत का ट्रक" in reply["say"]) is ("एक" in words)
     assert ("Ramesh Yadav" if "एक" in words else "कर्मचारी आईडी") in reply["say"]
     assert rows(db, Call)[0].state != "visiting" and rows(db, Visit) == []
 

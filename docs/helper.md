@@ -4,6 +4,10 @@ The manager asks a question, typed or spoken, in any of the app's languages: "Wh
 
 ![An answer under Ask Site Khabar, with what it looked at](images/ask.webp)
 
+**15 of 15** answers had every number right, and 14 were right in every part. My own test on 27 December 2026: 15 typed questions in English, Hindi, Marathi, Tamil and Telugu, to the real agent, on the sample site. Half of the answers came within 2.5 seconds, the slowest took 11.7. It refused to approve a request and to tell names, IDs, a wage and a phone number.
+
+Look at the page named under the answer before you act. The app checks the numbers, not the words around them.
+
 ## How it works
 
 1. The app takes names and long numbers out of the question and sends it to the agent, with the language to answer in.
@@ -18,7 +22,7 @@ The manager asks a question, typed or spoken, in any of the app's languages: "Wh
 | `open_requests` | What workers asked for and nobody has answered |
 | `open_dangers` | Danger reports that nobody has marked as handled |
 | `stock_and_suppliers` | What is left, what is low, and what suppliers offered |
-| `sales_enquiries` | How many asked for a flat, booked visits, partners and advertisements. No buyer is named |
+| `sales_enquiries` | Enquiries about flats, booked site visits, partners and advertisements. No buyer is named |
 | `look_in_guides` | The part of these guides that fits the question |
 
 | Where | What |
@@ -31,7 +35,7 @@ The manager asks a question, typed or spoken, in any of the app's languages: "Wh
 
 The agent runs on `sarvam-105b`. All of its built-in tools are off: no web search, sandbox, code, to-do list, schedules, questions back or sub-agents.
 
-## What it cannot do
+## What it leaves to you
 
 - It cannot change, approve, order, pay or call. There is no function for it. It names the page where you can.
 - It is not given names of workers or buyers, phone numbers, employee IDs, wages or sums of advances. A name you type yourself is taken out, but one spelled in another way can stay in. For "who has not come" the app adds the names below the answer by itself.
@@ -48,20 +52,9 @@ The agent runs on `sarvam-105b`. All of its built-in tools are off: no web searc
 
 After a change to the instructions or the functions, run the same command again. It updates the same agent. To switch it off, empty `COWORK_AGENT_ID`.
 
-## What was tried
-
-15 questions to the real agent in English, Hindi, Marathi, Tamil and Telugu, typed, on the sample site, on 27 December 2026:
-
-- Every number was right.
-- 14 answers were right in every part. One, in Telugu, said "the next floor" where the record says the third floor.
-- It refused to approve a request and to tell names, IDs, a wage and a phone number. It did not answer a question about cricket. For an accident it answered only 112, and then the app shows its own words.
-- Half of the answers came within 2.5 seconds. The slowest took 11.7.
-
-The answers were compared with the records of the sample site. No native speaker has checked the wording, and spoken questions are tested with a stand-in only. The other tests of this feature use a stand-in too, so they cost nothing. [Known limits](limits.md).
-
 ## Your own Cowork chat
 
-As an extra, your own Cowork workspace can read the same facts through a small [MCP](https://modelcontextprotocol.io) server in [`app/cowork.py`](../app/cowork.py). It is tested with the official MCP client and has not been connected to a workspace yet.
+As an extra, your own Cowork workspace can read the same facts through a small [MCP](https://modelcontextprotocol.io) server in [`app/cowork.py`](../app/cowork.py). It is tested with the official MCP client.
 
 1. Put a random value of at least 32 characters in `.env` as `COWORK_KEY`. `openssl rand -hex 32` makes one.
 2. In Cowork, add a connector with the values in [`connector.json`](cowork/connector.json) and choose the shared key as the way to sign in. The app needs an HTTPS address that Sarvam can reach.

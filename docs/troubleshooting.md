@@ -34,7 +34,7 @@
 | `/tools` answers 503 | `AGENT_SECRET` is not set in `.env` |
 | `/tools` answers 401 | The secret in Sarvam is not the `AGENT_SECRET` in `.env` |
 | `/hooks` answers 401 | Check the bearer secret and the signing secret, and that the machine's clock is right |
-| Another program uses the port | Add `--port 8001`, or for the demo `uv run python -m app.demo 8011` |
+| Another program uses the port | Add `--port 8001`, or for the demo `uv run python -m app.demo 8011`. With Docker, change the number under `ports` in `compose.yaml` |
 | A line in `app/words/languages` was changed and is no longer heard when speech fails | Run `uv run python -m app.spoken_clips`. It records only what changed, with your Sarvam key |
 | Late or early is not shown | Fill in when work starts and ends under **Settings** |
 | Styles look broken after a change | Run `npm run css` |
@@ -55,4 +55,4 @@ Nothing is called saved unless it is saved, and the same report sent again is no
 
 - **Calls while the app was off.** Sarvam's docs do not say that a finished call is sent again by itself. It can be sent again by hand in Sarvam, or the app can fetch it from the call log if you [switch that on](setup.md#calls-while-the-app-was-off). Its words then wait under **To check** and never count by themselves. Without either, those words stay only in Sarvam's call log.
 - **The phone agent must have the lines** from the [phone agent guide](phone-agent.md#5-instructions). The app cannot speak when it is off.
-- The docs do not say what a caller hears if the tool that runs before the greeting fails. The default greeting should play, but I have not tried it.
+- If the tool that runs before the greeting fails, the default greeting of the agent should play.

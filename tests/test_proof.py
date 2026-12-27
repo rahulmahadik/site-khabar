@@ -13,7 +13,7 @@ def test_each_claim_has_its_number_in_the_linked_guide():
         text = (DOCS / guide).read_text("utf-8")
         assert re.search(rf"\b{number}\b", text) or added_up(number, text), row
         assert not part or part in {name_of(line) for line in text.splitlines() if line.startswith("#")}, row
-        assert len(row.strip("| ").split(" | ")) == 4, row
+        assert len(row.strip("| ").split(" | ")) == 3, row
 
 
 def name_of(heading: str) -> str:

@@ -6,6 +6,7 @@ from uuid import uuid4
 
 from sqlmodel import Session
 
+from app.budget import LimitReached
 from app.config import SITE_TIMEZONE
 from app.languages import say_date, say_time
 from app.models import Enquiry, Partner, SalesProject, SalesTalk
@@ -105,6 +106,8 @@ def read(sarvam: Sarvam, talk: SalesTalk, said: str) -> BroughtShape:
         return BroughtShape()
     try:
         return sarvam.extract(INSTRUCTIONS.format(asked=ASKED[talk.step]), said, BroughtShape)
+    except LimitReached:
+        raise
     except SarvamUnavailable:
         return BroughtShape()
 

@@ -8,13 +8,14 @@
     </button>
     {% if typing is defined and hang_up | default(true) %}<a href="{{ hang_up | default('/voice') }}" class="grid size-12 place-items-center rounded-full bg-alarm text-xl text-white transition hover:brightness-110" aria-label="Hang up" title="Hang up">{{ icon("phone-off") }}</a>{% endif %}
   </div>
-  {% if typing is defined and (typing == "always" or request.app.state.demo) %}<div class="order-last flex w-full gap-2 pr-1">
+  {% if typing is defined and (typing == "always" or request.app.state.demo) %}<div class="order-last flex w-full gap-2 pr-1 group-data-[state=ended]/talk:hidden">
     <input name="words" maxlength="300" autocomplete="off" aria-label="Type instead of speaking" placeholder="Or type here" class="min-w-0 flex-1 rounded-full border border-current/25 bg-transparent px-4 py-2 text-base">
     <button type="button" data-send aria-label="Send" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border border-current/25 text-lg disabled:opacity-40">{{ icon("chevron-right") }}</button>
   </div>
   {% elif example is defined and request.app.state.demo %}<input type="hidden" name="words"><button type="button" data-say="{{ example }}" class="button-quiet order-last">Use a ready example</button>{% endif %}
   <p data-status role="status" class="min-h-5 text-center text-sm opacity-75 max-md:text-xl max-md:font-semibold max-md:opacity-100">Tap to speak</p>
   {% include "_microphone_help.html" %}
+  {% if after is defined %}<a href="{{ after[0] }}" class="hidden min-h-11 items-center rounded-full border border-current px-5 text-base font-semibold group-data-[state=ended]/talk:inline-flex">{{ after[1] }}</a>{% endif %}
   <button type="button" data-retry hidden class="cursor-pointer rounded-full border border-current px-4 py-1.5 text-sm font-medium">Send again</button>
-  <ul hidden>{% for key, words in [("ready", "Tap to speak"), ("allow", "Allow the microphone to speak"), ("listening", "Listening. Tap to stop"), ("working", "Working on it"), ("speaking", "Speaking. Tap to answer"), ("none", "No microphone was found on this device"), ("insecure", "The microphone works only on a secure web address"), ("ended", "Call ended"), ("silent", "No sound this time. Read the reply, then tap to speak"), ("limit", "Tap a ready sentence"), ("unheard", "I could not hear anything. Tap the button and speak again."), ("failed", "That did not go through. Send it again"), ("offline", "No internet, so it did not go through. Send it again")] %}<li data-say-{{ key }}>{{ words }}</li>{% endfor %}</ul>
+  <ul hidden>{% for key, words in [("ready", "Tap to speak"), ("allow", "Allow the microphone to speak"), ("listening", "Listening. Tap to stop"), ("working", "Working on it"), ("speaking", "Speaking. Tap to answer"), ("none", "No microphone was found on this device"), ("insecure", "The microphone works only on a secure web address"), ("ended", "Call ended"), ("silent", "No sound this time. Read the reply, then tap to speak"), ("limit", "No free tries left today" if action.startswith("/sales") else "Tap a ready sentence"), ("unheard", "I could not hear anything. Tap the button and speak again."), ("failed", "That did not go through. Send it again"), ("offline", "No internet, so it did not go through. Send it again")] %}<li data-say-{{ key }}>{{ words }}</li>{% endfor %}</ul>
 </form>

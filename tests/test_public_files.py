@@ -27,6 +27,9 @@ PRIVATE = {
         r"(?<![\d.])(?:10(?!\.0\.2\.2\b)(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2}"
         r"|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])(?:\.\d{1,3}){2})(?![\d./])"
     ),
+    "an Apple team or a signing name": re.compile(
+        r"DEVELOPMENT_TEAM = \w|DevelopmentTeam = \w|PROVISIONING_PROFILE\w* = \w|ORGANIZATIONNAME = \"[^\"\[]|(?:iPhone|Apple) Develop(?:er|ment): \w|//  Created by \w"
+    ),
     "a password of a key": re.compile(r"(?:store|key)Password=[^\s\"'`$]"),
 }
 IN_ANY_FILE = ("a tunnel address", "a private key", "a home folder")
@@ -35,6 +38,7 @@ DEMO = "https://protest-acre-aware-counsel" + ".trycloudflare.com\n"
 NEVER_TRACKED = re.compile(
     r"^(internal|uploads|\.(?!github/)[^/]+)/|(^|/)\.env(\.(?!example$)|$)"
     r"|(^|/)(key|local)\.properties$|\.(jks|keystore|p12|pem|apk|aab|iml)$|\.apk\."
+    r"|(^|/)(Pods|xcuserdata|DerivedData)/|\.(xcuserstate|mobileprovision|provisionprofile|certSigningRequest|cer|ipa|xcarchive)$|(^|/)Generated\.xcconfig$"
     r"|(^|/)(build|\.dart_tool|\.gradle|\.kotlin|\.idea|\.cxx)/|(^|/)\.flutter-plugins"
     r"|\.(db|sqlite\d?|log|pid|csv|wav|webm|m4a|ogg|opus)$|\.db[-.]|^(?!app/static/(spoken|start/voice)/).*\.mp3$"
 )
@@ -79,6 +83,7 @@ def test_private_files_are_not_tracked():
 @pytest.mark.parametrize(
     "name",
     [
+        "mobile/ios/Pods/a.h", "mobile/ios/Runner.xcodeproj/xcuserdata/me.xcuserdatad/a.plist", "a.mobileprovision", "mobile/ios/Flutter/Generated.xcconfig",
         "internal/notes.md", ".env", ".env.local", "site.db", "site.db-wal", "site.db.bak", "app.log", "app.pid", "call.wav",
         "call.webm", "wages.csv", ".tool/settings.json", "call.mp3", "mobile/android/key.properties", "mobile/android/local.properties",
         "mobile/android/app/my.jks", "upload.keystore", "site.apk", "site.apk.sha256", "site.aab", "mobile/build/app/a.txt",
@@ -113,6 +118,8 @@ def test_the_settings_example_has_no_values():
         ("http://192.168" + ".1.20:8000", "a private address"),
         ("http://10.0" + ".0.5", "a private address"),
         ("100.101" + ".102.103", "a private address"),
+        ("DEVELOPMENT_TEAM" + " = A1B2C3;", "an Apple team or a signing name"),
+        ("//  Created" + " by Someone on 1/2/26.", "an Apple team or a signing name"),
         ("keyPassword=" + "abc", "a password of a key"),
     ],
 )

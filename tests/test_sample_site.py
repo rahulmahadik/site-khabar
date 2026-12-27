@@ -28,6 +28,7 @@ from app.models import (
     Visit,
     Worker,
 )
+from app.report_lines import true_to
 from app.sample_site import DAYS, fill
 from app.samples import SAYINGS
 from app.seed import seed
@@ -180,6 +181,15 @@ def test_the_daily_reports_and_the_summaries_count_the_same_people(weeks):
         day = summary.day - timedelta(days=1)
         assert summary.facts["workers_who_came"] == came.get(day, 0)
         assert morning.numbers(summary.text) == morning.numbers(summary.text_hi)
+
+
+def test_a_daily_report_holds_only_what_was_said(weeks):
+    session, _ = weeks
+    for report in session.exec(select(DailyReport)):
+        said, record = " ".join(report.said), report.record
+        assert record["summary"] == said
+        for line in (*morning.work_lines(record), *record["blocked_by_en"], record["urgent_en"], record["summary_en"]):
+            assert true_to(line, said), (line, said)
 
 
 def test_the_first_page_stays_calm(weeks):

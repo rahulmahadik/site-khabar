@@ -135,7 +135,7 @@ def offers(session: Session, ask: SupplyAsk) -> list[dict]:
 
 
 def sales_enquiries(session: Session, now: datetime) -> dict:
-    """How many people asked for a flat so far, which visits are booked and when, and what partners and advertisements brought. No buyer is named."""
+    """How many buyers enquired about a flat so far, which site visits are booked and when, and what partners and advertisements brought. No buyer is named."""
     every, today = session.exec(select(Enquiry).order_by(Enquiry.visit_on, Enquiry.visit_at)).all(), rules.site_day(now)
     booked = [one for one in every if one.status == "visit"]
     return {

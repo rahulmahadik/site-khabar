@@ -4,6 +4,7 @@ from typing import Annotated
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import RedirectResponse
 from sqlmodel import Session, select
 
 from app import alerting, roll_call, rules, samples
@@ -13,7 +14,7 @@ from app.console import board
 from app.conversation import CallEnded, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
 from app.languages import DEFAULT, NAMES
-from app.models import Call, Turn, Worker
+from app.models import Call, Report, Turn, Worker
 from app.records import waits_to_be_confirmed
 from app.sarvam import noticed
 from app.templating import templates
@@ -41,6 +42,14 @@ def show(request: Request, session: Db, now: Now, page: str, more: dict):
 @router.get("/today")
 def today(request: Request, session: Db, now: Now):
     return show(request, session, now, "console.html", board(request, session, now))
+
+
+@router.get("/ask-suppliers")
+def ask_for_cement(session: Db):
+    """The start page and the walkthrough lead to the sample worker's request for cement."""
+    asked = select(Report.id).where(Report.topic == "material", Report.status == "open", Report.item == "Cement").order_by(Report.id.desc())
+    found = session.exec(asked).first()
+    return RedirectResponse(f"/suppliers/ask/{found}" if found else "/requests", 303)
 
 
 def show_call(request: Request, session: Db, now: Now, sarvam: Voice, call: Call, greeting: str = "", did: list[str] | None = None, **more):

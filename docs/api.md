@@ -857,7 +857,7 @@ Answer:
 
 `POST /tools/sales`
 
-Everything someone says who asks for a flat. The app answers from the facts sheet and saves the enquiry after a yes. Without words it gives the greeting.
+Everything a buyer says who enquires about a flat. The app answers from the facts sheet and saves the enquiry after a yes. Without words it gives the greeting.
 
 | Field | Type | What it is |
 | --- | --- | --- |

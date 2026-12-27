@@ -381,13 +381,13 @@ ml-IN = "സഹായം"
 
 [report]
 said = "आज तीसरी मंज़िल पर ईंट का काम हुआ, तीन सौ ईंटें लगीं। छह मिस्त्री और चार हेल्पर आए। सीमेंट कम है, कल सुबह तक चाहिए।"
-[report.record]
-work = [{ work_en = "Brick work", place_en = "Third floor", quantity = 300, unit_en = "bricks" }]
-people = [{ trade_en = "Mason", count = 6 }, { trade_en = "Helper", count = 4 }]
-blocked_by_en = ["Cement is running low"]
-urgent_en = "Cement is needed by tomorrow morning because it is running low."
-summary = "तीसरी मंज़िल पर तीन सौ ईंटें लगीं। छह मिस्त्री और चार हेल्पर आए। सीमेंट कम है, कल सुबह तक चाहिए।"
 summary_en = "300 bricks were laid on the third floor. Six masons and four helpers came. Cement is low and is needed by tomorrow morning."
+[report.record]
+work = [{ said = "ईंट का काम हुआ", work_en = "Brick work", place_said = "तीसरी मंज़िल पर", place_en = "Third floor", quantity_said = "तीन सौ ईंटें लगीं", quantity = 300, unit_en = "bricks" }]
+people = [{ said = "छह मिस्त्री", trade_en = "Mason", count = 6 }, { said = "चार हेल्पर", trade_en = "Helper", count = 4 }]
+blocked_by = [{ said = "सीमेंट कम है", en = "Cement is running low" }]
+urgent_said = "कल सुबह तक चाहिए"
+urgent_en = "Cement is needed by tomorrow morning."
 
 [announcement]
 hi-IN = "कल सुबह आठ बजे सुरक्षा की बैठक है। सब हेलमेट पहनकर आएँ।"
@@ -406,3 +406,37 @@ en-IN = "There is a safety meeting tomorrow at 8 in the morning. Everyone, pleas
 supplier = "Sample Traders"
 number = "DC-104"
 items = [{ name = "Cement", quantity = 40, unit = "bags" }, { name = "Bricks", quantity = 2000, unit = "pieces" }]
+
+# What a buyer can say with one tap in the talk about a flat.
+
+[[buyer]]
+label = "Ask for a 2 BHK"
+record = { bedrooms = 2, budget_rupees = 6500000, area = "Sample Road", day = "saturday", hour = 11, name = "Asha", source = "friend" }
+[buyer.words]
+en-IN = "I am Asha. I am looking for a 2 BHK, my budget is 65 lakh. I live in Sample Road, a friend told me about you, and I would like to visit on Saturday at 11 in the morning"
+hi-IN = "मेरा नाम आशा है। मुझे 2 BHK चाहिए, बजट 65 लाख है। मैं सैंपल रोड में रहती हूँ, एक दोस्त ने बताया, और शनिवार सुबह 11 बजे साइट देखना चाहती हूँ"
+mr-IN = "माझं नाव आशा. मला 2 BHK हवा आहे, बजेट 65 लाख आहे. मी सॅम्पल रोडला राहते, एका मैत्रिणीने सांगितलं, आणि शनिवारी सकाळी 11 वाजता साइट बघायची आहे"
+bn-IN = "আমার নাম আশা। আমি 2 BHK খুঁজছি, বাজেট 65 লাখ। আমি স্যাম্পল রোডে থাকি, এক বন্ধু বলেছে, আর শনিবার সকাল 11টায় সাইট দেখতে চাই"
+od-IN = "ମୋ ନାଁ ଆଶା। ମୋର 2 BHK ଦରକାର, ବଜେଟ 65 ଲକ୍ଷ। ମୁଁ ସାମ୍ପଲ ରୋଡରେ ରହେ, ଜଣେ ବନ୍ଧୁ କହିଥିଲେ, ଆଉ ଶନିବାର ସକାଳ 11ଟାରେ ସାଇଟ ଦେଖିବାକୁ ଚାହେଁ"
+ta-IN = "என் பெயர் ஆஷா. எனக்கு 2 BHK வேண்டும், பட்ஜெட் 65 லட்சம். நான் சாம்பிள் ரோட்டில் இருக்கிறேன், ஒரு நண்பர் சொன்னார், சனிக்கிழமை காலை 11 மணிக்கு சைட் பார்க்க வர விரும்புகிறேன்"
+te-IN = "నా పేరు ఆశ. నాకు 2 BHK కావాలి, బడ్జెట్ 65 లక్షలు. నేను శాంపిల్ రోడ్‌లో ఉంటాను, ఒక స్నేహితురాలు చెప్పింది, శనివారం ఉదయం 11 గంటలకు సైట్ చూడాలనుకుంటున్నాను"
+kn-IN = "ನನ್ನ ಹೆಸರು ಆಶಾ. ನನಗೆ 2 BHK ಬೇಕು, ಬಜೆಟ್ 65 ಲಕ್ಷ. ನಾನು ಸ್ಯಾಂಪಲ್ ರೋಡ್‌ನಲ್ಲಿ ಇರುತ್ತೇನೆ, ಒಬ್ಬ ಸ್ನೇಹಿತೆ ಹೇಳಿದರು, ಶನಿವಾರ ಬೆಳಿಗ್ಗೆ 11 ಗಂಟೆಗೆ ಸೈಟ್ ನೋಡಲು ಬರಬೇಕು"
+pa-IN = "ਮੇਰਾ ਨਾਂ ਆਸ਼ਾ ਹੈ। ਮੈਨੂੰ 2 BHK ਚਾਹੀਦਾ ਹੈ, ਬਜਟ 65 ਲੱਖ ਹੈ। ਮੈਂ ਸੈਂਪਲ ਰੋਡ 'ਤੇ ਰਹਿੰਦੀ ਹਾਂ, ਇੱਕ ਦੋਸਤ ਨੇ ਦੱਸਿਆ, ਅਤੇ ਸ਼ਨੀਵਾਰ ਸਵੇਰੇ 11 ਵਜੇ ਸਾਈਟ ਦੇਖਣਾ ਚਾਹੁੰਦੀ ਹਾਂ"
+gu-IN = "મારું નામ આશા છે. મને 2 BHK જોઈએ છે, બજેટ 65 લાખ છે. હું સેમ્પલ રોડ પર રહું છું, એક મિત્રે કહ્યું, અને શનિવારે સવારે 11 વાગ્યે સાઇટ જોવી છે"
+ml-IN = "എന്റെ പേര് ആശ. എനിക്ക് 2 BHK വേണം, ബജറ്റ് 65 ലക്ഷം. ഞാൻ സാമ്പിൾ റോഡിലാണ് താമസം, ഒരു സുഹൃത്ത് പറഞ്ഞതാണ്, ശനിയാഴ്ച രാവിലെ 11 മണിക്ക് സൈറ്റ് കാണണം"
+
+[[buyer]]
+label = "Price of a 2 BHK"
+record = { asks_price = true, price_of = 2 }
+[buyer.words]
+en-IN = "How much does a 2 BHK cost?"
+hi-IN = "2 BHK का दाम कितना है?"
+mr-IN = "2 BHK ची किंमत किती आहे?"
+bn-IN = "2 BHK-র দাম কত?"
+od-IN = "2 BHK ର ଦାମ କେତେ?"
+ta-IN = "2 BHK விலை எவ்வளவு?"
+te-IN = "2 BHK ధర ఎంత?"
+kn-IN = "2 BHK ಬೆಲೆ ಎಷ್ಟು?"
+pa-IN = "2 BHK ਦੀ ਕੀਮਤ ਕਿੰਨੀ ਹੈ?"
+gu-IN = "2 BHK ની કિંમત કેટલી છે?"
+ml-IN = "2 BHK യുടെ വില എത്രയാണ്?"

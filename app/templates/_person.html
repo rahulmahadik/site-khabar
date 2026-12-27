@@ -1,0 +1,20 @@
+{# One of the five people of the site, in the style of the worker on the first screen. #}
+{% set skin, shade, shirt, vest = {
+  "worker": ("#a56a43", "#96603c", "#3a6ea5", "#e8772e"), "supervisor": ("#c08a5c", "#a9774b", "#f7ead0", "#f5a300"),
+  "manager": ("#8f5836", "#7d4a2b", "#2f5d86", ""), "supplier": ("#a56a43", "#8a5535", "#5a7f63", ""), "buyer": ("#b87a4d", "#a0673e", "#7a5ea8", "")}[who] %}
+<svg viewBox="-16 -30 232 262" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+  <path fill="{{ shirt }}" d="M162 150c26 14 34 60 36 104 1 24-4 52-8 74l-22-4c2-30 0-60-10-88z"/><path fill="{{ shade }}" d="M88 92h42v44H88z"/><path fill="{{ shirt }}" d="M54 146c10-16 34-20 54-20s46 4 56 20l4 164H48z"/>
+  {% if vest %}<path fill="{{ vest }}" d="M60 140l24-13 8 46h32l8-46 24 13 8 172H50z"/><path fill="#f7ead0" d="M52 232h112v17H51zM76 131l12-5 6 47v59H80zM140 131l-12-5-6 47v59h14z"/>
+  {% else %}<path fill="#fff8e9" d="M92 127l17 26 17-26z"/>{% endif %}
+  {% if who == "manager" %}<path fill="#17110d" d="M150 40c8 22 10 60 2 86l-16-4c8-24 12-50 8-78zM70 40c-8 22-10 60-2 86l14-4c-8-24-10-50-6-78z"/>
+  {% elif who == "buyer" %}<path fill="#ffd27a" d="M64 136c20 40 60 70 104 78v26C110 232 70 196 50 152z"/><circle cx="110" cy="-6" r="20" fill="#3a2317"/>{% endif %}
+  <path fill="{{ skin }}" d="M70 62c0-34 18-48 40-48s40 16 40 50-18 52-40 52-40-20-40-54z"/>
+  {% if who == "worker" %}<path fill="#2a1d16" opacity=".5" d="M76 84c0 18 14 34 34 34s34-14 36-32c-10 12-22 14-36 14s-26-6-34-16z"/>
+  {% elif who == "supplier" %}<path fill="none" stroke="#24180f" stroke-width="7" stroke-linecap="round" d="M96 86q13-7 25 0"/>{% endif %}
+  <g fill="#24180f"><ellipse cx="93" cy="68" rx="3.6" ry="5"/><ellipse cx="121" cy="68" rx="3.6" ry="5"/></g><path fill="none" stroke="#24180f" stroke-width="3" stroke-linecap="round" d="M86 57q7-4 13 0M115 57q7-4 13 0"/><path fill="none" stroke="#4d2a18" stroke-width="4" stroke-linecap="round" d="M96 {{ 94 if who == "supplier" else 92 }}q12 10 24 0"/>
+  {% if who in ("worker", "supervisor") %}{% set crown, brim, stripe = ("#f5a300", "#d98c00", "#ffc64d") if who == "worker" else ("#fff8e9", "#d9cbab", "#ffffff") %}<path fill="{{ crown }}" d="M58 48c0-40 24-60 54-60s52 22 52 58z"/><path fill="{{ brim }}" d="M42 44h124c4 0 4 12 0 12H46c-8 0-10-12-4-12z"/><path fill="{{ stripe }}" d="M102-12h16l4 56h-20z"/>
+  {% elif who == "manager" %}<path fill="#17110d" d="M66 56c-4-42 22-58 46-58s46 18 42 58c-6-16-14-24-22-28-18 8-42 8-52 4-8 6-12 14-14 24z"/>
+  {% elif who == "supplier" %}<path fill="#f5a300" d="M62 46c0-34 22-50 48-50s48 18 48 48z"/><path fill="#d98c00" d="M20 42h100v12H28c-8 0-14-8-8-12z"/>
+  {% else %}<path fill="#3a2317" d="M67 60c-4-42 20-58 43-58s47 16 43 58c-6-18-20-30-43-33-23 3-37 15-43 33z"/><g fill="none" stroke="#24180f" stroke-width="3"><circle cx="93" cy="69" r="11.5"/><circle cx="121" cy="69" r="11.5"/><path d="M104.5 68h5"/></g>{% endif %}
+  <path fill="{{ shirt }}" d="M56 152c-24 18-34 60-32 96 4 14 18 14 26 6l-2-20 20-40z"/><path fill="{{ shirt }}" d="M24 240c-2 14 10 24 22 18l10-108-20-6z"/><circle cx="46" cy="136" r="15" fill="{{ skin }}"/><g transform="translate(38 110) rotate(-8)"><rect x="-14" y="-28" width="28" height="56" rx="6" fill="#0c1320"/><rect x="-10" y="-23" width="20" height="44" rx="3" fill="#ffe2a3"/></g>
+</svg>

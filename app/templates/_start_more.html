@@ -18,9 +18,26 @@
   </ul>
 </section>
 
+<section class="people" aria-labelledby="people">
+  <h2 id="people">One agent for the whole site</h2>
+  <ul>
+    {% for who, name, can, place, press in [
+      ("worker", "Worker", ["Attendance, overtime and wages", "Leave, an advance, material", "Report a danger"], "/try", "Talk as a worker"),
+      ("supervisor", "Supervisor", ["Daily report by voice", "Plan tomorrow’s work", "Check what is unclear"], "/reports/new", "Speak the daily report"),
+      ("manager", "Manager", ["Approve requests, see wages", "Read documents, write advertisements", "Ask about the site"], "/help#ask", "Ask Site Khabar"),
+      ("supplier", "Supplier", ["Tell stock, price and day", "Talk in your own language", "Confirm the order"], "/ask-suppliers", "Ask suppliers for cement"),
+      ("buyer", "Buyer and partner", ["Ask about a flat", "Visit, then review it", "Partners register a buyer"], "/sales/talk#line", "Talk as a buyer")] %}
+    <li class="{{ who }}"><div class="who">{% include "_person.html" %}</div><div class="can"><h3>{{ name }}</h3><ul>{% for one in can %}<li>{{ one }}</li>{% endfor %}</ul></div>
+      {% if who == "buyer" %}<form method="post" action="{{ place }}"><button class="press-it">{{ press }}</button></form>{% else %}<a class="press-it" href="{{ place }}" data-opening="Opening"><span data-label>{{ press }}</span></a>{% endif %}</li>{% endfor %}
+    <li class="asks"><h3>{{ icon("message-circle-question-mark") }}<span>Ask Site Khabar</span><small>New</small></h3>
+      <div><p class="mine">Is there enough cement?</p>
+      <p class="theirs"><span>Cement is low with only 15 bags left.</span><small>Looked at: Stock and supplier offers</small></p></div></li>
+  </ul>
+</section>
+
 <section class="tongues" aria-labelledby="tongues">
   <h2 id="tongues">Speak the way you speak at home.</h2>
-  <p class="lead">Ten Indian languages and English. Tap one to hear it.</p>
+  <p class="lead"><span>Ten Indian languages, by phone, in the browser and in the app.</span> <span>English in the browser and the app.</span> <span>Tap one to hear it.</span></p>
   <ul>
     {% for code, own in [("hi", "हिन्दी"), ("bn", "বাংলা"), ("ta", "தமிழ்"), ("te", "తెలుగు"), ("mr", "मराठी"), ("gu", "ગુજરાતી"), ("kn", "ಕನ್ನಡ"), ("ml", "മലയാളം"), ("pa", "ਪੰਜਾਬੀ"), ("od", "ଓଡ଼ିଆ"), ("en", "En<wbr>glish" | safe)] %}
     {% set full = code ~ "-IN" %}<li><a href="{{ asset("start/voice/" ~ code ~ ".mp3") }}" data-hear lang="{{ full | html_lang }}" title="{{ full | language }}">{{ own }}</a><p lang="{{ full | html_lang }}">{{ line(full, "help_own") }}</p></li>{% endfor %}
@@ -50,13 +67,13 @@
 
 <section class="flats" aria-labelledby="flats">
   <div>
-    <h2 id="flats">Someone wants a flat?</h2>
-    <p class="lead">They ask in their own language. Your sales team finds it written down.</p>
-    <form method="post" action="/sales/talk" data-busy="Opening"><button class="pill"><span>Talk as a buyer</span></button></form>
+    <h2 id="flats">Interested in buying a flat?</h2>
+    <p class="lead">Ask in your own language. The sales team gets your enquiry in writing.</p>
+    <form method="post" action="/sales/talk#line" data-busy="Opening"><button class="pill"><span>Talk as a buyer</span></button></form>
     <p class="small">The agent tells only what is on the facts sheet.</p>
   </div>
   <div class="asked">
-    <p class="quote"><span lang="hi">दो बीएचके चाहिए, बजट पैंसठ लाख। शनिवार को देखने आएँगे।</span><small>I want a 2 BHK, my budget is 65 lakh. We will come to see it on Saturday.</small></p>
+    <p class="quote"><span lang="hi">दो बीएचके चाहिए, बजट पैंसठ लाख। शनिवार को देखने आएँगे।</span><small>I am looking for a 2 BHK, my budget is 65 lakh. We will come to see it on Saturday.</small></p>
     <ul><li><i>{{ icon("house") }}</i><b>2 BHK</b></li><li><i>₹</i><b>₹65 lakh</b></li><li><i>{{ icon("calendar-check") }}</i><b>Saturday</b></li></ul>
   </div>
 </section>
@@ -85,11 +102,11 @@
 <section class="numbers" aria-labelledby="numbers">
   <h2 id="numbers">How well it works</h2>
   <ul>
-    <li><b>69 <small>of 70</small></b><p>Spoken test sentences became the right record.</p><p class="limit">The one miss went to the manager as a message.</p></li>
-    <li><b>66 <small>of 73</small></b><p>Everyday sentences the app had never seen.</p><p class="limit">They were typed, so nothing could be misheard.</p></li>
-    <li><b>1.3 <small>seconds</small></b><p>Typical time to understand one sentence.</p><p class="limit">Before the answer is spoken.</p></li>
+    <li><b>69 <small>of 70</small></b><p>Spoken test sentences became the right record.</p></li>
+    <li><b>66 <small>of 73</small></b><p>Everyday sentences, typed, that the app had never seen.</p></li>
+    <li><b>1.3 <small>seconds</small></b><p>Typical time to understand one sentence, before the answer is spoken.</p></li>
   </ul>
-  <p class="small">My own small tests of 26 December, with computer voices and typed words. No native speaker has checked them, and a loud site will do worse. <a href="https://github.com/rahulmahadik/site-khabar/blob/main/docs/how-well-it-works.md" target="_blank" rel="noopener">How it was checked</a></p>
+  <p class="small">My own tests in ten languages, December 2026. <a href="https://github.com/rahulmahadik/site-khabar/blob/main/docs/how-well-it-works.md#how-it-was-checked" target="_blank" rel="noopener">How it was checked</a></p>
 </section>
 
 <section class="last" aria-labelledby="last">

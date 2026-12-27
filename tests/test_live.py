@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 
 from app.models import Alert, Review
 from tests.conftest import PIN, sign_in_as
@@ -28,3 +29,19 @@ def test_pages_refresh_themselves(client):
 
 def test_live_needs_a_sign_in(visitor):
     assert visitor.get("/live", headers={"HX-Request": "true"}).headers["HX-Redirect"] == "/login"
+
+
+def test_the_danger_leads_to_the_page_where_it_stands(client, db):
+    db.add(Alert(turn_id="1", worker_id=1, phone="+910000000001", said="Railing is broken"))
+    db.commit()
+    assert 'href="/#alerts"' in client.get("/live").text
+    client.app.state.demo = True
+    # There "/" is the start page for visitors.
+    assert 'href="/today#alerts"' in client.get("/live").text and 'id="alerts"' in client.get("/today").text
+
+
+def test_every_icon_is_drawn():
+    app = Path(__file__).parents[1] / "app"
+    drawn = set(re.findall(r'<symbol[^>]*id="([^"]+)"', (app / "static/icons.svg").read_text("utf-8")))
+    used = {name for page in (app / "templates").glob("*.html") for name in re.findall(r'icon\("([a-z0-9-]+)"\)', page.read_text("utf-8"))}
+    assert drawn and used - drawn == set()

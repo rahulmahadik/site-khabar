@@ -3,6 +3,7 @@
 What they have said stays known for the whole call, so nothing is asked twice, and every question comes once. Whoever
 has no ID goes on without one."""
 
+from difflib import SequenceMatcher
 from textwrap import shorten
 
 from sqlmodel import Session, select
@@ -21,6 +22,7 @@ from app.amounts import brings_something, got_lost
 from app.languages import ENGLISH, say, ways
 from app.models import Call, Site, Worker
 from app.noting import LIKELY, REPLY_QUESTION, SURE
+from app.parts import words_of
 from app.site_words import has_grown, is_only_a_number, nothing_more, numbers_in, plain_no, plain_yes
 from app.spoken_numbers import digit_runs, spoken_id
 from app.topics import LATER, TOPICS, IdentityShape, VisitShape, instructions
@@ -54,6 +56,7 @@ NOBODY_YET = {
     "tour": "", "lines": [], "spoke": "", "why": False,
 }
 MARK = "visit_ask_rating"
+SAME_NAME = 0.6
 
 
 def once(call: Call, key: str) -> str:
@@ -75,6 +78,19 @@ def ask_who(session: Session, call: Call) -> str:
         return line
     call.state, call.draft = "message", None
     return say(call.language, "ask_message")
+
+
+def is_named(shape: IdentityShape, said: list[str]) -> bool:
+    """The model gives a name even when none was said. A spelling may differ, such as Ramesh and Rameesh. A name in
+    other letters than the words cannot be compared, so it counts."""
+    spoken, names = words_of(" ".join(said)), words_of(f"{shape.name} {shape.name_en}")
+    if shape.name.isascii() and any(not word.isascii() for word in spoken):
+        return True
+    return are_alike(names, spoken)
+
+
+def are_alike(names: list[str], others: list[str]) -> bool:
+    return any(SequenceMatcher(None, name, other).ratio() >= SAME_NAME for name in names for other in others)
 
 
 def joined(before: list[str], said: str) -> list[str]:
@@ -129,6 +145,8 @@ class FromOutside(Tour):
         )
         if answers is None or self.turn.alerted or self.call.danger:
             self.stop_tour()
+            if answers is None:
+                self.remember(said=self.so_far())
             return open_question if visiting else self.ask_who_it_is()
         if self.names_a_worker(said):
             return self.find_worker()
@@ -352,8 +370,9 @@ class FromOutside(Tour):
         said = [*before, self.turn.said]
         shape = self.sarvam.extract(instructions("identity", self.language_name()), "\n".join(said), IdentityShape)
         shape.employee_id = spoken_id(self.turn.said, shape.employee_id)
-        if not shape.employee_id:
-            self.remember(said=self.so_far())
+        if not is_named(shape, said):
+            shape.name = shape.name_en = ""
+        self.remember(said=self.so_far())
         return self.identify(shape, said)
 
     def identify(self, shape: IdentityShape, said: list[str]) -> str:

@@ -17,9 +17,9 @@ x-careful: &careful
 
 x-look: &look
   interval: 30s
-  timeout: 5s
+  timeout: 20s
   retries: 3
-  start_period: 30s
+  start_period: 90s
 
 # The HTTPS program on this machine reaches a container through Docker's own network.
 x-in-front: &in-front "127.0.0.1,172.16.0.0/12,192.168.0.0/16"

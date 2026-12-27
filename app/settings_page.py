@@ -51,6 +51,7 @@ def set_up(settings: Settings, can_hear: bool, can_call: bool, can_fetch: bool) 
     """Only whether something is set, never its value."""
     return [
         ("Hearing and speaking", can_hear, "SARVAM_API_KEY"),
+        ("Ask Site Khabar", can_hear and bool(settings.cowork_agent_id), "COWORK_AGENT_ID"),
         ("Phone agent", bool(settings.agent_secret.get_secret_value()), "AGENT_SECRET"),
         ("End of phone calls", bool(settings.webhook_signing_secret.get_secret_value()), "WEBHOOK_SIGNING_SECRET"),
         ("Fetching missed phone calls", can_fetch, "FETCH_MISSED_CALLS and VOICE_AGENTS_APP_ID"),

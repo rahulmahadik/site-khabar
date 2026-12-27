@@ -173,18 +173,28 @@ class WorkLine(Shape):
     place_en: str
     quantity: float
     unit_en: str
+    said: str
+    place_said: str
+    quantity_said: str
 
 
 class PeopleLine(Shape):
     trade_en: str
     count: int
+    said: str
 
 
-class DailyReportShape(NoteShape):
+class SaidLine(Shape):
+    en: str
+    said: str
+
+
+class DailyReportShape(Shape):
     work: list[WorkLine]
     people: list[PeopleLine]
-    blocked_by_en: list[str]
+    blocked_by: list[SaidLine]
     urgent_en: str
+    urgent_said: str
 
 
 # One entry for each thing in the sentence.
@@ -307,12 +317,22 @@ HINTS = {
     "it. It calls the worker you, says the wish itself, 'you want the manager to raise your pay', never 'you want to tell the manager', and a complaint as they made it, 'you say the food is bad', is not a question, adds nothing they did not say and leaves out polite words such as okay: "
     "'ठीक है, मेरी पगार बढ़ाने को बोलो मैनेजर को' becomes 'आप चाहते हैं कि मैनेजर आपकी पगार बढ़ाएँ'. Leave out thanks, okay, and "
     "anything that is not part of it.",
-    "daily_report": "Every field ending in _en is in simple English, translated if needed. "
-    "work has one line for each activity, with the place, the quantity and its unit. Use 0 and an "
-    "empty string if not said. people has one line for each trade with how many came, never a total. "
-    "blocked_by_en lists what is stopping the work. urgent_en is one full sentence with what the "
-    "company must do today and why, else an empty string. summary is two or three short sentences in "
-    "{language} covering the work, the people and what is stuck. summary_en is the same in English.",
+    # No example with a number in it: the model takes such a number over into a report where nobody said it.
+    "daily_report": "A supervisor tells how the day went. Every field ending in _en says in simple English what they said, and nothing "
+    "that they did not say. Never say that the work has stopped if they only say that something is low. Every field ending in said is copied "
+    "exactly from their words, in the same script, word after word, and shows where the line comes from. "
+    "Use an empty string and 0 for anything they did not say. If they only put an earlier report right, fill in only what these "
+    "words name. Of 'not this, that' only that counts. "
+    "work has one line for each activity that was done or begun, and its said holds only the words about that one activity. Two activities are two "
+    "lines, each with its own words: 'पहली मंज़िल पर पुट्टी हुई और छत पर वायरिंग' is 'पहली मंज़िल पर पुट्टी हुई' and 'छत पर वायरिंग'. "
+    "work_en is only the name of the activity in one to four words, such as Brick work, without the place, the amount or the day. "
+    "place_said is the place they name for it, and place_en is such as Second floor. "
+    "quantity is the amount of work done with its unit, copied into quantity_said. A day or a number of people is no amount. "
+    "The same activity told twice, once with its amount, is one line. "
+    "people has one line for each trade, with the count of that trade, and its said is only the count and the trade. "
+    "Never add a total, and people who came are never a line of work. "
+    "blocked_by has one line for each thing that stops or slows the work, or that is missing, used up or running low, such as The lift is broken. "
+    "urgent_en is one short full sentence with what has to be done today or by tomorrow, copied into urgent_said. Both are empty if they name nothing like that.",
 }
 
 

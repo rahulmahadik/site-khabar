@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 
 from app.demo import make_demo
 from app.hindi import PHRASES
+from app.languages import LANGUAGES
 from app.samples import SAYINGS
 from app.tour import STEPS
 
@@ -25,7 +26,7 @@ def test_one_tap_opens_the_manager_side_and_every_step_leads_to_the_next(demo):
     for number, (path, text) in enumerate(STEPS, 1):
         assert f"Step {number} of {len(STEPS)}" in page, path
         assert text in PHRASES
-        follow = STEPS[number][0] if number < len(STEPS) else "/help"
+        follow = STEPS[number][0] if number < len(STEPS) else "/"
         assert f'<a href="{follow}" class="inline-flex' in page
         page = demo.get(follow).text
     assert "Walkthrough" not in page
@@ -35,6 +36,26 @@ def test_the_demo_calls_nobody_and_keeps_agents_out(demo):
     assert not demo.app.state.outbound.ready
     headers = {"Authorization": "Bearer real-agent-secret"}
     assert demo.post("/tools/caller", json={"interaction_id": "1"}, headers=headers).status_code == 503
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_buyer_needs_no_key_for_the_ready_sentences(demo, language):
+    path = demo.post("/sales/talk", follow_redirects=False).headers["location"]
+    path = demo.post(f"{path}/language", data={"language": language}, follow_redirects=False).headers["location"]
+    page = demo.get(path).text
+    assert "Only the ready sentences are understood here" in page
+    for _ in range(2):
+        words = unescape(re.search(r'data-say="([^"]+)"', page)[1])
+        page = demo.post(f"{path}/turns", data={"turn_id": str(uuid4()), "words": words}, headers={"HX-Request": "true"}).text
+    assert "data-ended" in page and "data-say=" not in page
+    assert "Asha" in demo.get("/sales").text
+
+
+def test_the_question_box_is_on_once_its_agent_is_made(tmp_path, monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "a-key")
+    monkeypatch.setenv("COWORK_AGENT_ID", "agent-1")
+    with TestClient(make_demo(tmp_path)) as client:
+        assert "Is there enough cement?" in client.get("/help").text
 
 
 def test_a_real_site_has_no_demo_door(visitor):

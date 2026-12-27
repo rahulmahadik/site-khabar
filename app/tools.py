@@ -40,7 +40,7 @@ from app.own_words import hear
 from app.phones import caller_phone, readings
 from app.sales import next_line
 from app.sarvam import Sarvam, SarvamUnavailable, within
-from app.site_words import language_in, nothing_more
+from app.site_words import is_only_a_number, language_in, nothing_more
 from app.spoken_numbers import digit_runs
 from app.topics import LISTS, SHAPES, SITE_WORDS, DayWord, IdentityShape, PartOfDay
 
@@ -526,7 +526,7 @@ def prepare(
 def settle_identity(body: Annotated[IdentityBody, sent(IdentityBody)], session: Db, sarvam: Voice, now: Now) -> dict:
     """Takes an employee ID or a name, or asks for what would settle who is calling."""
     call = find_call(session, body, now)
-    conversation = talk(session, call, now)
+    conversation = talk(session, call, now, sarvam)
     if call.state == "ended":
         return answer("not_saved", conversation.say("dropped"))
     if call.worker_id:
@@ -544,15 +544,16 @@ def settle_identity(body: Annotated[IdentityBody, sent(IdentityBody)], session: 
     shape = IdentityShape(
         name=body.name, name_en=body.name_en, site=body.site, employee_id=body.employee_id
     )
-    say = conversation.identify(shape, [body.name or body.employee_id])
+    if body.words and not is_only_a_number(body.words):
+        conversation.remember(said=joined(conversation.guest["said"], body.words))
+    with within(ANSWER_WITHIN):
+        say = conversation.identify(shape, [body.name or body.employee_id])
     if call.danger:
         say = conversation.danger_heard()
     session.add(call)
     session.commit()
-    if call.danger:
-        return answer("confirm", say, waiting_for_yes(call))
-    if call.worker_id:
-        return answer("pin" if call.state == "pin" else "identified", say)
+    if call.danger or call.worker_id:
+        return answer(conversation.outcome, say, waiting_for_yes(call))
     return answer("message" if call.state == "message" else "ask", say)
 
 
@@ -668,7 +669,7 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
     call.speaks_for = spoken_for(session, call, body)
     with within(COMPARE_WITHIN):
         told = conversation.told_before(said) or conversation.was_told(turn.id)
-    hurt = body.hurt or names_a_danger(f"{said} {body.summary_en}")
+    hurt = body.hurt or names_a_danger(f"{body.summary} {body.summary_en}")
     if call.danger and not told:
         conversation.add_to_danger(said, hurt)
     elif not told:

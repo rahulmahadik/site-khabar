@@ -25,6 +25,8 @@ log = logging.getLogger(__name__)
 QUICK = 8
 PATIENT = 30
 RETRY_AFTER = 0.5
+# A record that nobody waits for on the line may be longer.
+MOST_TOKENS = 4000
 # These say that the request was wrong, not that the service is down.
 OUR_MISTAKE = (400, 404, 413, 422)
 # With less time than this left, a request is not worth sending.
@@ -335,7 +337,7 @@ class Sarvam:
                 {"role": "user", "content": said},
             ],
             temperature=0,
-            max_tokens=1000,
+            max_tokens=MOST_TOKENS if seconds > QUICK else 1000,
             reasoning_effort=None,
             response_format={
                 "type": "json_schema",

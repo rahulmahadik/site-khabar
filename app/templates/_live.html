@@ -13,7 +13,7 @@
       <p class="text-sm font-semibold">{{ title }}</p>
       <div class="mt-1 text-lg font-semibold">{{ ui.danger_words(alert, workers, "", "text-sm") }}</div>
       <p class="mt-1 text-sm">{{ ui.danger_from(group, workers) }}</p>
-      <a href="/#alerts" data-seen class="button-base mt-3 bg-white py-2 ring-1 ring-black/15 text-slate-900 hover:bg-slate-100">See it on Today</a>
+      <a href="{{ '/today' if request.app.state.demo else '/' }}#alerts" data-seen class="button-base mt-3 bg-white py-2 ring-1 ring-black/15 text-slate-900 hover:bg-slate-100">See it on Today</a>
     </div>
     <button type="button" data-seen aria-label="Close" class="-mt-1 -mr-1 grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-xl hover:bg-white/15">{{ icon("x") }}</button>
   </div>

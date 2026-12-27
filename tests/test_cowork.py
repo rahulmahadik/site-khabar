@@ -196,7 +196,7 @@ def test_sales_without_the_buyers(told, db):
     db.add(Enquiry(**given, status="visit", visit_on=FRIDAY.date(), visit_at=690, questions=["secret words"]))
     db.commit()
     found = told("sales_enquiries")
-    assert found["since_the_beginning"]["Visit booked"] == found["visits_booked_for_the_next_7_days"] == 1 and found["partners"][0] | {"visits": 0} == {"buyers": 1, "visits": 0, "bookings": 0, "name": "Example Homes"}
+    assert found["since_the_beginning"]["Site visit booked"] == found["visits_booked_for_the_next_7_days"] == 1 and found["partners"][0] | {"visits": 0} == {"buyers": 1, "visits": 0, "bookings": 0, "name": "Example Homes"}
     assert found["booked_visits"][0] == {"day": "25 Dec", "time": "11:30", "flat": "2 BHK", "day_is_over": False}
     for private in ("Meena", "0000100", "Secret", "secret"):
         assert private not in str(found)

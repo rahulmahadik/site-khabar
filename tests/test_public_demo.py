@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, func, select
 
-from app import budget, public_demo
+from app import budget, public_demo, sales_talk
 from app.budget import ONE_TURN, Budget, LimitReached
 from app.deps import site_now
 from app.models import Attendance, Call, Enquiry, Report, Worker
@@ -440,6 +440,16 @@ def test_a_photo_over_the_limit_gets_the_friendly_page(site):
     photo = {"photo": ("a.png", b"\x89PNG\r\n\x1a\n", "image/png")}
     answer = client.post("/stock/challans", files=photo)
     assert answer.status_code == 429 and "free tries are used up" in answer.text
+
+
+def test_the_buyer_talk_says_that_the_tries_are_used_up(site, service):
+    client = stranger(site)
+    path = client.get(client.post("/sales/talk", follow_redirects=False).headers["location"]).url.path
+    spend_all(site, client)
+    service.records = [{"bedrooms": 2}]
+    page = client.post(f"{path}/turns", data={"turn_id": str(uuid4()), "words": "2 BHK please"}, headers=HTMX).text
+    assert "data-limit" in page and "The agent cannot listen here any more today." in page and "ready sentence" not in page
+    assert sales_talk.line("hi-IN", "not_clear") not in page
 
 
 def test_everything_once_leaves_enough_to_read_a_document(site, service):

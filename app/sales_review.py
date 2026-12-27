@@ -1,4 +1,4 @@
-"""What a buyer says after the visit: their own words, a short summary, and whether others may read it."""
+"""What a buyer says after the site visit: their own words, a short summary, and whether others may read it."""
 
 import re
 from datetime import datetime
@@ -7,6 +7,7 @@ from uuid import uuid4
 
 from sqlmodel import Session
 
+from app.budget import LimitReached
 from app.models import BuyerReview, Enquiry, SalesProject, SalesTalk
 from app.sales_talk import LONGEST, OVER, TRIES, line
 from app.sarvam import Sarvam, SarvamUnavailable
@@ -142,6 +143,8 @@ def read_back(talk: SalesTalk, everything: str = "") -> str:
 def read(sarvam: Sarvam, said: str, language_name: str) -> VisitedShape | None:
     try:
         return sarvam.extract(INSTRUCTIONS.format(language=language_name), said, VisitedShape)
+    except LimitReached:
+        raise
     except SarvamUnavailable:
         return None
 

@@ -6,6 +6,10 @@ import pytest
 from sqlmodel import select
 
 from app.models import DailyReport, Report
+from app.report_lines import checked, numbers_said, read
+from app.samples import REPORT
+from app.sarvam import SarvamUnavailable
+from app.topics import DailyReportShape
 from tests.conftest import FRIDAY, PIN, sign_in_as
 
 RECORD = {
@@ -14,12 +18,48 @@ RECORD = {
     "people": [{"trade_en": "Mason", "count": 2}, {"trade_en": "Helper", "count": 3}],
     "blocked_by_en": ["No cement"], "urgent_en": "",
 }
+SAID = "तीसरी मंज़िल पर 200 ईंटें लगीं। दो मिस्त्री और तीन हेल्पर आए। सीमेंट नहीं है।"
+
+
+def work(work_en, said, place_en="", place_said="", quantity=0, unit_en="", quantity_said=""):
+    return dict(work_en=work_en, said=said, place_en=place_en, place_said=place_said, quantity=quantity, unit_en=unit_en, quantity_said=quantity_said)
+
+
+def came(trade_en, count, said):
+    return dict(trade_en=trade_en, count=count, said=said)
+
+
+def heard(work=(), people=(), blocked_by=(), urgent=("", "")):
+    """What the model answers: every line with the words it quotes."""
+    stuck = [{"en": en, "said": said} for en, said in blocked_by]
+    return {"work": list(work), "people": list(people), "blocked_by": stuck, "urgent_en": urgent[0], "urgent_said": urgent[1]}
+
+
+BRICKS = work("Brick laying", "200 ईंटें लगीं", "Third floor", "तीसरी मंज़िल पर", 200, "bricks", "200 ईंटें")
+TEAM = [came("Mason", 2, "दो मिस्त्री"), came("Helper", 3, "तीन हेल्पर")]
+HEARD = heard([BRICKS], TEAM, [("No cement", "सीमेंट नहीं है")])
+
+
+def report_of(said, *answers):
+    """The record after each recording, with one answer of the model for each."""
+    record, said = None, [said] if isinstance(said, str) else said
+    for turn, answer in enumerate(answers):
+        record = checked(DailyReportShape(**answer), said[: turn + 1], record)
+    return record
+
+
+def lines(record):
+    return [(line["work_en"], line["place_en"], line["quantity"]) for line in record["work"]]
+
+
+def people(record):
+    return {line["trade_en"]: line["count"] for line in record["people"]}
 
 
 @pytest.fixture
 def speak(client, sarvam):
-    def send(said="तीसरी मंज़िल पर 200 ईंटें लगीं", record=RECORD, turn_id=None, draft_id=None):
-        sarvam.script, sarvam.records = {"said": said}, [record]
+    def send(said=SAID, record=HEARD, turn_id=None, draft_id=None, again=None):
+        sarvam.script, sarvam.records = {"said": said}, [record, again or heard()]
         data = {"turn_id": turn_id or str(uuid4())} | ({"draft_id": draft_id} if draft_id else {})
         audio = {"audio": ("speech", b"sound", "audio/webm")}
         return client.post("/reports/drafts", data=data, files=audio)
@@ -44,18 +84,19 @@ def test_report_is_saved_only_after_the_check(client, db, speak):
     page = client.post(f"/reports/{draft_of(page)}").text
     [report] = saved(db)
     assert report.people == 5
-    assert "200 bricks were laid" in page
+    assert "Brick laying, Third floor, 200 bricks. Mason: 2, Helper: 3. No cement." in page and SAID in page
     assert "counts 5 people. The attendance register has 0" in page
 
 
 def test_speaking_again_corrects_the_same_draft(client, db, sarvam, speak):
     draft_id = draft_of(speak().text)
-    changed = RECORD | {"people": [{"trade_en": "Mason", "count": 4}]}
-    page = speak("राजमिस्त्री चार थे", changed, draft_id=draft_id).text
-    assert draft_of(page) == draft_id and "Mason: 4" in page
-    assert sarvam.said_to_extract == "तीसरी मंज़िल पर 200 ईंटें लगीं\nराजमिस्त्री चार थे"
+    page = speak("राजमिस्त्री चार थे", heard(people=[came("Mason", 4, "राजमिस्त्री चार थे")]), draft_id=draft_id).text
+    assert draft_of(page) == draft_id and "Mason: 4" in page and "200 bricks" in page and "Helper: 3" in page
+    assert sarvam.said_to_extract == "राजमिस्त्री चार थे"
     client.post(f"/reports/{draft_id}")
-    assert [report.people for report in saved(db)] == [4]
+    [report] = saved(db)
+    assert report.people == 7
+    assert report.record["summary"] == f"{SAID} राजमिस्त्री चार थे"
 
 
 def test_resent_recording_is_heard_once(sarvam, speak):
@@ -75,14 +116,14 @@ def test_silence_and_failure_save_nothing(db, sarvam, speak):
 
 
 def test_urgent_news_is_on_the_front_page(client, speak):
-    page = speak(record=RECORD | {"urgent_en": "Crane has stopped"}).text
+    page = speak(f"{SAID} क्रेन आज ठीक करो।", HEARD | {"urgent_en": "Repair the crane today", "urgent_said": "क्रेन आज ठीक करो"}).text
     client.post(f"/reports/{draft_of(page)}")
-    assert "Crane has stopped" in client.get("/").text
+    assert "Repair the crane today" in client.get("/").text
 
 
 def test_day_filter_and_export(client, speak):
     client.post(f"/reports/{draft_of(speak().text)}")
-    assert "200 bricks were laid" in client.get("/reports?day=2026-12-25").text
+    assert "Brick laying, Third floor, 200 bricks" in client.get("/reports?day=2026-12-25").text
     assert "No report was saved for this day" in client.get("/reports?day=2026-12-24").text
     text = client.get("/reports/export.csv").text
     assert "2026-12-25,Brick laying,Third floor,200,bricks,5,No cement" in text
@@ -106,3 +147,139 @@ def test_progress_of_an_older_day_is_found_among_many(client, db):
         )
     db.commit()
     assert "Wall 0" in client.get(f"/reports?day={day.date()}").text
+
+
+def test_a_line_that_nobody_said_is_not_shown(client, db, speak):
+    """What the model really wrote for these words: the work a second time as one day, the people as work, and a stop."""
+    invented = [
+        work("Brick laying", "", "Third floor", "तीसरी मंज़िल पर", 1, "day", ""), work("Masonry", "दो मिस्त्री और तीन हेल्पर आए", "Third floor", "", 2, "masons", "दो मिस्त्री"),
+        work("Plaster", "200 ईंटें लगीं", "Third floor", "तीसरी मंज़िल पर"), work("Painting", "पहली मंज़िल पर पेंट हुआ", "First floor", "पहली मंज़िल"),
+    ]
+    page = speak(record=heard([BRICKS, *invented], [*TEAM, came("Carpenter", 1, "एक बढ़ई")], [("No cement", "सीमेंट नहीं है"), ("Work has stopped", "काम रुका है")])).text
+    assert page.count("Brick laying") == 1 and "200 bricks" in page and "Mason: 2" in page and "Helper: 3" in page and "No cement" in page
+    for nobody_said in ("day", "Masonry", "Plaster", "Painting", "First floor", "Carpenter", "has stopped", "into no line"):
+        assert nobody_said not in page.split('class="grid', 1)[1]
+    client.post(f"/reports/{draft_of(page)}")
+    assert [line["work_en"] for line in saved(db)[0].record["work"]] == ["Brick laying"]
+
+
+@pytest.mark.parametrize(
+    ("said", "answer", "work_lines", "who", "stuck"),
+    [
+        (
+            "இன்று முதல் மாடியில் 200 செங்கல் வைத்தோம். மூன்று மேஸ்திரி வந்தார்கள். மணல் குறைவாக இருக்கிறது.",
+            heard(
+                [work("Brick work", "200 செங்கல் வைத்தோம்", "First floor", "முதல் மாடி", 200, "bricks", "200 செங்கல்"), work("Brick work", "மூன்று மேஸ்திரி வந்தார்கள்"), work("Wiring", "வயரிங் நடந்தது", "Third floor", "மூன்றாவது மாடியில்")],
+                [came("Mason", 3, "மூன்று மேஸ்திரி"), came("Helper", 4, "மூன்று மேஸ்திரி")], [("Sand is low", "மணல் குறைவாக இருக்கிறது"), ("Cement is low", "மணல் குறைவாக இருக்கிறது")],
+            ),
+            [("Brick work", "First floor", 200)], {"Mason": 3}, ["Sand is low", "மணல் குறைவாக இருக்கிறது"],
+        ),
+        (
+            "আজ দোতলায় প্লাস্টার হয়েছে। দুজন মিস্ত্রি আর ছয়জন হেল্পার এসেছিল।",
+            heard([work("Plaster", "দোতলায় প্লাস্টার হয়েছে", "Third floor", "দোতলায়", 1, "day", "আজ")], [came("Mason", 2, "দুজন মিস্ত্রি"), came("Helper", 6, "ছয়জন হেল্পার")]),
+            [("Plaster", "", 0)], {"Mason": 2, "Helper": 6}, [],
+        ),
+        (
+            "आज चौथ्या मजल्यावर विटांचं काम केलं, साडेचारशे विटा लागल्या. वाळू संपली आहे.",
+            heard([work("Brick work", "विटांचं काम केलं", "Fourth floor", "चौथ्या मजल्यावर", 450, "bricks", "साडेचारशे विटा")], blocked_by=[("Sand is running low", "वाळू संपली आहे")]),
+            [("Brick work", "Fourth floor", 450)], {}, ["वाळू संपली आहे"],
+        ),
+    ],
+)
+def test_only_what_has_its_words_stays_in_other_languages(said, answer, work_lines, who, stuck):
+    record = report_of(said, answer)
+    assert (lines(record), people(record), record["blocked_by_en"]) == (work_lines, who, stuck)
+
+
+def test_an_amount_goes_to_the_work_it_was_said_with():
+    said = "दूसरी मंज़िल पर गिलावा हुआ और नीचे फर्श लगा, 40 वर्ग मीटर"
+    record = report_of(said, heard([work("Plaster", "गिलावा हुआ", quantity=40, unit_en="square metres", quantity_said="40 वर्ग मीटर"), work("Flooring", "नीचे फर्श लगा")]))
+    assert lines(record) == [("Plaster", "", 0), ("Flooring", "", 40)]
+
+
+def test_a_floor_that_is_quoted_wrong_is_found_beside_the_work():
+    quoted = [work("Brick laying", "तीसरी मंज़िल पर 200 ईंटें लगीं", floor, "तिसरी मंजल") for floor in ("Third floor", "Second floor")]
+    assert [lines(report_of(SAID, heard([one])))[0][1] for one in quoted] == ["Third floor", ""]
+
+
+def test_what_is_missing_is_no_work():
+    said = f"{SAID} कल सुबह तक चाहिए"
+    answer = heard([BRICKS, work("Supplies", "सीमेंट नहीं है। कल सुबह तक चाहिए")], TEAM, [("No cement", "सीमेंट नहीं है")], ("Cement is needed by tomorrow", "कल सुबह तक चाहिए"))
+    assert lines(report_of(said, answer)) == [("Brick laying", "Third floor", 200)]
+
+
+def test_a_total_is_not_counted_again():
+    team = [came("People", 8, "eight people"), came("Plumber", 2, "two plumbers"), came("Helper", 6, "six helpers")]
+    assert people(report_of("Today eight people came, two plumbers and six helpers.", heard(people=team))) == {"Plumber": 2, "Helper": 6}
+
+
+def test_each_trade_has_the_number_next_to_it():
+    whole = "दो मिस्त्री और तीन हेल्पर आए"
+    assert people(report_of(SAID, heard(people=[came("Mason", 3, whole), came("Helper", 3, whole)]))) == {"Helper": 3}
+
+
+FIRST = "तीसरी मंज़िल पर ईंट का काम हुआ, तीन सौ ईंटें लगीं। छह मिस्त्री और चार हेल्पर आए।"
+FIRST_HEARD = heard(
+    [work("Brick work", "ईंट का काम हुआ", "Third floor", "तीसरी मंज़िल पर", 300, "bricks", "तीन सौ ईंटें लगीं")], [came("Mason", 6, "छह मिस्त्री"), came("Helper", 4, "चार हेल्पर")]
+)
+
+
+@pytest.mark.parametrize(
+    ("later", "answer", "work_lines", "who"),
+    [
+        # The model often finds nothing in such short words, so plain code looks as well.
+        ("नहीं, मिस्त्री छह नहीं, पाँच थे", heard(), [("Brick work", "Third floor", 300)], {"Mason": 5, "Helper": 4}),
+        ("ईंटें तीन सौ नहीं, ढाई सौ थीं", heard(), [("Brick work", "Third floor", 250)], {"Mason": 6, "Helper": 4}),
+        ("तीसरी नहीं, दूसरी मंज़िल पर", heard(), [("Brick work", "Second floor", 300)], {"Mason": 6, "Helper": 4}),
+        ("और एक इलेक्ट्रीशियन भी था", heard(people=[came("Electrician", 1, "एक इलेक्ट्रीशियन")]), [("Brick work", "Third floor", 300)], {"Mason": 6, "Helper": 4, "Electrician": 1}),
+        (
+            "पहली मंज़िल पर भी सौ ईंटें लगीं", heard([work("Brick work", "सौ ईंटें लगीं", "First floor", "पहली मंज़िल पर", 100, "bricks", "सौ ईंटें")]),
+            [("Brick work", "Third floor", 300), ("Brick work", "First floor", 100)], {"Mason": 6, "Helper": 4},
+        ),
+    ],
+)
+def test_later_words_put_one_line_right_and_leave_the_others(later, answer, work_lines, who):
+    record = report_of([FIRST, later], FIRST_HEARD, answer)
+    assert (lines(record), people(record), record["left_out"]) == (work_lines, who, [])
+
+
+def test_a_new_number_is_only_taken_for_the_old_one():
+    later = "मिस्त्री ने पाँच दरवाज़े लगाए"
+    record = report_of([FIRST, later], FIRST_HEARD, heard())
+    assert people(record) == {"Mason": 6, "Helper": 4} and record["left_out"] == [later]
+
+
+def test_what_stands_in_no_line_is_shown(speak):
+    page = speak(f"{SAID} लिफ्ट वाला आदमी आज नहीं आया।").text
+    assert "I put this into no line of the report" in page and ">लिफ्ट वाला आदमी आज नहीं आया</p>" in page
+    assert "into no line" not in speak().text
+
+
+def test_the_model_looks_a_second_time_at_what_it_read_over():
+    asked, answers = [], [heard([BRICKS]), heard(people=TEAM, blocked_by=[("No cement", "सीमेंट नहीं है")])]
+
+    def ask(words):
+        asked.append(words)
+        if not answers:
+            raise SarvamUnavailable("chat")
+        return DailyReportShape(**answers.pop(0))
+
+    record = read(ask, [SAID])
+    assert asked == [SAID, "दो मिस्त्री और तीन हेल्पर आए। सीमेंट नहीं है"]
+    assert (lines(record), people(record), record["blocked_by_en"]) == ([("Brick laying", "Third floor", 200)], {"Mason": 2, "Helper": 3}, ["No cement"])
+    answers.append(heard([BRICKS]))
+    assert lines(read(ask, [SAID])) == [("Brick laying", "Third floor", 200)]
+
+
+def test_the_ready_example_shows_only_what_its_words_say():
+    record = report_of(REPORT["said"], REPORT["record"])
+    assert (lines(record), people(record)) == ([("Brick work", "Third floor", 300)], {"Mason": 6, "Helper": 4})
+    assert record["blocked_by_en"] == ["Cement is running low"] and record["urgent_en"] == "Cement is needed by tomorrow morning"
+    assert record["summary"] == REPORT["said"] and record["left_out"] == []
+
+
+@pytest.mark.parametrize(
+    ("words", "number"), [("ढाई सौ", 250), ("साढ़े चार मीटर", 4.5), ("सवा दो सौ", 225), ("पौने दो सौ", 175), ("साडेचारशे", 450), ("2,500 bricks", 2500), ("ছয়জন", 6), ("eighteen metres", 18), ("ముగ్గురు", 3), ("two and a half", 2.5)]
+)
+def test_numbers_in_words(words, number):
+    assert number in numbers_said(words)

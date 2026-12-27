@@ -1,10 +1,12 @@
 """Plain talk: every turn is heard together with what the agent has just said. The scores are what the real models gave."""
 
+from datetime import timedelta
+
 import pytest
 from sqlmodel import select
 
 from app.languages import LANGUAGES, say, ways
-from app.models import Attendance, Call, Report, Review, Worker
+from app.models import Attendance, Call, Report, Review, Turn, Worker
 from app.site_words import SITE_WORDS, plain_yes, takes_back
 from tests.conftest import OTHER_PHONE, PIN, sign_in_as
 from tests.test_own_words import ADVANCE, FULL, known
@@ -94,7 +96,86 @@ def test_unclear_words_are_asked_about_once_then_offered_and_never_a_third_time(
     assert first["say"] == say(language, "unclear", said="aa bb") and first["status"] == "ask"
     assert second["say"] == say(language, "pass_on") and second["status"] == "ask"
     assert third["status"] != "ask" and "ee ff" not in third["say"]
-    assert last_call(db).noted == []
+    # Nothing is dropped in silence: the manager reads the words as they were said.
+    assert [(note["topic"], note["said"]) for note in last_call(db).noted] == [("message", ["aa bb", "cc dd", "ee ff"])]
+
+
+def test_an_unclear_sentence_is_kept_when_the_phone_hangs_up(tell, tool, db):
+    tell("वो नीचे वाला आदमी रोज़", **NO_MEANING)
+    tool("caller", interaction="next")
+    [held] = rows(db, Review)
+    assert held.topic == "message" and held.draft["said"] == ["वो नीचे वाला आदमी रोज़"]
+
+
+OVERTIME = "आज आधा दिन किया, और ओवरटाइम का पैसा नहीं मिला"
+UNPAID = {"title_en": "Overtime unpaid", "summary_en": "The overtime money has not come.", "read_back": "ओवरटाइम का पैसा नहीं मिला"}
+HALF = FULL | {"part": "half"}
+
+
+def test_what_went_wrong_is_noted_when_the_sentence_was_taken_for_one_thing_only(tell, db):
+    """The day of work was noted and the unpaid money beside it was passed over."""
+    told = tell(OVERTIME, HALF, UNPAID, topic="attendance", trouble=0.9)
+    assert told["status"] == "done" and "ओवरटाइम का पैसा नहीं मिला" in told["say"]
+    assert [note["topic"] for note in last_call(db).noted] == ["attendance", "wish"]
+
+
+@pytest.mark.parametrize("more", [DONE, {"turn": {"wait": 0.9}}, {"my_records": 0.95}, {"wages": 0.95}, {"now": {"safe": 0.97}}, {"finished": 0.95}])
+def test_what_went_wrong_is_never_answered_without_a_note(tell, db, more):
+    """Taken for the end of the call, for a question or for all is well, the complaint still reaches the manager."""
+    records = [{"what": "everything", "day": "today"}] if "my_records" in more else []
+    tell("नहीं, पीने का पानी नहीं है", *records, UNPAID, trouble=0.9, **more)
+    assert "wish" in [note["topic"] for note in last_call(db).noted]
+
+
+def test_a_complaint_that_was_only_answered_is_still_kept(tell, db):
+    """"My money was stolen" was taken for an advance from before, and only the sum of the pay was told."""
+    old = {"wants_money_now": False, "amount_rupees": 0, "summary": "पैसा", "summary_en": "money"}
+    tell("मेरे पैसे चोरी हो गए कमरे से", old, topic="advance", trouble=0.97)
+    assert [note["said"] for note in last_call(db).noted] == [["मेरे पैसे चोरी हो गए कमरे से"]]
+
+
+@pytest.mark.parametrize(("for_other", "asks_whose"), [(0.1, False), (0.9, True)])
+def test_the_leave_for_a_sick_child_is_their_own(tell, db, for_other, asks_whose):
+    said = "पोरगं आजारी आहे, उद्या येणार नाही"
+    tell(said, topic="leave", for_other=for_other, parts=[("leave", said, True)])
+    assert (last_call(db).state == "whose") is asks_whose
+
+
+def test_a_question_that_gets_the_same_words_again_comes_to_an_end(tell, db):
+    said, nobody = "कमला का पूरा दिन", {"name": "कमला", "name_en": "Kamla", "site": "", "employee_id": ""}
+    asked = tell(said, nobody, topic="attendance", for_other=0.9)
+    assert tell(said, nobody) == asked and last_call(db).misses == 1, "an answer that got lost is only sent again"
+    for _ in range(2):
+        for turn in db.exec(select(Turn)):
+            turn.started_at -= timedelta(minutes=1)
+        db.commit()
+        tell(said, nobody)
+    assert last_call(db).state != "whose" and [note["topic"] for note in last_call(db).noted] == ["message"]
+
+
+@pytest.mark.parametrize(("trouble", "kept"), [(0.56, ["attendance"]), (0.97, ["attendance", "wish"])])
+def test_a_day_with_overtime_is_no_complaint(tell, db, trouble, kept):
+    said = "आज पूरा दिन, दो घंटे ओवरटाइम"
+    tell(said, FULL, *([WISH] if len(kept) > 1 else []), topic="attendance", trouble=trouble)
+    assert [note["topic"] for note in last_call(db).noted] == kept
+
+
+def test_let_it_be_after_anything_else_takes_nothing_out(tell, db):
+    tell("आज पूरा दिन काम किया", FULL, topic="attendance")
+    asked = tell("अं... वो अपना... जाने दो", does={"removes": 0.7}, turn={"nothing_more": 0.7})
+    assert asked["status"] == "confirm" and [note["topic"] for note in last_call(db).noted] == ["attendance"]
+    assert tell("वो हटा दो", does={"removes": 0.95})["status"] == "done" and last_call(db).noted == []
+
+
+def test_what_went_wrong_is_noted_once(tell, db):
+    tell(RAISE, WISH, wish=0.96, trouble=0.9)
+    assert [note["topic"] for note in last_call(db).noted] == ["wish"]
+
+
+def test_unclear_words_beside_a_danger_are_asked_about_after_it(tell, db):
+    said = "रेलिंग टूटी है और वो ऊपर वाला सामान उधर"
+    tell(said, danger=0.95, safety=0.95, parts=[("safety", "रेलिंग टूटी है"), ("not_clear", "वो ऊपर वाला सामान उधर")])
+    assert "वो ऊपर वाला सामान उधर" in tell("हाँ")["say"]
 
 
 def test_unclear_words_are_not_kept_when_the_phone_hangs_up(tell, tool, db):

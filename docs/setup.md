@@ -3,7 +3,7 @@
 ## What you need
 
 - [uv](https://docs.astral.sh/uv/). It installs the right Python for you.
-- A Sarvam API key, to hear and speak. Everything else works without one.
+- A Sarvam API key, to hear and speak and to understand free words. The ready sentences and all pages work without one.
 
 ## Look around first
 
@@ -11,7 +11,11 @@
 uv run python -m app.demo
 ```
 
-Open http://localhost:8010 and choose the worker's side or the manager's screen. There is no sign in. It uses its own database, which is thrown away when you stop it. Ready sentences work even without a key.
+Open http://localhost:8010 and choose the worker's side or the manager's screen. There is no sign in. It uses its own database, which is thrown away when you stop it. The ready sentences work even without a key, but without sound.
+
+- **With a key:** write `SARVAM_API_KEY=<YOUR_KEY>` into a file named `.env` in the main folder and start the demo again.
+- **Ask Site Khabar** needs the key and one more command, see [Switch it on](helper.md#switch-it-on).
+- **If the port is taken:** `uv run python -m app.demo 8011` uses another one.
 
 The demo has two sample sites and six weeks of records that end today, with an example of every state in the app. Its calls were played through the real agent, so the answers in the call log are the ones the app gives.
 
@@ -33,11 +37,15 @@ It runs on http://localhost:8030 and can be put behind an HTTPS address.
 
 ```sh
 cp .env.example .env
-uv sync
+```
+
+Open `.env` and fill in `CONSOLE_PASSWORD` with at least 12 characters. Without it nobody can sign in. Everything else can wait. Then start the app:
+
+```sh
 uv run uvicorn app.main:app
 ```
 
-Fill in `.env` before starting. Then open http://localhost:8000 and sign in. The app starts with eight sample workers. Your records are kept in `site_khabar.db`, next to the code.
+Open http://localhost:8000 and sign in with that password. If the port is taken, add `--port 8001`. After a change in `.env`, start the app again. The app starts with eight sample workers. Your records are kept in `site_khabar.db`, next to the code.
 
 | Setting | Needed for | Notes |
 | --- | --- | --- |
@@ -63,7 +71,7 @@ A phone agent needs the app at an HTTPS address that Sarvam can reach. The micro
 
 ## A sample week
 
-To fill an empty database with a week of records:
+To fill your own site with a week of records, as long as it has no attendance yet:
 
 ```sh
 uv run python -m app.sample_week
@@ -121,7 +129,7 @@ Run one copy of the app for one database.
 
 ## With Docker
 
-`compose.yaml` runs the phone line app and the [public demo](#a-demo-for-strangers) on any machine with Docker Compose. Fill in `.env` first, then:
+`compose.yaml` runs the phone line app and the [public demo](#a-demo-for-strangers) on any machine with Docker Compose. Make `.env` first, as for [your own site](#your-own-site). Then:
 
 ```sh
 docker compose up -d --build
@@ -132,9 +140,13 @@ docker compose ps
 | --- | --- | --- |
 | Address on the machine | `http://127.0.0.1:8020` | `http://127.0.0.1:8030` |
 | Settings | Everything in `.env` | Only `DEMO_SARVAM_API_KEY` and the clock |
+| Ask Site Khabar | On with `COWORK_AGENT_ID` | Off |
 | Kept | Records, and a copy for each of the last seven days | Only what it spent today |
 | Most memory | 1 GB | 1.5 GB |
 
+- The first build takes a few minutes. After that both show `healthy` within a minute or two.
+- If 8020 or 8030 is taken, change that number under `ports` in `compose.yaml`.
+- `docker compose down` stops both and keeps the records.
 - They share no network, no records and no settings. Neither runs as root or can change its own files.
 - Both start again by themselves after a crash or a restart, as long as Docker starts with the machine.
 - They listen on the machine itself only. Put a program in front that gives an HTTPS address and passes on the visitor's address in `X-Forwarded-For`. Give each its own address or port, not a path.
@@ -182,13 +194,19 @@ Without that setting, stop the app and copy `site_khabar.db`. A database made by
 uv run pytest
 ```
 
+This can take half an hour. Four at a time are faster:
+
+```sh
+uv run --with pytest-xdist pytest -n 4
+```
+
 How much of the app the tests reach, 96 percent of the lines and branches on 26 December 2026:
 
 ```sh
 uv run --with pytest-cov pytest --cov=app --cov-branch
 ```
 
-There are more than 1,800. They use faked Sarvam calls, so they need no key and cost nothing. The ones for phone screens open the pages in Chrome, and are left out if Chrome is not installed. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
+There are more than 3,300 automated tests. They use a stand-in for Sarvam, so they need no key and cost nothing. The ones for phone screens open the pages in Chrome, and are left out if Chrome is not installed. They also fail if a real looking phone number, a tunnel address or a secret is about to be committed.
 
 ## Change the words
 
@@ -197,7 +215,7 @@ There are more than 1,800. They use faked Sarvam calls, so they need no key and 
 
 ## Changing the look
 
-After changing templates or styles:
+This needs [Node.js](https://nodejs.org). After changing templates or styles:
 
 ```sh
 npm install

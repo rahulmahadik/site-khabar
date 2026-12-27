@@ -29,7 +29,7 @@ DANGER_QUESTION = {
 }
 HURT_QUESTION = {
     "type": "noul",
-    "instructions": "Does the worker say that a person is hurt or trapped right now, or that something is on fire right now? "
+    "instructions": "Does the worker say that a person has just fallen, is hurt or trapped right now, or that something is on fire right now? "
     "It is false if someone only could get hurt.",
 }
 NOW_QUESTION = {
@@ -81,7 +81,10 @@ class DangerTalk:
 
     def danger_heard(self) -> str:
         """What is said right after a danger: the question, or advice for a caller who is not an approved worker."""
-        return self.ask_about_danger() if self.call.danger else self.say("danger_to_check")
+        if self.call.danger:
+            return self.ask_about_danger()
+        alert = self.session.exec(select(Alert).where(Alert.turn_id == self.turn.id)).first()
+        return self.say("hurt_to_check" if alert and alert.hurt else "danger_to_check")
 
     def alert(self, words: str = "", hurt: bool = False) -> None:
         words = words or self.turn.said
@@ -101,7 +104,7 @@ class DangerTalk:
         if not new:
             return
         if not self.turn.alerted:
-            self.alert(hurt=sounds_hurt(None, self.turn.said))
+            self.alert(hurt=sounds_hurt(self.heard, self.turn.said))
         alert = self.session.exec(select(Alert).where(Alert.turn_id == self.turn.id)).one()
         alert.said = ", ".join(new)
         self.session.add(alert)
@@ -117,7 +120,15 @@ class DangerTalk:
         if danger["hurt"] and not again:
             text = f"{self.say('safe_place')} {text}"
         self.call.danger = danger | {"question": text}
-        return text
+        return f"{self.say_112()} {text}".strip()
+
+    def say_112(self) -> str:
+        """Once for each accident, as soon as it is heard. The agent calls no help itself, and never says that it did."""
+        danger = self.call.danger
+        if not danger["hurt"] or danger.get("said_112"):
+            return ""
+        self.call.danger = danger | {"said_112": True}
+        return self.say("call_112")
 
     @property
     def asked_alert(self) -> Alert:
@@ -178,11 +189,13 @@ class DangerTalk:
         return self.after_danger("danger_not_confirmed")
 
     def after_danger(self, line: str) -> str:
+        # Someone can say only with the answer that a person is hurt.
+        call_112 = "" if line == "danger_taken_back" else self.say_112()
         self.call.danger = None
         # The answer is written before a model is asked about the rest of the sentence.
         self.session.add(self.call)
         self.session.commit()
-        return f"{self.say(line)} {self.go_on_after_danger()}".strip()
+        return f"{call_112} {self.say(line)} {self.go_on_after_danger()}".strip()
 
     def told_before(self, words: str) -> bool:
         """The phone agent can pass on one danger twice, with two tools. The console then keeps one report."""

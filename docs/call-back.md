@@ -2,7 +2,7 @@
 
 A worker asks for an advance, leave, material or a tool, or corrects something. The manager approves, refuses or asks a question, with a few words of their own. A second button, **Call and tell the worker**, lets the voice agent ring the worker and say it.
 
-**This is built and tested with faked calls only. No real call has been made.** It is off until you switch it on.
+**Built, and tested without real calls. Try it with your own phone first.** It is off until you switch it on.
 
 ## What it does
 

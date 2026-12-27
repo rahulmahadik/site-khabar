@@ -12,7 +12,7 @@ from app import call_back, callers, hours, identity, own_records, pins, records,
 from app import parts as parts_of
 from app.about_line import SAFETY_QUESTION, TOUR_QUESTION
 from app.danger_talk import DANGER_QUESTIONS, DangerTalk, is_danger, is_no_danger, sounds_hurt
-from app.from_outside import FromOutside, ask_who
+from app.from_outside import FromOutside, are_alike, ask_who
 from app.languages import (
     DEFAULT,
     NAMES,
@@ -63,6 +63,7 @@ from app.noting import (
 from app.repeats import same_problem, text_of
 from app.sarvam import Heard, Sarvam, SarvamUnavailable
 from app.site_words import (
+    A_SENTENCE,
     amounts_in,
     asks_about_pay,
     count_said,
@@ -99,6 +100,8 @@ from app.topics import (
 )
 
 MAYBE, UNLIKELY = 0.4, 0.25
+# One note too many for the manager is better than a complaint that nobody reads.
+WENT_WRONG, BESIDE_A_DAY = 0.5, 0.7
 STALE_TURN = timedelta(minutes=2)
 
 WHOSE_QUESTION = REPLY_QUESTION | {
@@ -113,6 +116,18 @@ ASKS_QUESTION = {
     "instructions": "Does the worker ask something that only a person at the site can know, such as when material comes, who is "
     "on leave or where to work? It is false for a question about their own records, pay or today's task, about this phone "
     "line, and for a request.",
+}
+TROUBLE_QUESTION = {
+    "type": "noul",
+    "instructions": "Is there anything in these words, also in only a part of them, that went wrong for the worker or others and that a "
+    "manager should hear: somebody who abuses, threatens or hits them, pay or overtime money that did not come, something stolen or "
+    "missing, an illness, bad food, no water or power, or a dirty or broken room or toilet? It is false for a plain question about "
+    "their pay, for a normal request, for news about the work, and if all is well.",
+}
+WRONGED_QUESTION = {
+    "type": "noul",
+    "instructions": "Does the worker say that somebody did something to them against their will or behind their back, such as keeping "
+    "back their papers or belongings, taking their name off a list, sending them away, or cheating them?",
 }
 FOR_OTHER_QUESTION = {
     "type": "noul",
@@ -131,6 +146,8 @@ MORE_QUESTION = {
     "type": "noul",
     "instructions": "The line has just said what it can do and offered to tell more. Does the caller want to hear more?",
 }
+# With one of these a person reads what went wrong. Any other note, such as a day of work, does not tell it.
+READ_BY_A_PERSON = ("wish", "message", "work_update", "tools", "material", "leave", "advance", "cancel")
 # These are answered at once, and there is nothing to save.
 ANSWERED = ("todays_work", "help", "my_records")
 CANCEL_QUESTION = {
@@ -144,7 +161,7 @@ def topic_questions() -> dict:
         topic: {"type": "noul", "instructions": f"Is this true of the worker: {meaning}?"}
         for topic, meaning in TOPICS.items()
     }
-    return questions | {"for_other": FOR_OTHER_QUESTION, "asks": ASKS_QUESTION}
+    return questions | {"for_other": FOR_OTHER_QUESTION, "asks": ASKS_QUESTION, "trouble": TROUBLE_QUESTION, "wronged": WRONGED_QUESTION}
 
 
 def as_waiting(draft: dict, tries: int = 0) -> dict:
@@ -365,7 +382,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
         self.today = now.date()
         self.refused = ""
         self.begin_notes()
-        self.not_sorted, self.no_danger = None, ""
+        self.not_sorted, self.no_danger, self.trouble = None, "", ""
         self.corrected = self.heard = None
         self.worker = session.get(Worker, call.worker_id) if call.worker_id else None
 
@@ -437,7 +454,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
         """The talk stands where it stood. What was told in the same breath is taken now."""
         if self.call.state == "listening":
             try:
-                return self.go_through()
+                return self.go_on() if self.guest["said"] else self.go_through()
             except SarvamUnavailable:
                 self.session.rollback()
                 return self.tell()
@@ -511,6 +528,10 @@ class Conversation(Notes, DangerTalk, FromOutside):
             state["phone_line_asked"] = asked
         answers = self.sarvam.decide(state, DANGER_QUESTIONS | questions)
         self.no_danger = max(answers["now"], key=answers["now"].get) if is_no_danger(answers) else ""
+        # A full day with overtime can sound a little like pay that did not come.
+        enough = BESIDE_A_DAY if answers.get("attendance", 0) >= SURE else WENT_WRONG
+        wrong = max(answers.get("trouble", 0), answers.get("wronged", 0))
+        self.trouble = self.turn.said if wrong >= enough else ""
         if is_danger(answers):
             self.hear_danger(answers)
         return answers
@@ -603,9 +624,47 @@ class Conversation(Notes, DangerTalk, FromOutside):
 
     def go_on(self) -> str:
         """The phone agent goes on by itself, because it may already have heard the report."""
+        if earlier := self.guest["said"]:
+            self.remember(said=[])
+            self.take_up(earlier)
         if self.call.danger or self.call.waiting:
-            return self.go_through()
+            hello, self.answers, self.settled = self.answers, [], ""
+            noted = self.go_through()
+            return " ".join([*hello, noted]) if noted else ""
         return " ".join([*self.answers, *([] if self.call.source == "phone" else [self.say("ask_topic")])])
+
+    def take_up(self, sentences: list[str]) -> None:
+        """What they told before the line knew them was only waiting for that."""
+        earlier, before = " ".join(sentences), " ".join(words for words in sentences if words != self.turn.said)
+        said, self.turn.said = self.turn.said, earlier
+        try:
+            answers = self.ask_or_guess(topic_questions())
+            if answers is None:
+                self.put_in_line("message", earlier)
+                return
+            self.heard = answers
+            # "I came to work today" of somebody who is new only tells that they are new.
+            passed = ("safety", "help", *(("attendance",) if self.guest["is"] == "new" else ()))
+            found = [topic for topic in self.topics_in(answers) if topic not in passed]
+            if found or self.trouble:
+                self.take_parts(found, answers["for_other"] >= LIKELY, sure=[topic for topic in found if answers[topic] >= SURE])
+                # Next to the report stands who they are, and that is known now.
+                self.call.waiting = [item for item in self.call.waiting if item["topic"] not in (parts_of.NOT_CLEAR, *passed)]
+            if self.call.waiting or self.turn.alerted:
+                return
+            if answers["asks"] >= LIKELY:
+                self.put_in_line("message", earlier)
+            elif len(before.split()) >= A_SENTENCE and not self.gave_their_name():
+                self.put_in_line(parts_of.NOT_CLEAR, before)
+        finally:
+            self.turn.said = said
+
+    def gave_their_name(self) -> bool:
+        """A name that is not the one of the worker behind the ID may never have been said."""
+        return are_alike(parts_of.words_of(f"{self.guest['name']} {self.guest['name_en']}"), parts_of.words_of(self.worker.name))
+
+    def put_in_line(self, topic: str, said: str) -> None:
+        self.call.waiting = [*self.call.waiting, {"topic": topic, "said": said, "danger": False, "about": None}]
 
     def sign_up(self, name: str, site: str) -> str:
         self.worker = Worker(name=name, stated_site=site, phone=self.call.phone, language=self.call.language, verified=False)
@@ -724,7 +783,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
 
     def hear_short_answer(self, answers: dict) -> str:
         """Words that only answer what the agent has just said, or hold the talk. Nothing in them is a report."""
-        if self.turn.alerted or self.call.danger:
+        if self.turn.alerted or self.call.danger or self.trouble:
             return ""
         kind, sure = self.turn_is(answers), max(answers[topic] for topic in TOPICS)
         if kind == "again":
@@ -764,8 +823,8 @@ class Conversation(Notes, DangerTalk, FromOutside):
             self.separate = True
         does = "" if does == "changes" else does
         else_told = any(answers[topic] >= MAYBE for topic in TOPICS if topic != "safety")
-        if self.no_danger == "safe" and not does and not else_told and not self.is_all(answers):
-            # "There is no danger, all is well" is good to hear, and nothing to note. What may be a request is never dropped.
+        if self.no_danger == "safe" and answers["now"]["safe"] >= LIKELY and not (does or else_told or self.trouble or self.is_all(answers)):
+            # "There is no danger, all is well" is good to hear, and nothing to note. What may be a request or a complaint is never dropped.
             self.answers.append(f"{self.okay()},")
             return self.tell().rstrip(",")
         self.take_found(answers)
@@ -790,15 +849,17 @@ class Conversation(Notes, DangerTalk, FromOutside):
         return self.ask_what_it_is([self.turn.said])
 
     def ask_what_it_is(self, words: list[str], question: str = "unclear") -> str:
-        """One short question about what was heard. The second time the line offers to pass the words on, and it never
-        asks a third time. Unclear words are kept only after a yes to that."""
+        """One short question about what was heard. The second time the line offers to pass the words on. It never
+        asks a third time: then the manager gets the words as they were said."""
         self.refused = "unclear"
         heard = shorten(", ".join(word.strip(" .।,?!") for word in words), 120, placeholder="")
         asked = self.once(question, said=heard)
         offered = "" if asked else self.once("pass_on")
         self.clear()
         if not (asked or offered):
-            self.refused = ""
+            if len(set(" ".join(words).split())) > 1:
+                self.refused = ""
+                self.note_words(words)
             return self.tell()
         self.call.draft = {"id": new_id(), "topic": "message", "said": words, "danger": False, "about": None, "offered": bool(offered)}
         self.call.state, self.call.misses = "clarifying", 1
@@ -806,7 +867,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
 
     def take_found(self, answers: dict, asked: dict | None = None) -> list[str]:
         found = self.topics_in(answers)
-        if found or (answers["finished"] < SURE and answers["asks"] < LIKELY):
+        if found or self.trouble or (answers["finished"] < SURE and answers["asks"] < LIKELY):
             sure = [topic for topic in found if answers[topic] >= SURE]
             self.take_parts(found, answers["for_other"] >= LIKELY, asked, sure)
         return found
@@ -856,12 +917,19 @@ class Conversation(Notes, DangerTalk, FromOutside):
         stories = [{"topic": no_danger, "said": words, "danger": False, "about": None} for words in dangers if self.no_danger]
         if dangers and not stories:
             self.alert_about(dangers)
+        if self.heard and self.heard.get("for_other", 0) < UNLIKELY:
+            # "My child is ill" is about somebody else, but the leave is their own.
+            parts = [part.model_copy(update={"for_other": part.for_other and bool(digit_runs(part.words))}) for part in parts]
         for_other = for_other and not any(part.for_other for part in parts)
         rest = [part for part in parts if part.topic in TOPICS and part.topic != "safety"]
         # Taking something back comes before anything new.
         rest.sort(key=lambda part: part.topic != "cancel")
         # Something that was not understood is only worth a question next to something that was.
-        unclear = [part for part in parts if part.topic == parts_of.NOT_CLEAR] if rest or asked else []
+        unclear = [part for part in parts if part.topic == parts_of.NOT_CLEAR] if rest or asked or dangers else []
+        if self.trouble and not dangers and not any(part.topic in READ_BY_A_PERSON for part in rest):
+            # What went wrong got no place of its own, so the manager reads the whole sentence.
+            rest.append(parts_of.PartShape(words=self.turn.said, topic="wish", for_other=False))
+            heard, unclear = [*heard, "wish"], []
         new = [{"topic": part.topic, "said": part.words, "danger": False, "about": None} for part in [*rest, *unclear]]
         for item, part in zip(new, rest, strict=False):
             if part.topic != "cancel" and (part.for_other or for_other or self.call.speaks_for):
@@ -918,6 +986,10 @@ class Conversation(Notes, DangerTalk, FromOutside):
             asked = self.fill(first["topic"], [first["said"]], new_id(), first["danger"], first["about"], shapes.get(id(first)))
             if asked:
                 return self.tell(asked)
+        told = [note["topic"] for note in (*self.new, *self.changed, *self.same)]
+        if self.trouble and not self.turn.alerted and not any(topic in (*READ_BY_A_PERSON, "wages") for topic in told):
+            # "My money was stolen" was only answered, with the sum of the pay.
+            self.note_words([self.trouble])
         return self.tell()
 
     def fill(self, topic: str, said: list[str], draft_id: str, danger: bool, about: int | None, shape=None) -> str:
@@ -944,7 +1016,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
             shape = self.sarvam.extract(
                 instructions(topic, self.language_name()), in_order(said), SHAPES[topic]
             )
-        if topic == "wish" and not shape.summary_en.strip() and ((self.heard or {}).get("wish", 0) < LIKELY or self.asked_what_it_was):
+        if topic == "wish" and not self.trouble and not shape.summary_en.strip() and ((self.heard or {}).get("wish", 0) < LIKELY or self.asked_what_it_was):
             # Only one of two models took it for a wish, or anything sounds like one after "shall I tell the manager?".
             # A sure one goes on in their own words.
             self.clear()
@@ -1561,7 +1633,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
             return self.go_through()
         # An answer to "what shall I cancel?" names a topic without being about it.
         new = [topic for topic in TOPICS if answers[topic] >= SURE and topic not in ("cancel", "correction")]
-        if new and draft["topic"] != "cancel" and answers[draft["topic"]] < LIKELY:
+        if (new or self.trouble) and draft["topic"] != "cancel" and answers[draft["topic"]] < LIKELY:
             self.take_found(answers, asked=draft)
             self.call.waiting = [*self.call.waiting, as_waiting(draft, tries)]
             self.clear()
@@ -1572,7 +1644,7 @@ class Conversation(Notes, DangerTalk, FromOutside):
     def hear_what_it_was(self, answers: dict, kind: str) -> str:
         """The answer to "what shall I note about it?", or to the offer to pass the words on."""
         draft = self.call.draft
-        if self.topics_in(answers) and kind != "no_meaning":
+        if self.trouble or (self.topics_in(answers) and kind != "no_meaning"):
             self.asked_what_it_was = True
             self.clear()
             self.take_found(answers)

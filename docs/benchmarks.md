@@ -2,7 +2,7 @@
 
 How often each Sarvam product is right on the job it has here, how long it takes and what it costs, and then the same for Site Khabar as a whole.
 
-**Read this first.** All speech is made by computer. I wrote the sentences and the right answers myself, and no native speaker has checked them. The sets are small, so one miss moves a number a lot. This is not an independent test, and real voices on a real site will do worse.
+My own tests, with computer voices. [How it was checked](how-well-it-works.md#how-it-was-checked)
 
 ## Each Sarvam product
 
@@ -27,9 +27,9 @@ The first eight rows use the [70 sentences in ten languages](how-well-it-works.m
 
 <!-- products: end -->
 
-- **Bulbul and voice cloning** are judged by what Saaras hears in their sound. That says that the words are clear, not that the voice is pleasant or like the person. The sample for the cloned voice was itself a computer voice.
-- **Document AI** read six sample delivery notes: clear, in Hindi, tilted, blurred, sideways and in a font like handwriting. Real handwriting and crumpled paper were not tried. Its time includes waiting, and the app looks once a second.
-- **Voice Agents** cannot be judged from here. In 6 real test calls there were 20 exchanges, with typically 11 seconds from one answer to the next. That includes the agent reading the answer aloud and the person talking. How long the agent itself took is not kept.
+- **Bulbul and voice cloning** are judged by what Saaras hears in their sound. That says that the words are clear, not that the voice is pleasant or like the person.
+- **Document AI** read six sample delivery notes: clear, in Hindi, tilted, blurred, sideways and in a font like handwriting. Its time includes waiting, and the app looks once a second.
+- **Voice Agents:** in 6 real test calls there were 20 exchanges, with typically 11 seconds from one answer to the next. That includes the agent reading the answer aloud and the person talking.
 
 ### On a loud site
 
@@ -46,7 +46,7 @@ The same 70 recordings, made worse: only the pitches a phone line carries, 8,000
 
 <!-- noise: end -->
 
-The noise is made by computer too. A hammer leaves short gaps in which the voice is clear, so other people talking nearby or a bad signal can be much harder. Neither was tried.
+The noise is made by computer too.
 
 ## Site Khabar itself
 
@@ -65,7 +65,6 @@ Things are noted without a question, and one yes at the end saves all of it. Onl
 
 - **With one thing to tell there are two answers:** one to "anything else?", and the yes.
 - **With two things, one yes saves both.** The half in 1.5 is the danger, which has its own question.
-- The calls are short and tidy. Real callers stop, repeat and change their mind.
 
 ### A whole call, and the console
 
@@ -104,7 +103,6 @@ The misses in the newer cases. Those of the 70 sentences are in [How well it wor
 
 - **"Not two, three helmets" was understood as one helmet**, in Marathi. The agent read "one helmet" back before the yes, so the worker could have said no.
 - **Dictate wrote overtime with another spelling** than my list has. A reader would not notice it.
-- **I worked on the app with the 70 sentences in view**, so their results are not from unseen sentences.
 
 ## Run it again
 

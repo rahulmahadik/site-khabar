@@ -1,14 +1,15 @@
-"""Buyers who ask for a flat. Every project and buyer here is a sample, and nobody is called."""
+"""Enquiries of buyers about a flat. Every project and buyer here is a sample, and nobody is called."""
 
 import re
 from datetime import date, timedelta
+from html import unescape
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from sqlmodel import select
 
-from app import old_records, sales_partner, sales_review, sales_talk
+from app import old_records, sales_partner, sales_review, sales_talk, samples
 from app.languages import LANGUAGES
 from app.models import Ad, BuyerReview, Campaign, Change, Enquiry, Paper, Partner, SalesProject, SalesTalk, Site
 from app.sample_numbers import ONLY_SAMPLES
@@ -89,7 +90,7 @@ def test_one_question_at_a_time(talk):
 @pytest.mark.parametrize(
     ("asks", "expected"),
     [
-        ({"asks_price": True, "price_of": 2}, "2 BHK का दाम 62 लाख रुपये से शुरू है"), ({"asks_price": True}, "1 BHK का दाम 38 लाख रुपये से शुरू है"),
+        ({"asks_price": True}, "1 BHK का दाम 38 लाख रुपये से शुरू है"),
         ({"asks_price": True, "price_of": 4}, "मेरी सूची में 4 BHK नहीं है"), ({"asks_which_flats": True}, "हमारे पास 1 BHK, 2 BHK हैं"),
         ({"asks_possession": True}, "मार्च 2028"), ({"asks_rera": True}, "SAMPLE-0001"), ({"asks_place": True}, "Sample Nagar"),
         ({"asks_better_price": True}, "वादा नहीं कर सकती"), ({"asks_something_else": True}, "यह मुझे नहीं पता"),
@@ -159,8 +160,36 @@ def test_a_sum_nobody_said_is_not_taken(talk):
 
 
 def test_what_is_not_clear_is_asked_once_more_and_then_left(talk):
-    assert line("not_clear") in talk("अरे सुनो").text
+    assert "हमारे पास 1 BHK, 2 BHK हैं" in talk("अरे सुनो").text
     assert line("budget") in talk("अरे सुनो").text
+    assert line("not_clear") in talk("अरे सुनो").text
+
+
+def test_a_yes_to_a_question_is_heard_and_the_question_comes_again(talk):
+    talk("2 BHK", bedrooms=2)
+    talk("60 लाख", budget_rupees=6000000)
+    page = talk("हाँ").text
+    assert line("go_ahead") in page and line("area") in page and line("not_clear") not in page
+    assert line("day") in talk("हाँ").text
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_buyer_can_do_the_whole_talk_with_ready_sentences(talk, client, db, language):
+    talk.again(language=language)
+    first = client.get(talk.path).text
+    everything, price = samples.BUYER
+    assert everything["words"][language] in unescape(first) and price["words"][language] in unescape(first)
+    assert samples.buyer_saying(everything["words"][language])["record"]["bedrooms"] == 2
+    page = unescape(talk(everything["words"][language], **everything["record"]).text)
+    assert everything["words"][language] not in page.partition('id="samples"')[2] and samples.SAYINGS["yes"]["words"][language] in page.partition('id="samples"')[2]
+    talk(samples.SAYINGS["yes"]["words"][language], right="yes")
+    assert rows(db, Enquiry)[0].budget_paise == 650_000_000
+
+
+def test_who_asks_the_price_of_a_flat_is_not_asked_for_the_flat_again(talk, db):
+    page = talk("2 BHK कितने का है", asks_price=True, price_of=2).text
+    assert "62 लाख रुपये" in page and line("budget") in page and line("flat") not in page
+    assert rows(db, SalesTalk)[0].noted["flat"] == 2
 
 
 def test_the_same_turn_sent_twice_counts_once(talk, db):

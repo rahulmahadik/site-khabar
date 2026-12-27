@@ -1,4 +1,4 @@
-"""The words of the app on a phone, in every language of the phone line, so that both say the same.
+"""The words of the app on a phone, in ten Indian languages and English, so that it says the same as the phone line.
 
 uv run python -m app.app_words writes mobile/assets/words.json again.
 """

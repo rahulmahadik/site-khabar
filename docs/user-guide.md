@@ -66,7 +66,7 @@ Choose **Ask** on Today, or open **Help**. Type or speak a question in any of th
 - Is there enough cement?
 - How do I add a worker?
 
-It looks into the records or the guides and answers in the language of the question. Under each answer stands what it looked at, with a link. It cannot change, approve, order or call. It tells you the page where you can.
+It looks into the records or the guides and answers in the language of the question. Under each answer stands what it looked at, with a link. Look at the page named under the answer before you act. It cannot change, approve, order or call. It tells you the page where you can.
 
 It is not given the names of your workers, so for "who" it gives the number, and the app adds the names from your own records below.
 
@@ -90,11 +90,11 @@ This works in the demo only. It has sample suppliers and demo calls, and no phon
 
 **Play this supplier yourself** lets you answer the call in your own words.
 
-### Answer people who want a flat
+### Answer enquiries from buyers
 
 To see what a buyer hears, open **Sales** and press **Talk as a buyer**.
 
-Each line there is someone who asked for a flat: which one, the budget, and when they want to come. Open it, call them and press **Called**. A question the agent could not answer stands there too. More in [Sales](sales.md).
+Each line there is an enquiry: the buyer, the flat, the budget and the preferred site visit. Open it, call them and press **Called**. A question the agent could not answer stands there too. More in [Sales](sales.md).
 
 ### Check wages
 
@@ -112,7 +112,7 @@ Open **Workers** and choose **Add worker**. Type the name, the phone number, the
 
 Workers can also register by calling. A worker who registered by voice is **Waiting for approval**. Until the manager chooses **Approve**, everything they tell goes to **To check** and counts nowhere. **Refuse** takes them off the list.
 
-**Phone numbers can be from any country.** Type +, then the country code, then the number. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the agent knows who is calling, and the language you choose is the one it speaks with them.
+**Phone numbers can be from any country.** Type +, then the country code, then the number. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the agent knows who is calling, and the language you choose is the one it speaks with them. The phone line speaks the ten Indian languages. English works in the browser and the app.
 
 Each worker gets a 4 digit employee ID that is unique on the site. It is printed on the payslip. Tell them the number, because the agent asks for it when they call from another phone.
 
@@ -144,7 +144,7 @@ With more than one site, **Move to another site** is in the same place. Their da
 
 ![The morning summary with the facts behind it](images/summary.webp)
 
-It is written after six each morning from yesterday's records. Read it, or hear it in English or any of the workers' languages. The facts below it are counted by code.
+It is written after six each morning from yesterday's records. Read it, or hear it in English or any of the workers' languages. Code counts the facts below it and puts the text together from them.
 
 ### Print
 
@@ -210,7 +210,7 @@ Write the task and the place in English. It is translated when you save. A worke
 
 ![Saved daily reports](images/reports.webp)
 
-Choose **Speak a report** and talk for up to 2 minutes: what was done, where, how many people came, and what is stuck. Check what was written, then save. To correct something, speak again before saving.
+Choose **Speak a report** and talk for up to 2 minutes: what was done, where, how many people came, and what is stuck. Check what was written, then save. Only what you said gets a line. If something fits into no line, the page shows it, so you can say it again in other words. To correct something, speak again before saving.
 
 ### Announce something
 
@@ -270,11 +270,11 @@ The agent greets you by name if it knows your phone, with good morning, good aft
 
 Days, money, leave and material are saved after one yes at the end. A message only for the manager is passed on when the worker says that this was all, and not if they take it back. If the call breaks off before the yes, the notes wait for a person and nothing is lost.
 
-**A danger does not wait for the end.** The agent asks at once: "The railing on the third floor is broken. Shall I send the alert to the manager now?" The manager's screen shows calmly that it is being checked, and the yes makes it a red alarm. Without a clear answer it goes to the top as "please check now".
+**A danger does not wait for the end.** The agent asks at once: "The railing on the third floor is broken. Shall I send the alert to the manager now?" If someone is hurt, it first says: call 112 now. The agent does not call for help itself. The manager's screen shows calmly that it is being checked, and the yes makes it a red alarm. Without a clear answer it goes to the top as "please check now".
 
 ### What you can say
 
-This works in the browser and on the phone line. [Known limits](limits.md) says what is not tried on the phone yet.
+This works in the browser and on the phone line.
 
 | You can say | What happens |
 | --- | --- |
@@ -335,7 +335,7 @@ If you call from someone else's phone, the agent asks for your employee ID. Say 
 
 एजेंट कहे कि साइट का सिस्टम जवाब नहीं दे रहा, तो कुछ दर्ज नहीं हुआ है। थोड़ी देर बाद फिर कॉल कीजिए। ख़तरा हो तो एजेंट का इंतज़ार मत कीजिए: दूर हटिए और सुपरवाइज़र को अभी बताइए।
 
-नीचे लिखी हर बात ब्राउज़र में होती है और मेरी फ़ोन लाइन से जुड़ी है। असली कॉल में अभी सिर्फ़ ओवरटाइम के साथ हाज़िरी और ख़तरे की ख़बर आज़माई गई है।
+नीचे लिखी हर बात ब्राउज़र में होती है और फ़ोन लाइन से जुड़ी है।
 
 | आप बोल सकते हैं | क्या होगा |
 | --- | --- |

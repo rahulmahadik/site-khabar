@@ -123,7 +123,7 @@ def test_a_danger_from_a_blocked_number_is_taken_and_marked(client, tool, block,
     sarvam.script = {"danger": 0.9}
     said = {"summary": "आग लगी है"} if path == "safety" else {"words": "आग लगी है"}
     reply = tool(path, interaction="a", **said)
-    assert (reply["status"], reply["say"]) == ("done", say("hi-IN", "danger_to_check"))
+    assert (reply["status"], reply["say"]) == ("done", say("hi-IN", "hurt_to_check" if path == "safety" else "danger_to_check"))
     [alert] = rows(db, Alert)
     assert (alert.state, alert.said) == ("to_confirm", "आग लगी है") and phones.calls == []
     assert "blocked number" in client.get("/review").text
@@ -145,7 +145,7 @@ def test_an_unknown_number_can_call_only_so_often_in_a_day(tool, few, db):
     assert tool("identity", phone=OTHER_PHONE, interaction="c", employee_id="1001")["say"] == TOO_MANY
     assert call_from(tool, "other", "+15550107778") != TOO_MANY
     danger = tool("safety", phone=OTHER_PHONE, interaction="c", summary="Fire")
-    assert danger["say"] == say("hi-IN", "danger_to_check") and len(rows(db, Alert)) == 1
+    assert danger["say"] == say("hi-IN", "hurt_to_check") and len(rows(db, Alert)) == 1
 
 
 def test_a_worker_on_their_own_phone_has_no_limit(tool, few):

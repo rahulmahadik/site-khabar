@@ -80,15 +80,17 @@ def test_two_taps_from_the_first_page_to_a_saved_record(page):
     expect(page.locator("#main")).to_contain_text("An electric wire is lying open")
 
 
-def test_one_tap_from_the_first_page_to_the_talk_of_a_buyer(page):
+@pytest.mark.parametrize("part", ["One agent for the whole site", "Interested in buying a flat?"])
+def test_one_tap_from_the_first_page_to_the_talk_of_a_buyer(page, part):
     page.goto("/")
-    page.get_by_role("button", name="Talk as a buyer").click()
+    button = page.get_by_role("region", name=part).get_by_role("button", name="Talk as a buyer")
+    button.click()
     expect(page.locator("#log")).to_contain_text("Neem Tower")
     page.get_by_label("Language of the talk").select_option("ta-IN")
     expect(page.locator("#log")).to_contain_text("வணக்கம்")
     page.go_back()
     page.goto("/")
-    expect(page.get_by_role("button", name="Talk as a buyer")).to_be_enabled()
+    expect(button).to_be_enabled()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
@@ -165,8 +167,8 @@ def test_the_walkthrough_can_be_closed_and_shown_again(page):
     page.goto("/issues")
     expect(tour).to_be_hidden()
     shown.click()
-    expect(tour).to_contain_text("Step 4")
-    page.goto("/help")
+    expect(tour).to_contain_text("Step 5")
+    page.goto("/stock")
     shown.click()
     expect(tour).to_contain_text("Step 1")
     page.locator("main").get_by_role("link", name="Start page").click()

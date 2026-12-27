@@ -12,6 +12,7 @@ from sqlmodel import Session, select
 
 from app import rules
 from app.amounts import has_a_half, numbers
+from app.budget import LimitReached
 from app.languages import LANGUAGES, say_date, say_time
 from app.models import Campaign, Enquiry, SalesProject, SalesTalk
 from app.sarvam import Sarvam, SarvamUnavailable
@@ -138,6 +139,8 @@ def read(sarvam: Sarvam, talk: SalesTalk, said: str) -> BuyerShape | None:
         return BuyerShape(right="yes" if plain_yes(said) else "no")
     try:
         return sarvam.extract(INSTRUCTIONS.format(asked=ASKED[talk.step]), said, BuyerShape)
+    except LimitReached:
+        raise
     except SarvamUnavailable:
         return None
 
@@ -202,6 +205,10 @@ def campaign_in(said: str, campaigns: list[Campaign]) -> int | None:
     return None
 
 
+def flats(project: SalesProject, language: str) -> str:
+    return line(language, "flats", flats=", ".join(flat(one) for one in sorted(project.flats)))
+
+
 def answers(project: SalesProject, talk: SalesTalk, shape: BuyerShape, said: str) -> list[str]:
     """Straight from the facts sheet. What is not on it is not known."""
     language, told = talk.language, []
@@ -214,7 +221,7 @@ def answers(project: SalesProject, talk: SalesTalk, shape: BuyerShape, said: str
             told += [line(language, "price", flat=flat(one), amount=sum_in_words(language, project.flats[one])) for one in shown]
             known = bool(wanted or shown)
         elif asked == "which_flats" and (known := bool(project.flats)):
-            told.append(line(language, "flats", flats=", ".join(flat(one) for one in sorted(project.flats))))
+            told.append(flats(project, language))
         elif asked == "possession" and (known := bool(project.possession)):
             told.append(line(language, "possession", month=month_in_words(language, project.possession)))
         elif asked == "rera" and (known := bool(project.rera)):
@@ -250,6 +257,9 @@ def hear(session: Session, sarvam: Sarvam, project: SalesProject, talk: SalesTal
 
 def answer(session: Session, project: SalesProject, talk: SalesTalk, said: str, shape: BuyerShape | None, now: datetime) -> str:
     found = understood(shape, said, rules.site_day(now)) if shape else {}
+    # Who asks the price of a flat is looking for that flat, and hears it again before the yes.
+    if shape and FLAT not in talk.noted | found and str(shape.price_of) in project.flats:
+        found[FLAT] = shape.price_of
     campaigns = session.exec(select(Campaign).order_by(Campaign.id)).all()
     kinds = advertised(said)
     # A friend or partner who showed it still counts as the friend or partner.
@@ -276,7 +286,8 @@ def answer(session: Session, project: SalesProject, talk: SalesTalk, said: str, 
         if talk.misses >= TRIES:
             return go_on(talk, talk.step, campaigns)
         if not found:
-            told = [line(talk.language, "not_clear")]
+            # A yes does not answer "where do you live?", but it was heard well.
+            told = [line(talk.language, "go_ahead") if shape and shape.right == "yes" else flats(project, talk.language) if talk.step == FLAT and project.flats else line(talk.language, "not_clear")]
     return " ".join([*told, question(talk, campaigns)])
 
 

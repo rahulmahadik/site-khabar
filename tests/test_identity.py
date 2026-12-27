@@ -5,10 +5,14 @@ from sqlmodel import Session, select, text
 
 from app import identity
 from app.db import make_engine
+from app.from_outside import is_named
 from app.languages import NAMES, say
-from app.models import Alert, Attendance, Call, Payment, Report, Review, Site, Worker
+from app.models import Alert, Attendance, Call, Payment, Report, Review, Site, Worker, utc_now
+from app.noting import end_call
 from app.sites import any_site
+from app.topics import IdentityShape
 from tests.conftest import BEARER, FRIDAY, OTHER_PHONE, PIN, person, sign_in_as
+from tests.test_plain_talk import WISH
 from tests.test_worker_line import ADVANCE, FULL, HALF, rows
 
 
@@ -141,6 +145,66 @@ def test_safety_before_the_name_is_known_goes_on_the_console(stranger, db):
     stranger.speak("यहाँ रेलिंग टूटी है", person(), safety=0.9)
     [alert] = rows(db, Alert)
     assert (alert.worker_id, alert.phone) == (None, OTHER_PHONE)
+
+
+def test_what_was_told_before_the_id_is_noted_after_it(stranger, db):
+    """"I worked the whole day." "What is your ID?" "1001." The day has to be there."""
+    asked = stranger.speak("आज पूरा दिन काम किया", person(), worker=0.9)
+    assert "मैंने" not in asked and rows(db, Review) == []
+    noted = stranger.speak("1001", person(employee_id="1001"), FULL, topic="attendance")
+    assert "Ramesh" in noted and "आज पूरा दिन" in noted and noted.index("Ramesh") < noted.index("आज पूरा दिन")
+    stranger.yes()
+    [review] = rows(db, Review)
+    assert (review.worker_id, review.topic, review.phone) == (1, "attendance", OTHER_PHONE)
+
+
+def test_a_complaint_and_the_id_in_one_breath_are_both_heard(stranger, db):
+    said = "मैं रमेश, आईडी 1001, ठेकेदार ने पैसे नहीं दिए"
+    noted = stranger.speak(said, person("रमेश", employee_id="1001"), WISH, worker=0.9, trouble=0.95)
+    assert "Ramesh" in noted and rows(db, Call)[-1].noted[0]["said"] == [said]
+
+
+@pytest.mark.parametrize(
+    ("said", "name", "name_en", "counts"),
+    [
+        ("actually that thing with the", "John", "John", False),
+        ("वो पैसे वाला मतलब वो जो", "राजू", "Raju", False),
+        ("1001", "John", "John", False),
+        ("mera naam Rameesh hai", "रमेश", "Ramesh", True),
+        ("मैं रतन हूँ", "रतन", "Ratan", True),
+        ("मैं रतन हूँ", "Ratan", "Ratan", True),
+        ("என் பெயர் ஆஷா", "ஆஷா", "Asha", True),
+        ("Asha here, 1001", "Asha", "Asha", True),
+    ],
+)
+def test_a_name_counts_only_if_it_was_said(said, name, name_en, counts):
+    assert is_named(IdentityShape(name=name, name_en=name_en, site="", employee_id=""), [said]) is counts
+
+
+def test_only_an_id_is_no_report(stranger, db):
+    stranger.speak("मेरी आईडी 1001 है", person(employee_id="1001"), worker=0.9)
+    assert rows(db, Call)[-1].noted == []
+
+
+@pytest.mark.parametrize("invented", ["", "John"])
+def test_unclear_words_before_the_id_are_asked_about(stranger, db, invented):
+    stranger.speak("वो पैसे वाला... मतलब वो जो", person(invented))
+    asked = stranger.speak("1001", person(employee_id="1001"))
+    assert "Ramesh" in asked and "वो पैसे वाला" in asked and rows(db, Call)[-1].state == "clarifying"
+
+
+def test_only_the_name_before_the_id_is_not_asked_about(stranger, db):
+    stranger.speak("नमस्ते मैं रमेश बोल रहा हूँ", person("रमेश", name_en="Ramesh"))
+    assert "बोल रहा" not in stranger.speak("1001", person(employee_id="1001"))
+    assert rows(db, Call)[-1].state != "clarifying"
+
+
+def test_words_that_nobody_gave_an_id_for_are_kept_when_the_line_goes_dead(stranger, db):
+    stranger.speak("ठेकेदार ने पैसे नहीं दिए", person(), worker=0.9)
+    end_call(db, rows(db, Call)[-1], utc_now())
+    db.commit()
+    [review] = rows(db, Review)
+    assert (review.worker_id, review.draft["said"]) == (None, ["ठेकेदार ने पैसे नहीं दिए"])
 
 
 def test_new_worker_waits_until_checked(stranger, db, client):

@@ -24,10 +24,10 @@ People die on construction sites, and sometimes someone had spoken about the dan
 | What goes wrong | What it does | What it cannot do |
 | --- | --- | --- |
 | A worker warns someone, and it is forgotten or denied later | Keeps the worker's own words with the time and who said it | Make anyone act on it |
-| The warning stops at one person | A danger from an approved worker shows on every open page of the console within seconds, first as being checked, and as a red alarm after their yes. Without a clear answer the manager is asked to check it now | Reach a manager who has no page open. A call to the manager is built, but has not been tried for real |
+| The warning stops at one person | A danger from an approved worker shows on every open page of the console within seconds, first as being checked, and as a red alarm after their yes. Without a clear answer the manager is asked to check it now | Reach a manager who has no page open. A call to the manager can be [switched on](setup.md) |
 | A missing railing stays missing | The issue stays open, with its age, until a person closes it. Repeat reports join it | See the railing. It knows only what someone says |
-| The worker does not read or write, or speaks another language | Listens and answers aloud in ten Indian languages, and shows the manager a translation | Understand every voice. Noise and accents can make it mishear |
+| The worker does not read or write, or speaks another language | Listens and answers aloud in ten Indian languages, in the browser and the app in English too, and shows the manager a translation | Understand every voice. Noise and accents can make it mishear |
 | Helmets and belts are not given | Lists who has no helmet or safety shoes, and takes a spoken request for gear | Check whether the gear is worn, or is any good |
 | Nobody outside knows how often it happens | Prints an incident report with what was said and when | Report an accident to the police or to an office |
 
-It is not an emergency service. In an emergency call 112, and tell the people nearby first. [Known limits](limits.md).
+It is not an emergency service. In an emergency call 112, and tell the people nearby first. [Good to know](limits.md)

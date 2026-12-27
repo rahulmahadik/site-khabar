@@ -5,7 +5,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from app.languages import DEFAULT
-from app.models import Call
+from app.models import Call, SalesTalk
 from app.parts import SMALL_TALK, PartsShape
 from app.sarvam import STORED, SarvamUnavailable, note_answer, within
 from app.topics import LATER, LISTS, SHAPES, TOPICS
@@ -17,12 +17,15 @@ REPLIES = ("yes", "no", "done", "identity", "safe", "need_help", "friend_hurt", 
 NEWS = [key for key, saying in SAYINGS.items() if key not in REPLIES and "label" in saying]
 
 
+# What a buyer can say with one tap, with the fields that the words fill.
+BUYER = WORDS["buyer"]
+
 # Seconds that the models have for a ready sentence.
 FOR_A_TAP = 4
 
 
 def plain(text: str) -> str:
-    return " ".join(text.split()).strip(" .।!").lower()
+    return " ".join(text.split()).strip(" .।!?").lower()
 
 
 BY_WORDS = {plain(words): saying for saying in SAYINGS.values() for words in [*saying["words"].values(), *saying.get("also", [])]}
@@ -32,7 +35,7 @@ READY = {
     for texts in [
         *(saying["words"] for saying in SAYINGS.values()),
         ANNOUNCEMENT,
-        {DEFAULT: REPORT["record"]["summary"], "en-IN": REPORT["record"]["summary_en"]},
+        {DEFAULT: REPORT["said"], "en-IN": REPORT["summary_en"]},
     ]
     for text in texts.values()
 }
@@ -67,9 +70,21 @@ def to_say(call: Call) -> list[tuple[str, str]]:
     return [(SAYINGS[key]["label"], SAYINGS[key]["words"].get(language, SAYINGS[key]["words"][DEFAULT])) for key in keys]
 
 
+def for_a_buyer(talk: SalesTalk) -> list[tuple[str, str]]:
+    """Two sentences to begin with, and a yes or a no to what was read back."""
+    if talk.kind != "enquiry" or talk.step == "over":
+        return []
+    ready = [SAYINGS["yes"], SAYINGS["no"]] if talk.step == "right" else BUYER
+    return [(one["label"], one["words"][talk.language]) for one in ready]
+
+
+def buyer_saying(words: str) -> dict | None:
+    return next((one for one in BUYER if plain(words) in map(plain, one["words"].values())), None)
+
+
 def in_time_for(words: str):
     """Someone who taps a ready sentence does not wait long for the models, because its answer is known."""
-    return within(FOR_A_TAP) if plain(words) in BY_WORDS else nullcontext()
+    return within(FOR_A_TAP) if plain(words) in BY_WORDS or buyer_saying(words) else nullcontext()
 
 
 class WithSamples:
@@ -123,8 +138,12 @@ class WithSamples:
             return shape(**split(said))
         if plain(said) == plain(REPORT["said"]):
             return shape(**REPORT["record"])
+        if (buyer := buyer_saying(said)) and buyer["record"].keys() <= shape.model_fields.keys():
+            return shape(**buyer["record"])
         words = said.splitlines()[-1].removeprefix(LATER) if said else ""
         saying = BY_WORDS.get(plain(words))
+        if saying and saying["key"] in ("yes", "no") and "right" in shape.model_fields:
+            return shape(right=saying["key"])
         given = saying and saying["record"] | {"summary": words, "summary_en": saying["english"]}
         one = next((item for topic, item in LISTS.items() if SHAPES[topic] is shape), None)
         if given and one and one.model_fields.keys() <= given.keys():

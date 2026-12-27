@@ -29,6 +29,9 @@ def is_answered(call: Call, last: Turn | None, words: str) -> bool:
     """The agent sends the same words again when an answer got lost. Nothing may have happened in between."""
     if last is None or not last.status or words_of(last.said) != words_of(words):
         return False
+    if last.status == "ask" and utc_now() - last.started_at > STILL_SPEAKING:
+        # They heard the question and have nothing else to say. The same question again would never end.
+        return False
     if last.status != "confirm":
         # In the tour one offer comes after the other, so a second yes is the answer to the next one.
         offered = (call.guest or {}).get("tour") and (plain_yes(words) or plain_no(words))

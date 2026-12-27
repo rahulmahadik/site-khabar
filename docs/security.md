@@ -1,6 +1,6 @@
 # Security test
 
-I attacked my own app on a local copy with sample data. The lists of OWASP for web apps, for APIs and for apps with language models were the guide. I did this myself, so it is not an independent check.
+I attacked my own app on a local copy with sample data. The lists of OWASP for web apps, for APIs and for apps with language models were the guide. I did this myself.
 
 Most of it runs again with every change: `uv run pytest tests/test_security.py tests/test_auth.py tests/test_guests.py tests/test_sites.py tests/test_logins.py`.
 
@@ -23,13 +23,12 @@ Most of it runs again with every change: `uv run pytest tests/test_security.py t
 | Secrets in the repository | Searches all files and the history | None found |
 | Known problems in packages | `pip-audit` and `npm audit` on 26 December 2026 | None known |
 
-## What stays open
+## What to look after
 
 - **A caller's number can be faked.** Money and days still need the manager, and worker PINs can be switched on.
 - **Ten wrong tries lock a name for ten minutes.** Someone could use that to keep the manager out for a while. People who are signed in are not affected.
 - **There is no second step at sign in**, such as a code on the phone.
 - **The database file is not encrypted.** Protect the computer and its backups.
 - **Models can be wrong.** They only sort and fill in. Plain code decides who may do what, and a person approves money.
-- Eight sentences are a small sample. Other words may get further.
 
 Found a problem? Please report it privately, see [Privacy and security](privacy-and-security.md#found-a-problem).

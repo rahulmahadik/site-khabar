@@ -132,6 +132,12 @@ def test_no_danger_and_all_is_well_is_nothing_to_note(tell, db):
     assert told["say"] == f"ठीक है, {ways('hi-IN', 'more')[0]}" and rows(db, Call)[-1].noted == [] and rows(db, Alert) == []
 
 
+def test_a_complaint_that_only_sounds_safe_is_noted(tell, db):
+    """No danger is not the same as nothing to say."""
+    told = tell("ठेकेदार गाली देता है", {"title_en": "Abuse", "summary_en": "The contractor is abusive.", "read_back": "ठेकेदार गाली देता है"}, danger=0.06, parts=[("wish", "ठेकेदार गाली देता है")], now={"safe": 0.51, "over": 0.45})
+    assert told["status"] == "done" and [note["topic"] for note in rows(db, Call)[-1].noted] == ["wish"]
+
+
 def test_a_danger_that_only_one_of_the_two_questions_hears_is_asked_about(tell, db):
     asked = tell("रेलिंग ठीक की थी पर फिर टूट गई", danger=0.33, now={"now": 0.8})
     assert asked["status"] == "confirm" and rows(db, Alert)[0].state == "asking"
@@ -161,7 +167,7 @@ def test_a_question_back_is_no_yes(danger, tell, db):
 
 def test_a_person_who_is_hurt_is_shown_more_strongly(client, danger, tell, phones, db):
     asked = danger("राजू छत से गिर गया, पैर टूट गया", hurt=0.95)
-    assert asked["say"].startswith(say(HINDI, "safe_place"))
+    assert asked["say"].startswith(f"{say(HINDI, 'call_112')} {say(HINDI, 'safe_place')}")
     live = screen(client)
     assert "Possible accident, being checked" in live and "data-loud" in live and "New danger report" not in live
     assert rows(db, Alert)[0].state == "asking" and phones.calls == []
@@ -174,6 +180,27 @@ def test_an_answer_can_tell_that_someone_is_hurt(danger, tell, db):
     tell("हाँ, राजू को लग गई है", answer={"yes": 0.97}, hurt=0.95)
     [alert] = rows(db, Alert)
     assert alert.hurt and alert.state == "live"
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_an_accident_says_once_to_call_112_and_claims_no_help(danger, tell, db, language):
+    worker = db.get(Worker, 1)
+    worker.language = language
+    db.add(worker)
+    db.commit()
+    asked = danger("xx yy zz", hurt=0.95)["say"]
+    assert asked.startswith(say(language, "call_112")) and "1 1 2" in asked
+    assert "1 1 2" not in tell("हाँ")["say"]
+
+
+def test_112_is_said_as_soon_as_it_is_known_that_someone_is_hurt(danger, tell):
+    assert "1 1 2" not in danger()["say"]
+    assert tell("हाँ, राजू को लग गई है", answer={"yes": 0.97}, hurt=0.95)["say"].startswith(say(HINDI, "call_112"))
+
+
+def test_a_stranger_who_tells_of_an_accident_hears_112_first(tell):
+    told = tell("एक आदमी छत से गिर गया", danger=0.97, safety=0.95, hurt=0.95, phone=OTHER_PHONE)["say"]
+    assert told.startswith(say(HINDI, "call_112"))
 
 
 def test_two_workers_who_tell_of_one_danger_are_joined(client, danger, tell, tool, sarvam, phones, db):

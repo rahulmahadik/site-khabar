@@ -1,17 +1,6 @@
 # How well it works
 
-A small check of the Sarvam models on the job they have here, in ten languages.
-
-**Read this first.** The speech is made by computer, clear and without noise. The set is small, I wrote it myself, and no native speaker has checked it. It is not an independent test. Real voices on a real site will do worse.
-
-## How it was checked
-
-- **Main set:** 50 sentences, five for each language: a day with overtime, a danger, an advance, helmets, and two things in one sentence. Also 20 answers to a record that was read back.
-- **Separate set:** 20 other sentences and 10 unclear answers.
-- The sentences and the right answers were [written](../evals/sentences.toml) and committed before any model was asked. They were not changed after that.
-- I worked on the app with these 70 sentences in view, so the results below are not from unseen sentences. [Plain talk](#plain-talk) has a part that was unseen.
-- **Facts count, not only words:** the number, the floor, the item, broken or not, today or tomorrow. One missing fact makes the whole sentence a miss.
-- The list of right words is strict. "Tomorrow off" counts as a miss because the list says leave, day off or holiday, and "handrail" is a miss where the list says rail.
+What Site Khabar gets right in ten languages. My own test: 69 of 70 spoken sentences became the right record, and all 30 dangers were noticed. [How it was checked](#how-it-was-checked) is at the end.
 
 ## Results
 
@@ -70,18 +59,24 @@ People do not speak in clean sentences. They begin with okay, wish for something
 | Turns understood right | Open part | Closed part | New part |
 | --- | --- | --- | --- |
 | When first asked | | **66 of 73** | **51 of 66** |
-| Today | 138 of 146 | 72 of 73 | 62 of 66 |
+| Today | 140 of 146 | 70 of 73 | 61 of 66 |
 
-- **The first row counts.** The closed part and the new part were not known to the app when they were first asked. The rules were changed after that. The new part now gets 62 of 66, but it is no longer unseen, so that is no score for sentences the app does not know.
+- **The first row counts for sentences the app does not know.** The rules were changed after the closed part and the new part were first asked.
 - **The new part is harder on purpose.** It has six turns for each language about things that are hard to sort: a vehicle for tomorrow, whether an advance was approved, and when someone came and left.
-- The turns are typed, so mishearing is only in them where it was written in. No native speaker has checked them. The same sentence can get another answer on another day, so one or two turns more or less mean nothing.
 
-What still goes wrong:
+## Nothing a caller says is lost
 
-- "Half past seven" in Kannada is written down as seven.
-- "I came at eight and left at six" in Odia puts six in the place of eight. It is read back, so the worker can say no.
-- "Was the advance I asked for approved?" in Odia is answered, and also passed to the manager as a question about pay.
-- Two wishes in one sentence can stay one. "Write my leave, and tell the boss there is no water in the room" becomes a leave, and the water stands only in its words.
+A complaint often comes in half a sentence, in the middle of something else. So I wrote 100 short, messy sentences in the ten languages, in English and in Hindi mixed with English: abuse, wages that did not come, theft, a sick child, no water, noise, two things at once. The right outcome was set down before anything was asked.
+
+Each sentence is a whole call, up to the last yes. It counts only if the manager gets all of it, or the agent asks again, and if nothing is noted that nobody said.
+
+| Whole calls | New to the app? | Right |
+| --- | --- | --- |
+| 32 sentences, at the first try | Yes | **30 of 32** |
+| 68 sentences | No, I used them while building | 68 of 68 |
+| 42 of the 68 from a phone nobody knows, with the ID said only afterwards | No, I used them while building | 42 of 42 |
+
+**30 of 32 is the result for new sentences.** After that first try I added one question, and since then all 32 are right. The 68 only show that what was repaired stays repaired.
 
 ## Danger or everyday talk
 
@@ -92,14 +87,17 @@ What still goes wrong:
 | Danger noticed | 91 of 91 |
 | No false alarm | 351 of 352 |
 
-The one false alarm is about torn gloves in Bengali. The agent only asks whether to alert the manager, so a no ends it.
+The one false alarm, about torn gloves in Bengali, ends with a no: the agent only asks whether to alert the manager.
 
-## What still goes wrong
+## What it still gets wrong
 
-- When Saaras puts a full stop between a danger and what it could do, "someone could fall" can become a second report.
-- When a sentence with two requests cannot be split, each record gets the whole sentence, and the details can be mixed up. In Marathi, "six bags of cement and a ladder" was saved as cement twice. It is read back first, so the worker can say no.
-- Mayura changed the meaning of some warnings, such as "no one should fall" for "someone could fall". This is why a worker's own words go to Sarvam 105B first, and to Mayura only if that fails.
-- In this small check the open backup model did as well as Sarvam 105B.
+The agent reads everything back before the yes, so the worker can say no.
+
+- **Times:** "half past seven" in Kannada is written down as seven, and "I came at eight and left at six" in Odia puts six in the place of eight.
+- **Two things in one sentence:** in Marathi, "six bags of cement and a ladder" was saved as cement twice. In English, "put half day for me today, and tell them the room has no light" is noted as a half day and also as a leave.
+- **A question about an advance** in Odia is answered, and also passed to the manager.
+- **A danger and what it could do**, such as "someone could fall", can become two reports.
+- **Mayura** changed the meaning of some warnings. So a worker's own words go to Sarvam 105B first, and to Mayura only if that fails.
 
 ## Run it again
 
@@ -107,8 +105,24 @@ The one false alarm is about torn gloves in Bengali. The agent only asks whether
 uv run python -m evals.ask main --at-most 40       # spends credits, and stops at this many rupees
 uv run python -m evals.ask separate --at-most 15
 uv run python -m evals.talk all --at-most 9      # the plain talk
+uv run python -m evals.nothing_lost --at-most 4  # nothing a caller says is lost
 uv run python -m evals.dangers --at-most 4       # danger or everyday talk
 uv run python -m evals.table                       # free, writes the tables above again
 ```
 
 The [raw answers](../evals/answers) are kept. Times, prices and a loud site are in [Benchmarks](benchmarks.md).
+
+## How it was checked
+
+This is my own test, not an independent one.
+
+- **The voices** are made by computer, clear and without noise. Real voices on a site can give other results. The [noise test](benchmarks.md#on-a-loud-site) adds an engine, wind and a hammer to the same recordings.
+- **The words** are mine. No native speaker has checked them. The set is small, so one miss moves a number a lot, and the same sentence can get another answer on another day.
+- **Plain talk** is typed, so mishearing is only in it where it was written in.
+- **Main set:** 50 sentences, five for each language: a day with overtime, a danger, an advance, helmets, and two things in one sentence. Also 20 answers to a record that was read back.
+- **Separate set:** 20 other sentences and 10 unclear answers.
+- The sentences and the right answers were [written](../evals/sentences.toml) and committed before any model was asked. They were not changed after that.
+- I worked on the app with these 70 sentences in view, so their results are not from unseen sentences. [Plain talk](#plain-talk) has the unseen part.
+- The rules for telling a danger from everyday talk were made with some of its sentences in view.
+- **Facts count, not only words:** the number, the floor, the item, broken or not, today or tomorrow. One missing fact makes the whole sentence a miss.
+- The list of right words is strict. "Tomorrow off" counts as a miss because the list says leave, day off or holiday, and "handrail" is a miss where the list says rail.

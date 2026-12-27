@@ -9,9 +9,10 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field, ValidationInfo, field_validator
 from sqlmodel import Session, delete, func, select
 
-from app import adverts, papers, partners, rules, sales_partner, sales_review, sales_talk
+from app import adverts, papers, partners, rules, sales_partner, sales_review, sales_talk, samples
 from app.audit import Who, note
 from app.auth import LANGUAGE_COOKIE, manager_only, not_for_guests, signed_in
+from app.budget import LimitReached
 from app.deps import Db, Now, Voice
 from app.forms import ConsoleForm, Given, Typed, check, read_parts
 from app.feedback import DEMO, Behind
@@ -28,7 +29,7 @@ from app.voice import FOR_THE_VOICE, speak_on_the_line, who_did_what
 public = APIRouter(prefix="/reviews")
 router = APIRouter(prefix="/sales", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
-STATUS = {"new": ("New", "wait"), "called": ("Called", "good"), "visit": ("Visit booked", "good"), "visited": ("Visited", "good"), "booked": ("Flat booked", "good"), "closed": ("Closed", "off")}
+STATUS = {"new": ("New", "wait"), "called": ("Called", "good"), "visit": ("Site visit booked", "good"), "visited": ("Site visit done", "good"), "booked": ("Flat booked", "good"), "closed": ("Closed", "off")}
 # A visit is booked with its day and time, and a flat with its price, so those are not in this list.
 BY_HAND = {key: STATUS[key] for key in ("new", "called", "visited", "closed")}
 PAPER_STATE = {"reading": ("Being read", "wait"), "check": ("Please check", "wait"), "kept": ("Checked", "good"), "failed": ("Not readable", "bad")}
@@ -271,7 +272,7 @@ def noted_so_far(talk: SalesTalk) -> list[tuple[str, str]]:
     shown = [
         ("Name", noted.get(sales_talk.NAME)), ("Flat", sales_talk.flat(noted[sales_talk.FLAT]) if sales_talk.FLAT in noted else ""),
         ("Budget", short_money(noted[sales_talk.BUDGET]) if sales_talk.BUDGET in noted else ""), ("Lives in", noted.get(sales_talk.AREA)),
-        ("Wants to visit", moment(date.fromisoformat(visit["on"]), visit["at"]) if visit else ""), ("Heard about us", SOURCES.get(noted.get(sales_talk.SOURCE), "")),
+        ("Preferred site visit", moment(date.fromisoformat(visit["on"]), visit["at"]) if visit else ""), ("Heard about us", SOURCES.get(noted.get(sales_talk.SOURCE), "")),
         ("To be answered", str(len(noted["questions"])) if noted.get("questions") else ""),
     ]
     return [(label, value) for label, value in shown if value]
@@ -307,11 +308,15 @@ def add_turn(
                 raise HTTPException(409, "This talk has ended")
             try:
                 said = typed or heard(sarvam, audio, talk.language)
-                reply = next_line(session, sarvam, project_of(session), talk, said, now, demo)
+                with samples.in_time_for(said):
+                    reply = next_line(session, sarvam, project_of(session), talk, said, now, demo)
                 # A number of a real person is taken out in the demo, also on the screen.
                 said = talk.talk[-2]["text"] if len(talk.talk) > 1 else said
                 talk.last_turn = str(turn_id)
                 session.commit()
+            except LimitReached:
+                session.rollback()
+                raise
             except SarvamUnavailable:
                 session.rollback()
                 reply = say(talk.language, "try_again")

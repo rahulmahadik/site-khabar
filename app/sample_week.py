@@ -338,10 +338,10 @@ def add_daily_report(session: Session, today: date) -> None:
         DailyReport(
             id="week",
             day=today - timedelta(days=1),
-            said=["तीसरी मंज़िल पर 200 ईंटें लगीं। 7 लोग आए। सीमेंट कम है।"],
+            said=["तीसरी मंज़िल पर 200 ईंटें लगीं। दूसरी मंज़िल पर पानी की लाइन पूरी हुई। 8 लोग आए। सीमेंट कम है।"],
             record={
-                "summary": "तीसरी मंज़िल पर 200 ईंटें लगीं। सीमेंट कम है।",
-                "summary_en": "200 bricks were laid on the third floor. Cement is running low.",
+                "summary": "तीसरी मंज़िल पर 200 ईंटें लगीं। दूसरी मंज़िल पर पानी की लाइन पूरी हुई। 8 लोग आए। सीमेंट कम है।",
+                "summary_en": "200 bricks were laid on the third floor. The water line on the second floor is finished. 8 people came. Cement is running low.",
                 "work": [
                     {"work_en": "Brick work", "place_en": "Third floor", "quantity": 200, "unit_en": "bricks"},
                     {"work_en": "Water line finished", "place_en": "Second floor", "quantity": 0, "unit_en": ""},
@@ -377,7 +377,10 @@ def fill(session: Session, now: datetime) -> None:
     session.add(Payment(worker_id=1, day=today - timedelta(days=2), amount_paise=150_000))
     session.flush()
     facts = morning.gather(session, today)
-    session.add(MorningSummary(day=today, facts=facts, text=morning.plain_text(facts)))
+    # The app may have written one already, about an empty site.
+    summary = morning.on_day(session, today) or MorningSummary(day=today, facts=facts, text="")
+    summary.facts, summary.text, summary.text_hi, summary.spoken = facts, morning.plain_text(facts), "", {}
+    session.add(summary)
     session.commit()
 
 

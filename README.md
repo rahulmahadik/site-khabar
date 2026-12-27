@@ -21,7 +21,7 @@
 
 **The voice AI agent for construction sites**
 
-Workers, supervisors, managers, suppliers and buyers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.
+Workers, supervisors, managers, suppliers and buyers just talk. Site Khabar handles attendance, requests, safety and materials, in ten Indian languages. In the browser and the app it speaks English too.
 
 Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track
 
@@ -48,13 +48,17 @@ On a construction site the small jobs of the day wait: attendance, an advance, a
 
 **Managers**
 - **Decisions:** approve requests, see the wages, and announce news in every worker's language.
+- **Ask Site Khabar:** ask in your own words, and see where the answer comes from.
 
 **Suppliers and visitors**
-- **Suppliers:** the agent asks for stock, price and day, and the manager picks. In the demo only.
+- **Suppliers:** in the demo, the agent asks for stock, price and day, and the manager picks.
 - **Visitors:** leave a message or feedback by phone, or with the code at the gate.
 
 **Buyers and partners**
-- **Buyers:** ask about a flat in your own language, and one yes saves the enquiry for the sales team.
+- **Buyers:** enquire about a flat in your own language, and one yes sends the enquiry to the sales team.
+- **Site visits and reviews:** the sales team books the site visit, and afterwards the buyer says how it was.
+- **Documents:** PAN, Aadhaar or address proof is read after the buyer agrees. It is not verified.
+- **Advertisements:** written from the facts sheet and read aloud, and a draft until the manager approves.
 - **Partners:** register a buyer by talking, and hear at once if the buyer was registered before.
 
 [Everything it does](docs/what-it-does.md)
@@ -75,9 +79,13 @@ No sign-up and no microphone needed. [Open the live demo][demo]
 
 | Press | Look for |
 | --- | --- |
-| **Advance**, then **Nothing more** and **Yes** | The amount is read back, and only the yes saves it |
+| **Advance** on the start page, then **Nothing more** and **Yes** | The amount is read back, and only the yes saves it |
 | **See the manager's screen**, then **Requests** | The same advance waits there, with **Approve** and **Refuse** |
-| **Danger**, then **Yes** | The agent asks at once, and the manager gets the alert |
+| **Danger** on the start page, then **Yes** | The agent asks at once, and the manager gets the alert |
+| **Help** in the menu, then **Is there enough cement?** | The answer, and under it where it looked |
+| **Talk as a buyer** on the start page, then **Ask for a 2 BHK** and **Yes** | It is read back, and one yes puts the enquiry under **Sales** |
+
+On a phone, **Requests** and **Help** are under **More**.
 
 ## Built with Sarvam
 
@@ -105,14 +113,18 @@ No sign-up and no microphone needed. [Open the live demo][demo]
 
 ## Quick start
 
-You need [uv](https://docs.astral.sh/uv/). This opens a sample site at http://localhost:8010 and calls nobody.
+You need [uv](https://docs.astral.sh/uv/). This opens a sample site at http://localhost:8010 and calls nobody. The first start downloads what it needs and takes about a minute.
 
 ```sh
 git clone https://github.com/rahulmahadik/site-khabar && cd site-khabar
 uv run python -m app.demo
 ```
 
-To speak freely, put a Sarvam API key in `.env`. [Setup](docs/setup.md) has the rest.
+- **Without a key** the ready sentences and all pages work, without sound.
+- **To speak or type freely**, write `SARVAM_API_KEY=<YOUR_KEY>` into a new file named `.env` in this folder, and start it again.
+- **If port 8010 is taken**, add another one: `uv run python -m app.demo 8011`
+
+[Setup](docs/setup.md) has the rest: your own site, Docker, the tests and Ask Site Khabar.
 
 ## Results
 
@@ -120,7 +132,7 @@ To speak freely, put a Sarvam API key in `.env`. [Setup](docs/setup.md) has the 
 | --- | --- | --- | --- |
 | spoken sentences became the right record | dangers were noticed | everyday sentences, new to the app, were understood | newer and harder sentences were understood at the first try |
 
-My own small check in ten languages, with computer voices and typed words, on 25 and 26 December 2026. [How it was checked, and every miss](docs/how-well-it-works.md) · [Every claim with its limit](docs/proof.md)
+My own test in ten languages, computer voices and typed words, 25 and 26 December 2026. [How it was checked](docs/how-well-it-works.md#how-it-was-checked) · [Every number](docs/proof.md)
 
 ## Phone app
 
@@ -142,9 +154,9 @@ For the worker and the manager, on Android. An iPhone version runs in Apple's si
 
 **Folders:** `app` the server and its pages · `mobile` the phone app · `docs` the guides · `evals` the checks of the models · `tests` the tests
 
-## Limits
+## Good to know
 
-It is not an emergency service: in an emergency call 112. It can mishear, so it reads back before it saves. [Known limits](docs/limits.md)
+This is not an emergency service: in an emergency call 112. [Good to know](docs/limits.md)
 
 ## License
 
