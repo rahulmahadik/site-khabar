@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from sqlmodel import SQLModel, select
 
-from app.hindi import DATES, PARTS, PHRASES, in_hindi, page_in_hindi
+from app.hindi import DATES, PARTS, PHRASES, in_hindi, page_in_hindi, phrase
 from app.languages import LANGUAGES
 from app.models import Site
 from app.sample_week import MANAGER, SUPERVISOR, fill
@@ -102,8 +102,13 @@ def test_the_example_in_a_box_and_the_name_of_a_drawing_are_in_hindi():
 
 def test_no_word_that_nobody_on_a_site_uses():
     english, hindi_words = " ".join(PHRASES).lower(), " ".join([*PHRASES.values(), *map(str, LANGUAGES["hi-IN"]["say"].values())])
-    assert [word for word in ("plain code", "in the console", "by the model") if word in english] == []
-    assert [word for word in ("आपात", "तथ्य", "कंसोल में", "शुभ संध्या") if word in hindi_words] == []
+    assert [word for word in ("plain code", "this console", "on the console", "of the console", "in the console", "by the model") if word in english] == []
+    assert [word for word in ("आपात", "तथ्य", "कंसोल", "सार्वजनिक", "शुभ संध्या") if word in hindi_words] == []
+
+
+def test_the_work_in_the_plan_stays_as_it_is_to_be_written():
+    # The page asks for the work in English, so its example is in English too.
+    assert phrase("Yesterday: Brick work, third floor") == "कल: Brick work, third floor"
 
 
 def test_a_slow_link_says_in_hindi_that_it_opens():

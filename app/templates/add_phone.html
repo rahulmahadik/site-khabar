@@ -2,7 +2,7 @@
 {% block title %}Add a phone, Site Khabar{% endblock %}
 {% block main %}
 <a href="/workers/{{ worker.id }}#phones" class="mb-4 inline-flex items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}<span>{{ worker.name }}</span></a>
-{% if not reachable %}<p role="status" class="notice-bad mb-4">This page was opened with an address that only this network knows, so other phones cannot use the code. Open the console with its public address, then add the phone.</p>{% endif %}
+{% if not reachable %}<p role="status" class="notice-bad mb-4">This page was opened with an address that only this network knows, so other phones cannot use the code. Open Site Khabar with its public address, then add the phone.</p>{% endif %}
 <section class="panel mx-auto max-w-md p-6 text-center" aria-labelledby="add">
   <h1 id="add" class="text-xl font-semibold">Add a phone</h1>
   <p class="mt-1 font-medium">{{ worker.label }}</p>

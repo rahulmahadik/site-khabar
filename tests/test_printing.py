@@ -33,7 +33,7 @@ def test_incident_has_its_timeline(client, db, call):
     phone.yes()
     report = db.exec(select(Report)).one()
     page = client.get(f"/print/incident/{report.id}").text
-    assert "रेलिंग टूटी है" in page and "On the console" in page
+    assert "रेलिंग टूटी है" in page and "Shown on screen" in page
     assert "Marked as handled" not in page
     client.post(f"/issues/alerts/{db.exec(select(Alert)).one().id}")
     assert "Marked as handled" in client.get(f"/print/incident/{report.id}").text
@@ -49,7 +49,7 @@ def test_each_incident_has_the_times_of_its_own_danger(client, db, call):
     first, second = db.exec(select(Report).order_by(Report.id)).all()
     assert "Marked as handled" in client.get(f"/print/incident/{first.id}").text
     page = client.get(f"/print/incident/{second.id}").text
-    assert "बेसमेंट में आग लगी है" in page and "On the console" in page and "Marked as handled" not in page
+    assert "बेसमेंट में आग लगी है" in page and "Shown on screen" in page and "Marked as handled" not in page
 
 
 def test_only_safety_reports_are_incidents(client, db):

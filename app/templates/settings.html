@@ -57,7 +57,7 @@
       {{ form.choose("language", "Third language", posters.languages, asked, problems) }}
       <button class="button justify-self-start">{{ icon("printer") }}Make the poster</button></form>
     {% if posters.is_open %}<form method="post" action="/settings/poster/off" class="mt-4 border-t border-line pt-4"><p class="mb-3 text-sm text-muted">The feedback page is open to anyone with the code. If you close it, posters already printed stop working.</p><button class="button-quiet">Close the feedback page</button></form>{% endif %}</section>{% endif %}
-  <section id="danger-alarm" class="panel grid gap-3 p-5"><h2 class="font-semibold">When a danger comes in</h2><p class="text-sm text-muted">Kept in this browser. It works only while a page of the console is open.</p>
+  <section id="danger-alarm" class="panel grid gap-3 p-5"><h2 class="font-semibold">When a danger comes in</h2><p class="text-sm text-muted">Kept in this browser. It works only while a page of Site Khabar is open.</p>
     <label class="flex min-h-11 items-center gap-3 text-sm font-medium"><input type="checkbox" class="size-5 accent-full">Play a sound</label>
     <label class="flex min-h-11 items-center gap-3 text-sm font-medium"><input type="checkbox" class="size-5 accent-full">Show a notification</label>
     <p data-blocked hidden class="text-sm text-muted">This browser does not allow notifications here. You can change that in its settings.</p>
