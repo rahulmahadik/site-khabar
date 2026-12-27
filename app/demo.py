@@ -4,6 +4,7 @@ Run it with: uv run python -m app.demo
 """
 
 import secrets
+import socket
 import sys
 import tempfile
 from pathlib import Path
@@ -45,8 +46,20 @@ def make_demo(folder: Path):
     return create_app(settings, engine=fill_records(folder / "demo.db"), demo=True)
 
 
+def is_taken(port: int) -> bool:
+    """Asks at localhost as a browser does, so a program that listens on every address is found too."""
+    try:
+        socket.create_connection(("localhost", port), timeout=1).close()
+    except OSError:
+        return False
+    return True
+
+
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
+    if is_taken(port):
+        free = next(other for other in range(port + 1, port + 100) if not is_taken(other))
+        sys.exit(f"Port {port} is taken by another program. Start the demo with another one: uv run python -m app.demo {free}")
     with tempfile.TemporaryDirectory() as folder:
         demo = make_demo(Path(folder))
         print(f"Open http://localhost:{port} to try the demo. Stop it with Ctrl+C.")

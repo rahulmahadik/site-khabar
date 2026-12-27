@@ -47,7 +47,8 @@ def test_the_four_numbers_in_the_readme_match_the_guide():
         return " of ".join(str(sum(int(count[place]) for count in counts)) for place in (0, 1))
 
     records, dangers = both_sets("Speech to the right saved record"), both_sets("Danger raised on the whole path")
-    assert f"| **{records}** | **{dangers}** | **66 of 73** | **51 of 66** |" in readme
+    # Two rows of two, so that a phone shows all four.
+    assert f"| **{records}** | **{dangers}** |\n" in readme and "\n| **66 of 73** | **51 of 66** |\n" in readme
     assert "| When first asked | | **66 of 73** | **51 of 66** |" in GUIDE.read_text("utf-8")
 
 

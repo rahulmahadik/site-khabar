@@ -27,6 +27,8 @@ Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-ha
 
 On a site, work is not refused, it is put off: I will tell you tomorrow, I will write it down later, I will call them in the evening. **The agent asks today, so nobody has to remember, write or chase.** The supervisor does not put off asking, the worker does not put off telling, the office does not put off writing it down.
 
+In the demo you play the worker. Phone calls to workers are built in, and off until the owner of a site switches them on. [How the calls work](docs/work-round.md)
+
 [Live demo][demo] · [Demo video][video] · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Guides](#documentation)
 
 <img src="docs/images/story.webp" width="100%" alt="Morning: the supervisor says in one Hindi sentence what Ramesh and Bikash do, and each is told in Hindi or Bengali. Day: Bikash says the work is done, Ramesh says half is done and the cement ran out. Evening: the news of today, with one done, one half done, one stuck and one without an answer.">
@@ -39,11 +41,15 @@ No sign-up and no microphone needed. [Open the live demo][demo]
 
 1. **Morning:** tap **Play the story**, then **Say it** and **Yes, save it**. The supervisor has given out the work.
 2. **Day:** tap **Pick up**, show the ID, and tap how the work went. You play the worker. No real calls are made.
-3. **Evening:** tap **Hear the news of today**. Your own answer is in it, and so is what is still waiting.
+3. **Evening:** tap **Hear the news of today**. Your own answer is in it, and so is what is still waiting. If you run it on your own computer, the sound needs a key.
 
 Work is called done only because the worker said so. The other answers are samples.
 
 ## Features
+
+**The day of the site**
+- **Work round:** say once who does what, and the agent asks each worker how far it is.
+- **The Khabar:** the news of the site, once a day in about a minute. Tap a line to see whose words it comes from.
 
 **Phone app**, for the worker and the manager. [What it does](docs/mobile.md)
 - **Android:** talk and see your requests and pay, or answer requests as the manager.
@@ -63,10 +69,8 @@ Work is called done only because the worker said so. The other answers are sampl
 **Supervisors**
 - **Daily report:** speak it, and it is written down for you.
 - **Plan and checks:** set the work of the day, and check what was not certain.
-- **Work round:** say once who does what, and the agent asks each worker how far it is. Its phone calls are off until you switch them on.
 
 **Managers**
-- **The Khabar:** the news of the site, once a day in about a minute. Tap a line to see whose words it comes from.
 - **Decisions:** approve requests, see the wages, and announce news in every worker's language.
 - **Ask Site Khabar:** ask in your own words, and see where the answer comes from.
 
@@ -74,12 +78,7 @@ Work is called done only because the worker said so. The other answers are sampl
 - **Suppliers:** in the demo, the agent asks for stock, price and day, and the manager picks.
 - **Visitors:** leave a message or feedback by phone, or with the code at the gate.
 
-**Buyers and partners**
-- **Buyers:** enquire about a flat in your own language, and one yes sends the enquiry to the sales team.
-- **Site visits and reviews:** the sales team books the site visit, and afterwards the buyer says how it was.
-- **Documents:** PAN, Aadhaar or address proof is read after the buyer agrees. It is not verified.
-- **Advertisements:** written from the facts sheet and read aloud, and a draft until the manager approves.
-- **Partners:** register a buyer by talking, and hear at once if the buyer was registered before.
+**Buyers and partners:** a buyer enquires about a flat in their own language, and a partner registers a buyer by talking. [What it does for sales](docs/sales.md)
 
 [Everything it does](docs/what-it-does.md)
 
@@ -95,14 +94,14 @@ Sample data. All voices are Sarvam Bulbul.
 
 ### More to try
 
-In the demo you talk in the browser. The number of the phone line is in the hackathon entry, for the judges, and both use the same app.
+All of it works in the live demo. On your own computer only the row with **Help** needs a key. In the demo you talk in the browser. The number of the phone line is in the hackathon entry, for the judges, and both use the same app.
 
 | Press | Look for |
 | --- | --- |
 | **Advance** on the start page, then **Nothing more** and **Yes** | The amount is read back, and only the yes saves it |
 | **See the manager's screen**, then **Requests** | The same advance waits there, with **Approve** and **Refuse** |
 | **Danger** on the start page, then **Yes** | The agent asks at once, and the manager gets the alert |
-| **Help** in the menu, then **Is there enough cement?** | The answer, and under it where it looked |
+| **Help** in the menu, then **Is there enough cement?** Live demo, or a key and [its agent](docs/helper.md#switch-it-on) | The answer, and under it where it looked |
 | **Talk as a buyer** on the start page, then **Ask for a 2 BHK** and **Yes** | It is read back, and one yes puts the enquiry under **Sales** |
 
 On a phone, **Requests** and **Help** are under **More**.
@@ -113,10 +112,10 @@ On a phone, **Requests** and **Help** are under **More**.
 | --- | --- |
 | Voice Agents | Answers the phone |
 | Saaras | Hears the caller in the browser |
-| Bulbul | Speaks every answer |
+| Bulbul | Speaks the replies in the browser and the app, and the news |
 | Sarvam 105B | Finds the day, the amount, the place |
 | Prism | Sorts the request, spots danger, checks an unclear yes |
-| Mayura | Translates answers, plans and alerts |
+| Mayura | Translates plans, announcements and alerts |
 | Dictate | Writes down the daily report |
 | Document AI | Reads the photo of a delivery note |
 | Content Studio | Speaks in the manager's own voice, beta |
@@ -142,15 +141,17 @@ uv run python -m app.demo
 
 - **Without a key** the ready sentences and all pages work, without sound. Ask Site Khabar is off.
 - **To speak or type freely**, write `SARVAM_API_KEY=<YOUR_KEY>` into a new file named `.env` in this folder, and start it again.
-- **If port 8010 is taken**, add another one: `uv run python -m app.demo 8011`
+- **If port 8010 is taken**, it says so and prints the command with a free one, such as `uv run python -m app.demo 8011`
 
 [Setup](docs/setup.md) has the rest: your own site, Docker, the tests and Ask Site Khabar.
 
 ## Results
 
-| **69 of 70** | **30 of 30** | **66 of 73** | **51 of 66** |
-| --- | --- | --- | --- |
-| spoken sentences, the ones I built it with, became the right record | dangers were noticed | everyday sentences, new to the app, were understood | harder sentences, also new to it, were understood |
+| **69 of 70** | **30 of 30** |
+| --- | --- |
+| spoken sentences, the ones I built it with, became the right record | dangers were noticed |
+| **66 of 73** | **51 of 66** |
+| everyday sentences, new to the app, were understood | harder sentences, also new to it, were understood |
 
 My own test in ten languages, computer voices and typed words, 25 and 26 December 2026. For 66 of 73 and 51 of 66 only the counts were kept, not the raw answers. [How it was checked](docs/how-well-it-works.md#how-it-was-checked) · [Every number](docs/proof.md)
 

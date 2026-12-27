@@ -15,7 +15,7 @@ Open http://localhost:8010 and choose the worker's side or the manager's screen.
 
 - **With a key:** write `SARVAM_API_KEY=<YOUR_KEY>` into a file named `.env` in the main folder and start the demo again.
 - **Ask Site Khabar** needs the key and one more command, see [Switch it on](helper.md#switch-it-on).
-- **If the port is taken:** `uv run python -m app.demo 8011` uses another one.
+- **If the port is taken:** the command says so and prints itself with a free one, such as `uv run python -m app.demo 8011`.
 
 The demo has two sample sites and six weeks of records that end today, with an example of every state in the app. Its calls were played through the real agent, so the answers in the call log are the ones the app gives.
 

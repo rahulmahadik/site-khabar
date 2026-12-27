@@ -1,11 +1,12 @@
 import re
+import socket
 from html import unescape
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.demo import main, make_demo
+from app.demo import is_taken, main, make_demo
 from app.deps import site_now
 from app.hindi import PHRASES
 from app.languages import LANGUAGES
@@ -84,10 +85,25 @@ def test_where_the_question_box_is_off_a_link_says_how_to_switch_it_on(demo):
 def test_the_address_is_printed_once_the_sample_weeks_are_ready(monkeypatch, capsys):
     printed = []
     monkeypatch.setattr("sys.argv", ["demo"])
+    monkeypatch.setattr("app.demo.is_taken", lambda port: False)
     monkeypatch.setattr("app.demo.make_demo", lambda folder: printed.append(capsys.readouterr().out))
     monkeypatch.setattr("uvicorn.run", lambda *args, **options: None)
     main()
     assert printed == [""] and "Open http://localhost:8010" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("address", ["127.0.0.1", "0.0.0.0"])
+def test_a_port_that_is_taken_is_said_with_a_free_one(monkeypatch, capsys, address):
+    with socket.create_server((address, 0)) as other:
+        port = other.getsockname()[1]
+        monkeypatch.setattr("sys.argv", ["demo", str(port)])
+        monkeypatch.setattr("app.demo.make_demo", lambda folder: pytest.fail("The sample weeks were made for nothing"))
+        with pytest.raises(SystemExit) as ended:
+            main()
+    free = int(re.search(r"uv run python -m app\.demo (\d+)$", ended.value.code)[1])
+    assert f"Port {port} is taken" in ended.value.code and port < free < 65536
+    assert "Open http" not in capsys.readouterr().out
+    assert is_taken(free) is False
 
 
 def test_health_says_that_no_key_is_set(demo):
