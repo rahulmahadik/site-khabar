@@ -14,6 +14,7 @@ from app.console import board
 from app.conversation import CallEnded, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
 from app.languages import DEFAULT, NAMES
+from app.meaning import meaning_in
 from app.models import Call, Report, Turn, Worker
 from app.records import waits_to_be_confirmed
 from app.sarvam import noticed
@@ -55,7 +56,7 @@ def ask_for_cement(session: Db):
 def show_call(request: Request, session: Db, now: Now, sarvam: Voice, call: Call, greeting: str = "", did: list[str] | None = None, **more):
     turns = session.exec(select(Turn).where(Turn.call_id == call.id).order_by(Turn.started_at)).all()
     more |= {
-        "call": call, "worker": session.get(Worker, call.worker_id), "greeting": greeting, "turns": turns, "ready": sarvam.ready,
+        "call": call, "worker": session.get(Worker, call.worker_id), "greeting": greeting, "meaning": meaning_in(request, session, call), "turns": turns, "ready": sarvam.ready,
         "to_confirm": waits_to_be_confirmed(session, call.id), "said_so_far": turns[-1] if turns else None,
         "alert": alerting.latest(session),
         "spoken": sorted(first_speakers(session), key=NAMES.get),

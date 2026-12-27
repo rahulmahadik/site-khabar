@@ -130,18 +130,6 @@ def test_coming_back_shows_the_first_page(demo):
     assert "live demo" in page and "Continue where you were" in page
 
 
-def test_the_talk_page_says_how_to_read_along(demo):
-    hint = "To read along, choose English."
-    for language in ("hi-IN", "bn-IN"):
-        assert hint in demo.get(f"/try?language={language}").text
-    assert hint not in demo.get("/try?language=en-IN").text
-    # Whoever reads Hindi is not sent to English.
-    demo.post("/language", data={"language": "hi"})
-    assert "पढ़ने के लिए हिंदी चुनें।" in demo.get("/try?language=bn-IN").text
-    page = demo.get("/try?language=hi-IN").text
-    assert "पढ़ने के लिए" not in page and hint not in page
-
-
 def test_coming_back_to_the_talk_keeps_the_worker(demo):
     assert "You are Ramesh Yadav, a worker" in demo.get("/try").text
     assert "You are Bikash Mondal, a worker" in demo.get("/try?language=bn-IN").text

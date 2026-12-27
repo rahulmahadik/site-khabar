@@ -14,6 +14,7 @@ from app.conversation import CallEnded, TurnInProgress, start_call, take_turn
 from app.deps import Db, Now, Voice, follow_up
 from app.forms import Typed, read_parts
 from app.languages import DEFAULT, LANGUAGES
+from app.meaning import meaning_in
 from app.models import Call, Review, Turn, Worker
 from app.own_voice import speak_with_own_voice
 from app.reading import Words
@@ -128,6 +129,7 @@ def begin_call(
             "call": call,
             "worker": worker,
             "greeting": greeting,
+            "meaning": meaning_in(request, session, call),
             "clips": speak_on_the_line(session, sarvam, greeting, call.language),
         },
     )
@@ -169,6 +171,7 @@ def add_turn(
             "stored": STORED in answered,
             "call": call,
             "turn": turn,
+            "meaning": meaning_in(request, session, call),
             "to_confirm": waits_to_be_confirmed(session, call.id),
             "clips": clips,
             "notes": notes(call),

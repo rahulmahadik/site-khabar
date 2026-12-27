@@ -1,0 +1,2 @@
+{# What was said and, for a visitor who does not read it, the same in their language. Only the first is spoken. #}
+{% macro told(text, own=false) %}{% set same = meaning(text, own) if meaning is defined else "" %}{% if same %}<span lang="{{ call.language | html_lang }}">{{ text }}</span><span class="mt-1 block text-sm font-normal {{ "text-slate-800" if own else "text-slate-600" }}" data-meaning lang="{{ request.state.reader.language | html_lang }}">{{ same }}</span>{% else %}{{ text }}{% endif %}{% endmacro %}

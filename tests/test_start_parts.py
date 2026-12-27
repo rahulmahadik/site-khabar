@@ -117,7 +117,13 @@ def test_after_the_tap_the_talk_says_whose_words_they_are(start, language, note)
     page.keyboard.press("Enter")
     expect(page.locator("#log .bubble:not([data-pending])")).to_have_count(3)
     seen = [" ".join(one.split()) for one in page.locator("#log > p").all_text_contents()]
-    assert seen[1] == note and seen[2] == SAYINGS["advance"]["words"]["hi-IN"]
+    said, meaning = SAYINGS["advance"]["words"]["hi-IN"], page.locator("#log > p").nth(2).locator("[data-meaning]")
+    # The worker's own words, and below them the same for a visitor who reads English.
+    below = " ".join(meaning.text_content().split()) if language == "en" else ""
+    assert seen[1] == note and seen[2] == said + below and bool(below) == (language == "en")
+    expect(meaning).to_have_count(1 if language == "en" else 0)
+    if below:
+        assert "2,000" in below
     # Opened again, or opened without a card, the page says nothing of a card.
     page.goto("/try")
     expect(page.locator("#log")).not_to_contain_text(note)
