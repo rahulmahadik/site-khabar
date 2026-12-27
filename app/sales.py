@@ -9,14 +9,14 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field, ValidationInfo, field_validator
 from sqlmodel import Session, delete, func, select
 
-from app import partners, rules, sales_partner, sales_review, sales_talk
+from app import papers, partners, rules, sales_partner, sales_review, sales_talk
 from app.audit import Who, note
-from app.auth import manager_only, not_for_guests, signed_in
+from app.auth import LANGUAGE_COOKIE, manager_only, not_for_guests, signed_in
 from app.deps import Db, Now, Voice
 from app.forms import ConsoleForm, Given, Typed, check, read_parts
 from app.feedback import DEMO, Behind
-from app.languages import ENGLISH, NAMES, say
-from app.models import BuyerReview, Enquiry, Partner, SalesProject, SalesTalk, Translation
+from app.languages import ENGLISH, HINDI, NAMES, say
+from app.models import BuyerReview, Enquiry, Paper, Partner, SalesProject, SalesTalk, Translation
 from app.phones import is_full, typed_phone
 from app.sales_talk import CRORE, LAKH, OVER, SOURCES
 from app.sarvam import Sarvam, SarvamUnavailable, hear_parts, noticed, within
@@ -30,6 +30,7 @@ router = APIRouter(prefix="/sales", dependencies=[Depends(signed_in), Depends(no
 STATUS = {"new": ("New", "wait"), "called": ("Called", "good"), "visit": ("Visit booked", "good"), "visited": ("Visited", "good"), "booked": ("Flat booked", "good"), "closed": ("Closed", "off")}
 # A visit is booked with its day and time, and a flat with its price, so those are not in this list.
 BY_HAND = {key: STATUS[key] for key in ("new", "called", "visited", "closed")}
+PAPER_STATE = {"reading": ("Being read", "wait"), "check": ("Please check", "wait"), "kept": ("Checked", "good"), "failed": ("Not readable", "bad")}
 KINDS = (1, 2, 3, 4)
 MOST_SHOWN = 100
 
@@ -333,6 +334,7 @@ def show_enquiry(request: Request, session: Session, enquiry: Enquiry, now: date
     page = card(enquiry) | {
         "questions": [read(one, spoken=enquiry.language) for one in enquiry.questions], "talk": talk, "statuses": BY_HAND, "problem": problem, "price_problem": price_problem,
         "reviews": [told(request, one) for one in reviews], "today": rules.site_day(now), "day": day, "at": clock(at) if at is not None else "",
+        "papers": [(one, papers.NAMES[one.kind], PAPER_STATE[one.state]) for one in session.exec(select(Paper).where(Paper.enquiry_id == enquiry.id).order_by(Paper.created_at)).all()],
         "partner": session.get(Partner, enquiry.partner_id) if enquiry.partner_id else None,
     }
     return templates.TemplateResponse(request, "sales_enquiry.html", page, status_code=status)
@@ -417,6 +419,7 @@ def public_reviews(request: Request, session: Db, site: Behind):
         raise HTTPException(404, "This page is not open")
     query = select(BuyerReview).where(BuyerReview.site_id == site.id, BuyerReview.agreed, BuyerReview.approved_by != "")
     reviews = session.exec(query.order_by(BuyerReview.id.desc()).limit(MOST_SHOWN)).all()
-    english = {one.id: kept.text for one in reviews if (kept := session.get(Translation, (one.summary, ENGLISH)))}
-    page = {"project": project, "reviews": reviews, "english": english, "site": site}
+    reads = HINDI if request.cookies.get(LANGUAGE_COOKIE) == "hi" else ENGLISH
+    short = {one.id: kept.text for one in reviews if one.language != reads and (kept := session.get(Translation, (one.summary, reads)))}
+    page = {"project": project, "reviews": reviews, "short": short, "reads": reads, "site": site}
     return templates.TemplateResponse(request, "reviews.html", page)

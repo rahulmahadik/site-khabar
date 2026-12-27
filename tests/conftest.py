@@ -117,6 +117,10 @@ class FakeSarvam:
         self._step("read_challan")
         return "job-1"
 
+    def read_paper(self, content, kind):
+        self._step("read_paper")
+        return "job-2"
+
     def challan_result(self, job_id):
         self._step("challan_result")
         return self.challan

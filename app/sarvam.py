@@ -132,6 +132,15 @@ CHALLAN_FIELDS = {
     },
 }
 
+PAPER_FIELDS = {
+    "type": "object",
+    "properties": {
+        "name": {"type": "string", "description": "Name of the person the paper belongs to, in English letters. Null if missing"},
+        "number": {"type": "string", "description": "The PAN or the Aadhaar number, exactly as printed. Null if missing"},
+        "address": {"type": "string", "description": "Full address of the person, in English letters. Null if missing"},
+    },
+}
+
 
 def plain_schema(shape: type[BaseModel]) -> dict:
     """The schema with every nested shape written in place. Each field is asked for, because a model leaves out what it may."""
@@ -300,12 +309,19 @@ class Sarvam:
 
     def read_challan(self, content: bytes, kind: str) -> str:
         """Starts reading a delivery challan and returns the job to ask about later."""
+        return self._start_reading("challan", content, kind, CHALLAN_FIELDS)
+
+    def read_paper(self, content: bytes, kind: str) -> str:
+        """The same for a paper of a buyer."""
+        return self._start_reading("paper", content, kind, PAPER_FIELDS)
+
+    def _start_reading(self, name: str, content: bytes, kind: str, fields: dict) -> str:
         job = self._call(
             "document reading",
             self._client.doc_ai.extract,
             seconds=PATIENT,
-            file=[("challan", content, kind)],
-            schema=json.dumps(CHALLAN_FIELDS),
+            file=[(name, content, kind)],
+            schema=json.dumps(fields),
             language="en-IN",
             auto_orient=True,
         )

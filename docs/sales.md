@@ -44,6 +44,19 @@ A review comes on the public page only if the buyer agreed **and** the manager p
 
 The Sales page shows buyers, visits, booked flats and the commission due for each partner. Only managers see money. The app pays nothing: press **Mark as paid** after you paid. Two people with different numbers are two buyers for the app, also if they are one family.
 
+## Read a buyer's papers
+
+1. Open the buyer and press **Read a paper**. Choose PAN card, Aadhaar card or address paper, and a photo or PDF.
+2. Ask the buyer first and tick that they agree. Without the tick nothing is read.
+3. Sarvam Document AI reads the name, the number and the address. Fields it was not sure about are marked.
+4. Compare every field with the paper and press **Everything is right**.
+
+- **It reads the paper. It does not check with the government if the paper is real.**
+- Of an Aadhaar number only the last four digits are saved, also when someone types all twelve. A PAN is saved in full.
+- The app never stores the picture. It sends it to Sarvam for reading. The app cannot delete a finished reading at Sarvam, so check there how long it is kept.
+- **Delete** removes what was read. It also goes together with the enquiry.
+- The demo reads only three sample papers that I made myself. Nobody can send a real one there.
+
 ## On the phone
 
 Buyers can also call, with a Sarvam Voice Agent of its own. It is built and tested without a real call. It has one tool, `POST /tools/sales`, with the same secret as the [workers' agent](phone-agent.md).

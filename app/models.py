@@ -656,6 +656,25 @@ class BuyerReview(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utc_now)
 
 
+class Paper(SQLModel, table=True):
+    """What stood on a paper of a buyer. There is no picture, and never a full Aadhaar number. Its rules are in papers.py."""
+
+    id: str = Field(primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    enquiry_id: int = Field(foreign_key="enquiry.id", index=True)
+    # pan, aadhaar or address.
+    kind: str
+    # Empty once it is read.
+    job_id: str = ""
+    # reading, check, kept or failed.
+    state: str = "reading"
+    read: dict | None = Field(default=None, sa_column=Column(JSON))
+    # Who asked the buyer.
+    agreed_with: str
+    checked_by: str = ""
+    created_at: datetime = Field(default_factory=utc_now)
+
+
 class StockUpdate(SQLModel, table=True):
     """Quantities are whole thousandths of the unit."""
 

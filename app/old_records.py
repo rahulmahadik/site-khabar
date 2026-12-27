@@ -20,6 +20,7 @@ from app.models import (
     Notice,
     NoticeHeard,
     OwnVoice,
+    Paper,
     PlanLine,
     Report,
     Review,
@@ -94,6 +95,7 @@ def remove_from_site(session: Session, before: datetime, with_unknown: bool) -> 
     talks = list(session.exec(select(Enquiry.talk_id).where(Enquiry.id.in_(asked), Enquiry.talk_id.is_not(None))))
     forget(session, {one for questions in session.exec(select(Enquiry.questions).where(Enquiry.id.in_(asked))) for one in questions})
     forget(session, {text for pair in session.exec(select(BuyerReview.summary, BuyerReview.fix).where(BuyerReview.enquiry_id.in_(asked))) for text in pair})
+    drop(Paper, Paper.enquiry_id, asked)
     drop(BuyerReview, BuyerReview.enquiry_id, asked)
     drop(SalesTalk, SalesTalk.id, ids(SalesTalk, SalesTalk.kind == "review", SalesTalk.about.in_(asked)))
     drop(Enquiry, Enquiry.id, asked)

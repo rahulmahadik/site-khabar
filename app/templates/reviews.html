@@ -10,7 +10,7 @@
   <ul class="mt-5 grid gap-4">
     {% for one in reviews %}<li class="panel p-5"><p class="font-semibold">{{ one.name or "A buyer" }} <span class="font-normal text-muted">{{ one.created_at.strftime("%b %Y") }}</span></p>
       <blockquote class="mt-2" lang="{{ one.language | html_lang }}">{{ one.said }}</blockquote>
-      {% if one.id in english and english[one.id] != one.said %}<p class="mt-2 text-sm text-muted">In short: <span lang="en">{{ english[one.id] }}</span></p>{% endif %}</li>
+      {% if one.id in short %}<p class="mt-2 text-sm text-muted">In short: <span lang="{{ reads | html_lang }}">{{ short[one.id] }}</span></p>{% endif %}</li>
     {% else %}<li class="panel p-6 text-center text-muted">Nobody has written yet.</li>{% endfor %}
   </ul>
   <p class="mt-5 text-sm text-muted">Each buyer agreed to show this. The manager chose what is shown.</p>

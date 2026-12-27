@@ -9,7 +9,7 @@ from sqlmodel import select
 
 from app import old_records, sales_partner, sales_talk
 from app.languages import LANGUAGES
-from app.models import BuyerReview, Change, Enquiry, Partner, SalesProject, SalesTalk, Site
+from app.models import BuyerReview, Change, Enquiry, Paper, Partner, SalesProject, SalesTalk, Site
 from app.sample_site import fill
 from tests.conftest import BEARER, FRIDAY, PIN, SUPERVISOR, sign_in_as
 from tests.test_hindi import left_in_english, words_of_people
@@ -432,7 +432,7 @@ def test_what_is_missing_is_asked(register):
 
 
 def test_a_partner_can_correct_and_can_say_no(register, db):
-    page = register((BROUGHT, BUYER), ("नहीं, नंबर 0000 100 298 है", {"right": "no"}))
+    page = register((BROUGHT, BUYER), ("नहीं, नंबर 0000 100 298 है", {"says_wrong": True}))
     assert "0 0 0 0 1 0 0 2 9 8" in page and rows(db, Enquiry) == []
     assert line("not_saved") in register((BROUGHT, BUYER), ("नहीं", {}), ("नहीं", {})) and rows(db, Enquiry) == []
 
@@ -505,13 +505,122 @@ def test_a_partner_who_calls_the_sales_line_can_register(client, db, sarvam, par
     assert say("हाँ")["status"] == "done" and rows(db, Enquiry)[0].partner_id == 1
 
 
+# The papers
+
+FULL = "1234 5678 9012"
+
+
+class Read:
+    def __init__(self, sure=0.95, **result):
+        self.result = result
+        self.annotations = {key: {"confidence": sure} for key in result}
+
+
+@pytest.fixture
+def paper(client, db, buyer, sarvam):
+    """One paper that was sent, and what stands on it."""
+
+    def send(kind="aadhaar", agreed="true", demo=False, **answer):
+        client.app.state.demo = demo
+        sarvam.challan = Read(**answer) if answer else None
+        files = None if demo else {"photo": ("a.png", b"\x89PNG\r\n\x1a\nx", "image/png")}
+        return client.post("/sales/enquiries/1/papers", data={"kind": kind, "agreed": agreed}, files=files)
+
+    return send
+
+
+def test_an_aadhaar_number_is_cut_before_it_is_saved(paper, client, db):
+    page = paper(name="Asha Patil", number=FULL, address=f"12 Example Road, {FULL.replace(' ', '')}").text
+    one = rows(db, Paper)[0]
+    assert "XXXX XXXX 9012" in page and (one.state, one.job_id, one.agreed_with) == ("check", "", "Manager")
+    kept = str(one.read) + page + str([change.what for change in rows(db, Change)])
+    assert not re.search(r"1234.?5678|56789012", kept)
+
+
+@pytest.mark.parametrize("typed", [FULL, "123456789012", "9012", "१२३४ ५६७८ ९०१२"])
+def test_a_full_aadhaar_number_that_someone_types_is_cut_too(paper, client, db, typed):
+    paper(name="Asha Patil", number=FULL, address="12 Example Road")
+    client.post(f"/sales/papers/{rows(db, Paper)[0].id}", data={"name": "Asha Patil", "number": typed, "address": f"Example Road {typed}"})
+    one = rows(db, Paper)[0]
+    assert one.state == "kept" and one.read["number"]["value"] == "XXXX XXXX 9012" and "5678" not in str(one.read) and "५६७८" not in str(one.read)
+
+
+def test_the_wrong_kind_of_paper_does_not_keep_the_number(paper, db):
+    paper(kind="pan", name="Asha", number="1234-5678-9012")
+    assert rows(db, Paper)[0].read["number"]["value"] == "XXXX XXXX 9012"
+
+
+def test_unsure_fields_are_marked_and_a_person_confirms(paper, client, db):
+    page = paper(kind="pan", sure=0.5, name="Asha Patil", number="AAAAA0000A").text
+    assert page.count("check this") == 2 and "Please check" in client.get("/sales/enquiries/1").text
+    path = f"/sales/papers/{rows(db, Paper)[0].id}"
+    assert client.post(path, data={"name": "Asha Patil", "number": ""}).status_code == 422
+    client.post(path, data={"name": "Asha Patil", "number": "AAAAA0000A"})
+    assert rows(db, Paper)[0].checked_by == "Manager" and "does not check with the government" in client.get(path).text
+    assert client.post(path, data={"name": "x", "number": "x"}).status_code == 409
+
+
+def test_no_reading_without_consent(paper, db, sarvam):
+    assert paper(agreed="false").status_code == 422
+    assert rows(db, Paper) == [] and "read_paper" not in sarvam.calls
+
+
+def test_the_demo_reads_only_its_own_papers(paper, client, db, sarvam):
+    page = paper(demo=True, name="LAKSHMI IYER", number="0000 0000 0123", address="12 Example Road").text
+    assert "not the name of the buyer" in page and "read_paper" in sarvam.calls
+    files = {"photo": ("a.png", b"\x89PNG\r\n\x1a\nx", "image/png")}
+    assert client.post("/sales/enquiries/1/papers", data={"kind": "pan", "agreed": "true"}, files=files).status_code == 403
+    assert 'type="file"' not in client.get("/sales/enquiries/1/papers/new").text and len(rows(db, Paper)) == 1
+
+
+def test_a_paper_that_is_still_read_waits(paper, client, db, sarvam):
+    assert "Reading the paper" in paper().text
+    sarvam.challan = Read(name=None, number=None, address=None)
+    assert "Nothing could be read" in client.get(f"/sales/papers/{rows(db, Paper)[0].id}").text
+
+
+def test_no_file_and_no_reader(paper, client, db, sarvam):
+    assert client.post("/sales/enquiries/1/papers", data={"kind": "pan", "agreed": "true"}).status_code == 422
+    sarvam.fail_on = {"read_paper"}
+    assert paper().status_code == 503 and rows(db, Paper) == []
+
+
+def test_a_paper_can_be_deleted_and_goes_with_the_enquiry(paper, client, db, engine):
+    paper(kind="pan", name="Asha", number="AAAAA0000A")
+    client.post(f"/sales/papers/{rows(db, Paper)[0].id}/delete")
+    assert rows(db, Paper) == []
+    paper(kind="pan", name="Asha", number="AAAAA0000A")
+    one = rows(db, Enquiry)[0]
+    one.status, one.created_at = "closed", FRIDAY - timedelta(days=200)
+    db.get(Site, 1).keep_months = 3
+    db.commit()
+    old_records.remove_old(engine, FRIDAY)
+    assert rows(db, Paper) == [] and rows(db, Enquiry) == []
+
+
+def test_guests_and_other_sites_see_no_papers(paper, client, db):
+    paper(kind="pan", name="Asha", number="AAAAA0000A")
+    path = f"/sales/papers/{rows(db, Paper)[0].id}"
+    sign_in_as(client, PIN)
+    assert client.get(path).status_code == 403
+    one = rows(db, Paper)[0]
+    other = Site(name="Second")
+    db.add(other)
+    db.flush()
+    one.site_id = other.id
+    db.commit()
+    client.post("/logout")
+    sign_in_as(client, SUPERVISOR)
+    assert client.get(path).status_code == 404
+
+
 def test_every_sales_page_is_in_hindi(client, db):
     client.app.state.demo = True
     fill(db, FRIDAY)
     db.expire_all()
     client.post("/language", data={"language": "hi"})
     seen, pages = set(), ["/sales", "/sales?show=closed", "/sales/project", "/sales/talk", "/sales/partners/new", "/sales/partners/1"]
-    pages += [f"/sales/enquiries/{one.id}" for one in rows(db, Enquiry)]
+    pages += [f"/sales/enquiries/{one.id}" for one in rows(db, Enquiry)] + ["/sales/enquiries/1/papers/new"]
     known = words_of_people(db)
     for page in pages:
         answer = client.get(page)

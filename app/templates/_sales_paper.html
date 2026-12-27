@@ -1,0 +1,17 @@
+{% if paper.state == "reading" %}
+<div class="panel max-w-2xl p-6 text-center" hx-get="/sales/papers/{{ paper.id }}" hx-trigger="every 3s" hx-target="#paper"><p class="animate-pulse font-medium" role="status">Reading the paper</p><p class="mt-1 text-sm text-muted">You can leave this page. It will wait for you with the buyer.</p></div>
+{% elif paper.state == "failed" %}
+<div class="panel max-w-2xl p-6"><p>Nothing could be read. Try a sharper photo in good light.</p></div>
+{% else %}
+{% if paper.state == "check" %}<p class="mb-4 max-w-2xl text-sm text-muted">Compare every field with the paper. Fields marked in yellow were hard to read.</p>{% endif %}
+{% if other_name %}<p class="notice-warn mb-4 max-w-2xl"><span>The name on the paper is not the name of the buyer:</span> <span class="font-medium">{{ enquiry.name }}</span></p>{% endif %}
+{% if problem %}<p role="alert" class="notice-bad mb-4 max-w-2xl">{{ problem }}</p>{% endif %}
+{% if paper.state == "check" %}
+<form method="post" action="/sales/papers/{{ paper.id }}" class="panel grid max-w-2xl gap-4 p-5" data-busy="Saving">
+  {% for field, label in fields %}<label class="block text-sm font-medium text-soft">{{ label }}{% if not paper.read[field].sure %}<span class="text-accent">, check this</span>{% endif %}<input name="{{ field }}" value="{{ paper.read[field].value }}" maxlength="200" autocomplete="off" class="field {{ 'border-half' if not paper.read[field].sure }}"></label>{% endfor %}
+  <button class="button">Everything is right</button>
+</form>
+{% else %}
+<dl class="panel max-w-2xl divide-y divide-line px-5 py-2 text-sm">{% for field, label in fields %}<div class="flex justify-between gap-6 py-2"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ paper.read[field].value }}</dd></div>{% endfor %}<div class="flex justify-between gap-6 py-2"><dt class="text-muted">Checked by</dt><dd class="font-medium">{{ paper.checked_by }}</dd></div></dl>
+{% endif %}{% endif %}
+<form method="post" action="/sales/papers/{{ paper.id }}/delete" class="mt-4"><button class="button-quiet">Delete</button></form>

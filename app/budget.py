@@ -127,6 +127,10 @@ class Metered:
         self._pay(READING_A_PHOTO)
         return self._sarvam.read_challan(*given)
 
+    def read_paper(self, *given) -> str:
+        self._pay(READING_A_PHOTO)
+        return self._sarvam.read_paper(*given)
+
     def challan_result(self, job_id: str):
         return self._sarvam.challan_result(job_id)
 

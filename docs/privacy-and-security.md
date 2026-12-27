@@ -24,6 +24,7 @@ Workers trust the agent with their pay, their leave and what goes wrong on site.
 - What workers said, to be translated for whoever reads the console.
 - What buyers say about a flat, to fill in the enquiry. Their phone number is not sent from the browser line.
 - Photos of delivery notes.
+- A photo of a buyer's PAN, Aadhaar or address paper, after the buyer agreed. The app keeps no picture and only the last four digits of an Aadhaar number. Sarvam gets the whole picture, and the app cannot delete it there.
 - Answers to your Cowork agent, when `COWORK_KEY` is set: counts of the day, open requests, open dangers in English, stock and supplier offers. No phone numbers, employee IDs, wages or sums of advances. Names on the worker list and long numbers are taken out of what people said. A name spelled in another way can stay in.
 - For a call back, when it is switched on: the worker's phone number, name and the name of the site, then the manager's answer once the worker has said their ID. The agent also hears the ID and the PIN.
 - The manager's reason or question, to be translated for the worker.

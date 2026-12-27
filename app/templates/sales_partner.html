@@ -4,7 +4,7 @@
 {% block main %}
 <a href="/sales" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to sales</a>
 {% call ui.header(it.name, "The buyers this partner registered, and what is due.") %}{% if project and not it.removed %}<form method="post" action="/sales/partners/{{ it.id }}/talk" data-busy="Connecting"><button class="button">{{ icon("mic") }}<span>Register a buyer</span></button></form>{% endif %}{% endcall %}
-{% if request.app.state.demo and not it.removed %}<p class="mb-4 text-sm text-muted">In the demo, say a made-up number such as <span class="font-medium tabular-nums">0000 100 297</span>. Say <span class="font-medium tabular-nums">0000 100 203</span> to hear what happens with a buyer who is already registered.</p>{% endif %}
+{% if request.app.state.demo and not it.removed %}<p class="mb-4 text-sm text-muted">In the demo, say a made-up number such as <span class="font-medium tabular-nums">0000 100 297</span>. <span>Say</span> <span class="font-medium tabular-nums">0000 100 203</span> to hear what happens with a buyer who is already registered.</p>{% endif %}
 <dl class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
   {% for label, value in [("Buyers", buyers), ("Visits", visits), ("Flats booked", bookings)] %}<div class="panel px-4 py-3"><dt class="text-sm text-muted">{{ label }}</dt><dd class="text-2xl font-semibold tabular-nums">{{ value }}</dd></div>{% endfor %}
   {% if request.state.is_manager %}<div class="panel px-4 py-3"><dt class="text-sm text-muted">Commission due</dt><dd class="text-2xl font-semibold tabular-nums">{{ due | money }}</dd></div>{% endif %}
