@@ -14,7 +14,7 @@
     {% else %}
     <p class="bubble self-end bg-primary text-on-primary" lang="{{ language | html_lang }}">{{ said }}</p>
     <div class="self-start">
-      <p class="text-sm text-muted">The agent repeats it, and tells each worker in their own language:</p>
+      <p class="text-sm text-muted">{% if tasks | selectattr("own") | list | length == tasks | length %}The agent repeats it, and tells each worker in their own language:{% else %}The agent repeats it:{% endif %}</p>
       <ul class="mt-1.5 flex flex-col gap-1.5 sm:gap-2">{% for one in tasks %}<li class="rounded-xl border border-line px-4 py-1.5 sm:py-3"><strong class="font-semibold">{{ one.worker.name }}</strong><span class="block">{{ one.task.said }}</span>{% if one.own and one.own != one.task.said %}<span class="block text-muted"><span>{{ one.worker.language | language }}</span>: <span lang="{{ one.worker.language | html_lang }}">{{ one.own }}</span></span>{% endif %}</li>{% endfor %}</ul>
     </div>
     <p class="bubble self-start bg-fill font-semibold" lang="{{ language | html_lang }}">{{ asked }}</p>

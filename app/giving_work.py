@@ -138,6 +138,10 @@ def tidy(work: str) -> str:
     return re.sub(r"\s+", " ", work).strip(" .।,")
 
 
+def first_letter_large(words: str) -> str:
+    return words[:1].upper() + words[1:]
+
+
 def same_numbers(one: str, other: str) -> bool:
     return bool(with_the_same_numbers(one, other) and with_the_same_numbers(other, one))
 
@@ -149,7 +153,7 @@ def understand(session: Session, shape: GivenWork, said: str, language: str, lin
         worker, question, name = find_worker(session, one, said)
         if question:
             return Given(question=line(language, question, name=name))
-        task, english = tidy(one.task), tidy(one.task_en)
+        task, english = tidy(one.task), first_letter_large(tidy(one.task_en))
         if not task or not english:
             return Given(question=line(language, "give_nobody"))
         # One of them is read back and the other one is saved, so they also have to agree with each other.

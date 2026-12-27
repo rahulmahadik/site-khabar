@@ -172,6 +172,10 @@ class WithSamples:
 
     def extract(self, instructions: str, said: str, shape, **more):
         stored = self._filled(said, shape)
+        if stored is not None and "tasks" in shape.model_fields:
+            # The words of each worker belong to this very reading, so it is taken as it is.
+            note_answer(STORED)
+            return stored
         if stored is None:
             return self._sarvam.extract(instructions, said, shape, **more)
         return self._or_stored(lambda: self._sarvam.extract(instructions, said, shape, **more), lambda: stored)

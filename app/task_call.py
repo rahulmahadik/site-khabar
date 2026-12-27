@@ -97,6 +97,9 @@ class Heard:
 def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
     """A danger that plain code knows counts whatever the model says. Without a model only words that somebody wrote down count."""
     one, has_danger_words, missing = known(said), names_a_danger(said), missing_in(said)
+    if one and one["is"] in (DONE, HALF, NOT_STARTED, STUCK):
+        # Somebody wrote down what these very words mean, such as the ready answers of the demo. A model could only get it wrong.
+        return stored(one, said, has_danger_words, missing)
     try:
         answers = sarvam.decide({"worker_said": said}, QUESTIONS)
     except SarvamUnavailable:
@@ -115,10 +118,6 @@ def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
         # Put off until tomorrow because something has not come. A part can be done all the same.
         is_half = answers["state"][HALF] > max(answers["state"][STUCK], answers["state"][NOT_STARTED])
         state = HALF if is_half else STUCK
-    if one and one["is"] in (DONE, HALF, NOT_STARTED, STUCK):
-        # Somebody wrote down what these very words mean, such as the ready answers of the demo.
-        state, unclear = one["is"], False
-        is_material = is_material or (state in (HALF, STUCK) and bool(material_word(said)[0]))
     return Heard(
         state, has_danger_words or is_danger(answers), sounds_hurt(answers, said) or has_danger_words,
         answers["no_calls"] >= SURE or is_no_calls(said), answers["again"] >= SURE, is_material, missing, is_material or answers["why"] >= LIKELY, unclear,

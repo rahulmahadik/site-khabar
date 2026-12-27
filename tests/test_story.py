@@ -14,6 +14,7 @@ from app.languages import ENGLISH, HINDI, LANGUAGES, ways
 from app.models import PlanLine, Report, TaskCall, Worker
 from app.public_demo import COOKIE
 from app.same_line import in_other_words
+from app.samples import WithSamples
 from tests.test_demo import demo  # noqa: F401
 from tests.test_first_page import address, chrome  # noqa: F401
 from tests.test_phone_screens import CUT, SMALL
@@ -176,6 +177,20 @@ def test_nothing_is_saved_before_the_yes(demo):  # noqa: F811
         assert session.exec(select(PlanLine).where(PlanLine.text == "Plaster the third floor")).one().spoken == "तीसरी मंज़िल पर प्लास्टर"
         assert session.exec(select(PlanLine).where(PlanLine.text == "Tie the steel for the stairs")).one().spoken == "সিঁড়ির রড বাঁধা"
     assert "No phone rings." in demo.get(call).text
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+def test_the_ready_sentence_is_the_same_with_a_key(demo, sarvam, language):  # noqa: F811
+    """A model gives other words, and then nothing in the language of the worker fits them."""
+    demo.post("/language", data={"language": language})
+    without = unescape(demo.get(ADDRESS, params={"said": "true"}).text)
+    names = [("Ramesh", "plasters the third floor"), ("Bikash", "ties the steel for the stairs")]
+    sarvam.records = [{"tasks": [{"worker": name, "worker_en": name, "employee_id": "", "task": task, "task_en": task} for name, task in names]}]
+    demo.app.state.sarvam = WithSamples(sarvam)
+    page = unescape(demo.get(ADDRESS, params={"said": "true"}).text)
+    for words in ("Plaster the third floor", "Tie the steel for the stairs", "সিঁড়ির রড বাঁধা", "tells each worker in their own language") if language == "en" else ("तीसरी मंज़िल पर प्लास्टर", "সিঁড়ির রড বাঁধা"):
+        assert words in page and words in without
+    assert sarvam.calls == []
 
 
 def test_nothing_is_lost_before_the_yes(demo):  # noqa: F811
