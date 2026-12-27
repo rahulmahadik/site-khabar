@@ -159,7 +159,10 @@ class Meaning:
         """What was noted, asked for or said."""
         text = text.strip(" .।")
         words = plain(text)
-        ready = self.known.get(words) or next((texts.get(self.wanted) for texts in both_ways(words) if texts.get(self.wanted)), "")
+        if written := self.known.get(words):
+            # Here "I" is the manager and not the worker, so it stays as it was written.
+            return written.strip(" .।")
+        ready = next((texts.get(self.wanted) for texts in both_ways(words) if texts.get(self.wanted)), "")
         if not ready and self.spoken == ENGLISH and self.wanted == HINDI:
             # A tool or a material by its name in the console.
             ready = PHRASES.get(text, "")

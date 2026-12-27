@@ -13,7 +13,7 @@ from app.deps import site_now
 from app.languages import ENGLISH, HINDI, LANGUAGES, say, say_date, ways
 from app.meaning import Meaning
 from app.models import Report
-from app.samples import ANNOUNCEMENT, NEWS, SAYINGS
+from app.samples import ANNOUNCEMENT, NEWS, SAYINGS, plain
 from tests.test_demo import demo  # noqa: F401
 from tests.test_phone_talk import address, chrome, talk  # noqa: F401
 from tests.test_roll_call import demo as one_site  # noqa: F401
@@ -107,6 +107,14 @@ def test_the_answer_to_an_emergency_is_understood(one_site):  # noqa: F811
     start_in(one_site)
     call = Talk(one_site, HINDI)
     assert call.say("friend_hurt")[1][1] == say(ENGLISH, "alert_needs_help")
+
+
+def test_the_words_of_the_manager_are_shown_as_they_were_written():
+    """There "I" is the manager. In the ready sentences of a worker the agent says "you"."""
+    heard, written = "मैं शुक्रवार को मज़दूरी दूँगा. गेट 2 पर मेरा इंतज़ार करें", "I will pay the wages on Friday. Wait for me at gate 2"
+    meaning = Meaning(HINDI, ENGLISH, "Ramesh Yadav", {plain(heard): written})
+    assert meaning.thing(heard) == written
+    assert meaning.thing(SAYINGS["advance"]["words"][HINDI]).startswith("you need")
 
 
 def test_whoever_reads_the_language_of_the_call_sees_it_once(demo):  # noqa: F811
