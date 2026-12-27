@@ -263,12 +263,86 @@ hi-IN = "नहीं, रहने दो"
 bn-IN = "না, থাক"
 od-IN = "ନା, ଥାଉ"
 mr-IN = "नाही, राहू द्या"
-ta-IN = "இல்லை, வேண்டாம்"
-te-IN = "కాదు, వద్దు"
-kn-IN = "ಇಲ್ಲ, ಬೇಡ"
+ta-IN = "வேண்டாம், விட்டுடுங்க"
+te-IN = "వద్దు, వదిలేయండి"
+kn-IN = "ಬೇಡ, ಬಿಡಿ"
 pa-IN = "ਨਹੀਂ, ਰਹਿਣ ਦਿਓ"
 gu-IN = "ના, રહેવા દો"
-ml-IN = "അല്ല, വേണ്ട"
+ml-IN = "വേണ്ട, വിട്ടേക്കൂ"
+
+# The answer to "which one shall I leave out, or all of them?". The things themselves are named as they were read back.
+[[say]]
+key = "all_of_it"
+label = "All of them"
+finds = {}
+english = "All of them"
+record = {}
+[say.words]
+hi-IN = "सब हटा दो"
+bn-IN = "সব বাদ দিন"
+od-IN = "ସବୁ ଛାଡ଼ି ଦିଅନ୍ତୁ"
+mr-IN = "सगळं काढून टाका"
+ta-IN = "எல்லாவற்றையும் நீக்குங்கள்"
+te-IN = "అన్నీ తీసేయండి"
+kn-IN = "ಎಲ್ಲವನ್ನೂ ತೆಗೆದುಹಾಕಿ"
+pa-IN = "ਸਭ ਹਟਾ ਦਿਓ"
+gu-IN = "બધું કાઢી નાખો"
+ml-IN = "എല്ലാം ഒഴിവാക്കൂ"
+
+# Answers to "how many rupees do you need?".
+[[say]]
+key = "sum_500"
+label = "₹500"
+finds = {}
+english = "500 rupees"
+record = { wants_money_now = true, amount_rupees = 500 }
+[say.words]
+hi-IN = "पाँच सौ रुपये"
+bn-IN = "পাঁচশো টাকা"
+od-IN = "ପାଞ୍ଚ ଶହ ଟଙ୍କା"
+mr-IN = "पाचशे रुपये"
+ta-IN = "ஐந்நூறு ரூபாய்"
+te-IN = "ఐదు వందల రూపాయలు"
+kn-IN = "ಐದು ನೂರು ರೂಪಾಯಿ"
+pa-IN = "ਪੰਜ ਸੌ ਰੁਪਏ"
+gu-IN = "પાંચસો રૂપિયા"
+ml-IN = "അഞ്ഞൂറ് രൂപ"
+
+[[say]]
+key = "sum_1000"
+label = "₹1,000"
+finds = {}
+english = "1,000 rupees"
+record = { wants_money_now = true, amount_rupees = 1000 }
+[say.words]
+hi-IN = "एक हज़ार रुपये"
+bn-IN = "এক হাজার টাকা"
+od-IN = "ଏକ ହଜାର ଟଙ୍କା"
+mr-IN = "एक हजार रुपये"
+ta-IN = "ஆயிரம் ரூபாய்"
+te-IN = "వెయ్యి రూపాయలు"
+kn-IN = "ಒಂದು ಸಾವಿರ ರೂಪಾಯಿ"
+pa-IN = "ਇੱਕ ਹਜ਼ਾਰ ਰੁਪਏ"
+gu-IN = "એક હજાર રૂપિયા"
+ml-IN = "ആയിരം രൂപ"
+
+[[say]]
+key = "sum_2000"
+label = "₹2,000"
+finds = {}
+english = "2,000 rupees"
+record = { wants_money_now = true, amount_rupees = 2000 }
+[say.words]
+hi-IN = "दो हज़ार रुपये"
+bn-IN = "দুই হাজার টাকা"
+od-IN = "ଦୁଇ ହଜାର ଟଙ୍କା"
+mr-IN = "दोन हजार रुपये"
+ta-IN = "இரண்டாயிரம் ரூபாய்"
+te-IN = "రెండు వేల రూపాయలు"
+kn-IN = "ಎರಡು ಸಾವಿರ ರೂಪಾಯಿ"
+pa-IN = "ਦੋ ਹਜ਼ਾਰ ਰੁਪਏ"
+gu-IN = "બે હજાર રૂપિયા"
+ml-IN = "രണ്ടായിരം രൂപ"
 
 [[say]]
 key = "identity"

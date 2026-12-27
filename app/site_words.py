@@ -54,8 +54,11 @@ def whole_answers(by_language: dict[str, list[str]]) -> set[str]:
 
 
 YES, NO, ALL, FILLER, TAKE_BACK = (whole_answers(SITE_WORDS[kind]) for kind in ("yes", "no", "all", "filler", "take_back"))
+NOT_WANTED, NO_NEED, EVERYTHING = (whole_answers(SITE_WORDS[kind]) for kind in ("not_wanted", "no_need", "everything"))
 BESIDE_BACK = {word for line in SITE_WORDS["beside_taking_back"].values() for word in line.split()}
-LONGEST_BACK = max(len(line.split()) for line in TAKE_BACK)
+# In "okay, leave it" the okay can also mean that all is right. A "जी" is only polite.
+OKAY = YES - {"जी", "ji", "ਜੀ"}
+LONGEST = max(len(line.split()) for line in TAKE_BACK | NOT_WANTED | EVERYTHING | OKAY)
 
 
 def is_one_of(words: str, answers: set[str]) -> bool:
@@ -85,16 +88,39 @@ def starts_with_yes(words: str) -> bool:
     return first in YES and second not in NO and not takes_back(" ".join([second, *rest]))
 
 
+def made_of(words: str, *kinds: set[str]) -> list[bool]:
+    """Which kinds of phrases the words hold. None, if there is anything else in them than a no or a small word."""
+    said, found = plain_words(words), [False] * len(kinds)
+    while said:
+        starts = [" ".join(said[:size]) for size in range(min(len(said), LONGEST), 0, -1)]
+        start, at = next(((start, at) for start in starts for at, kind in enumerate(kinds) if start in kind), ("", 0))
+        if start:
+            found[at] = True
+        elif said[0] not in BESIDE_BACK and said[0] not in NO:
+            return [False] * len(kinds)
+        said = said[len(start.split()) or 1 :]
+    return found
+
+
 def takes_back(words: str) -> bool:
     """Such as "no, do not tell him" or "leave it", and nothing else beside it."""
-    said, found = plain_words(words), False
-    while said:
-        size = next((size for size in range(min(len(said), LONGEST_BACK), 0, -1) if " ".join(said[:size]) in TAKE_BACK), 0)
-        if not size and said[0] not in BESIDE_BACK and said[0] not in NO:
-            return False
-        found = found or bool(size)
-        said = said[size or 1 :]
-    return found
+    return made_of(words, TAKE_BACK)[0]
+
+
+def refuses(words: str) -> bool:
+    """Such as "no, leave it", "drop it" or "I do not want it", said about what was read back."""
+    is_refused, _, is_okay = made_of(words, TAKE_BACK | NOT_WANTED, EVERYTHING, OKAY)
+    return is_refused and not is_okay
+
+
+def no_need(words: str) -> bool:
+    return is_one_of(words, NO_NEED)
+
+
+def means_everything(words: str) -> bool:
+    """Such as "all of them" or "leave it all"."""
+    _, is_everything, is_okay = made_of(words, TAKE_BACK | NOT_WANTED, EVERYTHING, OKAY)
+    return is_everything and not is_okay
 
 
 def only_a_filler(words: str) -> bool:

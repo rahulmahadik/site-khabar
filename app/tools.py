@@ -838,7 +838,7 @@ def sum_up(session: Session, call: Call, now: datetime) -> dict:
         reply = conversation.not_right_yet(is_no=False) if call.draft["topic"] == "all" else conversation.leave_to_a_person()
     else:
         if call.state == "clarifying":
-            if call.draft["topic"] != "message":
+            if call.draft["topic"] not in ("message", "leave_out"):
                 conversation.note_words(call.draft["said"], call.draft.get("about"))
             conversation.clear()
         reply = conversation.sum_up()

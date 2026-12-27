@@ -16,8 +16,9 @@ from app.topics import LATER, LISTS, SHAPES, TOPICS
 WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/samples.toml").read_text("utf-8"))
 SAYINGS = {saying["key"]: saying | {"words": saying["words"] | {"en-IN": saying["english"]}} for saying in WORDS["say"]}
 REPORT, ANNOUNCEMENT, CHALLAN = WORDS["report"], WORDS["announcement"], WORDS["challan"]
-REPLIES = ("yes", "no", "done", "identity", "safe", "need_help", "friend_hurt", "other_person", "thanks")
-NEWS = [key for key, saying in SAYINGS.items() if key not in REPLIES and "label" in saying]
+REPLIES = ("yes", "no", "done", "identity", "safe", "need_help", "friend_hurt", "other_person", "thanks", "all_of_it")
+SUMS = ("sum_500", "sum_1000", "sum_2000")
+NEWS = [key for key, saying in SAYINGS.items() if key not in (*REPLIES, *SUMS) and "label" in saying]
 
 
 # What a buyer can say with one tap, with the fields that the words fill.
@@ -63,6 +64,10 @@ def split(words: str) -> dict:
 
 def to_say(call: Call) -> list[tuple[str, str]]:
     """What fits at this point of a call: a label, and the words in the language of the call."""
+    asked = call.draft if call.state == "clarifying" and call.draft and not call.danger else {}
+    if asked.get("topic") == "leave_out":
+        named = [(thing["label"], thing["words"]) for thing in asked["things"]]
+        return [*dict.fromkeys(named), (SAYINGS["all_of_it"]["label"], SAYINGS["all_of_it"]["words"][call.language])]
     state, language = "confirming" if call.danger else "roll_call" if call.roll_call else "from_the_manager" if call.asked_by_manager else call.state, call.language
     keys = {
         "identity": ["identity"],
@@ -70,7 +75,7 @@ def to_say(call: Call) -> list[tuple[str, str]]:
         "from_the_manager": ["yes", "no"],
         "listening": ["done", *NEWS] if call.noted else [*NEWS, "done"],
         "confirming": ["yes", "no"],
-        "clarifying": ["no"],
+        "clarifying": [*SUMS, "no"] if asked.get("topic") == "advance" else ["no"],
     }.get(state, [])
     return [(SAYINGS[key]["label"], SAYINGS[key]["words"].get(language, SAYINGS[key]["words"][DEFAULT])) for key in keys]
 

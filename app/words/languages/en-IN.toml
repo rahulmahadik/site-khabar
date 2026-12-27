@@ -198,6 +198,7 @@ go_ahead = "Yes, go ahead."
 all_right = ["{who}, {list}. Is everything right?", "So all together: {list}. Is that okay?"]
 still_right = ["Is the rest right?", "Is it right now?", "Shall I keep it like this?"]
 what_to_change = ["What shall I change?", "Which part is wrong? Just tell me that."]
+ask_leave_out = "Which one shall I leave out, or all of them?"
 say_yes = "If everything is right, say yes."
 kept = "I have kept what you said for the supervisor, who will check it."
 all_saved = "Done, everything is saved."

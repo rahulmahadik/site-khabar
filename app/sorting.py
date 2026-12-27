@@ -6,7 +6,7 @@ from app import identity
 from app import parts as parts_of
 from app.models import new_id
 from app.noting import LIKELY, SURE
-from app.site_words import A_SENTENCE, is_only_a_number, only_a_filler, plain_no, plain_yes, starts_with_no, takes_back
+from app.site_words import A_SENTENCE, is_only_a_number, only_a_filler, plain_no, plain_yes, refuses, starts_with_no, takes_back
 from app.spoken_numbers import digit_runs, spoken_id
 from app.topics import IN_WORDS, TOPICS
 from app.who_is_talking import CANCEL_QUESTION
@@ -352,6 +352,8 @@ class Sorting:
     def hear_missing_detail(self) -> str:
         """The answer to a question about one thing. It can also be about something else."""
         draft, tries = self.call.draft, self.call.misses
+        if draft["topic"] == "leave_out":
+            return self.hear_what_to_leave_out()
         only_a_sound, is_unclear = only_a_filler(self.turn.said), draft["topic"] == "message"
         if only_a_sound and (more := self.once("go_ahead") or self.once("not_heard")):
             return more
@@ -363,6 +365,8 @@ class Sorting:
                 self.note_words(draft["said"], draft["about"])
             self.clear()
             return self.sum_up()
+        if not is_unclear and refuses(self.turn.said):
+            return self.drop_it()
         if is_unclear and (plain_no(self.turn.said) or plain_yes(self.turn.said)):
             return self.hear_if_passed_on(plain_yes(self.turn.said))
         answers = self.ask({**self.topic_questions(), "cancel": CANCEL_QUESTION}, draft["read_back"])

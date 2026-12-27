@@ -144,11 +144,11 @@ mr-IN = ["नाही", "नको", "नाही नको", "नको प�
 bn-IN = ["না", "না না", "পাঠাবেন না", "ভুল করে", "না ভুল করে", "naa"]
 od-IN = ["ନା", "ନାହିଁ", "ପଠାନ୍ତୁ ନାହିଁ", "ଭୁଲରେ", "ନା ଭୁଲରେ", "nahin"]
 ta-IN = ["இல்லை", "வேண்டாம்", "இல்லை வேண்டாம்", "தவறாக", "இல்லை தவறாக", "illai", "vendam"]
-te-IN = ["కాదు", "వద్దు", "లేదు", "పొరపాటున", "కాదు పొరపాటున", "kaadu", "vaddu"]
+te-IN = ["కాదు", "వద్దు", "కాదు వద్దు", "లేదు", "పొరపాటున", "కాదు పొరపాటున", "kaadu", "vaddu"]
 kn-IN = ["ಇಲ್ಲ", "ಬೇಡ", "ಇಲ್ಲ ಬೇಡ", "ತಪ್ಪಾಗಿ", "ಇಲ್ಲ ತಪ್ಪಾಗಿ", "illa", "beda"]
 pa-IN = ["ਨਹੀਂ", "ਨਾ", "ਨਾ ਭੇਜੋ", "ਗਲਤੀ ਨਾਲ", "ਨਹੀਂ ਗਲਤੀ ਨਾਲ", "nahin"]
 gu-IN = ["ના", "નહીં", "ના મોકલો", "ભૂલથી", "ના ભૂલથી", "nahi"]
-ml-IN = ["അല്ല", "വേണ്ട", "ഇല്ല", "അബദ്ധത്തിൽ", "അല്ല അബദ്ധത്തിൽ", "alla", "venda"]
+ml-IN = ["അല്ല", "വേണ്ട", "അല്ല വേണ്ട", "ഇല്ല", "അബദ്ധത്തിൽ", "അല്ല അബദ്ധത്തിൽ", "alla", "venda"]
 en-IN = ["no", "no no", "no thanks", "by mistake", "no by mistake", "do not send it", "no do not send it", "it was a mistake"]
 
 # That was all. A plain no means it only after "anything else?".
@@ -179,7 +179,44 @@ gu-IN = ["ના કહેતા", "કહેતા નહીં", "ના ક�
 ml-IN = ["പറയണ്ട", "പറയേണ്ട", "പറയരുത്", "വിട്ടേക്കൂ", "വിട്ടേക്ക്", "വിടൂ", "പോട്ടെ", "റദ്ദാക്കൂ", "റദ്ദാക്കുക", "കാൻസൽ", "കാൻസൽ ചെയ്യൂ", "ക്യാൻസൽ ചെയ്യൂ", "അയക്കണ്ട", "അയക്കേണ്ട", "അബദ്ധത്തിൽ", "parayanda", "vittekku", "cancel", "cancel cheyyu"]
 en-IN = ["do not tell", "dont tell", "don't tell", "do not say", "dont say", "do not say anything", "leave it", "leave that", "let it be", "forget it", "never mind", "nevermind", "cancel", "cancel that", "cancel it", "do not send", "dont send", "do not send it", "take it back", "by mistake", "it was a mistake"]
 
-# What may stand beside them, with a no in front or behind.
+# At the end of a call these drop what was read back, like the words above that take something back.
+[not_wanted]
+hi-IN = ["नहीं चाहिए", "नहीं चाहिये", "मुझे नहीं चाहिए", "मुझे नहीं चाहिये", "अब मुझे नहीं चाहिए", "ज़रूरत नहीं", "जरूरत नहीं", "ज़रूरत नहीं है", "जरूरत नहीं है", "मत लिखो", "मत लिखिए", "मत लिखना", "दर्ज मत करो", "दर्ज मत कीजिए", "सेव मत करो", "हटाओ", "हटा दीजिए", "निकाल दो", "मिटा दो", "nahi chahiye", "nahin chahiye", "mujhe nahi chahiye", "zaroorat nahi", "mat likho", "hata do"]
+mr-IN = ["मला नको", "हे नको", "ते नको", "नको आहे", "मला नको आहे", "गरज नाही", "लिहू नका", "नका लिहू", "नको लिहू", "नोंदवू नका", "सेव्ह करू नका", "काढून टाक", "mala nako", "garaj nahi", "lihu naka"]
+bn-IN = ["চাই না", "আমার চাই না", "আমি চাই না", "লাগবে না", "আমার লাগবে না", "দরকার নেই", "আমার দরকার নেই", "লিখবেন না", "লিখো না", "সেভ করবেন না", "মুছে দিন", "মুছে ফেলুন", "chai na", "lagbe na", "dorkar nei"]
+od-IN = ["ଦରକାର ନାହିଁ", "ମୋର ଦରକାର ନାହିଁ", "ଚାହେଁ ନାହିଁ", "ଲେଖନ୍ତୁ ନାହିଁ", "ଲେଖ ନାହିଁ", "ସେଭ କରନ୍ତୁ ନାହିଁ", "କାଢ଼ି ଦିଅନ୍ତୁ", "ହଟାଇ ଦିଅନ୍ତୁ", "darkar nahin"]
+ta-IN = ["எனக்கு வேண்டாம்", "இது வேண்டாம்", "அது வேண்டாம்", "எதுவும் வேண்டாம்", "தேவையில்லை", "தேவை இல்லை", "எனக்குத் தேவையில்லை", "எழுத வேண்டாம்", "எழுதாதீங்க", "பதிவு செய்ய வேண்டாம்", "நீக்குங்கள்", "நீக்கிடுங்க", "எடுத்துடுங்க", "enakku vendam", "thevai illai", "ezhudha vendam"]
+te-IN = ["నాకు వద్దు", "ఇది వద్దు", "అది వద్దు", "ఏమీ వద్దు", "అవసరం లేదు", "నాకు అవసరం లేదు", "రాయవద్దు", "రాయొద్దు", "రాయకండి", "సేవ్ చేయవద్దు", "సేవ్ చేయొద్దు", "తీసేయండి", "naaku vaddu", "avasaram ledu", "teeseyandi"]
+kn-IN = ["ನನಗೆ ಬೇಡ", "ಇದು ಬೇಡ", "ಅದು ಬೇಡ", "ಏನೂ ಬೇಡ", "ಅಗತ್ಯವಿಲ್ಲ", "ಅಗತ್ಯ ಇಲ್ಲ", "ಬರೆಯಬೇಡಿ", "ಸೇವ್ ಮಾಡಬೇಡಿ", "ತೆಗೆದುಹಾಕಿ", "ತೆಗೆದುಬಿಡಿ", "nanage beda", "bareyabedi"]
+pa-IN = ["ਨਹੀਂ ਚਾਹੀਦਾ", "ਨਹੀਂ ਚਾਹੀਦੀ", "ਨਹੀਂ ਚਾਹੀਦੇ", "ਮੈਨੂੰ ਨਹੀਂ ਚਾਹੀਦਾ", "ਮੈਨੂੰ ਨਹੀਂ ਚਾਹੀਦੀ", "ਲੋੜ ਨਹੀਂ", "ਨਾ ਲਿਖੋ", "ਸੇਵ ਨਾ ਕਰੋ", "ਹਟਾ ਦਿਓ", "ਕੱਢ ਦਿਓ", "nahin chahida", "lod nahin", "na likho"]
+gu-IN = ["નથી જોઈતું", "નથી જોઈતી", "નથી જોઈતો", "મને નથી જોઈતું", "મારે નથી જોઈતું", "જરૂર નથી", "ના લખો", "લખશો નહીં", "સેવ ના કરો", "કાઢી નાખો", "હટાવી દો", "nathi joitu", "jarur nathi"]
+ml-IN = ["എനിക്ക് വേണ്ട", "ഇത് വേണ്ട", "അത് വേണ്ട", "ഒന്നും വേണ്ട", "ആവശ്യമില്ല", "എനിക്ക് ആവശ്യമില്ല", "എഴുതണ്ട", "എഴുതേണ്ട", "എഴുതരുത്", "സേവ് ചെയ്യണ്ട", "സേവ് ചെയ്യേണ്ട", "ഒഴിവാക്കൂ", "enikku venda", "aavashyamilla"]
+en-IN = ["i do not want it", "i dont want it", "i don't want it", "do not want it", "i do not want that", "i do not need it", "i dont need it", "i don't need it", "not needed", "drop it", "drop that", "drop", "remove it", "remove that", "delete it", "delete that", "do not save it", "dont save it", "don't save it", "do not write it", "dont write it", "don't write it", "take it out", "skip it", "i changed my mind"]
+
+# In these languages one short word is a no and also "I do not want it". It drops something only as the answer to
+# "what shall I change?".
+[no_need]
+mr-IN = ["नको", "नाही नको", "nako", "nahi nako", "nako nako"]
+ta-IN = ["வேண்டாம்", "இல்லை வேண்டாம்", "vendam"]
+te-IN = ["వద్దు", "కాదు వద్దు", "vaddu"]
+kn-IN = ["ಬೇಡ", "ಇಲ್ಲ ಬೇಡ", "beda"]
+ml-IN = ["വേണ്ട", "അല്ല വേണ്ട", "venda"]
+
+# Beside them, or as the answer to "all of it, or only one?".
+[everything]
+hi-IN = ["सब", "सब कुछ", "सारा", "सारे", "सभी", "दोनों", "sab", "sab kuch", "dono"]
+mr-IN = ["सगळं", "सगळे", "सर्व", "दोन्ही", "sagla", "donhi"]
+bn-IN = ["সব", "সবকিছু", "সব কিছু", "সবগুলো", "দুটোই", "shob"]
+od-IN = ["ସବୁ", "ସବୁକିଛି", "ସବୁଗୁଡ଼ିକ", "ଦୁଇଟି ଯାକ", "sabu"]
+ta-IN = ["எல்லாம்", "எல்லாமே", "எல்லாவற்றையும்", "அனைத்தும்", "இரண்டும்", "ellam"]
+te-IN = ["అన్నీ", "అంతా", "మొత్తం", "రెండూ", "anni"]
+kn-IN = ["ಎಲ್ಲಾ", "ಎಲ್ಲ", "ಎಲ್ಲವೂ", "ಎಲ್ಲವನ್ನೂ", "ಎರಡೂ", "ella"]
+pa-IN = ["ਸਭ", "ਸਭ ਕੁਝ", "ਸਾਰੇ", "ਸਾਰਾ", "ਦੋਵੇਂ", "sabh"]
+gu-IN = ["બધું", "બધા", "બધું જ", "બંને", "badhu"]
+ml-IN = ["എല്ലാം", "മുഴുവൻ", "രണ്ടും", "ellaam"]
+en-IN = ["all", "all of it", "all of them", "everything", "both", "both of them"]
+
+# What may stand beside all of these, with a no in front or behind.
 [beside_taking_back]
 hi-IN = "उनको उन्हें उसको उसे मैनेजर साहब सर को से यह ये इसे वो वह अब भी कुछ जी प्लीज़ ठीक है अच्छा सॉरी माफ़ करो भाई unko manager sahab ko se kuch धन्यवाद शुक्रिया"
 mr-IN = "त्यांना त्याला मॅनेजरला मॅनेजर साहेबांना हे ते ते आता काही ठीक आहे प्लीज सॉरी भाऊ tyanna manager la"

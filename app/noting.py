@@ -21,9 +21,14 @@ from app.site_words import (
     count_said,
     is_only_a_number,
     item_named,
+    means_everything,
+    no_need,
     nothing_more,
     plain_no,
+    plain_words,
     plain_yes,
+    refuses,
+    starts_with_no,
     takes_back,
 )
 from app.spoken_numbers import one_by_one
@@ -53,7 +58,7 @@ UNCLEAR_TWICE = 2
 QUIET_FOR = timedelta(minutes=5)
 MOST_AT_ONCE = 4
 # After one of these the caller can no longer know what is noted.
-NOT_CLEAR = ("what_to_change", "unclear", "pass_on", "left_out", "say_again", "not_heard")
+NOT_CLEAR = ("what_to_change", "ask_leave_out", "unclear", "pass_on", "left_out", "say_again", "not_heard")
 ONE_KIND = {"material", "tools"}
 COUNTS = {"tools": "count", "material": "quantity", "attendance": "overtime_hours"}
 
@@ -90,6 +95,7 @@ TURN = {
     "again": "Ask to hear once more what the line has just said, or say that they did not hear or understand it",
     "no_meaning": "Broken or cut off words from which nobody could tell what is meant",
 }
+WHICH_TO_LEAVE_OUT = "The phone line asked whether to leave out all of the noted things or only one. Which of them does the worker name?"
 FINISHED = "Is the worker saying they have nothing more to say, or goodbye?"
 ASKED_FOR_MORE = " The phone line has just asked if there is anything else, so a plain no means nothing more."
 
@@ -689,6 +695,8 @@ class Notes:
         said, draft = self.turn.said, self.call.draft
         if takes_back(said) and self.has_wishes():
             return self.take_back()
+        if self.is_refused(said):
+            return self.leave_out()
         if plain_yes(said):
             return f"{self.save_all()} {self.say_goodbye()}"
         if plain_no(said):
@@ -723,6 +731,73 @@ class Notes:
         self.call.misses = misses
         self.call.draft = draft
         return self.not_right_yet(is_no=answer["no"] >= LIKELY)
+
+    def is_refused(self, said: str) -> bool:
+        """A clear "leave it" to what was read back. After "shall I keep it like this?" that can also be a yes."""
+        asked_to_keep = self.call.draft["read_back"].endswith(ways(self.call.draft["language"], "still_right")[-1])
+        may_be_a_yes = asked_to_keep and not starts_with_no(said)
+        return (refuses(said) and not may_be_a_yes) or (self.call.misses > 0 and no_need(said))
+
+    def leave_out(self, everything: bool = False) -> str:
+        """Drops what was read back, so that no later yes can save it. With several things the line asks which. A
+        safety report stays."""
+        if self.has_wishes():
+            return self.take_back()
+        refused = [note for note in self.call.noted if note["topic"] != "safety"]
+        if not refused:
+            return self.not_right_yet(is_no=True)
+        if len(refused) > 1 and not (everything or means_everything(self.turn.said)):
+            return self.ask_what_to_leave_out(refused)
+        self.call.noted = [note for note in self.call.noted if note not in refused]
+        # What is told from here on gets its own summary.
+        self.call.told = [line for line in self.call.told if not line.startswith(("all_right", "still_right", *NOT_CLEAR))]
+        return self.drop_it()
+
+    def drop_it(self) -> str:
+        self.clear()
+        self.refused = "dropped"
+        self.answers.append(self.say("dropped"))
+        return self.go_through()
+
+    def ask_what_to_leave_out(self, notes: list[dict]) -> str:
+        question = self.once("ask_leave_out") or self.say("ask_leave_out")
+        things = [{"id": note["id"], "label": LABELS.get(note["topic"], "Message"), "words": self.phrase(note)} for note in notes]
+        self.call.draft = {
+            "id": self.call.draft["id"], "topic": "leave_out", "said": [], "danger": False, "about": None, "things": things, "read_back": question,
+        }
+        self.call.state = "clarifying"
+        return question
+
+    def hear_what_to_leave_out(self) -> str:
+        """The answer to "which one, or all of them?". Nothing is saved by it."""
+        said, things = self.turn.said, self.call.draft["things"]
+        if plain_yes(said) or refuses(said) or no_need(said) or means_everything(said):
+            return self.leave_out(everything=True)
+        named = [thing["id"] for thing in things if plain_words(thing["words"]) == plain_words(said)]
+        if named:
+            self.take_out([note for note in self.call.noted if note["id"] in named])
+            self.clear()
+            return self.tell()
+        if plain_no(said) or self.is_all():
+            return self.not_right_yet(is_no=plain_no(said))
+        which = self.questions_about_notes()["which"]
+        choices = which["criteria"] | {"none": "None of them, or they want to keep everything"}
+        questions = self.topic_questions() | {"which": which | {"instructions": WHICH_TO_LEAVE_OUT, "criteria": choices}}
+        self.heard = answers = self.ask(questions, self.call.draft["read_back"])
+        if self.call.danger:
+            return ""
+        best = max(answers["which"], key=answers["which"].get)
+        best = best if answers["which"][best] >= LIKELY else "none"
+        others = self.told_beside(answers, [note["topic"] for note in self.call.noted])
+        if best == "all":
+            self.take_new_things(others, answers, ("cancel",))
+            return self.leave_out(everything=True)
+        if best == "none" and not (others or self.trouble):
+            return self.not_right_yet(is_no=False)
+        misses = self.call.misses
+        self.clear()
+        self.call.misses = misses
+        return self.hear_among_notes(answers, "" if best == "none" else "removes")
 
     def not_right_yet(self, is_no: bool) -> str:
         """Asked once what is wrong, and never again in the same words."""

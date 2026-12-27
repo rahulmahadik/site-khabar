@@ -164,7 +164,7 @@ def test_let_it_be_after_anything_else_takes_nothing_out(tell, db):
     tell("आज पूरा दिन काम किया", FULL, topic="attendance")
     asked = tell("अं... वो अपना... जाने दो", does={"removes": 0.7}, turn={"nothing_more": 0.7})
     assert asked["status"] == "confirm" and [note["topic"] for note in last_call(db).noted] == ["attendance"]
-    assert tell("वो हटा दो", does={"removes": 0.95})["status"] == "done" and last_call(db).noted == []
+    assert tell("वो हटा दो", does={"removes": 0.95})["status"] == "not_saved" and last_call(db).noted == []
 
 
 def test_what_went_wrong_is_noted_once(tell, db):
