@@ -12,19 +12,21 @@ import secrets
 import sqlite3
 import sys
 import tempfile
-from contextlib import closing, suppress
+from contextlib import closing, nullcontext, suppress
 from dataclasses import dataclass
 from ipaddress import ip_address, ip_network
 from pathlib import Path
 from time import monotonic
 
 import uvicorn
+from anyio import to_thread
 from fastapi import FastAPI
 from sqlalchemy.pool import NullPool
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import MutableHeaders, State
 from starlette.requests import Request
-from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
+from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse
+from starlette.routing import Match
 
 from app import ask
 from app.budget import Budget, Metered, Replies
@@ -32,10 +34,10 @@ from app.call_log import CallLog
 from app.config import Settings
 from app.db import make_engine
 from app.demo import blank_settings, fill_records
-from app.deps import site_now
+from app.deps import follow_up, get_sarvam, site_now
 from app.health import Health
 from app.limits import Counts
-from app.main import create_app
+from app.main import ROUTED, create_app
 from app.outbound import Outbound
 from app.samples import WithSamples
 from app.sarvam import Sarvam
@@ -46,22 +48,39 @@ COOKIE = "site_khabar_visitor"
 # Comes with the start page, so two pages opened from it at the same moment lead to one copy.
 FIRST = "site_khabar_first"
 KB, MB = 1024, 1024 * 1024
-MAX_COPIES = 150
+# A whole room can share one address, and it still leaves more than half of the places to others.
+MAX_COPIES, FROM_ONE_ADDRESS = 150, 60
 IDLE_SECONDS = 2 * 60 * 60
 # A copy left alone this long may make room for someone new.
 SPARE_AFTER = 10 * 60
+# And this long for someone on the same network, when that network has all the places it gets.
+SPARE_FOR_THEIR_OWN = 2 * 60
 CLEAN_EVERY = 60
 # The sample weeks end today, so they are made again before they look old.
 NEW_WEEKS_EVERY = 60 * 60
 COOKIE_SECONDS = 24 * 60 * 60
-COPIES_AN_HOUR, REQUESTS_A_MINUTE = 30, 600
+# Every open page asks for news twelve times a minute, and some ask for their list as often.
+COPIES_AN_HOUR, REQUESTS_A_MINUTE = 200, 2000
+# A browser opens up to six connections, so fifty people who come at the same moment need three hundred.
+# A process often gets only 1024 open files, for these and for the records and pictures of the pages.
+MOST_CONNECTIONS = 700
+# So only so many pictures and scripts are read at once. What people send is kept in memory, so it is the same
+# for recordings and photos. The others wait.
+FILES_AT_ONCE, UPLOADS_AT_ONCE = 100, 100
+# While Sarvam is slow, talks keep a thread busy. The pages have as many again for themselves.
+TALKS_AT_ONCE, THREADS = 40, 80
 MAX_RECORDS = 10 * MB
+A_FORM = 100 * KB
 SLOWEST_UPLOAD = 30
 # Choosing one of these gives a visitor their own copy. The others change no records.
 STARTS, AT_THE_DOOR = ("/today", "/try"), ("/language", "/logout", "/feedback/demo", "/reviews/demo")
 # The app can ask for a new copy with these, also while it still has the name of an old one.
 APP_BEGINS = ("/api/about", "/api/worker-session")
 BUSY = "The demo is busy", "Many people are trying it, here or on your network. Please try again later. It can take up to an hour."
+
+
+# These only look whether Sarvam is there.
+NO_WAIT = ("/try", "/voice", "/settings", "/reports/new", "/announcements/new", "/api/about")
 
 
 class TooBig(Exception):
@@ -72,6 +91,7 @@ class TooBig(Exception):
 class Copy:
     app: FastAPI
     file: Path
+    address: str
     used_at: float
 
     def remove(self) -> None:
@@ -84,7 +104,20 @@ def most_bytes(path: str) -> int:
         return 3 * MB
     if path.endswith("/turns") or path in ("/reports/drafts", "/announcements/check", "/ask", "/api/heard"):
         return MB
-    return 100 * KB
+    return A_FORM
+
+
+def asks_sarvam(dependant) -> bool:
+    return dependant.call in (get_sarvam, follow_up) or any(map(asks_sarvam, dependant.dependencies))
+
+
+WAITING = [route for module in ROUTED for route in module.router.routes if asks_sarvam(route.dependant)]
+
+
+def waits_for_sarvam(scope) -> bool:
+    if scope["method"] == "GET" and scope["path"] in NO_WAIT:
+        return False
+    return any(route.matches(scope)[0] is Match.FULL for route in WAITING)
 
 
 def is_closed(request: Request) -> bool:
@@ -120,6 +153,9 @@ class Visit:
 
     @property
     def needs_a_copy(self) -> bool:
+        if self.request.method == "HEAD":
+            # Something that checks a link, not a person.
+            return False
         starts = self.path in STARTS or (self.request.method == "POST" and self.path not in AT_THE_DOOR)
         return bool((starts and not self.visitor) or (self.visitor and self.path == "/logout"))
 
@@ -196,6 +232,7 @@ class PublicDemo:
         self.salt = secrets.token_bytes(16)
         self.copies: dict[str, Copy] = {}
         self.making = asyncio.Lock()
+        self.talks, self.uploads, self.files = map(asyncio.Semaphore, (TALKS_AT_ONCE, UPLOADS_AT_ONCE, FILES_AT_ONCE))
         self.new_copies = Counts(3600, COPIES_AN_HOUR)
         self.requests = Counts(60, REQUESTS_A_MINUTE)
         self.pristine, self.made_for, self.made_at = folder / "pristine.db", None, 0.0
@@ -250,7 +287,7 @@ class PublicDemo:
                 "feedback_from": self.site.state.feedback_from,
             }
         )
-        return Copy(app, file, self.clock())
+        return Copy(app, file, address, self.clock())
 
     def address_of(self, request: Request) -> str:
         """Kept only as a mark that means nothing elsewhere. One home often has many IPv6 addresses."""
@@ -265,6 +302,18 @@ class PublicDemo:
         for visitor in [visitor for visitor, theirs in self.copies.items() if now - theirs.used_at > idle]:
             self.copies.pop(visitor).remove()
 
+    def has_room(self, address: str) -> bool:
+        """A network that has all its places, or comes when all are taken, gives up the one of its own that was left alone longest."""
+        if len(self.copies) >= MAX_COPIES:
+            self.clean(SPARE_AFTER)
+        own = sorted((theirs.used_at, visitor) for visitor, theirs in self.copies.items() if theirs.address == address)
+        if len(self.copies) < MAX_COPIES and len(own) < FROM_ONE_ADDRESS:
+            return True
+        if not own or self.clock() - own[0][0] <= SPARE_FOR_THEIR_OWN:
+            return False
+        self.copies.pop(own[0][1]).remove()
+        return True
+
     async def open(self, visitor: str, address: str, first: str) -> str | None:
         """Gives a fresh copy. The visitor keeps their name, so the limit does not start again."""
         await self.renew_if_old()
@@ -276,9 +325,7 @@ class PublicDemo:
                 return None
             if visitor in self.copies:
                 self.copies.pop(visitor).remove()
-            if len(self.copies) >= MAX_COPIES:
-                self.clean(SPARE_AFTER)
-            if len(self.copies) >= MAX_COPIES:
+            if not self.has_room(address):
                 return None
             visitor = visitor or named or secrets.token_urlsafe(32)
             self.copies[visitor] = await run_in_threadpool(self.make_copy, visitor, address)
@@ -292,11 +339,17 @@ class PublicDemo:
         visit = Visit(self, scope, receive, send)
         request, path, address = visit.request, visit.path, self.address_of(visit.request)
         if path.startswith("/static/"):
-            return await visit.answer(self.door.app)
+            async with self.files:
+                return await visit.answer(self.door.app)
         if is_closed(request):
             return await visit.answer(PlainTextResponse("Not part of the demo", 404))
         if self.requests.is_too_many(address, self.clock()):
             return await visit.refuse(*BUSY, 429)
+        async with self.uploads if most_bytes(path) > A_FORM else nullcontext():
+            await self.let_in(visit, address)
+
+    async def let_in(self, visit: Visit, address: str) -> None:
+        request, path = visit.request, visit.path
         try:
             body = await read_body(request, most_bytes(path))
         except TooBig:
@@ -318,7 +371,10 @@ class PublicDemo:
             theirs.used_at = self.clock()
         if request.method == "POST" and path != "/logout" and theirs.file.stat().st_size > MAX_RECORDS:
             return await visit.refuse("Your copy is full", "Go back to the start page and choose Start fresh.", 413)
-        await visit.show(theirs.app, body)
+        if request.method == "HEAD" and path == "/try" and not visit.visitor:
+            return await visit.answer(HTMLResponse())
+        async with self.talks if waits_for_sarvam(visit.scope) else nullcontext():
+            await visit.show(theirs.app, body)
 
     async def keep_clean(self) -> None:
         while True:
@@ -328,6 +384,7 @@ class PublicDemo:
 
     async def live(self, receive, send) -> None:
         await receive()
+        to_thread.current_default_thread_limiter().total_tokens = THREADS
         cleaning = asyncio.create_task(self.keep_clean())
         await send({"type": "lifespan.startup.complete"})
         await receive()
@@ -343,7 +400,7 @@ def main() -> None:
     spent = Path(sys.argv[1] if len(sys.argv) > 1 else Path(tempfile.gettempdir()) / "site-khabar-spent.json")
     with tempfile.TemporaryDirectory() as folder:
         print(f"The public demo is on http://localhost:{PORT}. Stop it with Ctrl+C.")
-        options = {"log_level": "warning", "limit_concurrency": 200, "server_header": False}
+        options = {"log_level": "warning", "limit_concurrency": MOST_CONNECTIONS, "server_header": False}
         uvicorn.run(PublicDemo(Path(folder), spent), host=os.environ.get("HOST", "127.0.0.1"), port=PORT, **options)
 
 

@@ -195,11 +195,13 @@ def add_error_pages(app: FastAPI) -> None:
 
     @app.exception_handler(LimitReached)
     def limit_reached(request: Request, _error: LimitReached):
+        cannot_count = request.app.state.visitor.used_up == "count"
+        title = "The demo cannot take your own words right now" if cannot_count else "The free tries are used up"
         if request.url.path.startswith("/api/"):
-            return JSONResponse({"detail": "The free tries are used up"}, 429)
+            return JSONResponse({"detail": title}, 429)
         if "HX-Request" in request.headers:
             return templates.TemplateResponse(request, "_limit.html", headers={"HX-Reswap": "beforeend"})
-        page = {"title": "The free tries are used up", "advice": "The ready sentences and everything else still work."}
+        page = {"title": title, "advice": "The ready sentences and everything else still work."}
         return templates.TemplateResponse(request, "error.html", page, 429)
 
     @app.exception_handler(RealNumber)

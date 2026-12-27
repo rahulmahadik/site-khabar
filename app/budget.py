@@ -29,20 +29,44 @@ class Budget:
         self._today = today
         self._lock = Lock()
         self._day, self._spent = "", {}
+        self._can_count = True
 
     def _start_day(self) -> None:
         """What everyone has spent today is kept in a file, so a restart does not start it again."""
         today = self._today().isoformat()
-        if self._day != today:
-            try:
-                kept = json.loads(self._file.read_text()) if self._file.exists() and not self._day else {}
-            except (OSError, ValueError):
-                # Nobody knows what was spent before, so nothing more is spent today.
-                kept = {today: FOR_A_DAY}
-            self._day, self._spent = today, {"everyone": kept.get(today, 0.0)}
+        if self._day == today:
+            return
+        is_first, self._day, self._spent = not self._day, today, {"everyone": 0.0}
+        if is_first and (spent := self._spent_before(today)) is None:
+            # Nobody knows what was spent before, so nothing more is spent today. Written down, tomorrow starts well.
+            self._spent["everyone"] = FOR_A_DAY
+            self._write_down(FOR_A_DAY)
+        elif is_first:
+            self._spent["everyone"] = spent
+
+    def _spent_before(self, today: str) -> float | None:
+        """Nothing if the file is damaged."""
+        try:
+            spent = float(json.loads(self._file.read_text()).get(today, 0))
+        except FileNotFoundError:
+            return 0.0
+        except (OSError, ValueError, TypeError, AttributeError):
+            return None
+        return spent if spent >= 0 else None
+
+    def _write_down(self, spent: float) -> bool:
+        """What cannot be counted, as on a full disk, is not spent."""
+        new = self._file.with_suffix(".new")
+        try:
+            new.write_text(json.dumps({self._day: spent}))
+            new.replace(self._file)
+            self._can_count = True
+        except OSError:
+            self._can_count = False
+        return self._can_count
 
     def used_up(self, visitor: str, address: str, cost: float = ONE_TURN) -> str:
-        """Whose limit would be passed: everyone's, this visitor's, that of their address, or nobody's."""
+        """Whose limit would be passed: everyone's, this visitor's, that of their address, or nobody's. Or "count" while nothing can be counted."""
         with self._lock:
             self._start_day()
             return self._over(visitor, address, cost)
@@ -50,6 +74,9 @@ class Budget:
     def _over(self, visitor: str, address: str, cost: float) -> str:
         if self._spent.get("everyone", 0) + cost > FOR_A_DAY:
             return "everyone"
+        # There may be room again by now.
+        if not self._can_count and not self._write_down(self._spent["everyone"]):
+            return "count"
         if self._spent.get(visitor, 0) + cost > FOR_A_VISITOR:
             return "visitor"
         return "address" if self._spent.get(address, 0) + cost > FOR_AN_ADDRESS else ""
@@ -57,15 +84,8 @@ class Budget:
     def pay(self, visitor: str, address: str, cost: float) -> None:
         with self._lock:
             self._start_day()
-            if self._over(visitor, address, cost):
+            if self._over(visitor, address, cost) or not self._write_down(self._spent["everyone"] + cost):
                 raise LimitReached
-            new = self._file.with_suffix(".new")
-            try:
-                new.write_text(json.dumps({self._day: self._spent["everyone"] + cost}))
-                new.replace(self._file)
-            except OSError:
-                # What cannot be counted is not spent.
-                raise LimitReached from None
             for key in ("everyone", visitor, address):
                 self._spent[key] = self._spent.get(key, 0) + cost
 

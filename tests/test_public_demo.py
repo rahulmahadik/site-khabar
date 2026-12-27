@@ -1,8 +1,10 @@
+import asyncio
 import gc
 import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
+from threading import Event, Semaphore
 from uuid import uuid4
 
 import pytest
@@ -337,6 +339,94 @@ def test_one_address_cannot_take_everything(site, monkeypatch):
     assert stranger(site, "203.0.113.2").get("/").status_code == 200
 
 
+def test_a_room_full_of_people_gets_in(site):
+    people = [stranger(site) for _ in range(public_demo.FROM_ONE_ADDRESS)]
+    assert len(site.copies) == len(people) > 30 and site.new_copies.most > 2 * len(people)
+    assert public_demo.MAX_COPIES - public_demo.FROM_ONE_ADDRESS > public_demo.MAX_COPIES / 2
+    # An open page asks for news every five seconds, and Today for its list too.
+    assert site.requests.most > len(people) * 2 * 12
+
+
+def test_a_network_with_all_its_places_gives_up_its_own_oldest_one(site, clock, monkeypatch):
+    monkeypatch.setattr(public_demo, "FROM_ONE_ADDRESS", 2)
+    other = stranger(site, "203.0.113.2")
+    clock.now += 1
+    first, second = stranger(site), stranger(site)
+    late = TestClient(site, client=("203.0.113.1", 50000))
+    assert late.get("/try").status_code == 503
+    assert stranger(site, "203.0.113.3").cookies[COOKIE] in site.copies
+    clock.now += public_demo.SPARE_FOR_THEIR_OWN + 1
+    first.get("/today")
+    assert late.get("/try").status_code == 200
+    assert {one.cookies[COOKIE] for one in (other, first, late)} < set(site.copies) and second.cookies[COOKIE] not in site.copies
+    assert first.post("/logout").status_code == 200
+
+
+def test_when_every_place_is_taken_a_network_gives_up_one_of_its_own(site, clock, monkeypatch):
+    monkeypatch.setattr(public_demo, "MAX_COPIES", 2)
+    other, own = stranger(site, "203.0.113.2"), stranger(site)
+    clock.now += public_demo.SPARE_FOR_THEIR_OWN + 1
+    assert TestClient(site, client=("203.0.113.3", 50000)).get("/try").status_code == 503
+    assert stranger(site).cookies[COOKIE] in site.copies
+    assert other.cookies[COOKIE] in site.copies and own.cookies[COOKIE] not in site.copies
+
+
+def test_a_link_can_be_checked_without_taking_a_place(site):
+    site.new_copies.most = 0
+    ask = no_cookies(site)
+    for path in ("/", "/today", "/try"):
+        assert ask(path, "HEAD").status_code == 200, path
+    assert not site.copies and site.new_copies.seen.total() == 0
+
+
+def test_pages_stay_quick_while_many_wait_for_sarvam(site, service):
+    begun, answer = Semaphore(0), Event()
+
+    def slowly(text, source, target):
+        begun.release()
+        answer.wait(60)
+        return text
+
+    service.translate = slowly
+    many = public_demo.TALKS_AT_ONCE + 5
+    with TestClient(site) as client, ThreadPoolExecutor(many + 1) as pool:
+        client.get("/today")
+        talks = [pool.submit(client.post, "/announcements/check", data={"text": "Come", "language": "en-IN"}) for _ in range(many)]
+        try:
+            assert all(begun.acquire(timeout=30) for _ in range(public_demo.TALKS_AT_ONCE))
+            assert not begun.acquire(timeout=0.3)
+            assert [pool.submit(client.get, path).result(timeout=30).status_code for path in ("/wages", "/try", "/stock")] == [200] * 3
+        finally:
+            answer.set()
+        assert {talk.result(timeout=60).status_code for talk in talks} == {200}
+
+
+@pytest.mark.parametrize("kind", ["uploads", "files"])
+def test_what_is_too_much_at_once_waits_and_is_not_refused(site, kind):
+    with TestClient(site) as client, ThreadPoolExecutor(1) as pool:
+        client.get("/today")
+        setattr(site, kind, asyncio.Semaphore(0))
+        late = {
+            "uploads": lambda: client.post("/announcements/check", data={"text": "Come", "language": "en-IN"}),
+            "files": lambda: client.get("/static/app.css"),
+        }
+        waiting = pool.submit(late[kind])
+        assert client.get("/wages").status_code == 200
+        assert client.post("/stock/items", data={"name": "Pink paint", "unit": "tins", "low_at": "1"}).status_code == 200
+        assert not waiting.done()
+        client.portal.call(getattr(site, kind).release)
+        assert waiting.result(timeout=30).status_code == 200
+
+
+def test_fifty_browsers_at_once_are_not_refused(monkeypatch, tmp_path):
+    started = {}
+    monkeypatch.setattr(public_demo.uvicorn, "run", lambda app, **options: started.update(options))
+    monkeypatch.setattr(public_demo.sys, "argv", ["public_demo", str(tmp_path / "spent.json")])
+    public_demo.main()
+    # A browser opens up to six connections. Files and the records of each request have to fit under 1024 too.
+    assert 2 * 50 * 6 <= started["limit_concurrency"] <= 1024 - public_demo.FILES_AT_ONCE - 2 * public_demo.THREADS
+
+
 def test_who_finds_no_room_reads_why_and_for_how_long(site):
     site.new_copies.most = 1
     stranger(site)
@@ -611,6 +701,37 @@ def test_ready_sentences_work_when_the_count_cannot_be_kept(site, service, tmp_p
     assert page.status_code == 200 and words in page.text and "data-limit" not in page.text
     assert "data-limit" in tell(client, call_id, "मुझे दस्ताने चाहिए").text
     assert service.calls == []
+
+
+@pytest.mark.parametrize("damage", ["", "[]", '{"2026-12-25": null}', '{"2026-12-25": NaN}', '{"2026-12-25": -5}'])
+def test_a_damaged_count_is_put_right_so_a_restart_the_next_day_works(tmp_path, damage):
+    file = tmp_path / "spent.json"
+    file.write_text(damage)
+    assert Budget(file, lambda: date(2026, 12, 25)).used_up("new", "new") == "everyone"
+    assert Budget(file, lambda: date(2026, 12, 25)).used_up("new", "new") == "everyone"
+    assert Budget(file, lambda: date(2026, 12, 26)).used_up("new", "new") == ""
+
+
+def test_a_full_disk_is_not_called_the_visitors_own_doing(site, service, monkeypatch):
+    write, is_full = Path.write_text, [True]
+
+    def no_room(file, *given, **more):
+        if file.name == "spent.new" and is_full:
+            raise OSError("No space left on device")
+        return write(file, *given, **more)
+
+    monkeypatch.setattr(Path, "write_text", no_room)
+    client = stranger(site)
+    call_id, _ = call(client)
+    page = tell(client, call_id, "मुझे दस्ताने चाहिए").text
+    photo = client.post("/stock/challans", files={"photo": ("a.png", b"\x89PNG\r\n\x1a\n", "image/png")})
+    for shown in (page, client.get("/today").text, photo.text):
+        assert "The demo cannot take your own words right now" in shown and "free tries" not in shown.lower()
+    assert photo.status_code == 429 and service.calls == []
+    is_full.clear()
+    assert "cannot take your own words" not in client.get("/today").text
+    tell(client, call_id, "मुझे दस्ताने चाहिए")
+    assert "decide" in service.calls
 
 
 def test_new_visitors_from_one_address_share_a_limit(tmp_path):
