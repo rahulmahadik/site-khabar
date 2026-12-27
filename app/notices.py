@@ -16,13 +16,13 @@ from sqlmodel import Session, delete, select
 from starlette.datastructures import FormData
 
 from app import rules
-from app.alerting import in_their_language
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db, Now, Voice
 from app.forms import ConsoleForm, Given, Typed, check, read_parts
 from app.languages import NAMES, VOICES, language_of
 from app.models import Call, Notice, NoticeHeard, OwnVoice, Worker, new_id, utc_now
+from app.same_numbers import in_their_language
 from app.sarvam import Heard, Sarvam, hear_parts
 from app.templating import templates
 

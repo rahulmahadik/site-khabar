@@ -3,7 +3,6 @@
 A person starts it. The app then places one call after another, so that stopping it stops everyone still waiting.
 """
 
-import re
 import secrets
 from datetime import datetime, timedelta
 from threading import Lock
@@ -23,7 +22,8 @@ from app.models import (
     Worker,
 )
 from app.outbound import CallsNotSent, Outbound, TooManyCalls
-from app.sarvam import Sarvam, SarvamUnavailable
+from app.same_numbers import in_their_language
+from app.sarvam import Sarvam
 
 NO_RESULT_AFTER = timedelta(minutes=5)
 CALL_AGAIN_AFTER = timedelta(minutes=1)
@@ -67,33 +67,6 @@ def who_is_here(session: Session, now: datetime) -> set[int]:
     present = session.exec(select(Attendance.worker_id).where(Attendance.day == today))
     came = select(DayTimes.worker_id).where(DayTimes.day == today, DayTimes.came.is_not(None), DayTimes.left.is_(None))
     return {*present, *session.exec(came)}
-
-
-def lost_a_number(spoken: str, words: str) -> bool:
-    """Whether a number in digits is missing in the translation, which can also write it as a word."""
-    from app.report_lines import FLOORS, named, numbers_said
-
-    said = numbers_said(spoken) | set(map(float, named(spoken, FLOORS)))
-    whole = re.sub(r"(?<=\d),(?=\d)", "", words)
-    for time in re.findall(r"\b\d{1,2}:\d\d\b", whole):
-        # Half past nine is one word in Hindi, and nine is enough for 9:00.
-        if int(time[:-3]) + int(time[-2:]) / 60 in said:
-            whole = whole.replace(time, " ")
-    return not set(map(float, re.findall(r"\d+(?:\.\d+)?", whole))) <= said
-
-
-def in_their_language(sarvam: Sarvam, words: str, source: str, target: str) -> str:
-    """Nothing if it cannot be translated or a number is not the same any more. It is asked only once, because nobody may wait."""
-    # That module needs this one, so it cannot be loaded first.
-    from app.call_back import with_the_same_numbers
-
-    if source == target:
-        return words
-    try:
-        spoken = with_the_same_numbers(sarvam.translate(words, source, target).strip(), words)
-    except SarvamUnavailable:
-        return ""
-    return "" if lost_a_number(spoken, words) else spoken
 
 
 def write_draft(

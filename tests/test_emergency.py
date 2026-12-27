@@ -7,7 +7,6 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select, text
 
-from app.alerting import in_their_language
 from app.config import Settings
 from app.db import make_engine
 from app.demo import blank_settings
@@ -16,6 +15,7 @@ from app.languages import say
 from app.main import create_app
 from app.models import Attendance, Emergency, EmergencyAttempt, EmergencyCall, Worker
 from app.outbound import CallsNotSent, Outbound, TooManyCalls
+from app.same_numbers import in_their_language
 from app.watch import look
 from tests.conftest import BEARER, FRIDAY, PIN, sign_in_as
 from tests.test_tools import rows
@@ -127,11 +127,35 @@ def test_an_alert_with_another_number_is_told_in_the_managers_own_words(client, 
         ("Bring 1,500 bags", "1500 बोरी लाओ"),
         ("कल काम ८ बजे शुरू होगा", "Work starts at 8 tomorrow"),
         ("Leave building B now", "अभी बिल्डिंग बी छोड़ दें"),
+        ("Leave the first floor before 4 pm", "शाम 4 बजे से पहले पहली मंज़िल छोड़ दें"),
+        ("तीसरी मंज़िल पर आग", "மூன்றாவது மாடியில் தீ"),
+        ("Fire on the top floor", "सबसे ऊपर की मंज़िल पर आग"),
+        ("Storm at 4:30 pm", "மாலை 4.30 மணிக்கு புயல்"),
+        ("Storm at 4:30 pm", "বিকেল ৪.৩০টায় ঝড়"),
+        ("Storm at 4.30 pm", "शाम साढ़े चार बजे तूफ़ान"),
+        ("Meet at 10.15", "10:15 बजे मिलें"),
     ],
 )
 def test_the_same_number_can_be_written_in_another_way(sarvam, words, spoken):
     sarvam.translate = lambda *given: spoken
     assert in_their_language(sarvam, words, "en-IN", "hi-IN") == spoken
+
+
+@pytest.mark.parametrize(
+    "words, spoken",
+    [
+        ("Fire on the third floor", "चौथी मंज़िल पर आग"),
+        ("Fire on the third floor", "நான்காவது மாடியில் தீ"),
+        ("Fire on the third floor", "इमारत में आग"),
+        ("तीसरी मंज़िल पर आग", "Fire on the fourth floor"),
+        ("तीसरी मंज़िल पर आग", "চার তলায় আগুন"),
+        ("மூன்றாவது மாடியில் தீ", "चौथी मंज़िल पर आग"),
+        ("Storm at 4.30 pm", "शाम 5:30 बजे तूफ़ान"),
+    ],
+)
+def test_another_floor_or_time_is_not_told(sarvam, words, spoken):
+    sarvam.translate = lambda *given: spoken
+    assert in_their_language(sarvam, words, "en-IN", "hi-IN") == ""
 
 
 def test_who_is_here_today_is_called_first(client, db, crew, phones):
