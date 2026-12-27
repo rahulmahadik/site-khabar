@@ -97,8 +97,9 @@ class Heard:
 def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
     """A danger that plain code knows counts whatever the model says. Without a model only words that somebody wrote down count."""
     one, has_danger_words, missing = known(said), names_a_danger(said), missing_in(said)
-    if one and one["is"] in (DONE, HALF, NOT_STARTED, STUCK):
-        # Somebody wrote down what these very words mean, such as the ready answers of the demo. A model could only get it wrong.
+    if one and one["is"] in (DONE, HALF, NOT_STARTED, STUCK) and not (one["is"] == DONE and "?" in said):
+        # Somebody wrote down what these very words mean, such as the ready answers of the demo. A model could only get it
+        # wrong. "Is it done?" has the words of a finished task and is a question.
         return stored(one, said, has_danger_words, missing)
     try:
         answers = sarvam.decide({"worker_said": said}, QUESTIONS)
@@ -116,7 +117,7 @@ def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
         state = ""
     if missing[0] and is_material and state in ("", NOT_STARTED):
         # Put off until tomorrow because something has not come. A part can be done all the same.
-        is_half = answers["state"][HALF] > max(answers["state"][STUCK], answers["state"][NOT_STARTED])
+        is_half = answers["state"][HALF] >= max(LIKELY, *answers["state"].values())
         state = HALF if is_half else STUCK
     return Heard(
         state, has_danger_words or is_danger(answers), sounds_hurt(answers, said) or has_danger_words,

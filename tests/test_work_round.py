@@ -1421,3 +1421,14 @@ def test_the_last_words_of_a_played_call_are_heard_too(demo, sarvam):  # noqa: F
     demo.post(call, data={"words": "धन्यवाद"})
     ended = demo.get(call).text
     assert "The call has ended" in ended and ended.count("<audio") == 1
+
+
+def test_the_agent_is_quiet_after_they_hang_up(demo, sarvam):
+    demo.app.state.sarvam = sarvam
+    path = playing(demo, "Ramesh Yadav")
+    assert "autoplay" in plays(demo, path, act="pick_up")
+    assert "autoplay" not in plays(demo, path, act="hang_up")
+
+
+def test_an_old_link_after_saving_still_opens(work, client):
+    assert client.get("/work-round?saved=true").status_code == 200

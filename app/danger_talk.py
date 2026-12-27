@@ -255,6 +255,9 @@ class DangerTalk:
         same = next((alert for alert in alerts if str(alert.id) == found), None)
         if same:
             same.said = f"{same.said} / {words}"
+            if same.state == alarms.LIVE:
+                # Whoever marked it as handled did not know this yet.
+                same.handled_at = None
             self.session.add(same)
         return same is not None
 

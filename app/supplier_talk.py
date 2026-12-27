@@ -156,15 +156,15 @@ def understood(shape: SupplierShape, said: str, today: date, step: str, known: d
     found = {}
     if shape.has_it != "not_said" and step in (STOCK, RIGHT):
         found[STOCK] = {"is": shape.has_it}
-    paise = None if shape.vague else rupees_said(shape.price_rupees, said)
-    # A sum for the truck never takes the place of the price, also if it was read as one.
-    for_the_truck = step == CHARGE or (PRICE in known and shape.charge == "extra" and shape.charge_rupees == shape.price_rupees)
-    if for_the_truck:
+    paise, before = None if shape.vague else rupees_said(shape.price_rupees, said), known.get(PRICE, {})
+    # Once the price is known, a new one can be named without saying again what it is for.
+    price_for = before.get("for", "not_said") if shape.price_for == "not_said" and step in (CHARGE, RIGHT) else shape.price_for
+    if paise and is_for_the_truck(shape, said, step, before):
         # Who names the price once more has not said what the truck costs.
-        if paise and shape.charge != "free" and shape.charge_rupees in (0, shape.price_rupees) and paise != (known.get(PRICE) or {}).get("paise"):
+        if paise != before.get("paise"):
             found[CHARGE] = {"paise": paise}
-    elif paise and shape.price_for != "not_said":
-        found[PRICE] = {"paise": paise, "for": shape.price_for}
+    elif paise and price_for != "not_said":
+        found[PRICE] = {"paise": paise, "for": price_for}
     if day := day_said(shape, today):
         found[DAY] = {"day": day.isoformat()}
     if shape.charge == "free":
@@ -172,6 +172,23 @@ def understood(shape: SupplierShape, said: str, today: date, step: str, known: d
     elif shape.charge == "extra" and (extra := rupees_said(shape.charge_rupees, said)):
         found[CHARGE] = {"paise": extra}
     return {step: given | {"said": said} for step, given in found.items()}
+
+
+def is_for_the_truck(shape: SupplierShape, said: str, step: str, price: dict) -> bool:
+    """Whether the sum that was read as the price is for the delivery. The price is what the manager decides by, so a sum
+    for the truck never takes its place, and a new price is never lost behind the question about the truck."""
+    if not price or shape.charge == "free" or shape.charge_rupees not in (0, shape.price_rupees):
+        return False
+    if shape.charge == "extra":
+        # Both can cost the same. Then the sum is said twice.
+        return numbers(said).count(int(shape.price_rupees)) < 2
+    # Nobody sells one truck. If the price was not clear before, a sum for one is the price.
+    return step == CHARGE and not (price.get("unclear") and shape.price_for == "one")
+
+
+def names_another_sum(shape: SupplierShape, known: dict) -> bool:
+    sums = {known.get(step, {}).get("paise") for step in (PRICE, CHARGE)}
+    return any(given and round(given * 100) not in sums for given in (shape.price_rupees, shape.charge_rupees))
 
 
 def day_said(shape: SupplierShape, today: date) -> date | None:
@@ -257,7 +274,7 @@ def hear_order(session: Session, call: SupplierCall, said: str, shape: SupplierS
     """Ordered only on a clear yes to exactly what the manager picked."""
     found = understood(shape, said, today, call.step, call.heard) if shape else {}
     changed = {step: given for step, given in found.items() if differs(given, call.heard.get(step, {}))}
-    if changed or (shape and (shape.right == "no" or shape.vague)):
+    if changed or (shape and (shape.right == "no" or shape.vague or names_another_sum(shape, call.heard))):
         call.heard = call.heard | {step: given | {"changed": True} for step, given in changed.items()} | {"last": {"said": said}}
         return over(call, "changed", "not_ordered")
     if shape and shape.right == "yes" and not shape.wants_a_promise and shape.condition == "none":

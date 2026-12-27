@@ -160,8 +160,8 @@ def the_round(request: Request, session: Session, outbound: Outbound, now: datet
 
 
 @router.get("")
-def round_page(request: Request, session: Db, sarvam: Voice, outbound: Phones, now: Now, day: date | None = None, saved: Annotated[list[int], Query()] = ()):
-    page = the_round(request, session, outbound, now, day or rules.site_day(now), saved)
+def round_page(request: Request, session: Db, sarvam: Voice, outbound: Phones, now: Now, day: date | None = None, saved: Annotated[list[str], Query()] = ()):
+    page = the_round(request, session, outbound, now, day or rules.site_day(now), {int(one) for one in saved if one.isdecimal()})
     return templates.TemplateResponse(request, "work_round.html", page | {"was_saved": bool(saved), "ready": sarvam.ready or request.app.state.demo, "example": giving_work.EXAMPLES})
 
 
@@ -372,7 +372,7 @@ def the_call(request: Request, session: Session, sarvam: Sarvam, line_id: int, c
         "ready": ready_answers(call, worker) if talking else [], "says_more": says_more(request, call), "asks_pin": call.step == "pin", "has_pin": in_use(session, worker),
         "status": task_call.STATUS[call.status], "back": f"/work-round?day={call.day}", "line_id": line_id,
         "again": task_call.may_ring(session.get(PlanLine, line_id), call) and not worker.no_calls and not talking,
-        "is_on": is_playing(call), "clips": speak_on_the_line(session, sarvam, lines[-1], call.language) if lines and sarvam.ready and call.status != "waiting" else [],
+        "is_on": is_playing(call), "clips": speak_on_the_line(session, sarvam, lines[-1], call.language) if lines and sarvam.ready and call.status not in ("waiting", "hung_up") else [],
     }
 
 

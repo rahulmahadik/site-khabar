@@ -550,10 +550,18 @@ def same_thing(one: str, other: str) -> bool:
     return bool(one and other) and (one in other or other in one)
 
 
+def orders_of(session: Session, names: list[str]) -> list[SupplyAsk]:
+    return [ask for ask in waiting_orders(session) if any(same_thing(ask.item, name) for name in names)]
+
+
 def order_for(session: Session, supplier: str, names: list[str]) -> SupplyAsk | None:
     """The order this delivery belongs to: the same material from the same supplier."""
-    fits = (ask for ask in waiting_orders(session) if same_thing(supplier_of(session, ask).name, supplier) and any(same_thing(ask.item, name) for name in names))
-    return next(fits, None)
+    return next((ask for ask in orders_of(session, names) if same_thing(supplier_of(session, ask).name, supplier)), None)
+
+
+def still_waiting(session: Session, names: list[str]) -> list[str]:
+    """The name on a delivery note can be missing or read wrong. Then no order is closed, and the manager is told."""
+    return [f"The order for {ask.item} from {supplier_of(session, ask).name} stays open, this delivery note names another supplier or none" for ask in orders_of(session, names)]
 
 
 def compared(ask: SupplyAsk, lines: list[tuple[str, int, str]]) -> list[str]:
@@ -580,9 +588,11 @@ def on_challan(session: Session, challan: Challan) -> dict | None:
         return {"ask": done, "what": supplier_talk.ask_text(done), "supplier": supplier_of(session, done), "differences": done.differences} if done else None
     read = challan.read
     lines = [(str(one["name"]["value"]), amount_read(one["quantity"]["value"]), str(one["unit"]["value"])) for one in read["lines"]]
-    ask = order_for(session, str(read["supplier"]["value"]), [name for name, _, _ in lines])
+    names = [name for name, _, _ in lines]
+    ask = order_for(session, str(read["supplier"]["value"]), names)
     if ask is None:
-        return None
+        waiting = still_waiting(session, names)
+        return {"waiting": waiting} if waiting else None
     differences = compared(ask, lines)
     return {"ask": ask, "what": supplier_talk.ask_text(ask), "supplier": supplier_of(session, ask), "differences": differences}
 
@@ -596,9 +606,10 @@ def amount_read(value) -> int:
 
 def delivered(session: Session, challan_id: str, supplier: str, lines: list, now: datetime) -> list[str]:
     """After a person has saved the delivery: what they saved is compared, not what was read."""
-    ask = order_for(session, supplier, [name for name, _, _ in lines])
+    names = [name for name, _, _ in lines]
+    ask = order_for(session, supplier, names)
     if ask is None:
-        return []
+        return still_waiting(session, names)
     differences = compared(ask, lines)
     move(session, ask, "ordered", "delivered", now, challan_id=challan_id, differences=differences)
     return differences

@@ -7,7 +7,9 @@
 {% elif challan.state == "ready" %}
 {% set read = challan.read %}
 <p class="mt-1 text-sm text-muted">Check every line against the paper. Nothing is in stock until you save. Fields marked in yellow were hard to read.</p>
-{% if order %}
+{% if order and order.waiting %}
+<div class="notice-warn mt-5"><ul>{% for one in order.waiting %}<li>{{ one }}</li>{% endfor %}</ul><p class="mt-1">If it is this order, write the name of the supplier as it stands there.</p></div>
+{% elif order %}
 <section class="panel mt-5 p-5" aria-labelledby="order"><h2 id="order" class="font-semibold">{{ "Checked against the order" if challan.state != "ready" else "This was ordered" }}</h2>
   <p class="mt-1"><span>{{ order.what }}</span>, <span>{{ order.supplier.name }}</span></p>
   {% if order.differences %}<div class="notice-warn mt-3"><p class="font-semibold">Not as ordered</p><ul>{% for one in order.differences %}<li>{{ one }}</li>{% endfor %}</ul></div>{% else %}<p class="mt-3"><span class="tag tag-good">As ordered</span></p>{% endif %}

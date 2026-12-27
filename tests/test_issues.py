@@ -1,12 +1,14 @@
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 import pytest
 from sqlmodel import select
 
 from app import alarms
 from app.config import SITE_TIMEZONE
+from app.danger_talk import DangerTalk
 from app.deps import site_now
-from app.models import Alert, Report
+from app.models import Alert, Call, Report
 from app.rules import site_day
 from tests.conftest import BEARER, PASSWORD, PIN, sign_in_as
 
@@ -166,3 +168,26 @@ def test_the_same_problem_reported_twice_is_told_once(client, report, db):
     db.commit()
     client.post(f"/issues/{first.id}", data={"status": "closed"})
     assert greeting(client, "1").count("आपने बताया था") == 1
+
+
+def test_a_handled_danger_that_is_told_again_counts_again(client, report, db):
+    issue = report("safety", summary="तार खुला है")
+    client.post(f"/issues/alerts/{db.exec(select(Alert)).one().id}")
+    assert alarms.repair_still_open(db) == {issue.id}
+    again = Report(draft_id="again", topic="safety", said="तार से अभी भी करंट आ रहा है", summary="तार से अभी भी करंट आ रहा है", same_as=issue.id, worker_id=2, routed_to="manager")
+    db.add(again)
+    db.commit()
+    assert alarms.repair_still_open(db) == set() and "repair still open" not in client.get("/issues").text
+
+
+def test_more_about_a_handled_danger_in_the_same_call_brings_it_back(client, report, db, sarvam):
+    report("safety", summary="रेलिंग टूटी है")
+    alert = db.exec(select(Alert)).one()
+    client.post(f"/issues/alerts/{alert.id}")
+    db.expire_all()
+    sarvam.same = {str(alert.id): .95}
+    talk = SimpleNamespace(call=db.get(Call, alert.call_id), turn=SimpleNamespace(id="later"), session=db, sarvam=sarvam)
+    assert DangerTalk.told_before(talk, "अब एक आदमी नीचे गिर गया")
+    db.commit()
+    [[known]] = alarms.open_dangers(db)
+    assert known.id == alert.id and "गिर गया" in known.said and alarms.repair_still_open(db) == set()

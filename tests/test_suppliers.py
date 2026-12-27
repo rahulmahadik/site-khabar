@@ -11,7 +11,7 @@ from sqlmodel import select
 
 from app import supplier_talk, suppliers
 from app.languages import LANGUAGES
-from app.models import Answer, Change, Report, StockItem, Supplier, SupplierCall, SupplyAsk
+from app.models import Answer, Challan, Change, Report, StockItem, Supplier, SupplierCall, SupplyAsk
 from app.sample_site import fill
 from evals.suppliers import is_right
 from tests.conftest import FRIDAY
@@ -258,11 +258,51 @@ def test_a_sum_for_the_truck_never_becomes_the_price(demo, need, play, more):
     assert "₹385 each" in page and "₹300 each" not in page and said in page
 
 
-def test_a_price_beside_the_answer_about_delivery_stays_in_their_words(demo, need, play):
-    play("है, 385 रुपये बोरी, कल", has_it="yes", price_rupees=385, price_for="one", day="tomorrow")
-    said = "गाड़ी फ्री, पर बोरी 400 की"
-    call = play(said, price_rupees=400, price_for="one", charge="free")
-    assert (call.heard["price"]["paise"], call.heard["charge"]) == (38500, {"paise": 0, "said": said})
+FULL_ANSWER = {"has_it": "yes", "price_rupees": 385, "price_for": "one", "day": "tomorrow"}
+
+
+@pytest.mark.parametrize("price_for", ["one", "not_said"])
+def test_a_new_price_beside_the_answer_about_delivery_is_read_back(demo, need, play, price_for):
+    play("है, 385 रुपये बोरी, कल", **FULL_ANSWER)
+    call = play("गाड़ी फ्री, पर बोरी 400 की", price_rupees=400, price_for=price_for, charge="free")
+    assert (call.step, call.heard["price"]["paise"], call.heard["charge"]["paise"]) == ("right", 40000, 0)
+    assert "400" in call.talk[-1]["text"] and "385" not in call.talk[-1]["text"]
+    call = play("हाँ")
+    box = demo.get(f"/suppliers/ask/{need.id}?pick={call.id}").text.partition('id="confirm"')[2].partition("</section>")[0]
+    assert "₹400 each" in box and "₹20,000" in box
+
+
+@pytest.mark.parametrize(("said", "charge"), [("गाड़ी फ्री, बोरी 400 की", {"charge": "free"}), ("बोरी 400 की पड़ेगी", {})])
+def test_a_price_that_was_not_clear_can_still_be_given(play, said, charge):
+    play("हाँ")
+    for _ in range(2):
+        play("देखना पड़ेगा", vague=True)
+    play("कल", day="tomorrow")
+    call = play(said, price_rupees=400, price_for="one", **charge)
+    assert call.heard["price"]["paise"] == 40000 and call.heard.get("charge", {}).get("paise", 0) == 0
+
+
+def test_the_read_back_keeps_price_and_truck_apart(play):
+    play("है, 385 रुपये बोरी, कल, गाड़ी फ्री", **FULL_ANSWER, charge="free")
+    call = play("नहीं, गाड़ी का 300 अलग", right="no", price_rupees=300, price_for="one", charge="extra")
+    assert (call.heard["price"]["paise"], call.heard["charge"]["paise"]) == (38500, 30000)
+
+
+def test_price_and_truck_can_cost_the_same(play):
+    play("है, 385 रुपये बोरी, कल, गाड़ी फ्री", **FULL_ANSWER, charge="free")
+    call = play("नहीं, बोरी 400 और गाड़ी 400", right="no", price_rupees=400, price_for="one", charge="extra", charge_rupees=400)
+    assert (call.heard["price"]["paise"], call.heard["charge"]["paise"]) == (40000, 40000)
+
+
+@pytest.mark.parametrize("said", ["हाँ ठीक है, पर अब 400 लगेगा", "हाँ ठीक है, पर थोड़ा ज़्यादा लगेगा"])
+@pytest.mark.parametrize("price_for", ["not_said", "one"])
+def test_nothing_is_ordered_when_another_price_is_named(demo, play, db, said, price_for):
+    play("है, 385 रुपये बोरी, कल, गाड़ी फ्री", **FULL_ANSWER, charge="free")
+    call = play("हाँ")
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    assert play(said, call_id=order.id, right="yes", price_rupees=400, price_for=price_for).status == "changed"
 
 
 def test_a_sum_for_the_truck_is_not_the_price_in_the_other_steps(play):
@@ -601,9 +641,23 @@ def test_a_note_of_another_supplier_leaves_the_order_open(demo, ordered, need, d
     page = demo.post("/stock/challans", data={"made_up": "yes"}).text
     challan = re.search(r'action="/stock/challans/([^/"]+)"', page)[1]
     demo.post(f"/stock/challans/{challan}", data={"supplier": supplier, "number": "DC-2", "day": "2026-12-25", "name-0": "Cement", "quantity-0": "50", "unit-0": "bags"})
+    told = "The order for Cement from Sample Traders stays open, this delivery note names another supplier or none"
+    assert told in rows(db, Change)[-1].what
     [asked] = rows(db, SupplyAsk)
     assert (asked.state, asked.challan_id) == ("ordered", None) and rows(db, StockItem)
     assert "This was ordered" not in demo.get(f"/stock/challans/{challan}").text and ">Ordered<" in demo.get(f"/suppliers/ask/{need.id}").text
+
+
+def test_a_note_without_the_name_of_the_supplier_says_that_an_order_waits(demo, ordered, need, db):
+    given = {key: {"value": value, "sure": True} for key, value in (("supplier", ""), ("number", "7"), ("day", "2026-12-26"))}
+    line = {key: {"value": value, "sure": True} for key, value in (("name", "Cement"), ("quantity", 30), ("unit", "bags"))}
+    db.add(Challan(id="x", job_id="x", state="ready", created_at=need.created_at, read=given | {"lines": [line]}))
+    db.commit()
+    page = demo.get("/stock/challans/x").text
+    assert "The order for Cement from Sample Traders stays open" in page and "This was ordered" not in page
+    demo.post("/language", data={"language": "hi"})
+    page = demo.get("/stock/challans/x").text
+    assert "का ऑर्डर खुला रहेगा" in page and "अगर यह वही ऑर्डर है" in page and "stays open" not in page
 
 
 def test_the_challan_is_checked_against_the_order(demo, ordered, need, db):

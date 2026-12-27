@@ -560,3 +560,19 @@ def test_the_whole_answer_do_not_call_me_always_counts(work, db, language, momen
 ])
 def test_a_condition_is_no_wish_and_finished_work_may_stand_beside_it(said, ends):
     assert missing.says_no_calls(said) == ends
+
+
+@pytest.mark.parametrize(("said", "state"), [
+    ("सीमेंट ख़त्म हो गया", {"done": .75, "half": .12, "stuck": .08, "not_started": .05}),
+    ("पाइप नहीं आया", {"unclear": .85, "half": .06, "stuck": .05, "not_started": .04}),
+    ("पाइप नहीं आया", {"unclear": .3, "half": .36, "stuck": .34}),
+])
+def test_a_part_is_only_done_if_that_is_likely(sarvam, said, state):
+    sarvam.script = {"state": state, "material": .95}
+    assert task_call.understand(sarvam, said, "hi-IN").state == "stuck"
+
+
+def test_a_question_with_the_words_of_a_finished_task_is_no_answer(work):  # noqa: F811
+    work.is_asked()
+    work.says("हाँ जी, काम हो गया?", state={"done": .9})
+    assert work.line().done_at is None and work.call().state != "done"
