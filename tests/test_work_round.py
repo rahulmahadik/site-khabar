@@ -1138,6 +1138,8 @@ def test_a_visitor_plays_both_calls(demo):
     demo.post("/work-round/turns", data={"turn_id": str(uuid4()), "words": EXAMPLE["en-IN"]})
     path = playing(demo, "Kamla Sahu")
     page = plays(demo, path, act="pick_up")
+    # Whoever plays the worker does not get the manager's red banner over the call.
+    assert "data-as-worker" in page
     ready = re.findall(r'name="words" value="([^"]+)"', page)
     assert SPOKEN not in page
     page = plays(demo, path, ready[0])
