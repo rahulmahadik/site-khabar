@@ -8,7 +8,7 @@ Open **Sales** and press **Fill it in**. The manager writes the name and the pla
 
 ## Talk as a buyer
 
-1. Press **Talk as a buyer**, choose the language and enter the buyer's phone number. In the demo the talk starts at once, with a sample number. The language can be changed inside the talk.
+1. Press **Talk as a buyer**, choose the language and enter the buyer's phone number. In the demo the talk starts at once, with a sample number and in the language of the pages. The language can be changed inside the talk.
 2. Speak. The agent asks for the flat, the budget, the area, the day of the visit, the name, and how they heard about the project. Someone can say it all in one sentence.
 3. Ask back at any time: the price, the flats, the possession date, the RERA number, the place.
 4. The agent reads everything back. It is saved after a yes. After a no, nothing is kept.

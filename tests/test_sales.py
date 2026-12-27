@@ -55,6 +55,10 @@ def talk(client, project, sarvam):
     return Buyer()
 
 
+def in_hindi(client, path):
+    return client.post(f"{path}/language", data={"language": "hi-IN"}, follow_redirects=False).headers["location"]
+
+
 def line(key, **values):
     return sales_talk.line("hi-IN", key, **values)
 
@@ -309,7 +313,7 @@ def after(client, db, buyer, sarvam):
     client.app.state.demo = True
     assert client.post("/sales/enquiries/1/feedback").status_code == 409
     client.post("/sales/enquiries/1", data={"status": "visited"})
-    path = client.post("/sales/enquiries/1/feedback", follow_redirects=False).headers["location"]
+    path = in_hindi(client, client.post("/sales/enquiries/1/feedback", follow_redirects=False).headers["location"])
 
     def say(words, **reads):
         sarvam.records = [reads]
@@ -453,7 +457,7 @@ def register(client, partner, sarvam):
     client.app.state.demo = True
 
     def say(*turns, by=1):
-        path = client.post(f"/sales/partners/{by}/talk", follow_redirects=False).headers["location"]
+        path = in_hindi(client, client.post(f"/sales/partners/{by}/talk", follow_redirects=False).headers["location"])
         for words, reads in turns:
             sarvam.records = [reads]
             page = client.post(f"{path}/turns", data={"turn_id": str(uuid4()), "words": words}).text

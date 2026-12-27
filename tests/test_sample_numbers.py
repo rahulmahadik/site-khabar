@@ -61,6 +61,20 @@ def test_a_buyer_talk_starts_at_once_in_the_language_of_the_page(demo, db, chose
     assert line in page and f'value="{language}" selected' in page and 'type="tel"' not in page
 
 
+@pytest.mark.parametrize(("chosen", "language"), [("hi", "hi-IN"), ("en", "en-IN")])
+def test_a_partner_and_the_feedback_start_in_the_language_of_the_page_too(demo, db, chosen, language):
+    db.add_all([Partner(name="A", phone=sample_phone(), language="mr-IN", commission=100), Enquiry(name="B", phone=sample_phone(), language="mr-IN", status="visited")])
+    db.commit()
+    demo.cookies.set("site_khabar_language", chosen)
+    for path in ("/sales/partners/1/talk", "/sales/enquiries/1/feedback"):
+        demo.post(path)
+        assert rows(db, SalesTalk)[-1].language == language
+    demo.app.state.demo = False
+    for path in ("/sales/partners/1/talk", "/sales/enquiries/1/feedback"):
+        demo.post(path)
+        assert rows(db, SalesTalk)[-1].language == "mr-IN"
+
+
 def test_the_page_of_the_talk_asks_for_no_number_either(demo):
     page = demo.get("/sales/talk").text
     assert "Sample number, no phone rings" in page and 'name="phone"' not in page
@@ -97,7 +111,7 @@ def test_every_talk_can_begin_again_in_another_language(demo, db, sarvam):
 
     demo.post("/sales/partners/new", data={"name": "Example Homes", "phone": sample_phone(), "language": "hi-IN", "percent": "1.5"})
     path = demo.post("/sales/partners/1/talk", follow_redirects=False).headers["location"]
-    assert "Sample number, no phone rings" in demo.get(path).text
+    assert rows(db, SalesTalk)[-1].noted["number"] and "Sample number, no phone rings" in demo.get(path).text
     path = change(path, "en-IN").headers["location"]
     sarvam.records = [{"buyer_name": "Meena", "bedrooms": 2}]
     assert "I noted: " in turn(demo, path, "Meena wants a 2 BHK").text

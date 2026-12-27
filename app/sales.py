@@ -180,13 +180,8 @@ class TalkForm(ConsoleForm):
         return given
 
 
-def spoken_here(request: Request) -> str:
-    """The language of the pages, for whoever starts a talk with one press."""
-    return HINDI if request.cookies.get(LANGUAGE_COOKIE) == "hi" else ENGLISH
-
-
 def talk_start(request: Request, session: Session, given, problems, status: int = 200):
-    first = {"language": spoken_here(request) if request.app.state.demo else "hi-IN"}
+    first = {"language": request.state.reader.language if request.app.state.demo else "hi-IN"}
     page = {"project": project_of(session), "given": given or first, "problems": problems, "talk": None, "ready": request.app.state.sarvam.ready}
     return templates.TemplateResponse(request, "sales_talk.html", page, status_code=status)
 
@@ -203,8 +198,8 @@ def start_talk(request: Request, session: Db, now: Now, given: Given):
         raise HTTPException(409, "Fill in the facts sheet first")
     demo = request.app.state.demo
     if demo:
-        # Nobody gives a number here, so the talk starts with the first press.
-        given = {"language": spoken_here(request), "phone": sample_phone()} | dict(given)
+        # Nobody gives a number here, so the talk starts with the first press, in the language of the pages.
+        given = {"language": request.state.reader.language, "phone": sample_phone()} | dict(given)
     form, problems = check(TalkForm, given, demo)
     if problems:
         return talk_start(request, session, given, problems, 422)
@@ -416,12 +411,12 @@ def book_flat(request: Request, session: Db, now: Now, who: Who, enquiry: FoundE
 
 
 @router.post("/enquiries/{enquiry_id:int}/feedback")
-def start_feedback(session: Db, now: Now, enquiry: FoundEnquiry):
+def start_feedback(request: Request, session: Db, now: Now, enquiry: FoundEnquiry):
     """The buyer speaks into this phone or computer, right after the visit."""
     project = project_of(session)
     if project is None or enquiry.status not in ("visited", "booked"):
         raise HTTPException(409, "Only after the visit")
-    talk = sales_review.begin(session, project, enquiry, now)
+    talk = sales_review.begin(session, project, enquiry, now, request.state.reader.language if request.app.state.demo else "")
     session.commit()
     return RedirectResponse(f"/sales/talk/{talk.id}", 303)
 
@@ -449,7 +444,7 @@ def public_reviews(request: Request, session: Db, site: Behind):
         raise HTTPException(404, "This page is not open")
     query = select(BuyerReview).where(BuyerReview.site_id == site.id, BuyerReview.agreed, BuyerReview.approved_by != "")
     reviews = session.exec(query.order_by(BuyerReview.id.desc()).limit(MOST_SHOWN)).all()
-    reads = spoken_here(request)
+    reads = HINDI if request.cookies.get(LANGUAGE_COOKIE) == "hi" else ENGLISH
     short = {one.id: kept.text for one in reviews if one.language != reads and (kept := session.get(Translation, (one.summary, reads)))}
     page = {"project": project, "reviews": reviews, "short": short, "reads": reads, "site": site}
     return templates.TemplateResponse(request, "reviews.html", page)

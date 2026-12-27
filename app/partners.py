@@ -119,7 +119,9 @@ def register_buyer(request: Request, session: Db, now: Now, partner: FoundPartne
     project = session.exec(select(SalesProject)).first()
     if project is None or partner.removed:
         raise HTTPException(409, "This partner cannot register a buyer")
-    talk = sales_partner.begin(session, project, partner, now, number=sample_phone() if request.app.state.demo else "")
+    # A visitor of the demo talks in the language of the pages, and gives no number.
+    sample = {"number": sample_phone(), "language": request.state.reader.language} if request.app.state.demo else {}
+    talk = sales_partner.begin(session, project, partner, now, **sample)
     session.commit()
     return RedirectResponse(f"/sales/talk/{talk.id}", 303)
 
