@@ -84,11 +84,15 @@ Work is called done only because the worker said so. The other answers are sampl
 
 ## Demo
 
-[<picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/opening-phone-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/opening-still.webp"><source media="(max-width: 600px)" srcset="docs/images/opening-phone.webp"><img src="docs/images/opening.webp" width="100%" alt="One call, and the day's small jobs are done. A worker says in Hindi that they worked the full day and need an advance. Both are noted, saved after one yes and shown on the manager's screen. The manager approves, the worker is told, and a danger is alerted at once."></picture>][demo]
-
 **Demo video (2 min)**
 
-[<img src="docs/images/demo-video.webp" width="560" alt="Product demo, 2 minutes. A worker asks for an advance of 2,000 rupees in Hindi, and the manager's screen shows it approved">][video]
+[<img src="docs/images/demo-video.webp" width="100%" alt="Demo video, 2 minutes. Say it once, the site reports back. Morning: the work, day: the answers, evening: the news">][video]
+
+In a hurry? [The same in 15 seconds][short]
+
+**Workers can talk to it too**
+
+[<picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/opening-phone-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/opening-still.webp"><source media="(max-width: 600px)" srcset="docs/images/opening-phone.webp"><img src="docs/images/opening.webp" width="100%" alt="One call, and the day's small jobs are done. A worker says in Hindi that they worked the full day and need an advance. Both are noted, saved after one yes and shown on the manager's screen. The manager approves, the worker is told, and a danger is alerted at once."></picture>][demo]
 
 Sample data. All voices are Sarvam Bulbul.
 
@@ -177,7 +181,8 @@ This is not an emergency service: in an emergency call 112. [The rest](docs/limi
 
 [MIT](LICENSE). Type: [Anek](https://github.com/EkType/Anek). Icons: [Lucide](https://lucide.dev). Their licenses are in `app/static` and `mobile/fonts`.
 
-[video]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@5b134fe798d7359b8cde72c839038345e4f13cc7/docs/demo-video.mp4
+[video]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@9087d6d906f876927750d742ddb3e4c5c4264487/docs/demo-video.mp4
+[short]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@9087d6d906f876927750d742ddb3e4c5c4264487/docs/demo-video-short.mp4
 [apk]: https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk
 [release]: https://github.com/rahulmahadik/site-khabar/releases/latest
 [demo]: https://sitekhabar.vitbhatti.com

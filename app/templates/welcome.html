@@ -43,7 +43,7 @@ reports back.</h1>
     {% elif request.query_params.get("cookies") == "off" %}<p class="note" role="status">Your copy was not found. Choose again to start a new one. If this comes back, allow cookies.</p>
     {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{% if request.state.copy_is_gone %}Your earlier copy is gone. Press a button to start a new one.{% else %}<span>Tap through it in under a minute.</span> <span>No sign up. No microphone needed.</span> <span>You play the worker. No real calls are made.</span>{% endif %}</p>{% endif %}
     <p class="does">The agent writes “done” only when the worker says so.</p>
-    <p class="also"><a href="/try" data-opening="Opening"><span data-label>Talk as a worker</span></a><a href="/today" data-opening="Opening"><span data-label>See the manager’s screen</span></a></p>
+    <p class="also"><a href="/try" data-opening="Opening"><span data-label>Talk as a worker</span></a><a href="/today" data-opening="Opening"><span data-label>See the manager’s screen</span></a><a href="https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@9087d6d906f876927750d742ddb3e4c5c4264487/docs/demo-video.mp4" target="_blank" rel="noopener">Demo video</a></p>
     <p class="built"><a href="#how"><span>Built with Sarvam</span>{% for product, does in [("Voice Agents", "take calls"), ("Saaras", "hears"), ("Prism", "sorts"), ("Sarvam 105B", "writes"), ("Bulbul", "speaks")] %}<b>{{ product }} <small>{{ does }}</small></b>{% endfor %}<b>and 6 more</b></a></p>
   </div>
   <figure class="play round" data-play="[400, 3000, 3900, 5200, 6300, 7400]" data-again="14000">

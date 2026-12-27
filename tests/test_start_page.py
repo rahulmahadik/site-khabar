@@ -120,6 +120,13 @@ def test_the_app_can_be_downloaded(demo, language, words):  # noqa: F811
     assert f'href="{releases}/download/site-khabar.apk"' in part and f'href="{releases}"' in part
 
 
+@pytest.mark.parametrize("language, name", [("en", "Demo video"), ("hi", "डेमो वीडियो")])
+def test_the_start_page_and_the_readme_show_the_same_video(demo, language, name):  # noqa: F811
+    demo.cookies.set("site_khabar_language", language)
+    [link] = re.findall(r"^\[video\]: (\S+)", Path("README.md").read_text("utf-8"), re.M)
+    assert re.search(rf'href="{re.escape(link)}"[^>]*>{name}</a>', unescape(demo.get("/").text))
+
+
 @pytest.mark.parametrize("place, shown", [
     ("/try", "data-mic"), ("/reports/new", "Use a ready example"), ("/work-round", "Work round"), ("/help#ask", 'id="ask"'), ("/ask-suppliers", "Whom should the agent ask?"),
 ])
