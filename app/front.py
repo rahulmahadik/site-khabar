@@ -20,8 +20,8 @@ from app.sarvam import noticed
 from app.templating import templates
 from app.voice import like_a_phone, notes, to_check, who_did_what
 
-# The four pictures on the start page. Pressing one says its ready sentence at once.
-ON_THE_CARDS = ("attendance", "leave", "advance", "danger")
+# The three cards on the start page. Pressing one opens a call and says its ready sentence.
+ON_THE_CARDS = ("attendance", "advance", "danger")
 
 
 def only_in_the_demo(request: Request) -> None:

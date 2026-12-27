@@ -3,7 +3,9 @@
 from itertools import pairwise
 
 import pytest
+from playwright.sync_api import expect
 
+from app.samples import SAYINGS
 from tests.test_first_page import address, chrome  # noqa: F401
 
 # Phones, a tablet, desks, two phones held sideways and a low window as with an open keyboard.
@@ -27,7 +29,7 @@ PARTS = """() => {
 
 # A part cuts off what is wider than itself, so the page does not get wider. The drawings may stand out, and the pictures of the app are moved sideways.
 CUT_OFF = """() => [...document.querySelectorAll("main > section *")]
-  .filter((one) => one.checkVisibility() && !one.closest(".slide, .scene, .play") && one.getBoundingClientRect().width > 1)
+  .filter((one) => one.checkVisibility() && !one.closest(".slide, .scene, .play, svg *") && one.getBoundingClientRect().width > 1)
   .filter((one) => { const box = one.getBoundingClientRect(); return box.right > innerWidth + 1 || box.left < -1; })
   .map((one) => one.closest("section").className + ": " + one.textContent.trim().slice(0, 40))"""
 
@@ -86,3 +88,37 @@ def test_the_dark_theme_of_the_other_pages_is_kept_on_the_start_page(start):
     ground = "getComputedStyle(document.querySelector('.people')).backgroundColor"
     bright, dark = start(), start(theme="dark")
     assert bright.evaluate(ground) == "rgb(247, 234, 208)" and dark.evaluate(ground) == "rgb(44, 64, 95)"
+
+
+@pytest.mark.parametrize("language", ["en", "hi"])
+def test_three_cards_say_what_a_tap_does_and_fit_on_one_phone_screen(start, language):
+    page = start(language)
+    for size in every_size(page):
+        cards = [card.bounding_box() for card in page.locator("a.job").all()]
+        assert len(cards) == 3, size
+        width, height = page.viewport_size.values()
+        if size.endswith(" 100%") and width < 700 and height >= 800:
+            assert cards[-1]["y"] + cards[-1]["height"] - cards[0]["y"] <= height, size
+        for card in page.locator("a.job").all():
+            box, press = card.bounding_box(), card.locator(".try").bounding_box()
+            words = [card.locator(name).bounding_box() for name in ("b", ".quote", ".then")]
+            # The words stand one under the other, beside or below the picture, and nothing lies on the button.
+            bottoms = [one["y"] + one["height"] for one in words]
+            assert words[1]["y"] >= bottoms[0] - 1 and words[2]["y"] >= bottoms[1] - 1 and press["y"] >= bottoms[2] - 1, size
+            assert press["height"] >= 44 and press["y"] + press["height"] <= box["y"] + box["height"], size
+    assert page.locator("a.job .then").count() == 3
+
+
+@pytest.mark.parametrize("language, note", [("en", "Said for you, from the card:"), ("hi", "कार्ड से, आपकी ओर से:")])
+def test_after_the_tap_the_talk_says_whose_words_they_are(start, language, note):
+    page = start(language)
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.locator("a.job.advance").focus()
+    page.keyboard.press("Enter")
+    expect(page.locator("#log .bubble:not([data-pending])")).to_have_count(3)
+    seen = [" ".join(one.split()) for one in page.locator("#log > p").all_text_contents()]
+    assert seen[1] == note and seen[2] == SAYINGS["advance"]["words"]["hi-IN"]
+    # Opened again, or opened without a card, the page says nothing of a card.
+    page.goto("/try")
+    expect(page.locator("#log")).not_to_contain_text(note)
+    assert page.trouble == []
