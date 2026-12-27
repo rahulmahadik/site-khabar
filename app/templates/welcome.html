@@ -19,6 +19,7 @@
   <style>@font-face { font-family: Anek; src: url({{ asset('start/latin.woff2') }}) format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0000-02FF, U+2000-20CF, U+2100-22FF; }</style>
   <link rel="stylesheet" href="{{ asset('start/start.css') }}">
   <script src="{{ asset('start/start.js') }}" defer></script>
+  <script src="{{ asset('corner.js') }}" defer></script>
 </head>
 <body>
 <main>
@@ -66,5 +67,6 @@ jobs are done.</h1>
 </section>
 {% include "_start_more.html" %}
 </main>
+{% include "_corner.html" %}
 </body>
 </html>

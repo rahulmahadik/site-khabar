@@ -325,6 +325,31 @@
 @utility talk-button {
   @apply hidden min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-base font-semibold text-white talking:inline-flex;
 }
+/* Round buttons at the lower right, above the menu of a phone and above a button to save. */
+@utility corner {
+  @apply pointer-events-none fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[calc(4.5rem+var(--save,0rem)+env(safe-area-inset-bottom))] z-20 flex flex-col items-end gap-3 md:bottom-[calc(1.5rem+var(--save,0rem))] print:hidden;
+
+  & > * {
+    @apply pointer-events-auto;
+  }
+  & [data-to-top] {
+    @apply grid size-12 cursor-pointer place-items-center rounded-full border-2 border-surface bg-primary text-xl text-on-primary shadow-pop transition hover:opacity-90;
+  }
+  & [data-to-top] .icon {
+    rotate: 90deg;
+  }
+  /* A button to save is in sight. */
+  &[data-lifted] {
+    --save: 5rem;
+  }
+  /* Whoever takes something back or writes needs this place. */
+  :root:has([data-offer], :is(textarea, select, input:not([type="checkbox"], [type="radio"], [type="file"])):focus) & {
+    @apply hidden;
+  }
+  @variant talking {
+    @apply hidden;
+  }
+}
 @utility bubble {
   @apply max-w-[85%] rounded-2xl px-4 py-2.5 text-base animate-enter;
 }

@@ -42,6 +42,14 @@ ul { list-style: none; padding: 0; }
 @keyframes light { 0%, 72% { opacity: 1; } 75%, 95% { opacity: 0; } 98% { opacity: 1; } }
 .ground { inset: auto 0 0; height: var(--ground); background: var(--night); border-top: 3px solid #f3a64a73; }
 
+/* Round buttons at the lower right, one above the other */
+.corner { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 20; display: flex; flex-direction: column; align-items: flex-end; gap: .75rem; pointer-events: none; }
+.corner > * { pointer-events: auto; }
+.corner [data-to-top]:not([hidden]) { display: grid; place-items: center; width: 3rem; height: 3rem; border: 2px solid var(--ink); border-radius: 50%; background: var(--cream); color: var(--ink); font-size: 1.5rem; box-shadow: 0 .5rem 1.5rem #0008; cursor: pointer; }
+.corner [data-to-top] .icon { rotate: 90deg; }
+/* The last line of the page ends above them. */
+@media (max-width: 820px) { .last footer { padding-bottom: 4.5rem; } }
+
 /* The first screen */
 .first { position: relative; isolation: isolate; min-height: max(100svh, 42rem); display: grid; grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1.12fr); overflow: hidden; padding: 0 max(1.25rem, 4vw); }
 .first > * { position: relative; }
