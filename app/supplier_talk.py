@@ -154,8 +154,10 @@ def understood(shape: SupplierShape, said: str, today: date, step: str, known: d
     """What these words answer, by step. Someone may answer two questions in one breath, and what was asked decides what an
     unclear word is about: once the price is known, a sum after the question about delivery is for the delivery."""
     found = {}
-    if shape.has_it != "not_said" and step in (STOCK, RIGHT):
-        found[STOCK] = {"is": shape.has_it}
+    # "No" to what was read back, with a new sum or another day, corrects that. It does not say that nothing is there.
+    corrects = shape.has_it == "no" and (shape.price_rupees or shape.charge != "not_said" or day_said(shape, today))
+    if step == STOCK or (step == RIGHT and not corrects):
+        found |= {STOCK: {"is": shape.has_it}} if shape.has_it != "not_said" else {}
     paise, before = None if shape.vague else rupees_said(shape.price_rupees, said), known.get(PRICE, {})
     # Once the price is known, a new one can be named without saying again what it is for.
     price_for = before.get("for", "not_said") if shape.price_for == "not_said" and step in (CHARGE, RIGHT) else shape.price_for

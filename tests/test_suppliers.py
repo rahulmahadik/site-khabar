@@ -288,6 +288,13 @@ def test_the_read_back_keeps_price_and_truck_apart(play):
     assert (call.heard["price"]["paise"], call.heard["charge"]["paise"]) == (38500, 30000)
 
 
+def test_a_no_with_a_correction_is_no_empty_stock(play):
+    play("है, 385 रुपये बोरी, कल, गाड़ी फ्री", **FULL_ANSWER, charge="free")
+    call = play("नहीं, गाड़ी का 300 अलग", has_it="no", right="no", charge="extra", charge_rupees=300)
+    assert (call.step, call.heard["stock"]["is"], call.heard["charge"]["paise"]) == ("right", "yes", 30000)
+    assert play("नहीं, माल ख़त्म हो गया", has_it="no", right="no").status == "no_stock"
+
+
 def test_price_and_truck_can_cost_the_same(play):
     play("है, 385 रुपये बोरी, कल, गाड़ी फ्री", **FULL_ANSWER, charge="free")
     call = play("नहीं, बोरी 400 और गाड़ी 400", right="no", price_rupees=400, price_for="one", charge="extra", charge_rupees=400)
