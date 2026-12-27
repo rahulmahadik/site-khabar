@@ -19,6 +19,7 @@ How to write
   - reports to check: /review
   - problems on the site: /issues
   - the work plan: /plan
+  - how far the work of today is: /work-round
   - workers: /workers
   - add a worker: /workers/new
   - wages and payments: /wages

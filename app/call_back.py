@@ -287,6 +287,9 @@ def is_line_busy(session: Session, outbound: Outbound, now: datetime) -> bool:
         return True
     if any(session.exec(select(kind.id).where(kind.status.in_(RINGING), kind.mode != "demo")).first() for kind in CALLS):
         return True
+    if session.exec(select(TaskCall.id).where(TaskCall.step.not_in(("", "over")), TaskCall.mode != "demo")).first():
+        # This talk goes on after the task was told.
+        return True
     since = now - timedelta(minutes=1)
     lately = [one for kind in CALLS for one in session.exec(select(kind.id).where(kind.sent_at > since, kind.mode != "demo"))]
     return len(lately) >= outbound.a_minute
@@ -393,13 +396,9 @@ LOGGED = {
 
 
 def settle_lost(session: Session, now: datetime) -> None:
-    for answer in lost(session, Answer, now):
+    lost = select(Answer).where(Answer.status.in_(RINGING), Answer.sent_at < now - NO_RESULT_AFTER, Answer.mode != "demo")
+    for answer in session.exec(lost).all():
         record_result(session, answer, None, now)
-
-
-def lost(session: Session, kind: type[Answer] | type[TaskCall], now: datetime) -> list:
-    """Calls whose result never came."""
-    return list(session.exec(select(kind).where(kind.status.in_(RINGING), kind.sent_at < now - NO_RESULT_AFTER, kind.mode != "demo")).all())
 
 
 # The talk

@@ -4,6 +4,7 @@ Every answer has its English and what it `is`. One marked as a trap sounds like 
 """
 
 import tomllib
+import unicodedata
 from pathlib import Path
 
 from app.languages import ENGLISH
@@ -11,6 +12,7 @@ from app.site_words import item_named, plain_words
 
 FILES = Path(__file__).resolve().parent / "words" / "work_round"
 NOT_DONE = tomllib.loads((FILES.parent / "not_done.toml").read_text("utf-8"))
+NO_CALLS = tomllib.loads((FILES.parent / "no_calls.toml").read_text("utf-8"))
 WORDS = {file.stem: tomllib.loads(file.read_text("utf-8")) for file in sorted(FILES.glob("*.toml"))}
 
 
@@ -31,9 +33,25 @@ def sounds_unsure(said: str, language: str) -> bool:
 KNOWN = {as_words(one["says"]): one for words in WORDS.values() for one in words["answers"]}
 
 
+def without_dots(said: str) -> str:
+    """Some write a dot below a letter and some do not. The words stay the same."""
+    return "".join(sign for sign in unicodedata.normalize("NFD", as_words(said)) if "NUKTA" not in unicodedata.name(sign, ""))
+
+
+CORES = [({without_dots(core) for core in words["core"]}, {without_dots(word) for word in words["around"]}) for words in NO_CALLS.values()]
+
+
+def asks_for_no_calls(said: str) -> bool:
+    """The whole answer has to say it. "Do not call the supplier" is something else."""
+    words = without_dots(said).split()
+    return any(" ".join(word for word in words if word not in around) in cores for cores, around in CORES)
+
+
 def known(said: str) -> dict | None:
     """What these very words mean, if somebody wrote that down before. It also works while Sarvam cannot be reached."""
-    return KNOWN.get(as_words(said))
+    if one := KNOWN.get(as_words(said)):
+        return one
+    return {"is": "no_calls", "english": "Do not call me."} if asks_for_no_calls(said) else None
 
 
 def english_of(said: str) -> str:

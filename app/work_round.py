@@ -73,7 +73,7 @@ def state_of(task: PlanLine, call: TaskCall | None) -> str:
     if call and call.state:
         # Somebody opened it again after a look.
         return TO_CHECK if call.state == DONE else call.state
-    return NO_ANSWER if call and len(call.tries) >= call_back.MOST_TRIES and call.status not in call_back.RINGING else OPEN
+    return NO_ANSWER if call and len(call.tries) >= call_back.MOST_TRIES and not task_call.is_on_the_line(call) else OPEN
 
 
 def own_words(session: Session, task: PlanLine, call: TaskCall | None) -> tuple[str, str, datetime | None]:
@@ -95,7 +95,7 @@ def reason_against(request: Request, session: Session, worker: Worker, outbound:
 
 def next_call(task: PlanLine, call: TaskCall | None, reason: str, outbound: Outbound, now: datetime, is_away: bool, is_full: bool) -> str:
     """What happens next with a task of today, in one sentence."""
-    if task.done_at or (call and call.status in call_back.RINGING) or not (task_call.may_ring(task, call) or call.status == "waiting"):
+    if task.done_at or (call and task_call.is_on_the_line(call)) or not (task_call.may_ring(task, call) or call.status == "waiting"):
         return ""
     if reason:
         return REASONS[reason]

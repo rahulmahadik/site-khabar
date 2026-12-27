@@ -12,7 +12,7 @@ from sqlmodel import Session, select, update
 
 from app import alarms, alerting, call_back, records, rules
 from app.attendance import on_leave
-from app.call_back import BY_AGENT, CALL_AGAIN_AFTER, LIKELY, MOST_TRIES, RINGING, SURE
+from app.call_back import BY_AGENT, CALL_AGAIN_AFTER, LIKELY, MOST_TRIES, SURE
 from app.config import SITE_TIMEZONE
 from app.danger_talk import ANSWER_QUESTION as YES_OR_NO
 from app.danger_talk import DANGER_QUESTION, HURT_QUESTION, NOW_QUESTION, DangerTalk, is_danger, sounds_hurt
@@ -30,6 +30,8 @@ DONE, HALF, NOT_STARTED, STUCK, TO_CHECK = "done", "half", "not_started", "stuck
 LETTER = "T"
 # Whoever has just heard the task gets some time for it.
 ASK_AFTER = timedelta(hours=1)
+# After that the result of a call is lost, and the line is free for the next one.
+LONGEST_TALK = timedelta(minutes=10)
 STATUS = call_back.STATUS | {
     "told": ("Heard the task", "good"), "hung_up": ("Hung up", "bad"), "changed": ("The task changed during the call", "off"),
 }
@@ -126,6 +128,11 @@ def by_name(session: Session, name: str) -> Answer | TaskCall | None:
     return session.get(kind, int(number)) if number.isdecimal() and len(number) < 10 else None
 
 
+def is_on_the_line(call: TaskCall) -> bool:
+    """The phone rings or they still talk. How the call ended is not known yet."""
+    return bool(call.tries) and not call.tries[-1]["result"]
+
+
 def was_asked(call: TaskCall) -> bool:
     return call.kind != TELL and call.state != ""
 
@@ -134,7 +141,7 @@ def may_ring(task: PlanLine, call: TaskCall | None) -> bool:
     """Two calls at most. None once the task is done, or once they were asked and have answered."""
     if task.done_at:
         return False
-    return call is None or (len(call.tries) < MOST_TRIES and call.status not in ("waiting", *RINGING) and not was_asked(call))
+    return call is None or (len(call.tries) < MOST_TRIES and call.status != "waiting" and not is_on_the_line(call) and not was_asked(call))
 
 
 def rests(call: TaskCall | None, now: datetime) -> bool:
@@ -179,8 +186,7 @@ def place_calls(engine, outbound: Outbound, now: datetime) -> None:
     if not outbound.goes_round:
         return
     with alerting.one_at_a_time, Session(engine) as session:
-        for call in call_back.lost(session, TaskCall, now):
-            record_result(session, call, None, now)
+        settle_lost(session, now)
         if call_back.is_night(now) or call_back.is_line_busy(session, outbound, now) or call_back.tries_today(session, now) >= outbound.most_a_day:
             return
         late = is_late(now, outbound.asks_at)
@@ -200,6 +206,14 @@ def place_calls(engine, outbound: Outbound, now: datetime) -> None:
                 return
             call.not_before = now + CALL_AGAIN_AFTER
             session.commit()
+
+
+def settle_lost(session: Session, now: datetime) -> None:
+    """Calls whose result never came."""
+    old = select(TaskCall).where(TaskCall.sent_at < now - LONGEST_TALK, TaskCall.day >= rules.site_day(now) - timedelta(days=1), TaskCall.mode != "demo")
+    for call in session.exec(old).all():
+        if is_on_the_line(call):
+            record_result(session, call, None, now)
 
 
 def queue(session: Session, now: datetime, late: bool) -> list[tuple[PlanLine, TaskCall | None]]:
@@ -230,7 +244,7 @@ def record_result(session: Session, call: TaskCall, result: str | None, now: dat
         call.danger = None
     if call.kind != TELL and call.said and not call.state:
         call.state = TO_CHECK
-    call.not_before = now + (ASK_AFTER if call.told else CALL_AGAIN_AFTER)
+    call.not_before = call.sent_at + (ASK_AFTER if call.told else CALL_AGAIN_AFTER)
     session.add(call)
     session.commit()
 
@@ -242,7 +256,10 @@ def hear(session: Session, sarvam: Sarvam, call: TaskCall, said: str, now: datet
     """What to say next, and whether to listen again ("ask") or to end the call ("done")."""
     worker, said = session.get(Worker, call.worker_id), " ".join(said.split())[: call_back.LONGEST_ANSWER]
     if call.step in ("", "over"):
-        return "done", say(call.language, "back_other", name=worker.name)
+        if names_a_danger(said):
+            call_back.keep_heard(session, turn_id(call, said), "", worker.phone, worker.id, said)
+            return "done", say(call.language, "danger_to_check")
+        return "done", line(call.language, "bye") if call.told else say(call.language, "back_other", name=worker.name)
     if call.danger:
         reply = AlertTalk(session, sarvam, call, worker, said, now).hear_danger_answer()
         session.add(call)

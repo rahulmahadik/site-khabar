@@ -16,6 +16,7 @@ from app.demo import make_demo
 from app.deps import site_now
 from app.languages import LANGUAGES, say
 from app.models import Alert, Answer, Change, Emergency, PlanLine, Report, Site, TaskCall, Worker
+from app.old_records import remove_old
 from app.outbound import Outbound
 from app.pins import set_pin
 from app.samples import SAYINGS
@@ -627,6 +628,24 @@ def test_do_not_call_me_in_every_language(work, sarvam, db, language):
     assert db.get(Worker, work.asha).no_calls
 
 
+@pytest.mark.parametrize("words", [
+    "मुझे फोन मत करो", "मुझे फ़ोन मत करो।", "अब कॉल मत करना", "Please don't call me again", "Stop calling me!", "আমাকে আর ফোন করবেন না", "मला फोन करू नका",
+    "મને ફોન ના કરતા", "ਮੈਨੂੰ ਫ਼ੋਨ ਨਾ ਕਰੋ", "எனக்கு போன் பண்ணாதீங்க", "నాకు ఫోన్ చేయవద్దు", "ನನಗೆ ಫೋನ್ ಮಾಡಬೇಡಿ", "എന്നെ വിളിക്കരുത്", "ମୋତେ ଫୋନ କରନ୍ତୁ ନାହିଁ",
+])
+def test_short_ways_to_say_do_not_call_me(work, sarvam, db, words):
+    work.presses()
+    work.proves()
+    sarvam.fail_on = {"decide"}
+    assert work.says(words) == ("done", last("no_calls"))
+    db.expire_all()
+    assert db.get(Worker, work.asha).no_calls
+
+
+@pytest.mark.parametrize("words", ["सीमेंट वाले को फोन मत करो", "Do not call the supplier", "मुझे फोन करो", "फोन", "Call me again", "उसने मुझे फोन मत करो बोला", "", "मुझे"])
+def test_other_words_about_calls_switch_nobody_off(words):
+    assert not round_words.asks_for_no_calls(words)
+
+
 def test_do_not_call_me_in_the_middle_ends_every_call(work, client, db):
     work.is_asked()
     assert work.says("मुझे फ़ोन मत करना", no_calls=0.95) == ("done", last("no_calls"))
@@ -718,6 +737,36 @@ def test_the_afternoon_asks_everyone_one_after_the_other(work, phones):
     work.wait(10)
     assert work.rung[2:] == [ASHA]
     assert "has not agreed to calls" in on_the_page(work.page, "Chetan")
+
+
+def test_nobody_else_is_called_while_they_talk(work):
+    second = work.adds("Bina", 2002, "+15550100002")
+    work.wait_until(on_day(16))
+    work.proves()
+    work.says("देखते हैं")
+    # The next look comes in the middle of the talk.
+    work.wait(2)
+    assert work.rung == [ASHA] and "Asha" in work.page
+    work.says("आधा हुआ है", state={"half": 0.9})
+    work.wait(1)
+    work.ends()
+    work.wait(1)
+    assert work.rung == [ASHA, "+15550100002"] and work.call(second).status == "calling"
+
+
+def test_a_talk_whose_end_was_never_told(work):
+    work.presses()
+    work.proves()
+    work.wait_until(on_day(16))
+    assert work.call().tries[0]["result"] == "told" and len(work.rung) == 2
+
+
+def test_words_after_the_goodbye(work, db):
+    work.is_asked()
+    work.says("काम पूरा हो गया", state={"done": 0.95})
+    assert work.says("काम पूरा हो गया") == ("done", round_words.line("hi-IN", "bye"))
+    assert work.says("यहाँ आग लग गई है") == ("done", say("hi-IN", "danger_to_check"))
+    assert db.exec(select(Alert)).one().said == "यहाँ आग लग गई है"
 
 
 def test_never_at_night(work, phones):
@@ -842,6 +891,54 @@ def test_a_played_call_is_only_in_the_demo(work, client):
     work.presses()
     assert client.get(f"/work-round/{work.line().id}/play").status_code == 404
     assert client.post(f"/work-round/{work.line().id}/play", data={"act": "pick_up"}).status_code == 404
+
+
+def test_a_real_call_is_never_played(work, client, monkeypatch):
+    work.presses()
+    monkeypatch.setattr(client.app.state, "demo", True)
+    assert client.post(f"/work-round/{work.line().id}/play", data={"act": "pick_up"}).status_code == 404
+
+
+def test_words_of_a_worker_stay_on_the_site(work, engine):
+    work.is_asked()
+    work.says("आधा हुआ है", state={"half": 0.9})
+    elsewhere = work.db.exec(select(Site)).first().id + 1
+    for sees, found in (({}, 1), ({"site": 1}, 1), ({"site": elsewhere}, 0), ({"site": 1, "no_money": True}, 0)):
+        with Session(engine) as session:
+            session.info.update(sees)
+            assert len(session.exec(select(TaskCall)).all()) == found, sees
+
+
+# What is kept
+
+
+def test_whoever_is_removed_leaves_no_words(work, client, db):
+    work.is_asked()
+    work.says("आधा हुआ है", state={"half": 0.9})
+    work.ends()
+    client.post(f"/workers/{work.asha}/left")
+    client.post(f"/workers/{work.asha}/erase")
+    assert work.call().said == ""
+
+
+def test_old_calls_go_with_the_old_plans(work, db):
+    site = db.exec(select(Site)).first()
+    site.keep_months = 6
+    db.add(site)
+    db.add(TaskCall(worker_id=work.asha, day=TODAY - timedelta(days=200), text=TASK, language="hi-IN", said="पुरानी बात"))
+    db.add(TaskCall(worker_id=work.asha, day=TODAY, text=TASK, language="hi-IN"))
+    db.commit()
+    remove_old(db.get_bind(), FRIDAY)
+    db.expire_all()
+    assert [call.day for call in db.exec(select(TaskCall))] == [TODAY]
+
+
+def test_every_step_is_in_the_change_log(work, db):
+    work.is_asked()
+    work.says("काम पूरा हो गया", state={"done": 0.95})
+    written = [change.what for change in db.exec(select(Change).order_by(Change.id))]
+    who = "Asha, ID 2001"
+    assert written[-4:] == [f"Asked the voice agent to call {who} about their work", *[f"Called {who} about their work"] * 2, f"{who} said that their work is done"]
 
 
 # In Hindi

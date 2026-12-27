@@ -21,6 +21,7 @@ from app.models import (
     Site,
     StockItem,
     StockUpdate,
+    TaskCall,
     Turn,
     Worker,
 )
@@ -63,6 +64,7 @@ def other(engine, client):
             Attendance(day=TODAY, half_days=2, earned_paise=98_765_00, **of),
             Payment(day=TODAY, amount_paise=87_654_00, **of),
             PlanLine(day=TODAY, text=MARK, **of),
+            TaskCall(day=TODAY, text=MARK, said=MARK, language="hi-IN", **of),
             GearIssue(item=f"{MARK} helmet", given_on=TODAY, **of),
             Report(draft_id="a", topic="safety", danger=True, **report),
             Report(draft_id="b", topic="material", item=MARK, **report),
