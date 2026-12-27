@@ -16,11 +16,13 @@ from app.config import SITE_TIMEZONE
 from app.conversation import start_call, take_turn
 from app.languages import HINDI
 from app.models import (
+    Ad,
     Alert,
     Attendance,
     BuyerReview,
     Blocked,
     CallEnd,
+    Campaign,
     Challan,
     Change,
     DailyReport,
@@ -317,8 +319,15 @@ class Weeks:
         flats = {kind: rupees * 100 for kind, rupees in given["flats"].items()}
         self.session.add(SalesProject(name=self.site.name, place=given["place"], flats=flats, possession=given["possession"], rera=given["rera"]))
         brings = [Partner(**one, phone=f"+9100001001{number}0", created_at=self.at(21, 12)) for number, one in enumerate(given["partner"], start=1)]
-        self.session.add_all(brings)
+        adverts = [
+            Campaign(**{key: one[key] for key in ("name", "company", "place", "language", "code")}, starts=self.day(one["from"]), ends=self.day(one["until"]), cost_paise=one["cost"] * 100)
+            for one in given["advert"]
+        ]
+        self.session.add_all([*brings, *adverts])
         self.session.flush()
+        for number, (campaign, one) in enumerate(zip(adverts, given["advert"], strict=True)):
+            approved_by = "" if number else WHO["manager"]
+            self.session.add(Ad(campaign_id=campaign.id, language=one["language"], text=one["text"][one["language"]], english=one["text"]["english"], approved_by=approved_by))
         for number, one in enumerate(given["enquiry"]):
             for asked in one.get("question", []):
                 self.translate(asked["said"], asked["hindi"], asked["english"])
@@ -328,7 +337,7 @@ class Weeks:
                 area=one["area"], wants_on=self.day(-one["visit_in"]), wants_at=one["at"] * 60, source=one["source"], status=one["status"],
                 questions=[asked["said"] for asked in one.get("question", [])], created_at=self.at(one["ago"], one["hour"], 20),
                 visit_on=self.day(-one["visit_in"]) if came else None, visit_at=one["at"] * 60 if came else None, came=one["status"] in ("visited", "booked"),
-                partner_id=by.id if by else None, price_paise=booked * 100 or None, commission_paise=booked * by.commission // 100 if booked else None,
+                partner_id=by.id if by else None, campaign_id=adverts[one["advert"]].id if "advert" in one else None, price_paise=booked * 100 or None, commission_paise=booked * by.commission // 100 if booked else None,
             )
             self.session.add(enquiry)
             if one.get("review"):

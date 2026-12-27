@@ -11,14 +11,15 @@ from sqlmodel import Session, select
 from app import rules
 from app.amounts import has_a_half, numbers
 from app.languages import LANGUAGES, say_date, say_time
-from app.models import Enquiry, SalesProject, SalesTalk
+from app.models import Campaign, Enquiry, SalesProject, SalesTalk
 from app.sarvam import Sarvam, SarvamUnavailable
+from app.spoken_numbers import digit_runs
 from app.site_words import only_a_filler, plain_no, plain_yes
 from app.supplier_talk import day_said
 from app.topics import DayWord, Shape
 
 WORDS = tomllib.loads((Path(__file__).parent / "words" / "sales.toml").read_text("utf-8"))
-FLAT, BUDGET, AREA, DAY, NAME, SOURCE, RIGHT, OVER = "flat", "budget", "area", "day", "name", "source", "right", "over"
+FLAT, BUDGET, AREA, DAY, NAME, SOURCE, AD, RIGHT, OVER = "flat", "budget", "area", "day", "name", "source", "ad", "right", "over"
 STEPS = (FLAT, BUDGET, AREA, DAY, NAME, SOURCE)
 # Asked once more. After that it stays open, and the sales person can ask.
 TRIES = 2
@@ -72,7 +73,7 @@ INSTRUCTIONS = (
 QUESTIONS = ("price", "which_flats", "possession", "rera", "place", "better_price", "something_else")
 ASKED = {
     FLAT: "which flat they want", BUDGET: "what their budget is", AREA: "where they live now", DAY: "on which day and at what time they want to visit",
-    NAME: "what their name is", SOURCE: "how they heard about the project", RIGHT: "if what was read back is right and may be saved",
+    NAME: "what their name is", SOURCE: "how they heard about the project", AD: "which number the advertisement told them to say", RIGHT: "if what was read back is right and may be saved",
 }
 
 
@@ -217,27 +218,31 @@ def hear(session: Session, sarvam: Sarvam, project: SalesProject, talk: SalesTal
 
 def answer(session: Session, project: SalesProject, talk: SalesTalk, said: str, shape: BuyerShape | None, now: datetime) -> str:
     found = understood(shape, said, rules.site_day(now)) if shape else {}
+    codes = {one.code: one.id for one in session.exec(select(Campaign)).all()}
+    if talk.step in (SOURCE, AD) and (ad := next((codes[run] for run in digit_runs(said) if run in codes), None)):
+        found |= {SOURCE: "advertisement", AD: ad}
     told = answers(project, talk, shape, said) if shape else []
     if talk.step == RIGHT:
         return hear_right(session, talk, shape, found, told, now)
     talk.noted = talk.noted | found
     # A no is an answer too: they do not want to say it.
     if talk.step in found or (shape and shape.right == "no"):
-        return " ".join([*told, go_on(talk, skip=talk.step)])
+        return " ".join([*told, go_on(talk, talk.step, codes)])
     if not told:
         talk.misses += 1
         if talk.misses >= TRIES:
-            return go_on(talk, skip=talk.step)
+            return go_on(talk, talk.step, codes)
         if not found:
             told = [line(talk.language, "not_clear")]
     return " ".join([*told, line(talk.language, talk.step)])
 
 
-def go_on(talk: SalesTalk, skip: str) -> str:
+def go_on(talk: SalesTalk, skip: str, codes: dict) -> str:
     """The next open question. What was asked twice is left open."""
     asked = [*talk.noted.get("asked", []), skip]
     talk.noted, talk.misses = talk.noted | {"asked": asked}, 0
-    talk.step = next((step for step in STEPS if step not in talk.noted and step not in asked), RIGHT)
+    steps = (*STEPS, AD) if codes and talk.noted.get(SOURCE) == "advertisement" else STEPS
+    talk.step = next((step for step in steps if step not in talk.noted and step not in asked), RIGHT)
     if talk.step != RIGHT:
         return line(talk.language, talk.step)
     return line(talk.language, "read_back", facts=facts(talk)) if facts(talk) else over(talk, "not_saved")
@@ -272,7 +277,7 @@ def save(session: Session, talk: SalesTalk, now: datetime) -> Enquiry:
     enquiry = Enquiry(
         site_id=talk.site_id, talk_id=talk.id, name=noted.get(NAME, ""), phone=talk.phone, language=talk.language, bedrooms=noted.get(FLAT),
         budget_paise=noted.get(BUDGET), area=noted.get(AREA, ""), wants_on=date.fromisoformat(visit["on"]) if visit else None, wants_at=visit.get("at"),
-        source=noted.get(SOURCE, ""), questions=noted.get("questions", []), created_at=now,
+        source=noted.get(SOURCE, ""), campaign_id=noted.get(AD), questions=noted.get("questions", []), created_at=now,
         # A buyer whom a partner registered stays with that partner, also when they ask themselves.
         partner_id=before.partner_id if before else None,
     )

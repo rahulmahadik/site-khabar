@@ -580,6 +580,37 @@ class Partner(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utc_now)
 
 
+class Campaign(SQLModel, table=True):
+    """One advertisement that was paid for. Its rules are in adverts.py."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    name: str
+    company: str
+    place: str
+    language: str
+    starts: date
+    ends: date
+    cost_paise: int
+    # What a buyer says, so that the enquiry counts for this one.
+    code: str
+
+
+class Ad(SQLModel, table=True):
+    """The text of an advertisement in one language. Without a name in approved_by it is a draft."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    campaign_id: int = Field(foreign_key="campaign.id", index=True)
+    language: str
+    text: str
+    english: str
+    numbers_differ: bool = False
+    approved_by: str = ""
+    # Made when someone listens for the first time.
+    sound: str = ""
+
+
 class SalesTalk(SQLModel, table=True):
     """One talk with a buyer. How it goes is in sales_talk.py, and after a visit in sales_review.py."""
 
@@ -630,6 +661,7 @@ class Enquiry(SQLModel, table=True):
     came: bool = False
     # Who registered this buyer first.
     partner_id: int | None = Field(default=None, foreign_key="partner.id", index=True)
+    campaign_id: int | None = Field(default=None, foreign_key="campaign.id", index=True)
     # Written when the flat is booked, so a later change of the percentage changes nothing here.
     price_paise: int | None = None
     commission_paise: int | None = None

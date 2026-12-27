@@ -9,7 +9,7 @@ from sqlmodel import select
 
 from app import old_records, sales_partner, sales_talk
 from app.languages import LANGUAGES
-from app.models import BuyerReview, Change, Enquiry, Paper, Partner, SalesProject, SalesTalk, Site
+from app.models import Ad, BuyerReview, Campaign, Change, Enquiry, Paper, Partner, SalesProject, SalesTalk, Site
 from app.sample_site import fill
 from tests.conftest import BEARER, FRIDAY, PIN, SUPERVISOR, sign_in_as
 from tests.test_hindi import left_in_english, words_of_people
@@ -614,12 +614,121 @@ def test_guests_and_other_sites_see_no_papers(paper, client, db):
     assert client.get(path).status_code == 404
 
 
+# The advertisements
+
+GIVEN = {"name": "Radio", "company": "Example Radio", "place": "Sample City", "language": "hi-IN", "starts": "2026-12-20", "ends": "2026-12-29", "cost": "45,000"}
+TEXT = "New flats at Neem Tower. 2 BHK from 62 lakh rupees."
+
+
+@pytest.fixture
+def campaign(client, db, project):
+    client.post("/sales/adverts/new", data=GIVEN)
+    return rows(db, Campaign)[0]
+
+
+def test_a_campaign_and_the_cost_of_one_enquiry(client, db, campaign):
+    assert (campaign.code, campaign.cost_paise) == ("201", 4_500_000) and "None yet" in client.get("/sales/adverts/1").text
+    db.add_all([Enquiry(phone=phone, language="hi-IN", campaign_id=1, came=came) for phone, came in [(PHONE, True), (PHONE, False), ("+910000100082", False)]])
+    db.commit()
+    assert "₹22,500" in client.get("/sales").text and "₹22,500" in client.get("/sales/adverts/1").text
+
+
+@pytest.mark.parametrize("wrong", [{"cost": "cheap"}, {"starts": "soon"}, {"name": ""}, {"language": "xx"}])
+def test_a_wrong_campaign_is_not_saved(client, db, project, wrong):
+    assert client.post("/sales/adverts/new", data=GIVEN | wrong).status_code == 422 and rows(db, Campaign) == []
+
+
+def test_a_buyer_says_the_code(talk, client, db):
+    client.post("/sales/adverts/new", data=GIVEN)
+    talk.again()
+    assert line("ad") in talk(EVERYTHING, **ALL | {"source": "advertisement"}).text
+    assert "क्या मैं इसे सेव कर लूँ" in talk("दो शून्य एक").text
+    talk("हाँ")
+    one = rows(db, Enquiry)[0]
+    assert (one.source, one.campaign_id) == ("advertisement", 1) and "Radio" in client.get("/sales/enquiries/1").text
+
+
+def test_a_code_nobody_has_is_left_open(talk, client, db):
+    client.post("/sales/adverts/new", data=GIVEN)
+    talk.again()
+    talk(EVERYTHING, **ALL | {"source": "advertisement"})
+    for words in ("999", "याद नहीं", "हाँ"):
+        talk(words)
+    assert [one.campaign_id for one in rows(db, Enquiry)] == [None]
+
+
+def test_texts_are_drafts_until_the_manager_approves(client, db, campaign, sarvam):
+    sarvam.records = [{"text": TEXT}]
+    page = client.post("/sales/adverts/1/texts", data={"languages": ["en-IN", "hi-IN"]}).text
+    assert page.count(">Draft<") == 2 and "SAMPLE-0001" in page and "नंबर 2 0 1 बोलिए" in page
+    client.post("/sales/adverts/texts/1", data={"text": TEXT, "approve": "true"})
+    assert [one.approved_by for one in rows(db, Ad)] == ["Manager", ""]
+    client.post("/sales/adverts/texts/1", data={"text": "Come and see."})
+    assert [one.approved_by for one in rows(db, Ad)] == ["", ""]
+
+
+def test_a_text_with_a_wrong_price_cannot_be_approved(client, db, campaign):
+    db.add(Ad(campaign_id=1, language="ta-IN", text="2 BHK 6", english=TEXT, numbers_differ=True))
+    db.commit()
+    assert client.post("/sales/adverts/texts/1", data={"text": "2 BHK 6 லட்சம்", "approve": "true"}).status_code == 422
+    assert rows(db, Ad)[0].approved_by == ""
+    client.post("/sales/adverts/texts/1", data={"text": "2 BHK 62 லட்சம்", "approve": "true"})
+    assert rows(db, Ad)[0].approved_by == "Manager"
+
+
+def test_every_spoken_text_has_the_rera_number(client, db, campaign, sarvam):
+    db.add(Ad(campaign_id=1, language="hi-IN", text="आइए।", english="Come."))
+    db.commit()
+    assert client.get("/sales/adverts/texts/1.mp3").headers["content-type"] == "audio/mpeg"
+    assert "SAMPLE-0001" in sarvam.spoken[0] and "2 0 1" in sarvam.spoken[0]
+
+
+@pytest.mark.parametrize("told", ["2 BHK from 55 lakh rupees.", "The best flats in town.", "Guaranteed returns at Neem Tower.", ""])
+def test_a_text_that_is_not_true_is_thrown_away(client, db, campaign, sarvam, told):
+    sarvam.records = [{"text": told}, {"text": told}]
+    answer = client.post("/sales/adverts/1/texts", data={"languages": "hi-IN"})
+    assert answer.status_code == 422 and "thrown away" in answer.text and rows(db, Ad) == []
+
+
+def test_without_a_rera_number_there_is_no_advertisement(client, db, campaign, project):
+    project.rera = ""
+    db.add(project)
+    db.commit()
+    assert client.post("/sales/adverts/1/texts", data={"languages": "hi-IN"}).status_code == 409
+
+
+def test_new_facts_need_a_new_approval(client, db, campaign):
+    db.add(Ad(campaign_id=1, language="hi-IN", text="x", english="x", approved_by="Manager", sound="eA=="))
+    db.commit()
+    same = {"name": "Neem Tower", "place": "Sample Nagar", "price_1": "3800000", "price_2": "6200000", "possession": "2028-03", "rera": "SAMPLE-0001"}
+    client.post("/sales/project", data=same)
+    assert rows(db, Ad)[0].approved_by == "Manager"
+    client.post("/sales/project", data=same | {"price_2": "6500000"})
+    assert (rows(db, Ad)[0].approved_by, rows(db, Ad)[0].sound) == ("", "")
+
+
+def test_a_supervisor_sees_no_cost_and_decides_nothing(client, db, campaign):
+    db.add(Ad(campaign_id=1, language="hi-IN", text="x", english="x"))
+    db.commit()
+    sign_in_as(client, SUPERVISOR)
+    assert "45,000" not in client.get("/sales").text + client.get("/sales/adverts/1").text
+    for path, given in [("new", GIVEN), ("1/texts", {"languages": "hi-IN"}), ("texts/1", {"text": "x"}), ("1/delete", {})]:
+        assert client.post(f"/sales/adverts/{path}", data=given).status_code == 403
+
+
+def test_a_deleted_campaign_leaves_the_buyers(client, db, campaign):
+    db.add_all([Enquiry(phone=PHONE, language="hi-IN", campaign_id=1), Ad(campaign_id=1, language="hi-IN", text="x", english="x")])
+    db.commit()
+    client.post("/sales/adverts/1/delete")
+    assert (rows(db, Campaign), rows(db, Ad), rows(db, Enquiry)[0].campaign_id) == ([], [], None)
+
+
 def test_every_sales_page_is_in_hindi(client, db):
     client.app.state.demo = True
     fill(db, FRIDAY)
     db.expire_all()
     client.post("/language", data={"language": "hi"})
-    seen, pages = set(), ["/sales", "/sales?show=closed", "/sales/project", "/sales/talk", "/sales/partners/new", "/sales/partners/1"]
+    seen, pages = set(), ["/sales", "/sales?show=closed", "/sales/project", "/sales/talk", "/sales/partners/new", "/sales/partners/1", "/sales/adverts/new", "/sales/adverts/1", "/sales/adverts/2"]
     pages += [f"/sales/enquiries/{one.id}" for one in rows(db, Enquiry)] + ["/sales/enquiries/1/papers/new"]
     known = words_of_people(db)
     for page in pages:

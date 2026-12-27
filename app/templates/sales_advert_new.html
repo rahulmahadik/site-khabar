@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_form.html" as form %}
+{% block title %}Add an advertisement, Site Khabar{% endblock %}
+{% block main %}
+<a href="/sales" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to sales</a>
+{{ ui.header("Add an advertisement", "It gets a code of its own, so you see how many buyers it brings and what one costs.") }}
+<form method="post" class="panel grid max-w-2xl gap-4 p-5 sm:grid-cols-2" data-busy="Saving">
+  {{ form.text("name", "Name", given, problems, required=true, maxlength=60) }}
+  {{ form.text("company", "Advertising company", given, problems, required=true, maxlength=60) }}
+  {{ form.text("place", "Where it runs", given, problems, required=true, maxlength=80) }}
+  {{ form.choose("language", "Language", languages.items(), given, problems) }}
+  {{ form.text("starts", "First day", given, problems, type="date", required=true) }}
+  {{ form.text("ends", "Last day", given, problems, type="date", required=true) }}
+  {{ form.text("cost", "Cost in rupees", given, problems, required=true, maxlength=20) }}
+  <button class="button sm:col-span-2">Save</button>
+</form>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Advertisement, Site Khabar{% endblock %}
+{% block main %}
+{% set manager = request.state.is_manager %}
+<a href="/sales" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to sales</a>
+{{ ui.header(it.name, "What this advertisement brings, and the texts for it.") }}
+{% if problem %}<p role="alert" class="notice-bad mb-4">{{ problem }}</p>{% endif %}
+<dl class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+  {% for label, value in [("Code", it.code), ("Enquiries", enquiries), ("Visits", visits)] %}<div class="panel px-4 py-3"><dt class="text-sm text-muted">{{ label }}</dt><dd class="text-2xl font-semibold tabular-nums">{{ value }}</dd></div>{% endfor %}
+  {% if manager %}<div class="panel px-4 py-3"><dt class="text-sm text-muted">Cost of one enquiry</dt><dd class="text-2xl font-semibold tabular-nums">{{ each | money if each is not none else "None yet" }}</dd></div>{% endif %}
+</dl>
+<div class="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+  <section id="texts" class="grid min-w-0 gap-4" aria-label="Texts"><h2 class="font-semibold">Texts for radio or loudspeaker</h2>
+    {% for ad, fixed in ads %}<article class="panel grid gap-3 p-5"><div class="flex items-center justify-between gap-3"><h3 class="font-semibold">{{ ad.language | language }}</h3>{% if ad.approved_by %}<span class="tag {{ tone['good'] }}">Approved</span>{% else %}<span class="tag {{ tone['wait'] }}">Draft</span>{% endif %}</div>
+      {% if ad.numbers_differ %}<p class="notice-warn">The numbers are not the same as in the English text. Compare them.</p>{% endif %}
+      {% if manager %}<form method="post" action="/sales/adverts/texts/{{ ad.id }}" class="grid gap-3" data-busy="Saving"><textarea name="text" rows="4" maxlength="600" required aria-label="Text" class="field" lang="{{ ad.language | html_lang }}">{{ ad.text }}</textarea>
+        <p class="text-sm text-muted">Always added: <span lang="{{ ad.language | html_lang }}">{{ fixed }}</span></p>
+        {% if ad.language != "en-IN" %}<details class="text-sm"><summary class="cursor-pointer text-muted">In English</summary><p class="mt-1" lang="en">{{ ad.english }}</p></details>{% endif %}
+        <div class="flex flex-wrap gap-3"><button name="approve" value="true" class="button">{{ "Approve again" if ad.approved_by else "Approve" }}</button><button class="button-quiet">Save as draft</button></div></form>
+      {% else %}<p lang="{{ ad.language | html_lang }}">{{ ad.text }} {{ fixed }}</p>{% endif %}
+      <audio controls preload="none" src="/sales/adverts/texts/{{ ad.id }}.mp3?{{ ad.text | length }}" class="h-10 w-full" aria-label="Listen"></audio></article>
+    {% else %}<div class="panel">{{ ui.empty("mic", "No text yet") }}</div>{% endfor %}
+  </section>
+  <div class="grid gap-5">
+    {% if manager %}<form method="post" action="/sales/adverts/{{ it.id }}/texts" class="panel grid gap-3 p-5" data-busy="Writing"><h2 class="font-semibold">Write a text</h2><p class="text-sm text-muted">Only from the facts sheet. It is a draft until you approve it. The app sends it to nobody.</p>
+      <div class="grid grid-cols-2 gap-x-3">{% for code, name in languages.items() %}<label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm"><input type="checkbox" name="languages" value="{{ code }}" class="size-5 accent-full" {% if code in chosen %}checked{% endif %}>{{ name }}</label>{% endfor %}</div>
+      <button class="button">{{ icon("pencil") }}<span>Write drafts</span></button></form>{% endif %}
+    <section class="panel p-5" aria-label="Advertisement"><h2 class="font-semibold">Advertisement</h2>
+      <dl class="mt-2 divide-y divide-line text-sm">{% for label, value in [("Advertising company", it.company), ("Where it runs", it.place), ("Language", it.language | language), ("First day", it.starts.strftime("%d %b")), ("Last day", it.ends.strftime("%d %b")), ("Days", days)] + ([("Cost", it.cost_paise | money)] if manager else []) %}<div class="flex justify-between gap-6 py-2"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value }}</dd></div>{% endfor %}</dl>
+      <p class="mt-3 text-sm text-muted">A buyer counts here when they say the code to the agent.</p>
+      {% if manager %}<form method="post" action="/sales/adverts/{{ it.id }}/delete" class="mt-3"><button class="button-quiet">Delete</button></form>{% endif %}</section>
+  </div>
+</div>
+{% endblock %}

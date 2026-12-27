@@ -424,6 +424,26 @@ place = "Sample Nagar"
 flats = { 1 = 3800000, 2 = 6200000, 3 = 9500000 }
 possession = 2028-03-01
 rera = "SAMPLE-0001"
+[[sales.advert]]
+name = "Market loudspeaker"
+company = "Sample Sound Ads"
+place = "Sample Market"
+language = "hi-IN"
+code = "201"
+from = 10
+until = 1
+cost = 12000
+text = { hi-IN = "नीम टावर, सैंपल नगर में नए फ़्लैट। 2 BHK 62 लाख रुपये से शुरू। आइए, साइट देखिए और अपने सवाल पूछिए।", english = "New flats at Neem Tower in Sample Nagar. 2 BHK from 62 lakh rupees. Come, see the site and ask your questions." }
+[[sales.advert]]
+name = "Local radio"
+company = "Example Radio"
+place = "Sample City"
+language = "mr-IN"
+code = "202"
+from = 7
+until = -2
+cost = 45000
+text = { mr-IN = "सॅम्पल नगरमध्ये नीम टॉवर. 1 BHK 38 लाख रुपयांपासून. या, साइट बघा.", english = "Neem Tower in Sample Nagar. 1 BHK from 38 lakh rupees. Come and see the site." }
 [[sales.partner]]
 name = "Example Homes"
 language = "hi-IN"
@@ -474,6 +494,7 @@ area = "Example Colony"
 visit_in = -2
 at = 17
 source = "advertisement"
+advert = 0
 status = "visited"
 ago = 6
 hour = 17
@@ -508,6 +529,7 @@ area = "Sample Road"
 visit_in = 2
 at = 16
 source = "advertisement"
+advert = 1
 status = "new"
 ago = 1
 hour = 18

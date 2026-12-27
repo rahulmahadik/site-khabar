@@ -57,6 +57,19 @@ The Sales page shows buyers, visits, booked flats and the commission due for eac
 - **Delete** removes what was read. It also goes together with the enquiry.
 - The demo reads only three sample papers that I made myself. Nobody can send a real one there.
 
+## Advertisements
+
+1. The manager presses **Add an advertisement**: name, company, place, language, days and cost. It gets a code of three digits.
+2. A buyer who heard the advertisement is asked for the code. With it, the enquiry and the visit count for that advertisement, and you see the cost of one enquiry.
+3. Under **Write a text**, choose the languages. Sarvam 105B writes a short text from the facts sheet, Mayura translates it, and Bulbul reads it aloud.
+4. Every text is a draft until the manager presses **Approve**. When the facts sheet changes, every text has to be approved again.
+
+- The RERA number and the code are added by the app to every text. Without a RERA number no text is written.
+- A text with a number that is not on the facts sheet, or with words such as "best" or "guaranteed", is thrown away.
+- A translation can turn a price into another one. When its numbers differ from the English text, it cannot be approved. It can also lose the word "from", so read it.
+- The app publishes nothing and sends nothing to a radio or a company. Ask someone who speaks the language to read the text, and check the advertising rules of your state.
+- A buyer who does not remember the code is not counted for any advertisement.
+
 ## On the phone
 
 Buyers can also call, with a Sarvam Voice Agent of its own. It is built and tested without a real call. It has one tool, `POST /tools/sales`, with the same secret as the [workers' agent](phone-agent.md).

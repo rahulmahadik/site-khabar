@@ -9,14 +9,14 @@ from fastapi.responses import RedirectResponse
 from pydantic import Field, ValidationInfo, field_validator
 from sqlmodel import Session, delete, func, select
 
-from app import papers, partners, rules, sales_partner, sales_review, sales_talk
+from app import adverts, papers, partners, rules, sales_partner, sales_review, sales_talk
 from app.audit import Who, note
 from app.auth import LANGUAGE_COOKIE, manager_only, not_for_guests, signed_in
 from app.deps import Db, Now, Voice
 from app.forms import ConsoleForm, Given, Typed, check, read_parts
 from app.feedback import DEMO, Behind
 from app.languages import ENGLISH, HINDI, NAMES, say
-from app.models import BuyerReview, Enquiry, Paper, Partner, SalesProject, SalesTalk, Translation
+from app.models import BuyerReview, Campaign, Enquiry, Paper, Partner, SalesProject, SalesTalk, Translation
 from app.phones import is_full, typed_phone
 from app.sales_talk import CRORE, LAKH, OVER, SOURCES
 from app.sarvam import Sarvam, SarvamUnavailable, hear_parts, noticed, within
@@ -73,7 +73,7 @@ def overview(request: Request, session: Db, now: Now, show: Literal["open", "clo
     coming = session.exec(select(Enquiry).where(Enquiry.status == "visit").order_by(Enquiry.visit_on, Enquiry.visit_at)).all()
     reviews = session.exec(select(BuyerReview).order_by(BuyerReview.id.desc()).limit(MOST_SHOWN)).all()
     page = {
-        "partners": partners.all_partners(session),
+        "campaigns": adverts.all_campaigns(session), "partners": partners.all_partners(session),
         "visits": [(card(one), one.visit_on < today, one.visit_on == today) for one in coming], "reviews": [told(request, one) for one in reviews],
         "public": DEMO if request.app.state.demo else this_site(session).feedback_code,
     }
@@ -148,6 +148,8 @@ def save_project(request: Request, session: Db, who: Who, given: Given):
     if problems:
         return templates.TemplateResponse(request, "sales_project.html", {"given": given, "problems": problems, "kinds": KINDS}, status_code=422)
     project = project_of(session) or SalesProject(name="", place="")
+    if any(getattr(project, key) != value for key, value in form.facts().items()):
+        adverts.facts_changed(session)
     project.sqlmodel_update(form.facts())
     session.add(project)
     note(session, who, f"Changed the sales facts of {project.name}")
@@ -335,6 +337,7 @@ def show_enquiry(request: Request, session: Session, enquiry: Enquiry, now: date
         "questions": [read(one, spoken=enquiry.language) for one in enquiry.questions], "talk": talk, "statuses": BY_HAND, "problem": problem, "price_problem": price_problem,
         "reviews": [told(request, one) for one in reviews], "today": rules.site_day(now), "day": day, "at": clock(at) if at is not None else "",
         "papers": [(one, papers.NAMES[one.kind], PAPER_STATE[one.state]) for one in session.exec(select(Paper).where(Paper.enquiry_id == enquiry.id).order_by(Paper.created_at)).all()],
+        "campaign": session.get(Campaign, enquiry.campaign_id) if enquiry.campaign_id else None,
         "partner": session.get(Partner, enquiry.partner_id) if enquiry.partner_id else None,
     }
     return templates.TemplateResponse(request, "sales_enquiry.html", page, status_code=status)
