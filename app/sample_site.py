@@ -536,7 +536,7 @@ class Weeks:
                 mark = self.mark_of(who, ago)
                 if mark != "-" and self.is_played(who, ago):
                     keys = ["todays_work"] if number % 4 == 1 and ago < 2 else []
-                    self.play(line, self.workers[who], [*keys, SENTENCES[mark], "done", "yes"], self.at(ago, 17, 5 + number * 4))
+                    self.play(line, self.workers[who], [*keys, SENTENCES[mark], "done", "yes"], self.at(ago, 17, 5 + number * 3))
         sites.work_in(self.session, self.site.id)
 
     def play(self, line: WithSamples, worker: Worker, keys: list[str], began: datetime) -> None:

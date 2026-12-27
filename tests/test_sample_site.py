@@ -95,7 +95,7 @@ def test_the_second_site_has_its_own_people_and_records(demo):
 
 
 def test_a_visitor_can_speak_as_a_worker_of_each_language(demo):
-    for language, name in (("", "Ramesh Yadav"), ("ta-IN", "Murugan Selvam"), ("ml-IN", "Biju Thomas"), ("en-IN", "Daniel Lyngdoh"), ("xx", "Ramesh Yadav")):
+    for language, name in (("", "Ramesh Yadav"), ("ta-IN", "Murugan Selvam"), ("gu-IN", "Jignesh Vaghela"), ("ml-IN", "Suresh Nair"), ("en-IN", "Daniel Lyngdoh"), ("xx", "Ramesh Yadav")):
         page = demo.get("/try", params={"language": language}).text
         assert f"You are {name}, a worker" in page
         words = SAYINGS["half_day"]["words"][language if language in NAMES else "hi-IN"]
@@ -103,6 +103,18 @@ def test_a_visitor_can_speak_as_a_worker_of_each_language(demo):
         demo.post("/try", data={"call_id": call_id, "words": words})
         answer = demo.post("/try", data={"call_id": call_id, "words": SAYINGS["done"]["words"][language if language in NAMES else "hi-IN"]})
         assert answer.status_code == 200 and words in answer.text
+
+
+@pytest.mark.parametrize("language", NAMES)
+def test_a_danger_in_every_language_is_on_the_first_screen_of_the_manager(demo, language):
+    page = unescape(demo.get("/try", params={"language": language}).text)
+    assert f'<option value="{language}" selected>' in page
+    call_id = re.search(r'name="call_id" value="([\w-]+)"', page)[1]
+    words, yes = (SAYINGS[key]["words"][language] for key in ("danger", "yes"))
+    assert f'data-say="{words}"' in page
+    for said in (words, yes):
+        demo.post("/try", data={"call_id": call_id, "words": said})
+    assert words in unescape(demo.get("/today").text)
 
 
 def test_a_material_that_is_used_up_says_so(demo):

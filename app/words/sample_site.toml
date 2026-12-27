@@ -51,6 +51,24 @@ home = "Gujarat"
 trade = "Painter"
 wage = 700
 overtime = 110
+[[worker]]
+name = "Jignesh Vaghela"
+language = "gu-IN"
+home = "Gujarat"
+trade = "Painter"
+wage = 700
+overtime = 110
+work = "Paint the walls, first floor"
+spoken = "પહેલા માળે દીવાલો પર રંગ કરવો"
+[[worker]]
+name = "Suresh Nair"
+language = "ml-IN"
+home = "Kerala"
+trade = "Carpenter"
+wage = 850
+overtime = 130
+work = "Fix door frames, second floor"
+spoken = "രണ്ടാം നിലയിൽ വാതിൽ കട്ടിള വെക്കൽ"
 
 [other_site]
 name = "Banyan Court"
@@ -656,6 +674,7 @@ hindi = "पहली मंज़िल पर 35 वर्ग मीटर ट
 "Floor tiles" = "फ़र्श की टाइल"
 "Plaster" = "प्लास्टर"
 "First floor" = "पहली मंज़िल"
+"Cement is needed by tomorrow morning" = "कल सुबह तक सीमेंट चाहिए"
 "First floor slab" = "पहली मंज़िल की छत"
 "Second floor slab" = "दूसरी मंज़िल की छत"
 "Third floor slab" = "तीसरी मंज़िल की छत"
