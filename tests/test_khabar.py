@@ -424,9 +424,49 @@ def test_what_is_counted_paid_or_a_date_stays_readable(text):
     assert covered(text) == text
 
 
+SPACED = " ".join(HALVES)
+# They begin like a date.
+PAIRS = "90", "10", "10", "00", "00"
+
+
+@pytest.mark.parametrize("text", [
+    "My room is 5, {}", "Worker 12, {} call him", "Flat 302 {}", "ID 1001, {}", "Call after 5, {}", "I came at 8. {} is my number", "Call {} people are waiting",
+    "Ring {}, 2 days off", "The {} meter is broken", "rs {}", "0091 {}", "091 {}",
+])
+def test_a_phone_number_is_covered_beside_other_numbers(text):
+    assert covers(text.format(SPACED), *HALVES)
+
+
+@pytest.mark.parametrize("between", ["–", " – ", " — ", "\u2011", "  -  ", ":", "_", "\n"])
+def test_a_phone_number_is_covered_with_any_sign_between_its_halves(between):
+    assert covered(f"Call {between.join(HALVES)}") == "Call ••••"
+
+
+@pytest.mark.parametrize("text", ["-".join(PAIRS[:3]) + " " + " ".join(PAIRS[3:]), ".".join(PAIRS), "nine triple zero triple zero triple zero", "nau aath chaar paanch ek do teen chaar paanch chhe", "nine-eight-seven-six-five-four-three-two-one-zero"])
+def test_a_phone_number_in_pairs_or_in_words_is_covered(text):
+    assert covered(text) == "••••"
+
+
+@pytest.mark.parametrize("text", [
+    "My PINs are 4821 and 5932", "PIN ₹4821", "My PIN is 4821 bags", "मेरा पिन 4821 रुपये", "My PIN is 4 - 8 - 2 - 1", "My PIN is 4/8/2/1", "P-I-N 4821", "என் பின்நம்பர் 4821", "My PIN is\n4821",
+    "mera pin chaar aath do ek hai",
+])
+def test_a_pin_is_covered_however_it_is_written(text):
+    assert covers(text, "4821", "5932", "4 -", "4/8", "aath")
+
+
+@pytest.mark.parametrize("text", [
+    "Paid 7000, 8000, 90", "Paid 9000/6000/12 to three men", "From 8.30, 9.30, 10.30", "From 8:30, 9:30, 10:30", "Flats 101, 102, 103, 104, 105", "Paid 25000, 30000, 28000", "Sizes 600 900 1200 1500",
+    "Steel 7000 9500 12000 mm", "Leave 1.1.27 - 3.1.27", "do teen log aaye", "one two three four bags",
+])
+def test_lists_of_amounts_flats_and_hours_stay_readable(text):
+    assert covered(text) == text
+
+
 def test_only_the_pin_is_covered_beside_an_amount():
     assert covered("The PIN is 4821. I need 2000 rupees.") == "The PIN is ••••. I need 2000 rupees."
     assert covered("P.I.N. 4821") == "P.I.N. ••••"
+    assert covered("My PIN is 4821, 2000 rupees") == "My PIN is ••••, 2000 rupees"
 
 
 def test_the_same_danger_told_twice_is_said_once(quiet):
