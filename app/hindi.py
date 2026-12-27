@@ -13,9 +13,12 @@ WORDS = tomllib.loads((Path(__file__).parent / "words" / "console_hindi.toml").r
 PHRASES, DATES = WORDS["phrases"], WORDS["dates"]
 
 READ_ALOUD = "aria-label|title|placeholder|data-tip|data-label|data-confirm|data-busy|data-opening"
+LABEL = rf'(?P<before>\s(?:{READ_ALOUD})=")(?P<label>[^"]*)(?=")'
 PARTS = re.compile(
-    r"(?P<skip><(script|style|textarea|svg)\b.*?</\2>|<section data-as-is.*?</section>|<span[^>]* lang=\"[^\"]+\">[^<]*</span>)"
-    rf'|(?P<before>\s(?:{READ_ALOUD})=")(?P<label>[^"]*)(?=")'
+    r"(?P<skip><(script|style)\b.*?</\2>|<section data-as-is.*?</section>|<span[^>]* lang=\"[^\"]+\">[^<]*</span>)"
+    # What is typed in a box stays, only its example is read. A drawing has only its name.
+    r"|(?P<box><(?P<kind>textarea|svg)\b[^>]*>)(?P<inside>.*?)(?=</(?P=kind)>)"
+    rf"|{LABEL}"
     r"|(?<=>)(?P<text>[^<>]+)(?=<)",
     re.DOTALL,
 )
@@ -50,7 +53,14 @@ def phrase(text: str) -> str | None:
     for pattern, english in PATTERNS:
         if found := pattern.fullmatch(text):
             return PHRASES[english].format(*(phrase(part) or with_dates(part) for part in found.groups()))
-    return None
+    return a_list(text)
+
+
+def a_list(text: str) -> str | None:
+    """Such as "Cement, 50 bags": known when every part of it is known. A number is the same in both."""
+    between = next((one for one in ("; ", ", ") if one in text), None)
+    parts = [part if part.isdecimal() else phrase(part) for part in text.split(between)] if between else []
+    return between.join(parts) if parts and all(parts) and not all(part.isdecimal() for part in parts) else None
 
 
 def with_dates(text: str) -> str:
@@ -68,12 +78,18 @@ def in_hindi(text: str) -> str:
     return start + escape(phrase(plain) or with_dates(plain)) + end
 
 
+def label_in_hindi(found: re.Match) -> str:
+    return found["before"] + in_hindi(found["label"])
+
+
 def page_in_hindi(page: str) -> str:
     def change(found: re.Match) -> str:
         if found["skip"]:
             return found[0]
+        if found["box"]:
+            return re.sub(LABEL, label_in_hindi, found["box"]) + found["inside"]
         if found["label"] is not None:
-            return found["before"] + in_hindi(found["label"])
+            return label_in_hindi(found)
         return in_hindi(found["text"])
 
     return PARTS.sub(change, page).replace('<html lang="en"', '<html lang="hi"', 1)

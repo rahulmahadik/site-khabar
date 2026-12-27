@@ -253,7 +253,7 @@ def test_yesterday_and_times_set_in_the_console_wait_for_a_check(day_shift, call
     assert "देखकर पक्की करेंगे" in phone.yes()
     page = client.get("/review").text
     assert "Came at 09:00 on 24 Dec" in page and "Told a day late" in page
-    assert "Set in the console" in page and "in place of came at 08:00" in page
+    assert "Set by hand" in page and "in place of came at 08:00" in page
     first, second = rows(db, Review)
     client.post(f"/review/{second.id}", data={"decision": "approved"})
     client.post(f"/review/{first.id}", data={"decision": "approved"})

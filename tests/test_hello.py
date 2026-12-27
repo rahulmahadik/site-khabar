@@ -44,7 +44,9 @@ def test_the_hello_changes_at_the_right_minute(code, clock, part):
 @pytest.mark.parametrize("code", NAMES)
 def test_each_time_of_day_has_its_own_words_and_the_night_has_none(code):
     lines = {hello(code, at(clock)) for clock in ("08:00", "13:00", "18:00", "22:00")}
-    assert len(lines) == 4
+    # In Hindi people say namaste at any time after the morning.
+    assert len(lines) == (2 if code == "hi-IN" else 4)
+    assert "संध्या" not in hello("hi-IN", at("18:00"))
     assert "रात्रि" not in hello(code, at("22:00"))
 
 
@@ -59,7 +61,7 @@ def test_a_site_in_another_place_uses_its_own_clock(monkeypatch):
     monkeypatch.setattr("app.languages.SITE_TIMEZONE", ZoneInfo("Asia/Dubai"))
     assert "सुप्रभात" in hello("hi-IN", now)
     monkeypatch.setattr("app.languages.SITE_TIMEZONE", ZoneInfo("Asia/Tokyo"))
-    assert "सुप्रभात" in hello("hi-IN", now) and "शुभ दोपहर" in hello("hi-IN", now.replace(hour=3))
+    assert "सुप्रभात" in hello("hi-IN", now) and "Good afternoon" in hello("en-IN", now.replace(hour=3))
     monkeypatch.setattr("app.languages.SITE_TIMEZONE", ZoneInfo("Europe/London"))
     assert hello("hi-IN", now) == "नमस्ते। साइट ख़बर में आपका स्वागत है।"
 
@@ -75,15 +77,15 @@ def test_the_country_of_the_phone_changes_nothing(tool, client, phone):
     assert tool("caller", phone=phone)["greeting"].startswith("नमस्ते, सुप्रभात। साइट ख़बर में आपका स्वागत है।")
 
 
-@pytest.mark.parametrize(("clock", "words"), [("08:00", "सुप्रभात"), ("13:00", "शुभ दोपहर"), ("18:00", "शुभ संध्या")])
+@pytest.mark.parametrize(("clock", "words"), [("08:00", ", सुप्रभात"), ("13:00", ""), ("18:00", "")])
 def test_the_phone_and_the_browser_say_the_same(tool, client, call, stranger, clock, words):
     move_clock(client, at(clock))
     known = tool("caller", phone=RAMESH, interaction="1")["greeting"]
-    assert known.startswith(f"नमस्ते Ramesh Yadav जी, {words}।") and known in unescape(call().greeting)
+    assert known.startswith(f"नमस्ते Ramesh Yadav जी{words}।") and known in unescape(call().greeting)
     shared = tool("caller", phone=SHARED, interaction="2")["greeting"]
-    assert shared.startswith(f"नमस्ते, {words}।") and shared in unescape(call.by_id(5).greeting)
+    assert shared.startswith(f"नमस्ते{words}।") and shared in unescape(call.by_id(5).greeting)
     unknown = tool("caller", phone=OTHER_PHONE, interaction="3")["greeting"]
-    assert unknown.startswith(f"नमस्ते, {words}।") and unknown in unescape(call("unknown").greeting)
+    assert unknown.startswith(f"नमस्ते{words}।") and unknown in unescape(call("unknown").greeting)
 
 
 def said_once(line, code="hi-IN"):

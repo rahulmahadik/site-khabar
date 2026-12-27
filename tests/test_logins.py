@@ -244,7 +244,7 @@ def test_every_decision_shows_the_name_of_the_person(client, give, db):
     client.post("/issues/2", data={"status": "closed"})
     assert "Closed by Meera Nair, supervisor" in client.get("/issues?show=closed").text
     client.post("/attendance/2", data={"half_days": "1", "overtime_minutes": "0"})
-    assert "In the console, by Meera Nair, supervisor" in client.get("/attendance/2/edit").text
+    assert "Typed in, by Meera Nair, supervisor" in client.get("/attendance/2/edit").text
 
 
 def test_decisions_from_before_names_stay_as_they_were(client, db):

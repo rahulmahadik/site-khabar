@@ -34,7 +34,7 @@ HELP = [
         ("The agent does not hear", "Allow the microphone for this page, then speak close to the phone. If it still fails, check the Sarvam key in Settings."),
         ("A yellow message says something is failing", "It says what still works. Fill in attendance by hand until it goes away by itself. What was saved before is safe."),
         ("There is no sound", "Read the reply on the screen. Everything is still saved after the yes."),
-        ("Someone is in danger now", "Go to them or phone them. This console is a record. It does not replace emergency services, 112."),
+        ("Someone is in danger now", "Go to them or phone them. This is only a record. It does not replace emergency services, 112."),
     ]),
 ]
 

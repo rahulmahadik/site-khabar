@@ -338,7 +338,7 @@ def already_settled(session: Session, record: Record | None) -> str:
             return "Already paid"
         return {"approved": "Already approved", "in_progress": "Someone is working on it"}.get(record.status, "")
     if record.edited_by:
-        return "Set in the console"
+        return "Set by hand"
     if isinstance(record, DayTimes):
         return ""
     approved = select(Review).where(

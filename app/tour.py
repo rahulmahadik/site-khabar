@@ -9,7 +9,7 @@ STEPS = [
     ("/review", "A name is not proof. Reports from another phone wait here and count only after a check. A danger from someone unknown is at the top, and starts the alarm only when a person confirms it."),
     ("/visitors", "A driver, a neighbour and a client called Site Khabar too. They need no ID, and what they say changes no other record by itself."),
     ("/attendance", "Attendance fills itself as workers speak. Below it is who came late and who missed the vehicle. Tap any day to correct it."),
-    ("/wages", "Wages are worked out by plain code from attendance. Each worker has a payslip to print."),
+    ("/wages", "Wages are added up from the attendance. Each worker has a payslip to print."),
     ("/reports", "The supervisor spoke for half a minute. It became work done, people and what is stuck."),
     ("/ask-suppliers", "A worker needs cement. Choose suppliers, and the agent asks each one for stock, price and day. You pick, and only then it is ordered. No phone rings here."),
     ("/sales", "Buyers ask about a flat in their own language too. After one yes the enquiry is here, with site visits, partners and advertisements."),

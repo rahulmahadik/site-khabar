@@ -21,7 +21,7 @@ SOURCES = {
     "phone": "By phone",
     "browser": "By browser voice",
     "app": "In the app",
-    "console": "In the console",
+    "console": "Typed in",
     "page": "On the feedback page",
     "challan": "From a delivery note",
 }

@@ -520,8 +520,8 @@
   "hours": "{n} घंटे",
   "hello": "नमस्ते{who}।",
   "hello_morning": "नमस्ते{who}, सुप्रभात।",
-  "hello_afternoon": "नमस्ते{who}, शुभ दोपहर।",
-  "hello_evening": "नमस्ते{who}, शुभ संध्या।",
+  "hello_afternoon": "नमस्ते{who}।",
+  "hello_evening": "नमस्ते{who}।",
   "not_heard": "माफ़ कीजिए, ठीक से सुनाई नहीं दिया। एक बार और बताइए।",
   "html": "hi",
   "months": [

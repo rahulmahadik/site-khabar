@@ -1,14 +1,18 @@
 import json
 import re
 from html import unescape
+from uuid import uuid4
 
 import pytest
 from sqlmodel import SQLModel, select
 
 from app.hindi import DATES, PARTS, PHRASES, in_hindi, page_in_hindi
+from app.languages import LANGUAGES
 from app.models import Site
 from app.sample_week import MANAGER, SUPERVISOR, fill
+from app.samples import REPORT, SAYINGS
 from tests.conftest import FRIDAY
+from tests.test_demo import demo  # noqa: F401
 from tests.test_sites import PAGES
 
 # Names of files, settings and the hackathon stay as they are.
@@ -72,6 +76,10 @@ def test_every_page_is_in_hindi_except_what_people_wrote(hindi, db):
         ("₹1,000 advance, in place of ₹2,000 advance", "₹1,000 एडवांस, इसकी जगह: ₹2,000 एडवांस"),
         ("21 Dec to 27 Dec 2026", "21 दिस से 27 दिस 2026"),
         ("He may come in May", "He may come in May"),
+        ("Cement, 50 bags, needed 28 Dec", "सीमेंट, 50 बोरी, 28 दिस को चाहिए"),
+        ("Binding wire, 0 kg; Cement, 15 bags", "बाइंडिंग तार, 0 किलो; सीमेंट, 15 बोरी"),
+        ("Helmet, 2", "हेलमेट, 2"),
+        ("Cement, and the rest later", "Cement, and the rest later"),
         ("  Save\n", "  सेव करें\n"),
         ("A &lt;b&gt; &amp; c", "A &lt;b&gt; &amp; c"),
     ],
@@ -85,6 +93,17 @@ def test_values_in_forms_are_never_changed():
     changed = page_in_hindi(page)
     assert 'value="Mason" title="सेव करें"' in changed
     assert '<option value="Low">कम है</option>' in changed and "<textarea>Save</textarea>" in changed
+
+
+def test_the_example_in_a_box_and_the_name_of_a_drawing_are_in_hindi():
+    box = '<textarea name="text" placeholder="Save">Save</textarea><svg aria-label="Save"><title>Save</title></svg>'
+    assert page_in_hindi(box) == '<textarea name="text" placeholder="सेव करें">Save</textarea><svg aria-label="सेव करें"><title>Save</title></svg>'
+
+
+def test_no_word_that_nobody_on_a_site_uses():
+    english, hindi_words = " ".join(PHRASES).lower(), " ".join([*PHRASES.values(), *map(str, LANGUAGES["hi-IN"]["say"].values())])
+    assert [word for word in ("plain code", "in the console", "by the model") if word in english] == []
+    assert [word for word in ("आपात", "तथ्य", "कंसोल में", "शुभ संध्या") if word in hindi_words] == []
 
 
 def test_a_slow_link_says_in_hindi_that_it_opens():
@@ -125,3 +144,23 @@ def test_the_language_changes_on_the_same_page(client, address):
     back = unescape(re.search(r'name="back" value="([^"]*)"', client.get(address).text)[1])
     assert back == address
     assert client.post("/language", data={"language": "hi", "back": back}, follow_redirects=False).headers["location"] == address
+
+
+@pytest.mark.parametrize("key", ["attendance", "advance", "leave", "tools", "ladder"])
+def test_what_a_call_noted_is_in_hindi(demo, key):  # noqa: F811
+    demo.post("/language", data={"language": "hi"})
+    page = demo.get("/try?language=hi-IN").text
+    call_id = re.search(r'name="call_id" value="([\w-]+)"', page)[1]
+    names = re.compile("Site Khabar|Neem Tower|Ramesh Yadav|Read in|Sarvam|[a-z_-]+-IN")
+    for words in (SAYINGS[key]["words"]["hi-IN"], SAYINGS["done"]["words"]["hi-IN"], SAYINGS["yes"]["words"]["hi-IN"]):
+        page = demo.post("/try", data={"call_id": call_id, "words": words}).text
+        assert left_in_english(page.partition("<main")[2].partition("</main>")[0], names) == []
+
+
+def test_the_ready_report_and_the_stock_are_in_hindi(demo):  # noqa: F811
+    demo.post("/language", data={"language": "hi"})
+    draft = demo.post("/reports/drafts", data={"words": REPORT["said"], "turn_id": str(uuid4())}).text
+    assert "कल सुबह तक सीमेंट चाहिए" in draft and "Cement" not in draft
+    for path in ("/stock", "/requests", "/ask-suppliers", "/gear", "/reports"):
+        left = left_in_english(demo.get(path).text.partition("<main")[2], re.compile("Sample|Example|[A-Z][a-z]+ [A-Z][a-z]+"))
+        assert not [text for text in left if re.search("cement|bricks|sand|bags|pieces|helmet|belt|nothing|wire|pipes", text, re.I)], path

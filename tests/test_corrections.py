@@ -288,7 +288,7 @@ def test_a_settled_day_waits_for_a_check(call, db, client, settle):
     phone.speak("आधा दिन", HALF, topic="attendance")
     assert say("hi-IN", "checked_later") in phone.yes()
     assert rows(db, Attendance)[0].half_days == 2
-    flag = {"console": "Set in the console", "review": "Already approved", "payment": "Paid since then"}[settle]
+    flag = {"console": "Set by hand", "review": "Already approved", "payment": "Paid since then"}[settle]
     assert flag in client.get("/review").text
 
 

@@ -20,7 +20,7 @@
 </article>
 <section class="panel mt-5 p-5 sm:p-7" aria-labelledby="facts">
   <h2 id="facts" class="font-semibold">The facts behind it</h2>
-  <p class="mt-1 text-sm text-muted">Counted from the records, not by the model.</p>
+  <p class="mt-1 text-sm text-muted">Counted from the records.</p>
   <dl class="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2">
     {% for key, value in summary.facts.items() if value and key != "oldest_and_dangerous_issues" %}
     <div class="border-t border-line pt-3"><dt class="text-sm text-muted">{{ key | topic }}</dt><dd class="mt-0.5">{% if value is string or value is number %}{{ value }}{% else %}{{ ui.words(request.state.reader.line(value | join(". "))) }}{% endif %}</dd></div>
