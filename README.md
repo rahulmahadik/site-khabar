@@ -37,6 +37,15 @@ On a construction site the small jobs of the day are put off: attendance, an adv
 
 ## Features
 
+**Phone app**, for the worker and the manager. [What it does](docs/mobile.md)
+- **Android:** talk and see your requests and pay, or answer requests as the manager.
+- **iPhone:** the same app, in Apple's simulator so far.
+- **Without internet:** what you say waits while the app is open, and a tap sends it later.
+
+| A worker talks, Android | The manager answers, Android | The start, iPhone simulator |
+| --- | --- | --- |
+| <img src="docs/images/app-talk.webp" alt="A worker says what they did, and three tickets show what was noted: full day, overtime and an advance" width="200"> | <img src="docs/images/app-answer.webp" alt="A request for leave with Approve, Refuse and Ask" width="200"> | <img src="docs/images/app-iphone.webp" alt="The first page of the app: I am a worker, I am the manager, and eleven languages" width="200"> |
+
 **Workers**
 - **Attendance:** say the day and the overtime, and one yes saves it.
 - **Requests:** ask for leave, an advance, material or a tool, and hear the answer on the next call.
@@ -135,12 +144,6 @@ uv run python -m app.demo
 | spoken sentences, the ones I built it with, became the right record | dangers were noticed | everyday sentences, new to the app, were understood | harder sentences, also new to it, were understood |
 
 My own test in ten languages, computer voices and typed words, 25 and 26 December 2026. For 66 of 73 and 51 of 66 only the counts were kept, not the raw answers. [How it was checked](docs/how-well-it-works.md#how-it-was-checked) · [Every number](docs/proof.md)
-
-## Phone app
-
-For the worker and the manager, on Android. An iPhone version runs in Apple's simulator. [What it does](docs/mobile.md)
-
-![Five screens of the app: start, a talk, the worker's requests, Today and a request to answer](docs/images/app-wide.webp)
 
 ## Documentation
 

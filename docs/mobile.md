@@ -17,7 +17,7 @@ It is an Android app. The same code also runs in Apple's iPhone simulator, not y
 - What was noted drops in as tickets, and one **Yes** saves it all. In a danger the whole screen turns red.
 - **My requests** shows what was asked for, how far it is (sent, seen, answered), and the manager's reason or question in the worker's language. A button reads it out.
 - **My pay** shows what was earned this month and what is still to pay, the days worked, overtime and advances. If the site uses PINs, it asks for the PIN first.
-- Without internet the app says that this was **not** sent, and offers to send it again. It keeps nothing for later, so press it before closing the app. In danger, move away and tell the supervisor yourself.
+- Without internet the app says that it was **not** sent, and keeps it as long as the app is open, also several things in the order you said them. Each tap on **Send again** sends one, so send them before closing the app. In danger, move away and tell the supervisor yourself.
 
 The worker side speaks all ten Indian languages and English.
 
