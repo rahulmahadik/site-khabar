@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% import "_form.html" as form %}
+{% block title %}Add a partner, Site Khabar{% endblock %}
+{% block main %}
+<a href="/sales" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to sales</a>
+{{ ui.header("Add a partner", "A partner brings buyers and gets a part of the price for each flat that is booked.") }}
+<form method="post" class="panel grid max-w-md gap-4 p-5" data-busy="Saving">
+  {{ form.text("name", "Name", given, problems, required=true, maxlength=60) }}
+  {{ form.text("phone", "Phone number", given, problems, type="tel", required=true, maxlength=20) }}
+  {{ form.choose("language", "Language", languages.items(), given, problems) }}
+  {{ form.text("percent", "Commission in percent", given, problems, required=true, maxlength=6, hint="1.5") }}
+  <button class="button">Save</button>
+</form>
+{% endblock %}

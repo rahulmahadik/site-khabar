@@ -424,6 +424,14 @@ place = "Sample Nagar"
 flats = { 1 = 3800000, 2 = 6200000, 3 = 9500000 }
 possession = 2028-03-01
 rera = "SAMPLE-0001"
+[[sales.partner]]
+name = "Example Homes"
+language = "hi-IN"
+commission = 200
+[[sales.partner]]
+name = "Sample Realty"
+language = "mr-IN"
+commission = 150
 [[sales.enquiry]]
 name = "Sunita Pawar"
 language = "mr-IN"
@@ -487,6 +495,7 @@ area = "Example Town"
 visit_in = 1
 at = 10
 source = "partner"
+partner = 0
 status = "visit"
 ago = 4
 hour = 15
@@ -522,6 +531,33 @@ hour = 19
 said = "கார் நிறுத்த இடம் உண்டா?"
 hindi = "क्या गाड़ी खड़ी करने की जगह है?"
 english = "Is there a place to park a car?"
+[[sales.enquiry]]
+name = "Lakshmi Iyer"
+language = "ta-IN"
+bedrooms = 2
+budget = 6500000
+area = "Example Road"
+visit_in = -4
+at = 11
+source = "partner"
+partner = 0
+booked = 6350000
+status = "booked"
+ago = 7
+hour = 13
+[[sales.enquiry]]
+name = "Mohan Jadhav"
+language = "mr-IN"
+bedrooms = 1
+budget = 4000000
+area = "Sample Lane"
+visit_in = -1
+at = 15
+source = "partner"
+partner = 1
+status = "visited"
+ago = 5
+hour = 16
 
 # The two announcements that play now are in sample_week.py. These are the other languages they are heard in.
 [playing]

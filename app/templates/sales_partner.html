@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Partner, Site Khabar{% endblock %}
+{% block main %}
+<a href="/sales" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to sales</a>
+{% call ui.header(it.name, "The buyers this partner registered, and what is due.") %}{% if project and not it.removed %}<form method="post" action="/sales/partners/{{ it.id }}/talk" data-busy="Connecting"><button class="button">{{ icon("mic") }}<span>Register a buyer</span></button></form>{% endif %}{% endcall %}
+{% if request.app.state.demo and not it.removed %}<p class="mb-4 text-sm text-muted">In the demo, say a made-up number such as <span class="font-medium tabular-nums">0000 100 297</span>. Say <span class="font-medium tabular-nums">0000 100 203</span> to hear what happens with a buyer who is already registered.</p>{% endif %}
+<dl class="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+  {% for label, value in [("Buyers", buyers), ("Visits", visits), ("Flats booked", bookings)] %}<div class="panel px-4 py-3"><dt class="text-sm text-muted">{{ label }}</dt><dd class="text-2xl font-semibold tabular-nums">{{ value }}</dd></div>{% endfor %}
+  {% if request.state.is_manager %}<div class="panel px-4 py-3"><dt class="text-sm text-muted">Commission due</dt><dd class="text-2xl font-semibold tabular-nums">{{ due | money }}</dd></div>{% endif %}
+</dl>
+<div class="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
+  <section class="panel min-w-0 p-5" aria-label="Buyers"><h2 class="font-semibold">Buyers</h2>
+    {% if brought %}<ul class="mt-2 divide-y divide-line text-sm">{% for one in brought %}<li class="flex flex-wrap items-center justify-between gap-3 py-3">
+      <a href="/sales/enquiries/{{ one.id }}" class="min-w-0 hover:underline"><span class="block font-medium">{{ one.name or "No name" }}</span><span class="block text-muted"><span>Registered</span> <span>{{ one.created_at | when }}</span></span></a>
+      {% if one.status == "booked" and request.state.is_manager %}<span class="flex items-center gap-3"><span class="font-medium tabular-nums">{{ one.commission_paise | money }}</span>{% if one.commission_paid %}<span class="tag {{ tone['good'] }}">Paid</span>{% else %}<form method="post" action="/sales/partners/{{ it.id }}/paid"><input type="hidden" name="enquiry_id" value="{{ one.id }}"><button class="button-quiet">Mark as paid</button></form>{% endif %}</span>
+      {% elif one.status == "booked" %}<span class="tag {{ tone['good'] }}">Flat booked</span>{% elif one.came %}<span class="tag {{ tone['good'] }}">Visited</span>{% endif %}</li>{% endfor %}</ul>
+    {% else %}{{ ui.empty("handshake", "No buyer yet") }}{% endif %}</section>
+  <section class="panel p-5" aria-label="Partner"><h2 class="font-semibold">Partner</h2>
+    <dl class="mt-2 divide-y divide-line text-sm">
+      <div class="flex justify-between gap-6 py-2"><dt class="text-muted">Phone number</dt><dd class="font-medium">{% if it.phone %}<a href="tel:{{ it.phone }}" class="link">{{ it.phone }}</a>{% else %}Removed{% endif %}</dd></div>
+      <div class="flex justify-between gap-6 py-2"><dt class="text-muted">Language</dt><dd class="font-medium">{{ it.language | language }}</dd></div>
+      {% if request.state.is_manager %}<div class="flex justify-between gap-6 py-2"><dt class="text-muted">Commission</dt><dd class="font-medium">{{ percent }}</dd></div>{% endif %}
+    </dl>
+    <p class="mt-3 text-sm text-muted">A buyer stays with whoever registered them first. The app moves no money.</p>
+    {% if request.state.is_manager and not it.removed %}<form method="post" action="/sales/partners/{{ it.id }}/remove" class="mt-3"><button class="button-quiet">Remove this partner</button></form>{% endif %}</section>
+</div>
+{% endblock %}

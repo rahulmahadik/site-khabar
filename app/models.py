@@ -565,6 +565,21 @@ class SalesProject(SQLModel, table=True):
     rera: str = ""
 
 
+class Partner(SQLModel, table=True):
+    """Someone outside who brings buyers and gets a part of the price for each flat that is booked."""
+
+    id: int | None = Field(default=None, primary_key=True)
+    site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
+    name: str
+    phone: str
+    language: str
+    # Hundredths of a percent, so 1.5 percent is 150.
+    commission: int
+    # Kept, because the buyers and what is due stay.
+    removed: bool = False
+    created_at: datetime = Field(default_factory=utc_now)
+
+
 class SalesTalk(SQLModel, table=True):
     """One talk with a buyer. How it goes is in sales_talk.py, and after a visit in sales_review.py."""
 
@@ -572,9 +587,9 @@ class SalesTalk(SQLModel, table=True):
     site_id: int | None = Field(default=None, foreign_key="site.id", index=True)
     language: str
     phone: str
-    # enquiry or review.
+    # enquiry, review or partner.
     kind: str = "enquiry"
-    # The enquiry of the buyer who tells about the visit. No foreign key, because an enquiry already points to its talk.
+    # The enquiry of the buyer who tells about the visit, or the partner who registers one. No foreign key, because an enquiry already points to its talk.
     about: int | None = Field(default=None, index=True)
     # browser or phone.
     line: str = "browser"
@@ -612,6 +627,13 @@ class Enquiry(SQLModel, table=True):
     # Booked by the sales person, in the time of the site.
     visit_on: date | None = None
     visit_at: int | None = None
+    came: bool = False
+    # Who registered this buyer first.
+    partner_id: int | None = Field(default=None, foreign_key="partner.id", index=True)
+    # Written when the flat is booked, so a later change of the percentage changes nothing here.
+    price_paise: int | None = None
+    commission_paise: int | None = None
+    commission_paid: bool = False
     created_at: datetime = Field(default_factory=utc_now)
 
 

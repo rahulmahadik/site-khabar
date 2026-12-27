@@ -7,9 +7,9 @@ from uuid import uuid4
 import pytest
 from sqlmodel import select
 
-from app import old_records, sales_talk
+from app import old_records, sales_partner, sales_talk
 from app.languages import LANGUAGES
-from app.models import BuyerReview, Change, Enquiry, SalesProject, SalesTalk, Site
+from app.models import BuyerReview, Change, Enquiry, Partner, SalesProject, SalesTalk, Site
 from app.sample_site import fill
 from tests.conftest import BEARER, FRIDAY, PIN, SUPERVISOR, sign_in_as
 from tests.test_hindi import left_in_english, words_of_people
@@ -364,12 +364,153 @@ def test_the_public_page_is_shut_without_a_code_or_project(client, db):
     assert client.get("/reviews/demo").status_code == 404
 
 
+# The partners
+
+BUYER = {"buyer_name": "Meena", "bedrooms": 2}
+BROUGHT = "ग्राहक मीना, 0000 100 297, 2 BHK"
+
+
+@pytest.fixture
+def partner(client, db, project):
+    client.post("/sales/partners/new", data={"name": "Example Homes", "phone": "+910000100110", "language": "hi-IN", "percent": "1.5"})
+    return rows(db, Partner)[0]
+
+
+@pytest.fixture
+def register(client, partner, sarvam):
+    client.app.state.demo = True
+
+    def say(*turns, by=1):
+        path = client.post(f"/sales/partners/{by}/talk", follow_redirects=False).headers["location"]
+        for words, reads in turns:
+            sarvam.records = [reads]
+            page = client.post(f"{path}/turns", data={"turn_id": str(uuid4()), "words": words}).text
+        return page
+
+    return say
+
+
+def test_a_partner_registers_a_buyer(register, client, db):
+    page = register((BROUGHT, BUYER))
+    assert "0 0 0 0 1 0 0 2 9 7" in page and "क्या ग्राहक इसके लिए राज़ी हैं" in page and rows(db, Enquiry) == []
+    page = register((BROUGHT, BUYER), ("हाँ", {}))
+    one = rows(db, Enquiry)[0]
+    assert (one.name, one.phone, one.bedrooms, one.partner_id, one.source) == ("Meena", "+910000100297", 2, 1, "partner")
+    assert line("partner_saved", when="25 दिसंबर, शाम 6 बजे") in page and "data-ended" in page
+    assert "Example Homes" in client.get(f"/sales/enquiries/{one.id}").text and "Meena" in client.get("/sales/partners/1").text
+
+
+def test_the_first_one_stays(register, client, db):
+    client.post("/sales/partners/new", data={"name": "Sample Realty", "phone": "+910000100120", "language": "hi-IN", "percent": "2"})
+    register((BROUGHT, BUYER), ("हाँ", {}))
+    page = register((BROUGHT, BUYER | {"buyer_name": "Mina"}), ("हाँ", {}), by=2)
+    assert line("partner_before", when="25 दिसंबर, शाम 6 बजे") in page and "Nothing was saved." in page
+    assert [(one.name, one.partner_id) for one in rows(db, Enquiry)] == [("Meena", 1)]
+    kept = rows(db, SalesTalk)[-1]
+    assert kept.noted == {} and len(kept.talk) == 1
+
+
+def test_a_buyer_who_asked_alone_is_registered_before(register, db):
+    db.add(Enquiry(name="Meena", phone="+910000100297", language="hi-IN", created_at=FRIDAY - timedelta(days=1)))
+    db.commit()
+    assert "24 दिसंबर" in register((BROUGHT, BUYER), ("हाँ", {})) and len(rows(db, Enquiry)) == 1
+
+
+def test_a_registered_buyer_who_asks_again_stays_with_the_partner(register, talk, db):
+    register((BROUGHT, BUYER), ("हाँ", {}))
+    talk.again(phone="+910000100297")
+    talk(EVERYTHING, **ALL)
+    talk("हाँ")
+    assert [one.partner_id for one in rows(db, Enquiry)] == [1, 1]
+
+
+def test_what_is_missing_is_asked(register):
+    assert line("partner_number") in register(("मीना", {"buyer_name": "Meena"}))
+    assert line("partner_flat") in register(("मीना", {"buyer_name": "Meena"}), ("शून्य शून्य शून्य शून्य एक शून्य शून्य दो नौ सात", {}))
+    page = register(("मीना", {"buyer_name": "Meena"}), ("0000 1002", {}))
+    assert line("not_clear") in page and line("partner_number") in page
+
+
+def test_a_partner_can_correct_and_can_say_no(register, db):
+    page = register((BROUGHT, BUYER), ("नहीं, नंबर 0000 100 298 है", {"right": "no"}))
+    assert "0 0 0 0 1 0 0 2 9 8" in page and rows(db, Enquiry) == []
+    assert line("not_saved") in register((BROUGHT, BUYER), ("नहीं", {}), ("नहीं", {})) and rows(db, Enquiry) == []
+
+
+def test_the_demo_takes_and_keeps_no_real_number(register, db):
+    real = "9" + "8" * 9
+    page = register((f"ग्राहक मीना, {real}", BUYER))
+    assert line("partner_sample") in page and real not in page
+    assert real not in str([one.talk for one in rows(db, SalesTalk)]) + str([one.noted for one in rows(db, SalesTalk)])
+
+
+@pytest.mark.parametrize(
+    ("said", "number"),
+    [("0000 100 297", "+910000100297"), ("+91 0000 100297", "+910000100297"), ("0000 100 297, 2 BHK", "+910000100297"), ("0000 100 297 2 BHK", "+910000100297"), ("0000, 100297", "+910000100297"), ("0000 1002", ""), ("0000 100 297 55", ""), ("2 BHK", "")],
+)
+def test_only_a_full_number_is_taken(said, number):
+    assert sales_partner.number_in(said) == number
+
+
+def test_booking_and_commission(register, client, db):
+    register((BROUGHT, BUYER), ("हाँ", {}))
+    client.post("/sales/enquiries/1", data={"status": "visited"})
+    assert client.post("/sales/enquiries/1/booked", data={"price": "cheap"}).status_code == 422
+    client.post("/sales/enquiries/1/booked", data={"price": "63,50,000"})
+    one = rows(db, Enquiry)[0]
+    assert (one.status, one.price_paise, one.commission_paise) == ("booked", 635_000_000, 9_525_000)
+    assert "₹95,250" in client.get("/sales").text and "₹95,250" in client.get("/sales/partners/1").text
+    client.post("/sales/partners/1/paid", data={"enquiry_id": 1})
+    assert "₹0<" in client.get("/sales").text and client.post("/sales/enquiries/1", data={"status": "closed"}).status_code == 409
+
+
+def test_a_booking_that_is_undone_owes_nothing(register, client, db):
+    register((BROUGHT, BUYER), ("हाँ", {}))
+    client.post("/sales/enquiries/1/booked", data={"price": "6350000"})
+    client.post("/sales/enquiries/1", data={"status": "closed"})
+    one = rows(db, Enquiry)[0]
+    assert (one.price_paise, one.commission_paise, one.came) == (None, None, True)
+
+
+def test_a_supervisor_sees_partners_but_no_commission(register, client, db):
+    register((BROUGHT, BUYER), ("हाँ", {}))
+    client.post("/sales/enquiries/1/booked", data={"price": "6350000"})
+    sign_in_as(client, SUPERVISOR)
+    pages = "".join(client.get(page).text for page in ("/sales", "/sales/partners/1", "/sales/enquiries/1"))
+    assert "Example Homes" in pages and "95,250" not in pages and "Commission" not in pages and "63,50,000" not in pages
+    for path, given in [("/sales/partners/new", {}), ("/sales/partners/1/remove", {}), ("/sales/partners/1/paid", {"enquiry_id": 1}), ("/sales/enquiries/1/booked", {"price": "6350000"})]:
+        assert client.post(path, data=given).status_code == 403
+
+
+def test_a_removed_partner(partner, client, db):
+    client.post("/sales/partners/1/remove")
+    assert rows(db, Partner)[0].phone == "" and "Example Homes" not in client.get("/sales").text
+    assert client.post("/sales/partners/1/talk").status_code == 409
+
+
+@pytest.mark.parametrize("wrong", [{"percent": "11"}, {"percent": "two"}, {"phone": "12"}, {"name": ""}, {"phone": "+910000100110"}])
+def test_a_wrong_partner_is_not_saved(partner, client, db, wrong):
+    given = {"name": "A", "phone": "+910000100130", "language": "hi-IN", "percent": "2"} | wrong
+    assert client.post("/sales/partners/new", data=given).status_code == 422 and len(rows(db, Partner)) == 1
+
+
+def test_a_partner_who_calls_the_sales_line_can_register(client, db, sarvam, partner):
+    def say(words="", **reads):
+        sarvam.records = [reads]
+        given = {"interaction_id": "a/2", "phone": "+910000100110", "language_name": "Hindi", "words": words}
+        return client.post("/tools/sales", json=given, headers=BEARER).json()
+
+    assert line("partner_who") in say()["say"]
+    say(BROUGHT, **BUYER)
+    assert say("हाँ")["status"] == "done" and rows(db, Enquiry)[0].partner_id == 1
+
+
 def test_every_sales_page_is_in_hindi(client, db):
     client.app.state.demo = True
     fill(db, FRIDAY)
     db.expire_all()
     client.post("/language", data={"language": "hi"})
-    seen, pages = set(), ["/sales", "/sales?show=closed", "/sales/project", "/sales/talk"]
+    seen, pages = set(), ["/sales", "/sales?show=closed", "/sales/project", "/sales/talk", "/sales/partners/new", "/sales/partners/1"]
     pages += [f"/sales/enquiries/{one.id}" for one in rows(db, Enquiry)]
     known = words_of_people(db)
     for page in pages:

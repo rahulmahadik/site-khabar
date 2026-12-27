@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app import rules
 from app.amounts import has_a_half, numbers
@@ -263,12 +263,18 @@ def over(talk: SalesTalk, last: str) -> str:
     return line(talk.language, last)
 
 
+def first_with(session: Session, phone: str) -> Enquiry | None:
+    return session.exec(select(Enquiry).where(Enquiry.phone == phone).order_by(Enquiry.id)).first()
+
+
 def save(session: Session, talk: SalesTalk, now: datetime) -> Enquiry:
-    noted, visit = talk.noted, talk.noted.get(DAY) or {}
+    noted, visit, before = talk.noted, talk.noted.get(DAY) or {}, first_with(session, talk.phone)
     enquiry = Enquiry(
         site_id=talk.site_id, talk_id=talk.id, name=noted.get(NAME, ""), phone=talk.phone, language=talk.language, bedrooms=noted.get(FLAT),
         budget_paise=noted.get(BUDGET), area=noted.get(AREA, ""), wants_on=date.fromisoformat(visit["on"]) if visit else None, wants_at=visit.get("at"),
         source=noted.get(SOURCE, ""), questions=noted.get("questions", []), created_at=now,
+        # A buyer whom a partner registered stays with that partner, also when they ask themselves.
+        partner_id=before.partner_id if before else None,
     )
     session.add(enquiry)
     return enquiry

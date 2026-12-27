@@ -31,6 +31,7 @@ from app.models import (
     GearIssue,
     MorningSummary,
     Notice,
+    Partner,
     NoticeHeard,
     Payment,
     PlanLine,
@@ -315,15 +316,19 @@ class Weeks:
         given = WORDS["sales"]
         flats = {kind: rupees * 100 for kind, rupees in given["flats"].items()}
         self.session.add(SalesProject(name=self.site.name, place=given["place"], flats=flats, possession=given["possession"], rera=given["rera"]))
+        brings = [Partner(**one, phone=f"+9100001001{number}0", created_at=self.at(21, 12)) for number, one in enumerate(given["partner"], start=1)]
+        self.session.add_all(brings)
+        self.session.flush()
         for number, one in enumerate(given["enquiry"]):
             for asked in one.get("question", []):
                 self.translate(asked["said"], asked["hindi"], asked["english"])
-            came = one["status"] in ("visit", "visited")
+            booked, came, by = one.get("booked", 0), one["status"] not in ("new", "closed"), brings[one["partner"]] if "partner" in one else None
             enquiry = Enquiry(
-                name=one["name"], phone=f"+9100001000{82 + number}", language=one["language"], bedrooms=one["bedrooms"], budget_paise=one["budget"] * 100,
+                name=one["name"], phone=f"+91000010020{number}", language=one["language"], bedrooms=one["bedrooms"], budget_paise=one["budget"] * 100,
                 area=one["area"], wants_on=self.day(-one["visit_in"]), wants_at=one["at"] * 60, source=one["source"], status=one["status"],
                 questions=[asked["said"] for asked in one.get("question", [])], created_at=self.at(one["ago"], one["hour"], 20),
-                visit_on=self.day(-one["visit_in"]) if came else None, visit_at=one["at"] * 60 if came else None,
+                visit_on=self.day(-one["visit_in"]) if came else None, visit_at=one["at"] * 60 if came else None, came=one["status"] in ("visited", "booked"),
+                partner_id=by.id if by else None, price_paise=booked * 100 or None, commission_paise=booked * by.commission // 100 if booked else None,
             )
             self.session.add(enquiry)
             if one.get("review"):

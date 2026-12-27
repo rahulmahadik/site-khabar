@@ -95,7 +95,7 @@ def remove_from_site(session: Session, before: datetime, with_unknown: bool) -> 
     forget(session, {one for questions in session.exec(select(Enquiry.questions).where(Enquiry.id.in_(asked))) for one in questions})
     forget(session, {text for pair in session.exec(select(BuyerReview.summary, BuyerReview.fix).where(BuyerReview.enquiry_id.in_(asked))) for text in pair})
     drop(BuyerReview, BuyerReview.enquiry_id, asked)
-    drop(SalesTalk, SalesTalk.about, asked)
+    drop(SalesTalk, SalesTalk.id, ids(SalesTalk, SalesTalk.kind == "review", SalesTalk.about.in_(asked)))
     drop(Enquiry, Enquiry.id, asked)
     drop(SalesTalk, SalesTalk.id, talks)
     old_days = list(session.exec(select(MorningSummary.day).where(MorningSummary.day < day)))

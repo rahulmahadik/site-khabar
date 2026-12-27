@@ -1,6 +1,6 @@
 <section id="noted" aria-live="polite" {% if turn is defined %}hx-swap-oob="true"{% endif %} class="panel min-w-0 p-5">
   <h2 class="font-semibold">{{ "Saved" if saved else "Noted so far" }}</h2>
   {% if facts and (saved or call.state != "ended") %}<dl class="mt-2 divide-y divide-line text-sm">{% for label, value in facts %}<div class="flex justify-between gap-6 py-2"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value }}</dd></div>{% endfor %}</dl>{% endif %}
-  <p class="mt-2 text-sm text-muted">{{ ("The feedback stands under Sales. Others see it only if the buyer agreed and the manager approved it." if talk.kind == "review" else "The sales person sees it now under Sales.") if saved else "Nothing was saved." if call.state == "ended" else "What the buyer says is noted here. It is saved after a yes." }}</p>
+  <p class="mt-2 text-sm text-muted">{{ ("The feedback stands under Sales. Others see it only if the buyer agreed and the manager approved it." if talk.kind == "review" else "The sales person sees it now under Sales.") if saved else "Nothing was saved." if call.state == "ended" else "What is said is noted here. It is saved after a yes." }}</p>
   {% if saved %}<a href="/sales" class="button mt-4">See it under Sales</a>{% endif %}
 </section>

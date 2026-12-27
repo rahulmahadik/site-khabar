@@ -35,6 +35,15 @@ Under **After the visit** you see the buyer's own words, the short summary, if t
 
 A review comes on the public page only if the buyer agreed **and** the manager pressed **Show it publicly**. **Take it down** hides it again. The page opens with the same code as the feedback poster. Read a review before you show it: the buyer may have said something private.
 
+## Partners who bring buyers
+
+1. The manager presses **Add a partner**: name, phone number, language, and the commission in percent.
+2. Open the partner and press **Register a buyer**. The partner says the buyer's name, number and flat. The agent reads it back, number by number, and asks if the buyer agrees.
+3. After a yes the buyer is registered, with the day and time. If the number was there before, the agent says since when. The first one stays, also if the buyer had asked alone.
+4. When the flat is sold, open the buyer and enter the agreed price under **Did they book the flat?**. The commission is worked out from the percentage of that day.
+
+The Sales page shows buyers, visits, booked flats and the commission due for each partner. Only managers see money. The app pays nothing: press **Mark as paid** after you paid. Two people with different numbers are two buyers for the app, also if they are one family.
+
 ## On the phone
 
 Buyers can also call, with a Sarvam Voice Agent of its own. It is built and tested without a real call. It has one tool, `POST /tools/sales`, with the same secret as the [workers' agent](phone-agent.md).
@@ -47,10 +56,13 @@ Buyers can also call, with a Sarvam Voice Agent of its own. It is built and test
 | `project` | The name of the project. Only needed with more than one site |
 | `words` | Everything the buyer just said, word for word. Empty at the start of the call |
 
+A caller whose number belongs to a partner can register a buyer in the same call.
+
 The answer has `say`, which the agent speaks word for word, and `status`: `ask` to go on, `done` to end the call, `failed` if something is missing.
 
 ## What is kept
 
 - An enquiry stays until it is closed and older than the time chosen under **Settings**.
+- When a closed enquiry is removed, the app no longer knows that this buyer was registered.
 - What a buyer said after the visit goes together with their enquiry.
 - A talk that never came to a yes is removed when the next talk starts, one day later at the earliest.

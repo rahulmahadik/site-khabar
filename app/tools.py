@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, select
 from starlette.concurrency import run_in_threadpool
 
-from app import about_line, call_back, identity, noting, pins, roll_call, rules, sales_talk
+from app import about_line, call_back, identity, noting, pins, roll_call, rules, sales_partner, sales_talk
 from app.agent_input import (
     AgentBody,
     Choice,
@@ -35,9 +35,10 @@ from app.deps import Db, Now, Voice, follow_up, require_secret, site_now
 from app.from_outside import ask_who, joined
 from app.health import ONE_CALL, PHONE
 from app.languages import DEFAULT, NAMES, hello, names_a_danger, say
-from app.models import Answer, Call, EmergencyCall, SalesProject, SalesTalk, Site, Turn, Worker, new_id, utc_now
+from app.models import Answer, Call, EmergencyCall, Partner, SalesProject, SalesTalk, Site, Turn, Worker, new_id, utc_now
 from app.own_words import hear
 from app.phones import caller_phone, readings
+from app.sales import next_line
 from app.sarvam import Sarvam, SarvamUnavailable, within
 from app.site_words import language_in, nothing_more
 from app.spoken_numbers import digit_runs
@@ -909,7 +910,11 @@ def sales(body: Annotated[SalesBody, sent(SalesBody)], session: Db, sarvam: Voic
     talk_id = str(uuid5(NAMESPACE_URL, f"sales {body.interaction_id}"))
     talk = session.get(SalesTalk, talk_id)
     if talk is None:
-        talk = sales_talk.begin(session, found[0], language, phone[0], now, by="phone")
+        partner = session.exec(select(Partner).where(Partner.phone == phone[0], Partner.site_id == found[0].site_id)).first()
+        if partner:
+            talk = sales_partner.begin(session, found[0], partner, now, by="phone")
+        else:
+            talk = sales_talk.begin(session, found[0], language, phone[0], now, by="phone")
         talk.id = talk_id
         session.commit()
         if not body.words:
@@ -917,6 +922,6 @@ def sales(body: Annotated[SalesBody, sent(SalesBody)], session: Db, sarvam: Voic
     if talk.step == sales_talk.OVER or not body.words:
         return answer("done" if talk.step == sales_talk.OVER else "ask", talk.talk[-1]["text"])
     with within(ANSWER_WITHIN):
-        line = sales_talk.hear(session, sarvam, session.exec(select(SalesProject).where(SalesProject.site_id == talk.site_id)).one(), talk, body.words, now)
+        line = next_line(session, sarvam, session.exec(select(SalesProject).where(SalesProject.site_id == talk.site_id)).one(), talk, body.words, now, demo=False)
     session.commit()
     return answer("done" if talk.step == sales_talk.OVER else "ask", line)
