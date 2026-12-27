@@ -209,12 +209,31 @@ def test_the_page_does_not_run_after_a_worker_who_is_safe(phone):
     expect(phone.locator("#emergency li").first).to_be_in_viewport()
 
 
+@pytest.mark.parametrize("phone", [{"service_workers": "block"}], indirect=True, ids=["own_answers"])
+def test_the_row_of_one_worker_never_takes_the_place_of_another(phone):
+    """Most words are the same in every row. A new report above must not bring another Approve below the finger."""
+    phone.goto("/review")
+    answers = phone.evaluate("""() => { const all = document.querySelector("#reviews").cloneNode(true), row = [...all.querySelectorAll("tr")].find((one) => one.querySelector("form"));
+      const next = (name) => { const copy = row.cloneNode(true); copy.dataset.row = name; copy.querySelector("td").append(` Person ${name}`); return copy; };
+      const list = row.parentElement; list.replaceChildren(...Array.from({ length: 20 }, (_, number) => next(`n${number}`)));
+      const before = all.outerHTML; list.prepend(next("new"), next("newer")); return [all.outerHTML, before]; }""")
+    phone.route(re.compile(r"/review(\?|$)"), lambda route: route.fulfill(body=answers[-1], content_type="text/html"))
+    row = phone.locator("[data-row=n10]")
+    expect(row).to_have_count(1, timeout=12_000)
+    row.evaluate("(one) => scrollBy(0, one.getBoundingClientRect().top - 100)")
+    answers.pop()
+    expect(phone.locator("[data-row=newer]")).to_have_count(1, timeout=15_000)
+    phone.wait_for_timeout(200)
+    assert abs(row.bounding_box()["y"] - 100) <= 2
+
+
 @pytest.mark.parametrize("path, button", [
     ("/requests", "form[action^='/requests/'] button"),
     ("/requests?show=approved", "form[action$='/paid'] button"),
     ("/issues", "form[action^='/issues/'] button.button"),
     ("/issues?show=in_progress", "form[action^='/issues/'] button"),
     ("/issues?topic=tools", "form[action^='/issues/'] button.button"),
+    ("/issues?topic=all&show=open", "form[action^='/issues/'] button.button"),
     ("/review", "form[action^='/review/'] button[value=refused]"),
     ("/plan", "button[form^='done-']"),
     ("/gear", "form[action^='/gear/'] button"),
@@ -232,7 +251,7 @@ def test_a_saving_tap_leaves_the_person_where_they_were(phone, path, button):
     now, furthest = phone.evaluate("[scrollY, document.documentElement.scrollHeight - innerHeight]")
     assert abs(now - min(before, furthest)) <= 2
     if "?" in path:
-        assert phone.url.endswith(path)
+        assert set(path.partition("?")[2].split("&")) <= set(phone.url.partition("?")[2].split("&"))
 
 
 def test_a_form_that_is_not_accepted_shows_why(phone):

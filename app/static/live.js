@@ -31,7 +31,10 @@
     const root = document.documentElement;
     root.style.overflowAnchor = "none";
     const seen = lines().filter((one) => topOf(one) >= 0 && topOf(one) < innerHeight && one.getClientRects().length);
-    const known = seen.map((one) => [one, topOf(one), same(one).indexOf(one)]);
+    // "Advance" can stand in the row of every worker. Then only what stands once on the page tells whose row it is.
+    const alike = seen.map((one) => [one, topOf(one), same(one)]);
+    const single = alike.filter(([, , all]) => all.length === 1);
+    const known = (single.length ? single : alike).map(([one, top, all]) => [one, top, all.indexOf(one)]);
     return () => {
       const ways = known.map(([one, top, number]) => [one.isConnected ? one : same(one)[number], top]).filter(([still]) => still?.getClientRects().length);
       const moves = ways.map(([still, top]) => topOf(still) - top).sort((one, other) => one - other);

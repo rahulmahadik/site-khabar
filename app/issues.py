@@ -1,7 +1,6 @@
 """Safety, tools, work and wage reports, followed until someone closes them."""
 
 from typing import Annotated, Literal
-from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -144,8 +143,7 @@ def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Stat
         )
         session.commit()
     # Back to the list that the person was in.
-    chosen = {name: value for name, value, usual in (("topic", topic, "all"), ("show", show, "open")) if value != usual}
-    return RedirectResponse("/issues" + ("?" + urlencode(chosen) if chosen else ""), 303)
+    return RedirectResponse(f"/issues?topic={topic}&show={show}", 303)
 
 
 @router.post("/{report_id}/mistake", dependencies=[Depends(staff_only)])
