@@ -1,6 +1,7 @@
 """The talk with a supplier. It asks, reads back and passes on. It never bargains, agrees a price, promises or pays, and an
 order is only what the manager has picked and confirmed."""
 
+import re
 import tomllib
 from datetime import date
 from pathlib import Path
@@ -9,11 +10,11 @@ from typing import Literal
 from sqlmodel import Session
 
 from app import rules
-from app.amounts import amounts, has_a_half
+from app.amounts import amounts, has_a_half, numbers
 from app.languages import say_date
 from app.models import Site, Supplier, SupplierCall, SupplyAsk
 from app.sarvam import Sarvam, SarvamUnavailable
-from app.site_words import only_a_filler, plain_no, plain_yes
+from app.site_words import only_a_filler, plain_no, plain_words, plain_yes
 from app.topics import DayWord, Shape
 
 WORDS = tomllib.loads((Path(__file__).parent / "words" / "suppliers.toml").read_text("utf-8"))
@@ -24,7 +25,8 @@ CONDITION = "condition"
 # Asked once more in other words. After that it stays unclear, and is shown like that.
 TRIES = 2
 LONGEST = 300
-MOST_RUPEES = 10_000_000
+LAKH, MOST_RUPEES = 100_000, 10_000_000
+SAYS_LAKH = tuple(WORDS["lakh"]["starts"].split())
 
 
 class SupplierShape(Shape):
@@ -128,9 +130,22 @@ def says_something(shape: SupplierShape) -> bool:
     )
 
 
+def in_lakh(given: float, said: str) -> bool:
+    """Such as "2 lakh", "1.5 lakh", "1 lakh 20 thousand" or 12,50,000."""
+    whole, rest = divmod(int(given), LAKH)
+    if whole and str(int(given)) in said.replace(",", ""):
+        return True
+    if not whole or not any(word.startswith(SAYS_LAKH) for word in plain_words(said)):
+        return False
+    points = {round(float(one) * LAKH) for one in re.findall(r"\d+\.\d+", said)}
+    found = set(amounts(said))
+    # Fifty thousand is one word in some of the languages, and nobody can check it here. It is read back.
+    return int(given) in points or (whole in numbers(said) and (not rest or rest in found or not found - {whole, LAKH, whole * LAKH}))
+
+
 def rupees_said(given: float, said: str) -> int | None:
     """In paise. A sum that is none of the numbers in the words is not taken."""
-    if not 0 < given <= MOST_RUPEES or not (int(given) in amounts(said) or has_a_half(said)):
+    if not 0 < given <= MOST_RUPEES or not (int(given) in amounts(said) or in_lakh(given, said) or has_a_half(said)):
         return None
     return round(given * 100)
 

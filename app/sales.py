@@ -7,11 +7,12 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from pydantic import Field, ValidationInfo, field_validator
+from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, delete, func, select
 
 from app import adverts, papers, partners, rules, sales_partner, sales_review, sales_talk, samples
 from app.audit import Who, note
-from app.auth import LANGUAGE_COOKIE, manager_only, not_for_guests, signed_in
+from app.auth import LANGUAGE_COOKIE, manager_only, not_for_guests, show_site, signed_in
 from app.budget import LimitReached
 from app.deps import Db, Now, Voice
 from app.feedback import DEMO, Behind
@@ -20,9 +21,9 @@ from app.languages import ENGLISH, HINDI, NAMES, say
 from app.models import BuyerReview, Campaign, Enquiry, Paper, Partner, SalesProject, SalesTalk, Translation
 from app.phones import is_full, typed_phone
 from app.sales_talk import CRORE, LAKH, OVER, SOURCES
-from app.sample_numbers import only_a_sample, sample_phone
+from app.sample_numbers import RealNumber, only_a_sample, real_number_in, sample_phone
 from app.sarvam import Sarvam, SarvamUnavailable, hear_parts, noticed, within
-from app.sites import this_site
+from app.sites import any_site, this_site, work_in
 from app.templating import templates
 from app.voice import FOR_THE_VOICE, speak_on_the_line, who_did_what
 
@@ -45,7 +46,7 @@ def short_money(paise: int) -> str:
     """₹62 lakh is easier to compare than ₹62,00,000."""
     rupees = paise / 100
     whole, word = (CRORE, "crore") if rupees >= CRORE else (LAKH, "lakh")
-    return f"₹{rupees / whole:.2f}".rstrip("0").rstrip(".") + f" {word}"
+    return f"₹{rupees / whole:.7f}".rstrip("0").rstrip(".") + f" {word}"
 
 
 def moment(day: date | None, minutes: int | None) -> str:
@@ -192,12 +193,24 @@ def talk_page(request: Request, session: Db):
     return talk_start(request, session, None, {})
 
 
+def show_the_flats(request: Request, session: Session) -> SalesProject | None:
+    """The start page of the demo offers this talk also while a site without flats is shown."""
+    here = request.state.site.id
+    any_site(session)
+    theirs = [site.id for site in request.state.sites]
+    project = session.exec(select(SalesProject).where(SalesProject.site_id.in_(theirs))).first()
+    if project:
+        show_site(request, session, project.site_id)
+    work_in(session, project.site_id if project else here)
+    return project
+
+
 @router.post("/talk")
 def start_talk(request: Request, session: Db, now: Now, given: Given):
-    project = project_of(session)
+    demo = request.app.state.demo
+    project = project_of(session) or (show_the_flats(request, session) if demo else None)
     if project is None:
         raise HTTPException(409, "Fill in the facts sheet first")
-    demo = request.app.state.demo
     if demo:
         # Nobody gives a number here, so the talk starts with the first press, in the language of the pages.
         given = {"language": request.state.reader.language, "phone": sample_phone()} | dict(given)
@@ -308,6 +321,9 @@ def add_turn(
                 raise HTTPException(409, "This talk has ended")
             try:
                 said = typed or heard(sarvam, audio, talk.language)
+                # The talk with a partner asks for a number and answers a real one itself.
+                if demo and talk.kind != "partner" and real_number_in(said):
+                    raise RealNumber
                 with samples.in_time_for(said):
                     reply = next_line(session, sarvam, project_of(session), talk, said, now, demo)
                 # A number of a real person is taken out in the demo, also on the screen.
@@ -320,6 +336,10 @@ def add_turn(
             except SarvamUnavailable:
                 session.rollback()
                 reply = say(talk.language, "try_again")
+            except IntegrityError:
+                # The same yes came twice at the same moment, and the other one has saved it.
+                session.rollback()
+                said, reply = (one["text"] for one in talk.talk[-2:])
         elif len(talk.talk) > 1:
             said = talk.talk[-2]["text"]
     page = {

@@ -108,7 +108,7 @@ def facts(project: SalesProject) -> str:
 
 
 def numbers_in(text: str) -> set[str]:
-    return {digits_in(one) for one in re.findall(r"\d+(?:[.,]\d+)*", text)}
+    return {".".join(map(digits_in, one.split("."))) for one in re.findall(r"\d+(?:\.\d+)?", text.replace(",", ""))}
 
 
 def is_true(text: str, known: str) -> bool:

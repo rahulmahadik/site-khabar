@@ -94,7 +94,7 @@ def test_the_whole_way(demo, need, three, ask, db):
     page = demo.get(f"/suppliers/ask/{need.id}").text
     for shown in ("₹390 each", "₹500", "₹20,000", "26 Dec", "₹19,000", "Answered, with a condition", "No answer", "390 rupees a bag, but send an advance", "Pick nobody"):
         assert shown in page, shown
-    assert (page.count("Pick this one"), page.count("Pick with this condition")) == (1, 1)
+    assert (page.count("Pick this one"), page.count("Pick anyway")) == (1, 1)
     confirm = demo.get(f"/suppliers/ask/{need.id}?pick={first.id}").text.split('id="confirm"')[1].split("</section>")[0]
     for shown in ("Order from Sample Traders?", "Wants an advance first", "send an advance and I will confirm it", "The agent does not promise or pay this"):
         assert shown in confirm, shown
@@ -135,6 +135,21 @@ def test_nobody_is_picked(demo, need, three, ask, db):
     assert rows(db, SupplyAsk)[0].state == "closed" and len(rows(db, SupplierCall)) == 1
     ask(three[0])
     assert len(rows(db, SupplyAsk)) == 2
+
+
+def test_where_nobody_answered_the_button_leads_on(demo, need, three, ask, db):
+    ask(three[2])
+    page = demo.get(f"/suppliers/ask/{need.id}").text
+    assert "No answer" in page and "Ask someone else" in page and "Pick nobody" not in page
+    need = db.get(Report, need.id)
+    need.quantity = "20 bags"
+    db.add(need)
+    db.commit()
+    # The line about the change names the button.
+    assert demo.get(f"/suppliers/ask/{need.id}").text.count("Pick nobody") == 2
+    [asked] = rows(db, SupplyAsk)
+    demo.post(f"/suppliers/asks/{asked.id}/nobody")
+    assert "Whom should the agent ask?" in demo.get(f"/suppliers/ask/{need.id}").text
 
 
 def test_the_second_press_does_nothing(demo, three, ask, db):
@@ -190,6 +205,36 @@ def test_two_answers_in_one_breath_are_not_asked_again(play):
 def test_a_sum_nobody_said_is_not_taken(play):
     play("हाँ")
     assert "price" not in play("महँगा है अभी", price_rupees=450, price_for="one").heard
+
+
+@pytest.mark.parametrize(
+    ("rupees", "said", "paise"),
+    [
+        (200_000, "पूरे का 2 लाख रुपये", 20_000_000), (1_250_000, "पूरे का 12,50,000 रुपये", 125_000_000), (120_000, "पूरे का 1 लाख 20 हज़ार", 12_000_000),
+        (300_000, "for all 3 lakh", 30_000_000), (300_000, "पूरे का 2 लाख रुपये", None), (450, "पूरे का 2 लाख रुपये", None),
+        (150_000, "1.5 lakh for all", 15_000_000), (200_000, "ಒಟ್ಟು 2 ಲಕ್ಷ", 20_000_000), (100_000, "पूरे का एक लाख", 10_000_000),
+        (150_000, "पूरे का 1 लाख 20 हज़ार", None), (150_000, "सिर्फ़ एक दिन लगेगा, पूरे का 50 हज़ार", None),
+        (250_000, "இரண்டு லட்சத்து ஐம்பதாயிரம்", 25_000_000), (200_000, "ଦୁଇ ଲାଖ", 20_000_000),
+    ],
+)
+def test_a_price_in_lakh_is_understood(rupees, said, paise):
+    assert supplier_talk.rupees_said(rupees, said) == paise
+
+
+def test_a_part_has_no_sum_for_the_whole(demo, need, play):
+    play("थोड़ा है, 390 रुपये बोरी, कल, गाड़ी फ्री", has_it="some", price_rupees=390, price_for="one", day="tomorrow", charge="free")
+    call = play("हाँ")
+    page = demo.get(f"/suppliers/ask/{need.id}?pick={call.id}").text
+    assert "Only a part" in page.split('id="confirm"')[1].split("</section>")[0] and "Together, worked out here" not in page
+
+
+@pytest.mark.parametrize(("quantity", "paise"), [("50 bags", 1_950_000), ("1 box", 39_000), ("50", 1_950_000), ("50 sheets", 1_950_000), ("50 cement bags", 1_950_000), ("12 rods", None), ("2 truck bricks", None), ("50 kg bags", None), ("2 tonnes", None), ("3 trucks", None), ("", None)])
+def test_a_price_each_is_only_worked_out_for_what_is_counted(quantity, paise):
+    asked = SupplyAsk(report_id=1, item="Steel", quantity=quantity, asked_by="")
+    heard = {"stock": {"is": "yes"}, "price": {"paise": 39_000, "for": "one"}, "charge": {"paise": 0}}
+    assert suppliers.whole_sum(asked, SupplierCall(ask_id=1, supplier_id=1, language="hi-IN", what="", heard=heard)) == paise
+    heard["price"]["for"] = "all"
+    assert suppliers.whole_sum(asked, SupplierCall(ask_id=1, supplier_id=1, language="hi-IN", what="", heard=heard)) == 39_000
 
 
 def test_what_was_asked_decides_what_a_sum_is_for(play):

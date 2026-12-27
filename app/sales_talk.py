@@ -16,7 +16,7 @@ from app.budget import LimitReached
 from app.languages import LANGUAGES, say_date, say_time
 from app.models import Campaign, Enquiry, SalesProject, SalesTalk
 from app.sarvam import Sarvam, SarvamUnavailable
-from app.site_words import only_a_filler, plain_no, plain_words, plain_yes
+from app.site_words import only_a_filler, plain_no, plain_words, plain_yes, starts_with_no
 from app.spoken_numbers import digit_runs
 from app.supplier_talk import day_said
 from app.topics import DayWord, Shape
@@ -26,7 +26,7 @@ FLAT, BUDGET, AREA, DAY, NAME, SOURCE, AD, RIGHT, OVER = "flat", "budget", "area
 STEPS = (FLAT, BUDGET, AREA, DAY, NAME, SOURCE)
 # Asked once more. After that it stays open, and the sales person can ask.
 TRIES = 2
-LONGEST, MOST_TURNS = 300, 40
+LONGEST, MOST_TURNS = 2000, 40
 LAKH, CRORE = 100_000, 10_000_000
 MOST_RUPEES = 1000 * CRORE
 SOURCES = {"advertisement": "Advertisement", "partner": "Partner", "friend": "Friend", "passing_by": "Passing by", "other": "Something else"}
@@ -95,7 +95,7 @@ def sum_in_words(language: str, paise: int) -> str:
     """Prices of flats are said in lakh and crore."""
     rupees = paise // 100
     whole, key = (CRORE, "crore") if rupees >= CRORE else (LAKH, "lakh")
-    return line(language, key, n=f"{rupees / whole:.2f}".rstrip("0").rstrip("."))
+    return line(language, key, n=f"{rupees / whole:.7f}".rstrip("0").rstrip("."))
 
 
 def month_in_words(language: str, day: date) -> str:
@@ -155,6 +155,12 @@ def budget_said(shape: BuyerShape, said: str) -> int | None:
     return round(rupees * 100) if parts & set(heard) or str(int(rupees)) in said.replace(",", "") or has_a_half(said) else None
 
 
+def time_said(shape: BuyerShape) -> int | None:
+    """In minutes. Nobody visits at four in the morning."""
+    hour = shape.hour + 12 if 1 <= shape.hour <= 5 else shape.hour
+    return hour * 60 + (shape.minute if 0 <= shape.minute < 60 else 0) if 0 <= hour < 24 else None
+
+
 def understood(shape: BuyerShape, said: str, today: date) -> dict:
     found = {}
     if 1 <= shape.bedrooms <= 9:
@@ -164,10 +170,7 @@ def understood(shape: BuyerShape, said: str, today: date) -> dict:
     if area := " ".join(shape.area.split())[:60]:
         found[AREA] = area
     if day := day_said(shape, today):
-        # Nobody visits at four in the morning.
-        hour = shape.hour + 12 if 1 <= shape.hour <= 7 else shape.hour
-        at = hour * 60 + (shape.minute if 0 <= shape.minute < 60 else 0) if 0 <= hour < 24 else None
-        found[DAY] = {"on": day.isoformat(), "at": at}
+        found[DAY] = {"on": day.isoformat(), "at": time_said(shape)}
     if name := " ".join(shape.name.split())[:60]:
         found[NAME] = name
     if shape.source != "not_said":
@@ -260,6 +263,11 @@ def answer(session: Session, project: SalesProject, talk: SalesTalk, said: str, 
     # Who asks the price of a flat is looking for that flat, and hears it again before the yes.
     if shape and FLAT not in talk.noted | found and str(shape.price_of) in project.flats:
         found[FLAT] = shape.price_of
+    has_no_time = (talk.noted.get(DAY) or {}).get("at") is None
+    is_put_right = talk.step == RIGHT or starts_with_no(said) or has_no_time
+    if shape and is_put_right and DAY not in found and talk.noted.get(DAY) and (at := time_said(shape)) is not None:
+        # The time for the day that was told before, or another one, such as "no, at six in the evening".
+        found[DAY] = talk.noted[DAY] | {"at": at}
     campaigns = session.exec(select(Campaign).order_by(Campaign.id)).all()
     kinds = advertised(said)
     # A friend or partner who showed it still counts as the friend or partner.
@@ -274,6 +282,8 @@ def answer(session: Session, project: SalesProject, talk: SalesTalk, said: str, 
         if not named or not known or named & known:
             found[AD] = campaigns[0].id
     told = answers(project, talk, shape, said) if shape else []
+    if project.flats and FLAT in found and str(found[FLAT]) not in project.flats and found[FLAT] != talk.noted.get(FLAT):
+        told = list(dict.fromkeys([line(talk.language, "no_flat", flat=flat(found[FLAT])), flats(project, talk.language), *told]))
     if talk.step == RIGHT:
         return hear_right(session, talk, shape, found, told, now)
     talk.noted = talk.noted | found
@@ -317,8 +327,10 @@ def hear_right(session: Session, talk: SalesTalk, shape: BuyerShape | None, foun
         return over(talk, "saved")
     talk.noted = talk.noted | changed
     if changed or told:
+        talk.misses = 0
         return " ".join([*told, line(talk.language, "read_back", facts=facts(talk))])
-    talk.misses += 1
+    if shape:
+        talk.misses += 1
     if talk.misses >= TRIES:
         return over(talk, "not_saved")
     return line(talk.language, "what_wrong" if shape and shape.right == "no" else "not_clear") + ("" if shape and shape.right == "no" else " " + line(talk.language, "read_back", facts=facts(talk)))

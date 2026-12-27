@@ -30,6 +30,10 @@ MOST_AT_ONCE = 3
 MADE_UP = {given["name"]: given for given in WORDS["made_up"]}
 CAN_BE_ASKED = ("open", "approved")
 RUNNING = ("asking", "ordering")
+# A price for one is for one of these. Of 2 tonnes it can be for a kilo.
+COUNTED = set("bag bags sack sacks piece pieces box boxes packet packets sheet sheets roll rolls pair pairs brick bricks block blocks tile tiles can cans bucket buckets".split())
+# A price for one is not for a load, a weight or a thousand.
+LOADS = set("truck trucks load loads tonne tonnes ton tons kg kilo kilos gram grams litre litres hundred thousand lakh dozen dozens".split())
 STATUS = {
     "waiting": ("Not called yet", "wait"), "calling": ("In the call", "wait"), "answered": ("Answered", "good"),
     "no_stock": ("Has none", "off"), "no_answer": ("No answer", "bad"), "busy": ("Busy", "bad"), "hung_up": ("Hung up", "bad"),
@@ -267,10 +271,17 @@ def number_of(quantity: str) -> tuple[float, str]:
         return 0, ""
 
 
+def is_counted(unit: str) -> bool:
+    words = unit.split()
+    return words[-1] in COUNTED and not LOADS & set(words)
+
+
 def whole_sum(ask: SupplyAsk, call: SupplierCall) -> int | None:
-    """Price and delivery together, in paise, only if both were clear."""
-    price, charge, (count, _) = call.heard.get(PRICE, {}), call.heard.get(CHARGE, {}), number_of(ask.quantity)
-    if not price.get("paise") or charge.get("paise") is None or (price["for"] == "one" and not count):
+    """Price and delivery together, in paise, only if both were clear and are for everything."""
+    price, charge, (count, unit) = call.heard.get(PRICE, {}), call.heard.get(CHARGE, {}), number_of(ask.quantity)
+    if not price.get("paise") or charge.get("paise") is None or (price["for"] == "one" and not (count and (not unit or is_counted(unit)))):
+        return None
+    if call.heard.get(STOCK, {}).get("is") == "some":
         return None
     return round(price["paise"] * (count if price["for"] == "one" else 1)) + charge["paise"]
 

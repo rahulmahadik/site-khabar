@@ -297,6 +297,10 @@ not_ordered = "എങ്കിൽ ഇപ്പോൾ ഒന്നും ഓർ�
 coming = "{what} ഓർഡർ ആയി. {day} വരേണ്ടതാണ്."
 coming_some_day = "{what} ഓർഡർ ആയി. ദിവസം ഇനിയും തീരുമാനിച്ചിട്ടില്ല."
 
+# How words for 100,000 begin.
+[lakh]
+starts = "lakh lac लाख লাখ লক্ষ ଲକ୍ଷ ଲାଖ லட்ச இலட்ச లక్ష ಲಕ್ಷ ਲੱਖ લાખ ലക്ഷ"
+
 # The sample suppliers of the demo. Each plays its part in the call by itself, so it needs no model and rings no phone.
 # `reads` is what the model would find in the words.
 [[made_up]]

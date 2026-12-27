@@ -44,7 +44,7 @@
   <h2 id="confirm-title" class="text-lg font-semibold">Order from {{ chosen.supplier.name }}?</h2>
   <p class="mt-1">{{ asked }}</p>
   {% if chosen.condition %}{% call condition(chosen) %}<p class="mt-2 text-sm">The agent does not promise or pay this. It says so in the call. Settle it with them yourself.</p>{% endcall %}{% endif %}
-  <dl class="mt-3">{% for step, label in steps[1:] %}{{ row(label, chosen.facts[step]) }}{% endfor %}{% if chosen.sum is not none %}{{ row("Together, worked out here", (chosen.sum | money, "")) }}{% endif %}</dl>
+  <dl class="mt-3">{% for step, label in steps %}{{ row(label, chosen.facts[step]) }}{% endfor %}{% if chosen.sum is not none %}{{ row("Together, worked out here", (chosen.sum | money, "")) }}{% endif %}</dl>
   {% if not chosen.call.confirmed %}<p class="notice-warn mt-3">They did not say yes when this was read back.</p>{% endif %}
   <p class="mt-3 text-sm text-muted">The agent calls again, reads this out and asks if it is still right. Without a clear yes nothing is ordered. The request is approved with the order.</p>
   <div class="mt-4 flex flex-col gap-3 sm:flex-row"><form method="post" action="/suppliers/asks/{{ ask.id }}/order" data-busy="Ordering"><input type="hidden" name="call_id" value="{{ chosen.call.id }}"><button class="button w-full">Yes, order it</button></form><a href="/suppliers/ask/{{ report.id }}" class="button-quiet">Go back</a></div>
@@ -66,7 +66,7 @@
       {% if one.call.talk %}<details><summary class="link inline-flex min-h-11 cursor-pointer items-center text-sm">What was said in the call</summary>{{ talk(one.call) }}</details>{% endif %}
       {% if ask.state == "asking" %}
       <div class="mt-3 flex flex-col gap-2">
-        {% if one.can_pick and not changed %}<a href="/suppliers/ask/{{ report.id }}?pick={{ one.call.id }}#confirm" class="button">{{ "Pick with this condition" if one.condition else "Pick this one" }}</a>{% endif %}
+        {% if one.can_pick and not changed %}<a href="/suppliers/ask/{{ report.id }}?pick={{ one.call.id }}#confirm" class="button">{{ "Pick anyway" if one.condition else "Pick this one" }}</a>{% endif %}
         {% if demo and one.call.status in ("waiting", "calling") %}<a href="/suppliers/calls/{{ one.call.id }}/play" class="button-quiet">Play this call yourself</a>
         {% elif demo and one.call.status != "no_calls" %}<form method="post" action="/suppliers/calls/{{ one.call.id }}/play"><button name="act" value="again" class="button-quiet w-full">Play this supplier yourself</button></form>{% endif %}
       </div>
@@ -74,7 +74,7 @@
     </article>
     {% endfor %}
   </div>
-  {% if ask.state == "asking" %}<form method="post" action="/suppliers/asks/{{ ask.id }}/nobody" class="mt-4"><button class="button-quiet w-full sm:w-auto">Pick nobody</button></form>{% endif %}
+  {% if ask.state == "asking" %}<form method="post" action="/suppliers/asks/{{ ask.id }}/nobody" class="mt-4"><button class="button-quiet w-full sm:w-auto">{{ "Pick nobody" if changed or report.status not in ("open", "approved") or cards | selectattr("can_pick") | list else "Ask someone else" }}</button></form>{% endif %}
 </section>
 {% endif %}
 

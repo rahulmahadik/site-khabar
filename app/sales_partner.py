@@ -11,6 +11,7 @@ from app.config import SITE_TIMEZONE
 from app.languages import say_date, say_time
 from app.models import Enquiry, Partner, SalesProject, SalesTalk
 from app.phones import readings
+from app.rules import digits_in
 from app.sales_talk import FLAT, LONGEST, MOST_TURNS, NAME, OVER, RIGHT, TRIES, first_with, flat, line
 from app.sample_numbers import is_sample
 from app.sarvam import Sarvam, SarvamUnavailable
@@ -103,7 +104,8 @@ def read(sarvam: Sarvam, talk: SalesTalk, said: str) -> BroughtShape:
     if plain_yes(said) or plain_no(said):
         return BroughtShape(agrees=plain_yes(said), says_wrong=plain_no(said))
     if only_a_filler(said) or not re.search(r"[^\W\d]", said):
-        return BroughtShape()
+        alone = digits_in(said)
+        return BroughtShape(bedrooms=int(alone) if talk.step == FLAT and len(alone) == 1 else 0)
     try:
         return sarvam.extract(INSTRUCTIONS.format(asked=ASKED[talk.step]), said, BroughtShape)
     except LimitReached:

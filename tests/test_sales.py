@@ -1,7 +1,7 @@
 """Enquiries of buyers about a flat. Every project and buyer here is a sample, and nobody is called."""
 
 import re
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from html import unescape
 from pathlib import Path
 from uuid import uuid4
@@ -9,9 +9,10 @@ from uuid import uuid4
 import pytest
 from sqlmodel import select
 
-from app import old_records, sales_partner, sales_review, sales_talk, samples
+from app import adverts, old_records, sales_partner, sales_review, sales_talk, samples
 from app.languages import LANGUAGES
-from app.models import Ad, BuyerReview, Campaign, Change, Enquiry, Paper, Partner, SalesProject, SalesTalk, Site
+from app.languages import say as spoken
+from app.models import Ad, Blocked, BuyerReview, Campaign, Change, Enquiry, Paper, Partner, SalesProject, SalesTalk, Site
 from app.sample_numbers import ONLY_SAMPLES
 from app.sample_site import fill
 from tests.conftest import BEARER, FRIDAY, PIN, SUPERVISOR, sign_in_as
@@ -139,6 +140,48 @@ def test_a_correction_is_read_back_again(talk, db):
     assert rows(db, Enquiry)[0].bedrooms == 3
 
 
+def test_after_a_correction_the_noes_are_counted_anew(talk, db):
+    talk(EVERYTHING, **ALL)
+    for words, rupees in (("बजट 70 लाख है", 7000000), ("बजट 75 लाख है", 7500000)):
+        assert line("what_wrong") in talk("नहीं").text
+        assert "क्या मैं इसे सेव कर लूँ" in talk(words, budget_rupees=rupees).text
+    talk("हाँ")
+    assert rows(db, Enquiry)[0].budget_paise == 750_000_000
+
+
+def test_an_answer_that_could_not_be_read_is_not_a_no(talk, sarvam, db):
+    talk(EVERYTHING, **ALL)
+    sarvam.fail_on = {"extract"}
+    for _ in range(3):
+        assert line("not_clear") in talk("हाँ जी सेव कर लीजिए आप").text
+    talk("हाँ")
+    assert len(rows(db, Enquiry)) == 1
+
+
+@pytest.mark.parametrize(("hour", "told", "at"), [(4, "शाम 4 बजे", 16 * 60), (6, "सुबह 6 बजे", 6 * 60), (7, "सुबह 7 बजे", 7 * 60)])
+def test_a_visit_early_in_the_morning_stays_in_the_morning(talk, db, hour, told, at):
+    assert told in talk(EVERYTHING, **ALL | {"hour": hour}).text
+    talk("हाँ")
+    assert rows(db, Enquiry)[0].wants_at == at
+
+
+@pytest.mark.parametrize("answer", [{}, {"right": "no"}])
+def test_only_the_time_of_the_visit_is_put_right(talk, db, answer):
+    talk(EVERYTHING, **ALL | {"hour": 6})
+    assert "27 दिसंबर, शाम 6 बजे" in talk("नहीं, शाम 6 बजे", hour=18, **answer).text
+    talk("हाँ")
+    assert (rows(db, Enquiry)[0].wants_on.day, rows(db, Enquiry)[0].wants_at) == (27, 18 * 60)
+
+
+def test_a_flat_that_is_not_on_the_list_is_told_and_still_noted(talk, db):
+    page = talk("मुझे 4 BHK चाहिए", bedrooms=4).text
+    assert f"{line('no_flat', flat='4 BHK')} हमारे पास 1 BHK, 2 BHK हैं। {line('budget')}" in page
+    page = talk(EVERYTHING, **ALL | {"bedrooms": 4}).text
+    assert line("no_flat", flat="4 BHK") not in page and "क्या मैं इसे सेव कर लूँ" in page
+    talk("हाँ, 4 BHK", right="yes", bedrooms=4)
+    assert rows(db, Enquiry)[0].bedrooms == 4
+
+
 def test_a_yes_with_a_question_is_answered_first(talk, db):
     talk(EVERYTHING, **ALL)
     page = talk("हाँ, और RERA नंबर क्या है", right="yes", asks_rera=True).text
@@ -192,11 +235,39 @@ def test_who_asks_the_price_of_a_flat_is_not_asked_for_the_flat_again(talk, db):
     assert rows(db, SalesTalk)[0].noted["flat"] == 2
 
 
+@pytest.mark.parametrize(
+    ("rupees", "said", "shown"),
+    [(11_250_000, "1.125 करोड़", "₹1.125 crore"), (10_050_000, "1.005 करोड़", "₹1.005 crore"), (11_250_050, "1.125005 करोड़", "₹1.125005 crore"), (6_245_500, "62.455 लाख", "₹62.455 lakh"), (10_000_000, "1 करोड़", "₹1 crore")],
+)
+def test_a_price_is_told_as_it_stands_on_the_sheet(talk, client, db, project, rupees, said, shown):
+    project.flats = {"2": rupees * 100}
+    db.add(project)
+    db.commit()
+    assert f"2 BHK का दाम {said}" in talk("2 BHK कितने का है", asks_price=True, price_of=2).text
+    assert f"{shown}<" in client.get("/sales").text
+
+
 def test_the_same_turn_sent_twice_counts_once(talk, db):
     turn = str(uuid4())
     talk("2 BHK", turn=turn, bedrooms=2)
     talk("2 BHK", turn=turn, bedrooms=2)
     assert len(rows(db, SalesTalk)[0].talk) == 3
+
+
+@pytest.mark.parametrize("same_turn", [True, False])
+def test_a_yes_sent_twice_at_the_same_moment_is_saved_once(talk, db, monkeypatch, same_turn):
+    talk(EVERYTHING, **ALL)
+    turn, hear = str(uuid4()), sales_talk.hear
+
+    def after_the_other_one(*given):
+        monkeypatch.setattr(sales_talk, "hear", hear)
+        assert line("saved") in talk("हाँ", turn=turn if same_turn else None).text
+        return hear(*given)
+
+    monkeypatch.setattr(sales_talk, "hear", after_the_other_one)
+    page = talk("हाँ", turn=turn)
+    assert page.status_code == 200 and line("saved") in page.text and "data-ended" in page.text
+    assert len(rows(db, Enquiry)) == 1 and len(rows(db, SalesTalk)[0].talk) == 5
 
 
 def test_when_sarvam_is_down_nothing_is_lost(talk, client, sarvam, db):
@@ -211,6 +282,16 @@ def test_by_voice(talk, client, sarvam, db):
     sarvam.script, sarvam.records = {"said": "दो BHK चाहिए"}, [{"bedrooms": 2}]
     page = client.post(f"{talk.path}/turns", data={"turn_id": str(uuid4())}, files={"audio": ("speech", b"x", "audio/webm")})
     assert "दो BHK चाहिए" in page.text and rows(db, SalesTalk)[0].noted["flat"] == 2
+
+
+def speak(client, sarvam, path, said, **reads):
+    sarvam.script, sarvam.records = {"said": said}, [reads]
+    return client.post(f"{path}/turns", data={"turn_id": str(uuid4())}, files={"audio": ("speech", b"x", "audio/webm")}).text
+
+
+def test_a_long_answer_is_heard_to_its_end(talk, client, sarvam, db):
+    page = speak(client, sarvam, talk.path, "हम अभी किराए के घर में रहते हैं और जगह कम पड़ती है। " * 8 + "हमें 2 BHK चाहिए", bedrooms=2)
+    assert sarvam.said_to_extract.endswith("हमें 2 BHK चाहिए") and "हमें 2 BHK चाहिए" in page
 
 
 @pytest.mark.parametrize("language", list(LANGUAGES))
@@ -297,6 +378,33 @@ def test_by_phone(client, db, sarvam, project):
     assert say("हाँ")["status"] == "done" and len(rows(db, Enquiry)) == 1
 
 
+def test_a_no_that_is_sent_twice_by_phone_counts_once(client, db, sarvam, project):
+    def say(words, **reads):
+        sarvam.records = [reads]
+        return client.post("/tools/sales", json={"interaction_id": "a/1", "phone": PHONE, "language_name": "Hindi", "words": words}, headers=BEARER).json()
+
+    say(EVERYTHING, **ALL)
+    asked = say("नहीं")
+    assert say("नहीं") == asked and asked["status"] == "ask"
+    [talk] = rows(db, SalesTalk)
+    assert talk.step == "right" and talk.noted["name"]
+    at, _, words = talk.last_turn.partition(" ")
+    talk.last_turn = f"{(datetime.fromisoformat(at) - timedelta(seconds=10)).isoformat()} {words}"
+    db.add(talk)
+    db.commit()
+    assert say("नहीं") == {"status": "done", "say": line("not_saved"), "draft_id": "", "next_draft_id": ""}
+
+
+def test_a_blocked_number_hears_one_line_on_the_sales_line_too(client, db, project):
+    db.add(Blocked(phone=PHONE, blocked_by="Manager"))
+    db.commit()
+    given = {"interaction_id": "a/1", "phone": PHONE, "language_name": "Hindi"}
+    for words in ("", EVERYTHING):
+        heard = client.post("/tools/sales", json=given | {"words": words}, headers=BEARER).json()
+        assert (heard["status"], heard["say"]) == ("done", spoken("hi-IN", "blocked"))
+    assert rows(db, SalesTalk) == rows(db, Enquiry) == []
+
+
 def test_the_phone_line_without_facts_or_secret(client):
     given = {"interaction_id": "a/1", "phone": PHONE, "language_name": "Hindi"}
     assert client.post("/tools/sales", json=given, headers=BEARER).json()["status"] == "failed"
@@ -362,6 +470,26 @@ def test_feedback_by_voice(after, client, db):
     one = rows(db, BuyerReview)[0]
     assert (one.name, one.said, one.feels, one.fix, one.agreed, one.approved_by) == ("Asha", "रसोई अच्छी है पर बहुत रुकना पड़ा", "mixed", "रसोई अच्छी है पर बहुत रुकना पड़ा", True, "")
     assert "Partly happy" in client.get("/sales").text
+
+
+def test_a_long_review_is_kept_to_its_end(after, client, sarvam, db):
+    path = f"/sales/talk/{rows(db, SalesTalk)[-1].id}"
+    speak(client, sarvam, path, "रसोई बड़ी है और रोशनी अच्छी आती है। " * 20 + "पार्किंग बहुत छोटी है", **TOLD)
+    assert sarvam.said_to_extract.endswith("पार्किंग बहुत छोटी है") and rows(db, SalesTalk)[-1].noted["said"].endswith("पार्किंग बहुत छोटी है")
+
+
+@pytest.mark.parametrize("yes", ["हाँ, बिल्कुल सही", "हाँ जी, बिल्कुल सही है", "हाँ, सही समझा", "Yes, all correct", "Yes, that's right", "Yes, that’s right", "Yes, you got it right", "Yes, exactly"])
+def test_a_longer_yes_is_not_added_to_the_review(after, db, yes):
+    after("रसोई अच्छी है", **TOLD)
+    assert line("review_agree") in after(yes, **TOLD) and rows(db, BuyerReview) == []
+    after("हाँ")
+    assert rows(db, BuyerReview)[0].said == "रसोई अच्छी है"
+
+
+def test_a_yes_with_something_to_improve_is_read_back_again(after, db):
+    after("रसोई अच्छी है", **TOLD)
+    assert line("review_agree") not in after("हाँ पर पार्किंग छोटी है", **TOLD)
+    assert rows(db, SalesTalk)[-1].noted["said"] == "रसोई अच्छी है हाँ पर पार्किंग छोटी है"
 
 
 @pytest.mark.parametrize(
@@ -538,6 +666,12 @@ def test_what_is_missing_is_asked(register):
 @pytest.mark.parametrize(("said", "flat"), [("त्यांना 3 BHK हवा आहे.", 3), ("३ बीएचके", 3), ("2bhk", 2), ("2 BHK या 3 BHK", None), ("0000 100 203 BHK", None), ("तीन", None)])
 def test_a_flat_that_the_model_misses_is_read_by_code(said, flat):
     assert sales_partner.flat_in(said) == flat
+
+
+@pytest.mark.parametrize("said", ["3", "3.", "३"])
+def test_a_bare_number_answers_which_flat(register, sarvam, said):
+    page = register(("मीना", {"buyer_name": "Meena"}), (said, {}))
+    assert "3 BHK" in page and "क्या ग्राहक इसके लिए राज़ी हैं" in page and sarvam.calls.count("extract") == 1
 
 
 def test_the_reviews_get_no_example_that_could_be_copied():
@@ -856,6 +990,15 @@ def test_a_text_with_a_wrong_price_cannot_be_approved(client, db, campaign):
     assert rows(db, Ad)[0].approved_by == ""
     client.post("/sales/adverts/texts/1", data={"text": "2 BHK 62 லட்சம்", "approve": "true"})
     assert rows(db, Ad)[0].approved_by == "Manager"
+
+
+@pytest.mark.parametrize(("told", "same"), [("3 BHK 1.2 crore.", True), ("3 BHK १.२ करोड़", True), ("3 BHK 12 crore", False), ("3 BHK 1 crore", False), ("3 BHK 1,20,00,000", False)])
+def test_a_price_keeps_its_decimal_point(client, db, campaign, told, same):
+    english = "3 BHK flats from 1.2 crore rupees."
+    assert adverts.is_true(told, english) == same
+    db.add(Ad(campaign_id=1, language="hi-IN", text="3 BHK", english=english, numbers_differ=True))
+    db.commit()
+    assert client.post("/sales/adverts/texts/1", data={"text": told, "approve": "true"}).status_code == (200 if same else 422)
 
 
 def test_every_spoken_text_has_the_rera_number(client, db, campaign, sarvam):

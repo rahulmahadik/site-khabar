@@ -11,14 +11,15 @@ from app.budget import LimitReached
 from app.models import BuyerReview, Enquiry, SalesProject, SalesTalk
 from app.sales_talk import LONGEST, OVER, TRIES, line
 from app.sarvam import Sarvam, SarvamUnavailable
-from app.site_words import nothing_more, only_a_filler, plain_no, plain_words, plain_yes
+from app.site_words import YES, nothing_more, only_a_filler, plain_no, plain_words, plain_yes
 from app.topics import Shape
 
 WORDS, BETTER, RIGHT, AGREE = "words", "better", "right", "agree"
 BAD = ("not_happy", "mixed")
-MOST_WORDS = 600
+MOST_WORDS = 4000
 # A shorter piece is kept with its whole sentence.
 ENOUGH = 4
+OF_A_YES = {word for answer in YES for word in answer.split()} | set("that s exactly absolutely understood you got it एकदम यही आपने समझा समझे समझी समझ लिया".split())
 FEELS = {"happy": ("Happy", "good"), "not_happy": ("Not happy", "bad"), "mixed": ("Partly happy", "wait"), "not_said": ("Not clear", "off")}
 
 
@@ -58,7 +59,7 @@ def hear(session: Session, sarvam: Sarvam, talk: SalesTalk, said: str, language_
 
 
 def answer(session: Session, sarvam: Sarvam, talk: SalesTalk, said: str, language_name: str, now: datetime) -> str:
-    if talk.step == RIGHT and plain_yes(said):
+    if talk.step == RIGHT and longer_yes(said):
         talk.step, talk.misses = AGREE, 0
         return line(talk.language, "review_agree")
     if talk.step == AGREE:
@@ -84,6 +85,12 @@ def answer(session: Session, sarvam: Sarvam, talk: SalesTalk, said: str, languag
         talk.step = BETTER
         return better
     return read_back(talk)
+
+
+def longer_yes(said: str) -> bool:
+    """Also "yes, all correct". One other word can be a complaint, and then it is no plain yes."""
+    words = plain_words(said.replace("’", "'"))
+    return bool(words) and plain_yes(words[0]) and set(words) <= OF_A_YES or plain_yes(said)
 
 
 def whole(talk: SalesTalk, said: str) -> str:

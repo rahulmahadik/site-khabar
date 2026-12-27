@@ -1,5 +1,6 @@
 """Finds the amounts and the usual goods in what someone said, so that plain code can see if one of them got lost."""
 
+import re
 import tomllib
 from pathlib import Path
 from unicodedata import normalize
@@ -19,6 +20,8 @@ THINGS = {thing: tuple(words.split()) for thing, words in FOUND["things"].items(
 BROUGHT = tuple(word for words in FOUND["brought"].values() for word in words.split())
 # From here on it is a phone number.
 TOO_LONG = 7
+# "One hundred and fifty" is one number, "one hundred and two hundred" are two.
+AND = re.compile(r"\b(hundred|thousand) and (?!\w+ (?:hundred|thousand)\b)", re.IGNORECASE)
 
 
 def joined(so_far: int, number: int) -> int | None:
@@ -34,7 +37,7 @@ def joined(so_far: int, number: int) -> int | None:
 
 def numbers(words: str) -> list[int]:
     found, so_far = [], 0
-    for word in plain_words(normalize("NFC", words)):
+    for word in plain_words(AND.sub(r"\1 ", normalize("NFC", words))):
         number = NUMBERS.get(word) or (int(word) if word.isdecimal() and len(word) < TOO_LONG else 0)
         together = joined(so_far, number) if number else None
         if together is None and so_far:
