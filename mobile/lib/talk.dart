@@ -42,8 +42,11 @@ class Unsent {
   String call;
   final String? heard;
 
-  /// A press on yes or no. It is only worth something for the question it was given to.
   bool get isPress => fields.containsKey('answer');
+
+  /// A press is only worth something for the question it was given to. An older site cannot tell what the worker had heard,
+  /// so there the same is true for all words.
+  bool get onlyNow => isPress || heard == null;
 
   Map<String, String> get form => {'turn_id': id, 'waited': '${DateTime.now().difference(saidAt).inSeconds}', 'heard': ?heard, ...fields};
 }
@@ -74,9 +77,10 @@ class Talk extends ChangeNotifier {
   /// What one press on "Send again" sends: first what was said to the line on the screen, or else the oldest.
   Unsent get next => waiting.firstWhere(answersNow, orElse: () => waiting.first);
 
-  /// No Yes and No while something waits, or a press meant for that could answer the question. Only a danger goes first: then
-  /// what waits is out of sight until the danger is answered. If the answer itself did not arrive, it is sent again.
-  bool get canAnswer => question.isNotEmpty && (waiting.isEmpty || (question == 'danger' && !waiting.any(answersNow)));
+  /// No Yes and No while something waits, or a press meant for that could answer the question. Only a danger and "are you
+  /// safe?" go first: then what waits is out of sight until they are answered. If the answer itself did not arrive, it is
+  /// sent again.
+  bool get canAnswer => question.isNotEmpty && (waiting.isEmpty || (const {'danger', 'safe'}.contains(question) && !waiting.any(answersNow)));
 
   MicState get mic => busy
       ? MicState.waiting
@@ -111,6 +115,8 @@ class Talk extends ChangeNotifier {
 
   /// Something new is sent at once and by itself. What waits goes one by one, each with a press.
   Future<void> send(Unsent one) async {
+    // An older site would take what waits for the answer to its next question, so there only the last one is kept.
+    if (one.heard == null) waiting.clear();
     if (!waiting.contains(one)) waiting.add(one);
     await ask(() => deliver(one), one);
   }
@@ -120,7 +126,7 @@ class Talk extends ChangeNotifier {
     try {
       return await api.turn(one.call, one.form, one.sound);
     } on Refused catch (refused) {
-      if (one.isPress || !const {404, 409}.contains(refused.status)) rethrow;
+      if (one.onlyNow || !const {404, 409}.contains(refused.status)) rethrow;
     }
     Map<String, dynamic>? hello;
     if (!open || one.call == call!['call_id']) {
@@ -172,10 +178,10 @@ class Talk extends ChangeNotifier {
         danger = false;
       }
       // It will not be taken a second time either, so it has to be said again.
-      final isLost = const {410, 413, 422}.contains(refused.status) || (isOver && one != null && one.isPress);
+      final isLost = const {410, 413, 422}.contains(refused.status) || (isOver && one != null && one.onlyNow);
       if (isLost) {
         waiting.remove(one);
-        if (typed.text.isEmpty) typed.text = one?.fields['words'] ?? '';
+        typed.text = '${one?.fields['words'] ?? ''} ${typed.text}'.trim();
       }
       problem = t(isLost || waiting.isEmpty ? 'try_again' : 'not_sent');
       if (const {410, 413, 422, 429, 503}.contains(refused.status)) problem = '$problem\n${refused.reason}';

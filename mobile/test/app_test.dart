@@ -49,13 +49,16 @@ String? fieldOf(http.Request sent, String name) => RegExp('name="$name"[^]*?\r\n
 /// A site that cannot always be reached. It asks as the real one does: words from before an open question stay with the app.
 class Site {
   bool reached = true, ended = false;
+
+  /// One that does not number its lines yet.
+  bool isOlder = false;
   int calls = 0;
   String line = '', question = '';
   final arrived = <String>[];
 
-  /// What it asks after these words, and the words that end the call.
+  /// What it asks after these words and in the hello, the words that end the call, and those it does not take.
   Map<String, String> asks = {};
-  String last = '-';
+  String hello = '', last = '-', refuses = '-';
 
   late final api = Api(
     'https://a.example',
@@ -63,12 +66,13 @@ class Site {
       if (!reached) throw const SocketException('no internet');
       if (request.url.path == '/api/calls') {
         line = 'hello ${++calls}';
-        question = '';
+        question = hello;
         ended = false;
         return standing(reply: 'Hello $calls');
       }
       if (request.url.pathSegments[2] != 'c$calls' || ended) return json({'detail': 'This call has ended'}, 409);
-      if (fieldOf(request, 'heard') != line && question.isNotEmpty) return standing(reply: 'I ask again', late: true);
+      if (fieldOf(request, 'words') == refuses) return json({'detail': 'Only sample numbers'}, 422);
+      if (!isOlder && fieldOf(request, 'heard') != line && question.isNotEmpty) return standing(reply: 'I ask again', late: true);
       final said = fieldOf(request, 'words') ?? fieldOf(request, 'answer')!;
       arrived.add(said);
       line = fieldOf(request, 'turn_id')!;
@@ -79,7 +83,7 @@ class Site {
   );
 
   http.Response standing({required String reply, String said = '', bool late = false}) =>
-      json({...call(question: question, ended: ended, said: said), 'call_id': 'c$calls', 'line': line, 'reply': reply, if (late) 'late': true});
+      json({...call(question: question, ended: ended, said: said), 'call_id': 'c$calls', if (!isOlder) 'line': line, 'reply': reply, if (late) 'late': true});
 }
 
 void main() {
@@ -420,6 +424,60 @@ void main() {
     expect(find.textContaining('Only sample numbers'), findsOneWidget);
     expect(find.text('Send again'), findsNothing);
     expect((await typed(tester)).text, 'Call me on this number');
+  });
+
+  testWidgets('words that come back do not get lost behind others in the field', (tester) async {
+    final site = Site()..refuses = 'Call me on this number';
+    await start(tester, site);
+    site.reached = false;
+    await type(tester, 'Call me on this number');
+    site.reached = true;
+    await typed(tester);
+    await tester.enterText(find.byType(TextField), 'about the cement');
+    await tester.pumpAndSettle();
+    await press(tester, 'Send again');
+    expect((await typed(tester)).text, 'Call me on this number about the cement');
+  });
+
+  testWidgets('"are you safe?" has its buttons, also while something else waits', (tester) async {
+    final site = Site()..last = 'That is all, goodbye';
+    await start(tester, site);
+    site.reached = false;
+    await type(tester, 'I need cement');
+    site.reached = true;
+    await type(tester, 'That is all, goodbye');
+    site.hello = 'safe';
+    await press(tester, 'Speak again');
+    expect(find.text('Send again'), findsNothing);
+    await press(tester, 'Yes');
+    expect(site.arrived.last, 'yes');
+    await press(tester, 'Send again');
+    expect(site.arrived.last, 'I need cement');
+  });
+
+  testWidgets('an older site, which cannot tell late words from an answer, gets only the last thing', (tester) async {
+    final site = Site()
+      ..isOlder = true
+      ..asks = {'That is all': 'all'};
+    await start(tester, site);
+    site.reached = false;
+    await type(tester, 'That is all');
+    await type(tester, 'Yes');
+    site.reached = true;
+    await press(tester, 'Send again');
+    expect(site.arrived, ['Yes']);
+    expect(find.text('Send again'), findsNothing);
+    // A yes from the call before is not given to the first question of a new one.
+    site.reached = false;
+    await type(tester, 'Yes');
+    site
+      ..reached = true
+      ..ended = true
+      ..hello = 'safe';
+    await press(tester, 'Send again');
+    expect(site.calls, 1);
+    expect(site.arrived, ['Yes']);
+    expect(find.text('Send again'), findsNothing);
   });
 
   for (final code in ['en-IN', 'hi-IN']) {

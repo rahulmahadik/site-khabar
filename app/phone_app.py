@@ -11,16 +11,30 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Uplo
 from pydantic import BaseModel, Field
 from sqlmodel import Session, or_, select, update
 
-from app import call_back, hours, pins, records, rules, samples
+from app import alarms, call_back, hours, pins, records, roll_call, rules, samples
 from app.auth import digest
 from app.callers import is_approved
-from app.conversation import CallEnded, Conversation, TurnInProgress, start_call, take_turn
+from app.conversation import STALE_TURN, CallEnded, Conversation, TurnInProgress, start_call, take_turn
 from app.danger_talk import DANGER_QUESTIONS, is_danger, keep_heard
 from app.deps import Credentials, Db, Now, Voice, follow_up
 from app.forms import read_parts
 from app.front import first_speakers
 from app.languages import NAMES, names_a_danger, say
-from app.models import AppPhone, Attendance, Call, DayTimes, Payment, Report, Review, Ride, Turn, Worker
+from app.models import (
+    Alert,
+    AppPhone,
+    Attendance,
+    Call,
+    DayTimes,
+    EmergencyCall,
+    Payment,
+    Report,
+    Review,
+    Ride,
+    Turn,
+    Worker,
+    utc_now,
+)
 from app.own_records import as_record
 from app.sarvam import Heard, Sarvam, SarvamUnavailable, hear_parts
 from app.sites import this_site, work_in
@@ -152,6 +166,16 @@ def last_line(session: Session, call: Call) -> tuple[str, str]:
     return (turn.id, turn.reply) if turn else (call.id, call.last_line)
 
 
+def came_too_early(session: Session, call: Call, turn_id: str, heard: str, is_press: bool) -> bool:
+    """What was said before the agent's question is no answer to it. While other words are still being answered, nobody knows
+    yet what the question will be."""
+    others = (Turn.call_id == call.id, Turn.id != turn_id, Turn.done.is_(False), Turn.started_at > utc_now() - STALE_TURN)
+    if session.exec(select(Turn.id).where(*others)).first():
+        return True
+    session.refresh(call)
+    return heard != last_line(session, call)[0] and (is_press or is_asking(call))
+
+
 def facts(record: records.Record) -> dict:
     """The numbers that the screen shows large."""
     if isinstance(record, Attendance):
@@ -208,7 +232,7 @@ def speak(
     typed: Annotated[str, Form(alias="words", max_length=300)] = "",
     audio: Annotated[list[UploadFile], File()] = (),
 ) -> dict:
-    """A recording, typed words, or a press on yes or no. Sent again with the same turn_id, it gives the first answer again."""
+    """A recording, typed words, or a press on yes or no. Sent again with the same turn_id, it is not taken twice."""
     call = session.get(Call, str(call_id))
     if call is None or call.source != "app" or call.worker_id != worker.id:
         raise HTTPException(404, "No such call")
@@ -219,9 +243,8 @@ def speak(
     recording = [] if words else read_parts(audio)
     before = session.get(Turn, str(turn_id))
     if not (before and before.done):
-        late = heard is not None and str(heard) != last_line(session, call)[0]
-        if late and (answer or is_asking(call)):
-            # What was said before the agent's question is no answer to it. The question is said once more, and the app keeps the words.
+        if heard and came_too_early(session, call, str(turn_id), str(heard), bool(answer)):
+            # The question is said once more, and the app keeps the words.
             danger = "" if answer else only_a_danger(session, sarvam, call, str(turn_id), recording, words, request.app.state.demo)
             _, question = last_line(session, call)
             reply = f"{danger} {question}".strip()
@@ -230,6 +253,7 @@ def speak(
         if answer and question_of(call) != to:
             # The press belonged to a question that is not open any more, and must not say yes to another one.
             raise HTTPException(409, "This question is not open any more")
+        ask_about_it_now(session, call, str(turn_id))
     try:
         turn = take_turn(session, sarvam, call, str(turn_id), recording, said_at, words, request.app.state.demo)
     except TurnInProgress:
@@ -242,18 +266,34 @@ def speak(
 
 
 def only_a_danger(session: Session, sarvam: Sarvam, call: Call, turn_id: str, recording: list, words: str, demo: bool) -> str:
-    """Everything else in late words can wait for the open question. A danger is on the console now, for a person to look at.
-    Gives back the advice that belongs to it."""
+    """Everything else in late words can wait for the open question. A danger is on the console now, for a person to look at,
+    and so is a call for help while an emergency alert is on. Gives back the advice that belongs to it."""
     heard = Heard(words, call.language) if words else hear_parts(lambda sound, mime: sarvam.transcribe(sound, mime, call.language), recording)
     said = (samples.without_a_real_number(heard, True) if demo else heard).text
+    if not said:
+        return ""
+    if call.roll_call:
+        # They never make anybody safe.
+        heard_as, floor = roll_call.judge(sarvam, said)
+        if heard_as == roll_call.NEEDS_HELP:
+            roll_call.keep(session, session.get(EmergencyCall, call.roll_call), said, heard_as, floor, call.id)
+            return say(call.language, "alert_needs_help")
     hurt = found = names_a_danger(said)
-    if said and not found:
+    if not found:
         with suppress(SarvamUnavailable):
             found = is_danger(sarvam.decide({"worker_said": said}, DANGER_QUESTIONS))
     if not found:
         return ""
     keep_heard(session, turn_id, call.id, call.phone, call.worker_id, said)
     return say(call.language, "hurt_to_check" if hurt else "danger_to_check")
+
+
+def ask_about_it_now(session: Session, call: Call, turn_id: str) -> None:
+    """The danger in these words went to the console while another question was open. Now the worker can be asked about it."""
+    kept = select(Alert).where(Alert.turn_id == turn_id, Alert.state == alarms.UNCONFIRMED, Alert.handled_at.is_(None))
+    if call.state != "ended" and (alert := session.exec(kept).first()):
+        alert.state, alert.moved_at, alert.call_id = alarms.ASKING, utc_now(), call.id
+        session.add(alert)
 
 
 @router.get("/me/days", dependencies=[Depends(in_my_site)])

@@ -310,6 +310,67 @@ def test_a_danger_that_waited_is_on_the_console_at_once(ramesh, sarvam, db):
     assert not ramesh.say("सीमेंट चाहिए", heard=greeting)["danger"]
 
 
+def test_a_danger_that_waited_is_asked_about_as_soon_as_it_can_be(ramesh, db):
+    greeting = ramesh.begin()["line"]
+    ramesh.say("आज पूरा दिन काम किया", FULL_DAY, attendance=0.95, heard=greeting)
+    asked, turn = ramesh.say("बस, इतना ही"), str(uuid4())
+    danger = {"safety": 0.95, "danger": 0.95, "turn_id": turn, "heard": greeting}
+    ramesh.say("रेलिंग ढीली है", **danger)
+    # The call ends with the answer, so the app sends the danger once more in a new one.
+    assert ramesh.say("हाँ", heard=asked["line"], **YES)["ended"]
+    assert ramesh.send(turn, heard=greeting).status_code == 409
+    ramesh.begin()
+    again = ramesh.say("रेलिंग ढीली है", **danger)
+    assert again["question"] == "danger" and "रेलिंग ढीली है" in again["reply"]
+    [alert] = db.exec(select(Alert)).all()
+    assert (alert.state, alert.call_id) == ("asking", ramesh.call)
+    assert "safety" in [one["topic"] for one in ramesh.send(answer="yes", to="danger", heard=again["line"]).json()["saved"]]
+    db.refresh(alert)
+    assert alert.state == "live"
+
+
+def test_a_late_call_for_help_is_on_the_list_of_the_roll_call(ramesh, db):
+    before = ramesh.begin()["line"]
+    alert = Emergency(site_id=1, text="Fire on floor 2", texts={"hi-IN": "दूसरी मंज़िल पर आग"}, state="calling", started_at=FRIDAY)
+    db.add(alert)
+    db.flush()
+    db.add(EmergencyCall(emergency_id=alert.id, worker_id=1, language="hi-IN", status="no_answer"))
+    db.commit()
+    begun, asked = ramesh.begin(), db.exec(select(EmergencyCall)).one()
+    # Being safe never counts from before the question, and changes nothing.
+    ramesh.say("मैं सुरक्षित हूँ", safe={"safe": 0.97}, heard=before)
+    db.refresh(asked)
+    assert (asked.answer, asked.said, asked.unclear) == ("", "", 0)
+    late = ramesh.say("मैं सीढ़ी के नीचे दबा हूँ", safe={"needs_help": 0.97}, floor={"Second floor": 0.95}, heard=before)
+    assert late["late"] and late["danger"] and "112" in late["reply"].replace(" ", "") and late["reply"].endswith(begun["reply"])
+    db.refresh(asked)
+    assert (asked.answer, asked.said, asked.floor) == ("needs_help", "मैं सीढ़ी के नीचे दबा हूँ", "Second floor")
+
+
+def test_new_words_wait_while_the_words_before_them_are_still_answered(ramesh, sarvam, db):
+    """The phone lost the connection and the worker went on, while the site was still busy with "that is all"."""
+    told = ramesh.say("आज पूरा दिन काम किया", FULL_DAY, attendance=0.95, heard=ramesh.begin()["line"])
+    hear, meanwhile, turn = sarvam.transcribe, [], str(uuid4())
+    advance = {"amount_rupees": 2000, "summary": "x", "summary_en": "x", "wants_money_now": True}
+
+    def slowly(*given):
+        sarvam.transcribe = hear
+        meanwhile.append(ramesh.say("2000 एडवांस चाहिए", advance, advance=0.95, turn_id=turn, heard=told["line"]))
+        meanwhile.append(ramesh.say("एक आदमी गिर गया", heard=told["line"]))
+        sarvam.script = {"said": "बस, इतना ही"}
+        return hear(*given)
+
+    sarvam.transcribe = slowly
+    asked = ramesh.say("बस, इतना ही", heard=told["line"])
+    assert asked["question"] == "all" and [one["text"] for one in asked["noted"]][0] in asked["reply"]
+    words, danger = meanwhile
+    assert words["late"] and (words["reply"], words["line"], words["danger"]) == (told["reply"], told["line"], False)
+    assert danger["late"] and danger["danger"] and db.exec(select(Alert)).one().state == "unconfirmed"
+    # A yes to what the worker has heard is no yes to the question that came in between.
+    late = ramesh.say("हाँ", heard=words["line"], **YES)
+    assert late["late"] and late["reply"] == asked["reply"] and db.exec(select(Attendance)).all() == []
+
+
 def test_an_older_answer_never_stands_beside_a_newer_question(ramesh, db):
     """The answer got lost on the way, and something else was said before the same words were sent again."""
     first, greeting = str(uuid4()), ramesh.begin()["line"]
