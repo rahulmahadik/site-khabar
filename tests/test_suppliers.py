@@ -410,6 +410,12 @@ def test_other_material_is_played_by_the_visitor(demo, need, three, ask, db):
     assert {call.status for call in rows(db, SupplierCall)} == {"waiting"}
 
 
+def test_without_a_tick_the_page_stays_and_says_what_to_do(demo, need, three, ask, db):
+    page = ask()
+    assert page.status_code == 422 and "Tick one to three suppliers first." in page.text
+    assert "Ask them now" in page.text and page.text.count('name="supplier"') == 3 and rows(db, SupplierCall) == []
+
+
 def test_the_list_of_suppliers(client, db):
     good = {"name": "Visitor Stores", "phone": "98000" + " 00001", "language": "ta-IN", "sells": "Sand", "agreed_to_calls": "true"}
     assert client.post("/suppliers", data=good | {"phone": "12"}).status_code == 422

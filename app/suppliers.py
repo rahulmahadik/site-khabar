@@ -197,7 +197,11 @@ def in_their_language(session: Session, sarvam: Sarvam, report: Report, supplier
 
 
 @router.get("/ask/{report_id:int}")
-def ask_page(request: Request, session: Db, now: Now, report: Request_, pick: int = 0):
+def ask_page(request: Request, session: Db, report: Request_, pick: int = 0):
+    return show_ask(request, session, report, pick)
+
+
+def show_ask(request: Request, session: Session, report: Report, pick: int = 0, problem: str = ""):
     ask = newest(session, report)
     calls = calls_of(session, ask) if ask else []
     cards = [card(request, session, ask, call) for call in calls if call.kind == "ask"]
@@ -211,9 +215,9 @@ def ask_page(request: Request, session: Db, now: Now, report: Request_, pick: in
         "changed": bool(ask and ask.state in RUNNING and has_changed(ask, report)), "demo": request.app.state.demo,
         "can_ask": report.status in CAN_BE_ASKED and (ask is None or ask.state == "closed"), "most": MOST_AT_ONCE,
         "by": session.get(Supplier, orders[-1].supplier_id) if orders else None, "running": bool(ask and ask.state in RUNNING),
-        "asked": supplier_talk.ask_text(ask) if ask else "", "may_be_picked": may_be_picked, "given": {}, "problems": {},
+        "asked": supplier_talk.ask_text(ask) if ask else "", "may_be_picked": may_be_picked, "given": {}, "problems": {}, "problem": problem,
     }
-    return templates.TemplateResponse(request, "supply.html", page)
+    return templates.TemplateResponse(request, "supply.html", page, status_code=422 if problem else 200)
 
 
 def calls_of(session: Session, ask: SupplyAsk) -> list[SupplierCall]:
@@ -311,7 +315,7 @@ def ask_suppliers(request: Request, session: Db, sarvam: Voice, now: Now, who: W
         raise HTTPException(409, NOT_SET_UP)
     chosen = [one for one in saved(session) if one.id in set(supplier or [])]
     if not 1 <= len(chosen) <= MOST_AT_ONCE:
-        raise HTTPException(422, "Choose one to three suppliers")
+        return show_ask(request, session, report, problem="Tick one to three suppliers first.")
     if refused := next((one for one in chosen if why_not(one)), None):
         raise HTTPException(409, f"{refused.name}: {why_not(refused)}")
     before = newest(session, report)
