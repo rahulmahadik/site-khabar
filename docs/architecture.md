@@ -109,7 +109,7 @@ If the app does not know the number, it asks for an employee ID before anything 
 ## Where things are
 
 - `app` is the product, with the spoken lines and site words in `app/words`
-- `tests` has the automated tests, which reach at least 96 percent of the lines, and `evals` the check of the models with its answers
+- `tests` has the automated tests, which reach at least 97 percent of the lines, and `evals` the check of the models with its answers
 - `docs` has the guides, and `styles` the source of the look
 
 | File | What it holds |

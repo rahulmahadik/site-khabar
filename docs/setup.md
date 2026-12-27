@@ -204,7 +204,7 @@ This can take half an hour. Four at a time are faster:
 uv run --with pytest-xdist pytest -n 4
 ```
 
-How much of the app the tests reach. GitHub checks that it is at least 96 percent of the lines:
+How much of the app the tests reach. GitHub checks that it is at least 97 percent of the lines:
 
 ```sh
 uv run --with pytest-cov pytest --cov=app
