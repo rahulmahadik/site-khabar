@@ -12,6 +12,17 @@ Plywood = "plywood ply प्लाई प्लाय প্লাই ପ୍ଲ
 # Somebody waits for the material without saying which. The first word of a language is what the agent repeats.
 Material = "material materials maal samaan saman सामान माल= सामग्री साहित्य মাল= মালপত্র মালামাল জিনিসপত্র ସାମଗ୍ରୀ ମାଲ= ଜିନିଷ பொருள் பொருட்கள் சாமான் మెటీరియల్ సామాను సామాన్లు సరుకు సామగ్రి ಸಾಮಗ್ರಿ ಸಾಮಾನು ಮೆಟೀರಿಯಲ್ ಸಾಮಾನ್ ਸਾਮਾਨ ਸਮਾਨ ਮਾਲ= સામાન માલ= സാധനങ്ങൾ സാധനം മെറ്റീരിയൽ മറ്റീരിയൽ സാമഗ്രി"
 
+# The goods as people type them in English letters.
+[roman]
+"Steel bars" = "sariya saria"
+Sand = "ret reti balu baalu"
+Bricks = "eent"
+Material = "saamaan"
+
+# After a yes, "ask him" is still a yes.
+[go_ahead]
+words = "पूछ लो पूछो बोल दो भेज कर दीजिए मँगा मंगा जी भाई सर हाँ pooch puch lo bol do bhej kar ji haan sir yes ask him her them please send tell it ok"
+
 [name]
 hi-IN = "सामान"
 mr-IN = "सामान"
@@ -27,7 +38,7 @@ en-IN = "material"
 
 # It did not come, did not arrive or was not brought.
 [not_come]
-hi-IN = ["नही आय", "नही आई", "नही आए", "नही आ=", "आय नही", "आया नही", "आई नही", "आए नही", "आयी नही", "नही पहुँच", "नही पहुंच", "पहुँच नही", "पहुंच नही", "नही मिला", "नही मिली", "नही मिले", "मिला नही", "मिली नही", "मिले नही", "नही लाय", "नही लाए", "नही भेज", "nahi aaya", "nahi aya", "nahi aayi", "nahi aai", "nahin aaya", "aaya nahi", "aayi nahi", "nahi mila", "nahi pahuncha"]
+hi-IN = ["नही आय", "नही आई", "नही आए", "नही आ=", "आय नही", "आया नही", "आई नही", "आए नही", "आयी नही", "नही पहुँच", "नही पहुंच", "पहुँच नही", "पहुंच नही", "नही मिला", "नही मिली", "नही मिले", "मिला नही", "मिली नही", "मिले नही", "नही लाय", "नही लाए", "नही भेज", "nahi aaya", "nahi aya", "nahi aayi", "nahi aai", "nahin aaya", "aaya nahi", "aayi nahi", "nahi mila", "nahi pahuncha", "nhi aaya", "nhi aya", "nhi aayi", "nhi mila"]
 mr-IN = ["आल नाही", "आल नाहीत", "नाही आल", "पोहोच नाही", "पोहच नाही", "पोच नाही", "मिळाल नाही", "नाही मिळाल", "आणल नाही"]
 bn-IN = ["আসেনি", "আসে নি", "আসে নাই", "আসেনাই", "আসে না", "পৌঁছায়নি", "পৌঁছয়নি", "পৌঁছেনি", "পৌঁছায় নি", "পৌঁছে নি", "পাইনি", "পাই নি", "পাওয়া যায়নি", "পাওয়া যায় নি"]
 od-IN = ["ଆସିନି", "ଆସିନାହି", "ଆସି ନାହି", "ଆସିଲା ନାହି", "ଆସିଲାନି", "ପହଞ୍ଚିନି", "ପହଞ୍ଚିନାହି", "ପହଞ୍ଚି ନାହି", "ମିଳିନି", "ମିଳିନାହି", "ମିଳି ନାହି"]
@@ -51,7 +62,17 @@ kn-IN = ["ದಾರಿಯಲ್ಲಿ", "ದಾರಿಲಿ", "ದಾರೀಲ�
 pa-IN = ["ਰਸਤੇ ਵਿੱਚ", "ਰਸਤੇ ਵਿਚ", "ਰਸਤੇ ਚ", "ਰਾਹ ਵਿੱਚ", "ਰਾਹ ਵਿਚ", "ਰਾਹ ਚ", "ਆਵੇਗਾ", "ਆਵੇਗੀ", "ਆਊਗਾ", "ਆਊਗੀ", "ਆਉਣਾ ਬਾਕੀ", "ਆਉਣ ਵਾਲ", "ਆ ਰਿਹਾ", "ਆ ਰਹੀ", "ਆ ਰਹੇ", "ਉਡੀਕ", "ਇੰਤਜਾਰ", "ਇੰਤਜ਼ਾਰ"]
 gu-IN = ["રસ્તામાં", "રસ્તા માં", "રસ્તે", "આવશે", "આવવાન", "આવે છે", "આવી રહ", "રાહ જો"]
 ml-IN = ["വഴിയില", "വഴിയിൽ", "വരും", "വരുന്ന", "വരാനുണ്ട്", "വരാൻ", "വരണം", "എത്തും", "കാത്തി", "കാത്തു"]
-en-IN = ["on the way", "on its way", "on their way", "still coming", "will come", "will arrive", "will reach", "is coming", "are coming", "coming tomorrow", "comes tomorrow", "arriving"]
+en-IN = ["on the way", "on its way", "on their way", "still coming", "will come", "will arrive", "will reach", "coming tomorrow", "comes tomorrow", "arriving"]
+
+# It has run out. In the other languages the word also says that the work is finished, and the model tells them apart.
+[ran_out]
+hi-IN = ["खत्म हो", "खतम हो", "कम पड़", "khatam ho", "khatm ho"]
+mr-IN = ["संपल"]
+bn-IN = ["শেষ হয়ে গেছে", "ফুরিয়ে"]
+ta-IN = ["தீர்ந்து", "தீர்ந்துடு"]
+kn-IN = ["ಖಾಲಿ"]
+pa-IN = ["ਮੁੱਕ"]
+gu-IN = ["ખલાસ"]
 
 # It is not here. Only small words may stand between the thing and these words.
 [not_here]
@@ -73,7 +94,7 @@ en-IN = ["waiting for", "wait for", "there is no", "there are no", "there s no",
 
 # It has come.
 [came]
-hi-IN = ["आ गय", "आ गई", "आ गए", "आ चुक", "मिल गय", "मिल गई", "मिल गए", "पहुँच गय", "पहुंच गय", "पहुँच गई", "पहुंच गई", "aa gaya", "aa gayi", "mil gaya"]
+hi-IN = ["आ गय", "आ गई", "आ गए", "आ चुक", "मिल गय", "मिल गई", "मिल गए", "पहुँच गय", "पहुंच गय", "पहुँच गई", "पहुंच गई", "लग गय", "लग गई", "aa gaya", "aa gayi", "mil gaya"]
 mr-IN = ["आल आह", "आलाय", "आलीय", "आलय", "मिळाल", "पोहोचल", "पोचल"]
 bn-IN = ["এসে গেছে", "এসেছে", "এসে গেল", "পেয়েছি", "পেয়ে গেছি", "পৌঁছে গেছে"]
 od-IN = ["ଆସିଗଲା", "ଆସି ଗଲା", "ଆସିଛି", "ଆସିଗଲାଣି", "ମିଳିଗଲା", "ମିଳିଛି", "ପହଞ୍ଚିଗଲା"]
@@ -87,7 +108,7 @@ en-IN = ["has come", "have come", "has arrived", "have arrived", "came", "arrive
 
 # Words between the thing and "is not here" that change nothing.
 [small]
-hi-IN = "अभी अब तक भी ही तो यहाँ यहां इधर साइट पर कोई हमारे मेरे पास बिल्कुल बिलकुल आज abhi tak bhi yahan site par"
+hi-IN = "अभी अब तक भी ही तो यहाँ यहां इधर साइट पर कोई का की के ट्रक गाड़ी कल हमारे मेरे पास बिल्कुल बिलकुल आज abhi tak bhi yahan site par"
 mr-IN = "अजून अजूनही अद्याप पण इथे इकडे साइटवर माझ्याकडे आमच्याकडे काही आज सध्या"
 bn-IN = "এখনও এখনো এখন এখানে সাইটে আমার আমাদের কাছে কোনো কোনও আজ তো একদম"
 od-IN = "ଏବେ ଏପର୍ଯ୍ୟନ୍ତ ଯାଏ ବି ଏଠି ଏଠାରେ ସାଇଟରେ ମୋ ଆମ ପାଖରେ ଆଜି ତ"

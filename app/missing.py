@@ -9,7 +9,8 @@ from pathlib import Path
 from app.report_lines import GOODS as KNOWN_GOODS
 from app.report_lines import TRADES, WORKS, letters, named
 from app.round_words import CEMENT
-from app.site_words import ME, SOMEBODY_ELSE, plain_words
+from app.site_words import ME, SOMEBODY_ELSE, has_any, plain_words
+from app.topics import SITE_WORDS
 
 WORDS = tomllib.loads((Path(__file__).parent / "words" / "missing.toml").read_text("utf-8"))
 ENGLISH_NAMES = {"cement": "Cement", "sand": "Sand", "bricks": "Bricks", "steel": "Steel bars", "gravel": "Gravel"}
@@ -19,6 +20,8 @@ NAMES = WORDS["name"]
 # A thing further away has little to do with "did not come".
 NEAR = 6
 END = "$"
+# A longer name is a part of the sentence.
+LONGEST_NAME = 3
 PARTS = re.compile(r"[,;।.!?\n/]+")
 
 
@@ -31,7 +34,9 @@ def one_by_one(lists) -> list[str]:
 
 
 THINGS = {ENGLISH_NAMES[name]: starts for name, starts in KNOWN_GOODS.items()} | {name: one_by_one([words]) for name, words in WORDS["goods"].items()}
-NOT_COME, ON_THE_WAY, NOT_HERE, BEFORE, CAME, OF_OTHERS = map(phrases, ("not_come", "on_the_way", "not_here", "before", "came", "of_others"))
+ROMAN = {name: one_by_one([words]) for name, words in WORDS["roman"].items()}
+GO_AHEAD = set(one_by_one(WORDS["go_ahead"].values()))
+NOT_COME, ON_THE_WAY, NOT_HERE, RAN_OUT, BEFORE, CAME, OF_OTHERS = map(phrases, ("not_come", "on_the_way", "not_here", "ran_out", "before", "came", "of_others"))
 SMALL = set(one_by_one(WORDS["small"].values()))
 # "Paint" is the beginning of the painter in some languages.
 OF_GOODS = [start for starts in THINGS.values() for start in starts]
@@ -49,7 +54,7 @@ def thing(word: str) -> str:
     """The English name of the material that this word means."""
     if is_other(word):
         return ""
-    return next((name for name, starts in THINGS.items() if any(fits(word, start) for start in starts)), "")
+    return next((name for name, starts in (*THINGS.items(), *ROMAN.items()) if any(fits(word, start) for start in starts)), "")
 
 
 def is_other(word: str) -> bool:
@@ -57,10 +62,18 @@ def is_other(word: str) -> bool:
     return any(fits(word, start) or (start.endswith("=") and not start.isascii() and word.endswith(start[:-1])) for start in NOT_GOODS)
 
 
-def is_named(name: str, said: str) -> bool:
-    """Whether these words name a thing that was really said, and no person."""
-    names, spoken = ([letters(word) for word in plain_words(text)] for text in (name, said))
-    return bool(names) and not any(fits(names[-1], start) for start in PEOPLE) and all(any(word.startswith(one) or one.startswith(word) for word in spoken) for one in names)
+def as_said(material: str, name: str, said: str) -> str:
+    """The thing as the worker named it, or nothing if they did not. A model can write "sariya" in another script."""
+    spoken, names, english = plain_words(said), plain_words(name), plain_words(material)
+    words = [*map(letters, spoken)]
+    if english and all(word in words for word in english):
+        return " ".join(english)
+    if any(fits(letters(names[-1]), start) for start in PEOPLE) if names else True:
+        return ""
+    if len(names) <= LONGEST_NAME and all(any(word.startswith(letters(one)) or letters(one).startswith(word) for word in words) for one in names):
+        return name
+    same = {thing(letters(word)) for word in (*names, material)} - {""}
+    return next((word for word in spoken if thing(letters(word)) in same), "")
 
 
 def end_of(phrase: list[str], words: list[str], at: int) -> int:
@@ -80,6 +93,7 @@ def has(kind: list[list[str]], words: list[str]) -> bool:
 
 def missing_in(said: str) -> tuple[str, str]:
     """The English name of what is missing, and the word they used for it. Nothing if plain code cannot tell."""
+    is_going_on = has_any(f" {' '.join(plain_words(said))} ", SITE_WORDS["is_done"])
     parts = []
     for part in filter(None, map(plain_words, PARTS.split(said))):
         # "The pipe, it has not come yet."
@@ -88,17 +102,17 @@ def missing_in(said: str) -> tuple[str, str]:
         else:
             parts.append(part)
     for at, part in enumerate(parts):
-        if found := in_part(part, [word for later in parts[at + 1 :] for word in later]):
+        if found := in_part(part, [word for later in parts[at + 1 :] for word in later], is_going_on):
             return found
     return "", ""
 
 
-def in_part(spoken: list[str], later: list[str]) -> tuple[str, str] | None:
+def in_part(spoken: list[str], later: list[str], is_going_on: bool) -> tuple[str, str] | None:
     words = [*map(letters, spoken), END]
     for at in range(len(words)):
-        for kind in (NOT_COME, ON_THE_WAY, NOT_HERE, BEFORE):
+        for kind in (NOT_COME, NOT_HERE, RAN_OUT, BEFORE, *([] if is_going_on else [ON_THE_WAY])):
             if end := max((end_of(phrase, words, at) for phrase in kind), default=0):
-                place = behind(words, end) if kind is BEFORE else before(words, at, kind is NOT_HERE)
+                place = behind(words, end) if kind is BEFORE else before(words, at, kind is not NOT_COME)
                 if place is None and kind is NOT_COME:
                     place = behind(words, end)
                 if place is not None and is_mine(words[:place]) and not came_after([*words[end:-1], *map(letters, later)]):
@@ -126,22 +140,21 @@ def behind(words: list[str], at: int) -> int | None:
 
 
 def is_mine(words: list[str]) -> bool:
-    return not is_of_others(words) and not (set(words[-3:]) & SOMEBODY_ELSE - ME)
+    """Not the pipe of the other team, of a friend or of the plumber."""
+    return not has(OF_OTHERS, words) and not set(words[-3:]) & SOMEBODY_ELSE - ME and not any(fits(word, start) for word in words[-3:] for start in PEOPLE)
 
 
-def is_of_others(words: list[str]) -> bool:
-    return has(OF_OTHERS, words)
+def has_come(name: str, said: str) -> bool:
+    """Such as the pipe in "the pipe has come, but the cement ran out"."""
+    words, first = [*map(letters, plain_words(said))], letters(plain_words(name)[-1])
+    at = next((at for at, word in enumerate(words) if word.startswith(first)), len(words))
+    return came_after(words[at + 1 :]) and not missing_in(said)[1].startswith(name)
 
 
 def came_after(words: list[str]) -> bool:
     """It did not come yesterday, and came today. A person who came is something else."""
     until = next((at for at, word in enumerate(words) if is_other(word) or thing(word)), len(words))
     return has(CAME, words[: until + 1])
-
-
-def is_for_others(said: str) -> bool:
-    """Something of another team is missing, and nothing of their own."""
-    return not missing_in(said)[0] and is_of_others([*map(letters, plain_words(said))])
 
 
 # What is missing for the work. For plaster, bricks and concrete the cement or the sand has run out.

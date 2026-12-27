@@ -5,12 +5,13 @@ The ones that the demo offers have their Hindi beside them where it is not the s
 What has not come depends on the work: whoever lays pipes waits for the pipe.
 """
 
+import re
 import tomllib
 import unicodedata
 from pathlib import Path
 
 from app.languages import ENGLISH, HINDI
-from app.site_words import plain_words
+from app.site_words import ME, SOMEBODY_ELSE, plain_words
 
 FILES = Path(__file__).resolve().parent / "words" / "work_round"
 NOT_DONE = tomllib.loads((FILES.parent / "not_done.toml").read_text("utf-8"))
@@ -62,12 +63,26 @@ def without_dots(said: str) -> str:
 
 
 CORES = [({without_dots(core) for core in words["core"]}, {without_dots(word) for word in words["around"]}) for words in NO_CALLS.values()]
+JOINS = {without_dots(word) for words in NO_CALLS.values() for word in words["joins"]}
+MINE = {without_dots(word) for word in ME}
 
 
 def asks_for_no_calls(said: str) -> bool:
     """The whole answer has to say it. "Do not call the supplier" is something else."""
     words = without_dots(said).split()
     return any(" ".join(word for word in words if word not in around) in cores for cores, around in CORES)
+
+
+def ends_with_no_calls(said: str) -> bool:
+    """Such as "the cement has not come, and do not call me again". What somebody else said counts for nobody."""
+    if set(plain_words(said)) & SOMEBODY_ELSE:
+        return False
+    for part in re.split(r"[,;।.!?\n]+", said):
+        words = without_dots(part).split()
+        after = max((at + 1 for at, word in enumerate(words) if word in JOINS), default=0)
+        if any(asks_for_no_calls(" ".join(one)) and any(word in MINE for word in one) for one in (words, words[after:])):
+            return True
+    return False
 
 
 def known(said: str) -> dict | None:
@@ -79,7 +94,7 @@ def known(said: str) -> dict | None:
 
 def is_no_calls(said: str) -> bool:
     one = known(said)
-    return one is not None and one["is"] == "no_calls"
+    return one["is"] == "no_calls" if one else ends_with_no_calls(said)
 
 
 def english_of(said: str) -> str:

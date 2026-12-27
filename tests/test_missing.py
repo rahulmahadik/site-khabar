@@ -1,6 +1,7 @@
 """Material that has not come: what plain code hears, what the agent offers, and how it ends on The Khabar."""
 
 import re
+from datetime import timedelta
 from html import unescape
 
 import pytest
@@ -81,7 +82,6 @@ PIPE = {"material": "Pipe", "name_said": "पाइप", "quantity": 0, "unit": 
         ({"state": {"stuck": 0.9}, "material": 0.46, "why": 0.94}, [{"items": [PIPE]}], set()),
         ({"state": {"stuck": 0.56, "not_started": 0.4}, "material": 0.46, "why": 0.94}, [{"items": [PIPE | {"material": "", "name_said": ""}]}], set()),
         ({"state": {"not_started": 0.9}, "material": 0.9}, [{"items": []}], set()),
-        ({"state": {"done": 0.95}}, [{"items": []}], set()),
         ({}, [], {"decide", "extract"}),
     ],
 )
@@ -109,6 +109,95 @@ def test_only_what_was_said_is_offered(work, sarvam, said, named, offered):  # n
     sarvam.records = [{"items": [PIPE | {"material": item, "name_said": word} for item, word in named]}]
     line = round_words.line("hi-IN", "offer_material", what=offered) if offered else round_words.line("hi-IN", "offer_missing")
     assert work.says(said, state={"stuck": 0.9}, material=0.9, why=0.9) == ("ask", line)
+
+
+def test_it_is_never_done_while_something_has_not_come(work):  # noqa: F811
+    work.is_asked()
+    assert work.says(OWNERS, state={"done": 0.95}) == ("ask", round_words.line("hi-IN", "again"))
+    assert work.line().done_at is None
+
+
+# What the model said about these words, as measured.
+OTHER_PEOPLES_PIPE = "प्लंबर वालों का पाइप नहीं आया, हमारा काम तो चल रहा है"
+NOISE, FITTED = "पाइप से आवाज़ आ रही है, बाकी आधा काम हो गया", "पाइप नहीं आया था, अब लग गया, आधा काम हो गया"
+TILES_DONE = "The tiles are coming out nice, all finished sir"
+
+
+@pytest.mark.parametrize(
+    ("said", "script"),
+    [
+        (OTHER_PEOPLES_PIPE, {"state": {"half": 0.78, "stuck": 0.12}, "material": 0.39, "why": 0.91}), (NOISE, {"state": {"half": 0.95}, "material": 0.07, "why": 0.61}),
+        (FITTED, {"state": {"half": 0.95}, "material": 0.1}), (TILES_DONE, {"state": {"done": 0.95}, "material": 0.05}),
+        ("कल पाइप नहीं था, आज मिल गया, काम चालू है", {"state": {"half": 0.83}, "material": 0.09, "why": 0.62}),
+        ("The electricians are waiting for their cable, we are fine", {"state": {"unclear": 0.64}, "material": 0.03, "why": 0.92}),
+    ],
+)
+@pytest.mark.parametrize("has_model", [True, False])
+def test_no_offer_where_the_work_goes_on(work, sarvam, said, script, has_model):  # noqa: F811
+    work.is_asked()
+    sarvam.fail_on = set() if has_model else {"decide", "extract"}
+    work.says(said, **script)
+    assert not work.call().offer and work.call().state != "stuck" and "extract" not in sarvam.calls
+
+
+@pytest.mark.parametrize(
+    ("said", "found", "item", "spoken"),
+    [
+        ("पाइप आ गया पर सीमेंट कम पड़ गया", [("Cement", "सीमेंट"), ("Pipe", "पाइप")], "Cement", "सीमेंट"),
+        ("bhaiya sariya khatam ho gaya, kal tak ruk jao", [("Steel bars", "सळई")], "Steel bars", "sariya"),
+        ("store mein nahi mila woh elbow, isliye ruka hua hai", [("Elbow", "स्टोर में नहीं मिला वह elbow")], "Elbow", "elbow"),
+        ("Half finished, waiting for the switch boxes", [("Switch boxes", "switch boxes")], "Switch boxes", "switch boxes"),
+        ("आधा हो गया, बाकी के लिए वायर कम पड़ गया", [("", "")], "Wire", "वायर"),
+    ],
+)
+def test_the_missing_thing_keeps_its_name(work, sarvam, said, found, item, spoken):  # noqa: F811
+    work.is_asked()
+    sarvam.records = [{"items": [PIPE | {"material": one, "name_said": name, "summary": said} for one, name in found]}]
+    assert work.says(said, state={"stuck": 0.9}, material=0.96, why=0.94) == ("ask", round_words.line("hi-IN", "offer_material", what=spoken))
+    work.says("हाँ")
+    assert [report.item for report in requests_of(work)] == [item]
+
+
+STOP = {
+    "hi-IN": "सीमेंट नहीं आया, और अब मुझे फोन मत करना", "en-IN": "The cement is not here, so please don't call me again", "bn-IN": "সিমেন্ট আসেনি, আমাকে আর ফোন করবেন না",
+    "mr-IN": "सिमेंट आलं नाही आणि मला फोन करू नका", "gu-IN": "સિમેન્ટ આવ્યો નથી, મને ફોન ના કરતા", "pa-IN": "ਸੀਮਿੰਟ ਨਹੀਂ ਆਇਆ, ਮੈਨੂੰ ਫ਼ੋਨ ਨਾ ਕਰੋ",
+    "ta-IN": "சிமெண்ட் வரல, எனக்கு போன் பண்ணாதீங்க", "te-IN": "సిమెంట్ రాలేదు, నాకు ఫోన్ చేయవద్దు", "kn-IN": "ಸಿಮೆಂಟ್ ಬಂದಿಲ್ಲ, ನನಗೆ ಫೋನ್ ಮಾಡಬೇಡಿ",
+    "ml-IN": "സിമന്റ് വന്നില്ല, എന്നെ വിളിക്കരുത്", "od-IN": "ସିମେଣ୍ଟ ଆସିନି, ମୋତେ ଫୋନ କରନ୍ତୁ ନାହିଁ",
+}
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_do_not_call_me_as_a_part_of_a_sentence_without_a_model(work, sarvam, db, language):  # noqa: F811
+    db.get(Worker, work.asha).language = language
+    db.commit()
+    work.is_asked()
+    sarvam.fail_on = {"decide", "extract"}
+    assert work.says(STOP[language]) == ("done", last("no_calls", language))
+    assert db.get(Worker, work.asha, populate_existing=True).no_calls and work.call().state == "stuck" and requests_of(work) == []
+
+
+@pytest.mark.parametrize("said", ["सीमेंट नहीं आया, सप्लायर को फोन मत करना", "उसने बोला, मुझे फोन मत करो", "The pipe has not come, do not call the supplier", "मुझे फोन करो, सीमेंट नहीं आया"])
+def test_other_words_about_calls_beside_the_work(said):
+    assert not round_words.is_no_calls(said)
+
+
+@pytest.mark.parametrize(("said", "is_yes"), [("हाँ पूछ लो", True), ("haan ji bol do", True), ("Yes, ask him", True), ("हाँ नहीं चाहिए", False), ("पूछ लो?", False), ("हाँ, पाइप आ गया", False)])
+def test_a_yes_with_go_ahead_without_a_model(sarvam, said, is_yes):
+    sarvam.fail_on = {"decide"}
+    assert task_call.says_yes(sarvam, said) is is_yes
+
+
+@pytest.mark.parametrize(
+    ("item", "status", "days", "is_offered"),
+    [("Pipe elbow", "open", 0, True), ("PVC pipes", "open", 9, False), ("Pipe", "approved", 1, False), ("Pipe", "approved", 5, True), ("Pipe", "refused", 1, True)],
+)
+def test_what_is_on_its_way_is_not_asked_again(work, sarvam, db, item, status, days, is_offered):  # noqa: F811
+    decided = on_day(16) - timedelta(days=days) if status != "open" else None
+    db.add(Report(draft_id="d1", said="x", worker_id=work.asha, topic="material", item=item, status=status, source="phone", summary="x", routed_to="manager", decided_at=decided))
+    db.commit()
+    work.is_asked()
+    sarvam.records = [{"items": [PIPE]}]
+    assert (work.says(OWNERS, state={"stuck": 0.9}, material=0.97)[0] == "ask") is is_offered
 
 
 def test_a_broken_mixer_is_no_missing_material(work):  # noqa: F811
@@ -152,14 +241,14 @@ def test_a_danger_goes_before_the_pipe(work):  # noqa: F811
 
 def test_do_not_call_me_beside_the_pipe(work):  # noqa: F811
     work.is_asked()
-    assert work.says(f"{OWNERS}, मुझे फ़ोन मत करना", no_calls=0.9)[1] == last("no_calls")
+    assert work.says(f"{OWNERS}, मुझे फ़ोन मत करना", material=0.97, no_calls=0.9)[1] == last("no_calls")
     assert work.call().state == "stuck" and requests_of(work) == []
 
 
 @pytest.mark.parametrize("said", ["दूसरी टीम का पाइप नहीं आया", "the other team's pipe has not come"])
 def test_what_others_wait_for_is_not_offered(work, said):  # noqa: F811
     work.is_asked()
-    assert work.says(said, state={"stuck": 0.9}, material=0.7, why=0.9) == ("done", last("stuck"))
+    assert work.says(said, state={"stuck": 0.85}, material=0.05, why=0.88) == ("done", last("stuck"))
 
 
 # On the pages of the demo
