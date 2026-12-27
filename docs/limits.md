@@ -26,5 +26,6 @@ It is not an emergency service. In an emergency call 112.
 - Emergency calls, calls back to workers and calls to the manager. They were tested with stand-ins.
 - PINs on the phone line. They are built, not connected.
 - The message that closes a phone call, fetching missed calls, copying a real person's voice, and Safari.
+- Asking about the site in Sarvam Cowork. The connection is tested with the official MCP client, not inside a Cowork workspace.
 - English with the real models. It has the same lines and tests.
 - Native speakers have not checked the spoken words or the Hindi console.

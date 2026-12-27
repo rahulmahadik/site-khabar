@@ -1,6 +1,8 @@
 # A helper for questions, in Sarvam Cowork
 
-The manager can ask about the site in a Sarvam Cowork chat, in their own language: "How many people came today? What is still waiting for me?" The agent, **Site Khabar Helper**, reads the answer from the app. It also answers how-to questions from the guides.
+You can connect Site Khabar to Sarvam Cowork. Then the manager can ask in a Cowork chat, in their own language: "How many people came today? What is still waiting for me?" The agent, **Site Khabar Helper**, reads the answer from the app. It also answers how-to questions from the guides.
+
+**How far it is:** the connection is built and tested with the official MCP client. It was not connected to a Cowork workspace yet. The agent that answers from the guides was tried by hand in Cowork.
 
 ## How it works
 
@@ -15,6 +17,7 @@ The manager can ask about the site in a Sarvam Cowork chat, in their own languag
 | `open_requests` | What workers asked for and nobody has answered |
 | `open_dangers` | Danger reports that nobody has marked as handled |
 | `stock_and_suppliers` | What is left, what is low, and what suppliers offered |
+| `sales_enquiries` | How many asked for a flat, booked visits, and what partners and advertisements brought. No buyer is named |
 
 ## What it cannot do
 
@@ -40,4 +43,4 @@ To stop it, empty `COWORK_KEY` and start the app again.
 
 - The endpoint: with the official MCP client, and with tests for a missing key, a wrong key, too many questions and private data.
 - The agent with the guides, by hand in Cowork, one time each: how to add a worker, in Hindi (right), how to pay wages by UPI (it said that the guides do not cover it), and a man who fell and is bleeding (only the emergency lines).
-- Not yet: the connector inside a Cowork workspace.
+- Not yet: the connection inside a Cowork workspace, so a button there can have another name than here.

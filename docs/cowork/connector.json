@@ -6,5 +6,5 @@
   "sign_in": "shared key",
   "header": "Authorization: Bearer YOUR-COWORK_KEY",
   "share_with": "only me",
-  "tools": ["today_on_site", "open_requests", "open_dangers", "stock_and_suppliers"]
+  "tools": ["today_on_site", "open_requests", "open_dangers", "stock_and_suppliers", "sales_enquiries"]
 }

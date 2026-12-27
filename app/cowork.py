@@ -13,12 +13,14 @@ from fastapi.responses import JSONResponse, Response
 from sqlmodel import Session, func, select
 from starlette.concurrency import run_in_threadpool
 
-from app import alarms, rules, sites, stock, suppliers
+from app import adverts, alarms, partners, rules, sites, stock, suppliers
 from app.audit import note
 from app.auth import matches
 from app.deps import Config, Credentials, Now
 from app.languages import ENGLISH
-from app.models import Alert, Attendance, PlanLine, Report, Supplier, SupplyAsk, Translation, Worker
+from app.models import Alert, Attendance, Enquiry, PlanLine, Report, Supplier, SupplyAsk, Translation, Worker
+from app.sales import STATUS, clock
+from app.sales_talk import flat
 from app.supplier_talk import STEPS, ask_text
 from app.topics import LABELS, NEED_ANSWER
 
@@ -152,7 +154,26 @@ def offers(session: Session, ask: SupplyAsk) -> list[dict]:
     return found
 
 
-TOOLS = {tool.__name__: tool for tool in (today_on_site, open_requests, open_dangers, stock_and_suppliers)}
+def sales_enquiries(session: Session, now: datetime) -> dict:
+    """How many people asked for a flat, which visits are booked, and what partners and advertisements brought. No buyer is named."""
+    every, today = session.exec(select(Enquiry).order_by(Enquiry.visit_on, Enquiry.visit_at)).all(), rules.site_day(now)
+    booked = [one for one in every if one.status == "visit"]
+    return {
+        "enquiries": {STATUS[status][0]: sum(one.status == status for one in every) for status in STATUS},
+        "questions_to_answer": sum(len(one.questions) for one in every if one.status == "new"),
+        "visits": [
+            {"day": one.visit_on.isoformat(), "time": clock(one.visit_at), "flat": flat(one.bedrooms) if one.bedrooms else "not said", "over": one.visit_on < today}
+            for one in booked[:MOST]
+        ],
+        "partners": [{key: one[key] for key in ("buyers", "visits", "bookings")} | {"name": without_numbers(one["it"].name, PHONE_NUMBER)} for one in partners.all_partners(session)[:MOST]],
+        "advertisements": [
+            {"name": without_numbers(one["it"].name, PHONE_NUMBER), "enquiries": one["enquiries"], "visits": one["visits"], "cost_of_one_enquiry": rules.money(one["each"]) if one["each"] is not None else "none yet"}
+            for one in adverts.all_campaigns(session)[:MOST]
+        ],
+    }
+
+
+TOOLS = {tool.__name__: tool for tool in (today_on_site, open_requests, open_dangers, stock_and_suppliers, sales_enquiries)}
 
 
 # How Cowork asks

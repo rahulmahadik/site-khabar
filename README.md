@@ -89,7 +89,7 @@ No sign-up and no microphone needed. [Open the live demo][demo]
 | Document AI | Reads the photo of a delivery note |
 | Content Studio | Speaks in the manager's own voice, beta |
 | Token Factory | Steps in when Sarvam 105B fails |
-| Cowork | Answers the manager's questions about the site and from the guides |
+| Cowork | Answers questions from the guides, and about the site once you connect it |
 
 [Why each one, and where it is in the code](docs/sarvam.md)
 

@@ -8,7 +8,7 @@ from sqlmodel import select
 
 from app import cowork
 from app.languages import ENGLISH
-from app.models import Alert, Change, Report, StockItem, Supplier, SupplierCall, SupplyAsk, Translation, Worker
+from app.models import Alert, Change, Enquiry, Partner, Report, StockItem, Supplier, SupplierCall, SupplyAsk, Translation, Worker
 from tests.conftest import FRIDAY, SECRET
 
 KEY = "cowork-key-for-the-tests-" + "x" * 20
@@ -102,7 +102,7 @@ def test_a_notice_gets_no_answer(ask):
 
 def test_every_tool_only_reads(ask):
     tools = ask().json()["result"]["tools"]
-    assert [tool["name"] for tool in tools] == ["today_on_site", "open_requests", "open_dangers", "stock_and_suppliers"]
+    assert [tool["name"] for tool in tools] == ["today_on_site", "open_requests", "open_dangers", "stock_and_suppliers", "sales_enquiries"]
     assert all(tool["annotations"]["readOnlyHint"] and tool["description"] for tool in tools)
 
 
@@ -186,6 +186,19 @@ def test_stock_and_offers(told, db):
     offer = found["asked_suppliers"][0]["offers"][0]
     assert (offer["supplier"], offer["answer"], offer["together"]) == ("Sample Traders", "Answered", "₹8,500")
     assert shop.phone not in str(found) and "secret words" not in str(found)
+
+
+def test_sales_without_the_buyers(told, db):
+    db.add(Partner(site_id=1, name="Example Homes", phone="+910000100110", language="hi-IN", commission=200))
+    db.flush()
+    given = {"site_id": 1, "phone": "+910000100297", "language": "hi-IN", "name": "Meena Rao", "partner_id": 1, "area": "Secret Lane", "bedrooms": 2}
+    db.add(Enquiry(**given, status="visit", visit_on=FRIDAY.date(), visit_at=690, questions=["secret words"]))
+    db.commit()
+    found = told("sales_enquiries")
+    assert found["enquiries"]["Visit booked"] == 1 and found["partners"][0] | {"visits": 0} == {"buyers": 1, "visits": 0, "bookings": 0, "name": "Example Homes"}
+    assert found["visits"][0] == {"day": "2026-12-25", "time": "11:30", "flat": "2 BHK", "over": False}
+    for private in ("Meena", "0000100", "Secret", "secret"):
+        assert private not in str(found)
 
 
 def test_no_name_phone_or_wage_of_anyone(ask, db):
