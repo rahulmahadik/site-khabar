@@ -545,7 +545,7 @@ class Weeks:
         call, _greeting = start_call(session, worker.phone, began)
         call.source = "phone"
         for number, key in enumerate(keys):
-            take_turn(session, line, call, f"{call.id}-{number}", [], began, SAYINGS[key]["words"][worker.language])
+            take_turn(session, line, call, f"{call.id}-{number}", [], began, SAYINGS[key]["words"][worker.language], demo=True)
         ended = began + lasts
         for number in range(len(keys)):
             session.get(Turn, f"{call.id}-{number}").started_at = began + timedelta(seconds=12 + 13 * number)

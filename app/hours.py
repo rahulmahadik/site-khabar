@@ -20,6 +20,8 @@ SLACK = 10
 LONG_ENOUGH_FOR_A_BREAK = 5 * 60
 # Two at night is as near to eight as two in the afternoon. A time in the night, this far from the usual one, is asked about.
 END_OF_NIGHT, FAR_FROM_USUAL = 5 * 60, 3 * 60
+# Until then a worker who is still awake speaks of the day before.
+NEW_DAY, BEFORE_WORK = 4 * 60, 2 * 60
 SPOKEN = re.compile(r"(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)?")
 
 FROM_A_FORM = r"^(([01]\d|2[0-3]):[0-5]\d)?$"
@@ -55,6 +57,16 @@ def shift_day(site: Site | None, now: datetime) -> date:
     if hours and hours[1] >= DAY and minutes_into(today, now) < (hours[1] - DAY + hours[0]) // 2:
         return today - timedelta(days=1)
     return today
+
+
+def told_day(site: Site | None, now: datetime) -> date:
+    """The day a worker means with "today". At twenty past midnight it is the one that has just ended, on any site. If
+    work begins early, the new day begins well before it."""
+    today, hours = now.date(), site_hours(site)
+    if hours and hours[1] >= DAY:
+        return shift_day(site, now)
+    new_day = min(NEW_DAY, hours[0] - BEFORE_WORK) if hours else NEW_DAY
+    return today - timedelta(days=1) if minutes_into(today, now) < new_day else today
 
 
 def on_the_clock(hour: int, part: str) -> list[int]:

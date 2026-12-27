@@ -107,7 +107,7 @@ ago = 28
 decided = 27
 status = "closed"
 topic = "wages"
-said = "पिछले हफ़्ते का दो घंटे का ओवरटाइम नहीं जुड़ा"
+said = "पिछले हफ़्ते का दो घंटे ओवरटाइम नहीं जुड़ा"
 english = "My two hours of overtime from last week were not added"
 [[issue]]
 worker = 6
@@ -195,7 +195,7 @@ status = "open"
 topic = "wages"
 said = "My one hour of overtime from last week was not added"
 english = "My one hour of overtime from last week was not added"
-hindi = "पिछले हफ़्ते का एक घंटे का ओवरटाइम नहीं जुड़ा"
+hindi = "पिछले हफ़्ते का एक घंटा ओवरटाइम नहीं जुड़ा"
 
 # How a danger can end when it does not stay an alarm.
 [[danger]]

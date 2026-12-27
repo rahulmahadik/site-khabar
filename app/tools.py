@@ -552,7 +552,9 @@ def note(
             return answer("ask", conversation.say("ask_other_id"))
         about = other.id if other.id != call.worker_id else None
     elif isinstance(body, TopicBody):
-        about = call.speaks_for
+        whose = conversation.whose(f"{getattr(body, 'words', '')} {getattr(body, 'summary', '')}")
+        # The phone agent says itself when it is for the other one, so nothing is asked here.
+        about = call.speaks_for if whose == "ask" else whose
 
     details = body.model_dump(exclude={*TopicBody.model_fields, "words"}) | {"about": about}
     question = body.question()
@@ -740,7 +742,8 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
         call.roll_call = None
     turn = Turn(id=draft_id_for(call, "danger", {"said": said}), call_id=call.id, said=said)
     conversation = Conversation(session, sarvam, call, turn, now)
-    call.speaks_for = spoken_for(session, call, body)
+    # Only this danger is told for them. What comes after it is the caller's own again.
+    before, call.speaks_for = call.speaks_for, spoken_for(session, call, body)
     with within(COMPARE_WITHIN):
         told = conversation.told_before(said) or conversation.was_told(turn.id)
     hurt = body.hurt or names_a_danger(f"{body.summary} {body.summary_en}")
@@ -748,6 +751,7 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
         conversation.add_to_danger(said, hurt)
     elif not told:
         conversation.alert(hurt=hurt)
+    call.speaks_for = before
     say = open_question(call) if told and call.danger else conversation.danger_heard()
     call.last_line, call.last_at = say, utc_now()
     session.add(call)

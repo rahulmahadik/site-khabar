@@ -7,11 +7,12 @@ from sqlmodel import Session, select
 
 from app import alarms, records
 from app import parts as parts_of
-from app.languages import names_a_danger
+from app.languages import ENGLISH, names_a_danger
 from app.models import Alert
+from app.own_records import as_sentence
 from app.repeats import same_problem
 from app.sarvam import SarvamUnavailable
-from app.site_words import plain_no, plain_yes
+from app.site_words import IN_AN_ANSWER, plain_no, plain_words, plain_yes, to_you
 
 SURE = 0.8
 LIKELY = 0.6
@@ -21,6 +22,8 @@ SURELY_NOT = 0.2
 # Something added for nothing does no harm. Something left out could.
 TELLS_MORE = 0.3
 TRIES = 2
+# "The food is bad" has two, without the small words.
+WORDS_OF_ITS_OWN = 2
 # In an answer about a danger these are the answer or the danger itself, and nothing beside it.
 ABOUT_THE_DANGER = ("safety", "wish", "help", "work_update", "cancel", "correction")
 
@@ -82,6 +85,9 @@ class DangerTalk:
     """The part of a conversation that asks about a danger. The talk stands still behind the question, and goes on from
     the same place after the answer."""
 
+    # The words of the danger that was just answered.
+    asked_about = ""
+
     def danger_heard(self) -> str:
         """What is said right after a danger: the question, or advice for a caller who is not an approved worker."""
         if self.call.danger:
@@ -90,7 +96,7 @@ class DangerTalk:
         return self.say("hurt_to_check" if alert and alert.hurt else "danger_to_check")
 
     def alert(self, words: str = "", hurt: bool = False) -> None:
-        words = words or self.turn.said
+        words = as_sentence(words or self.turn.said)
         alert = records.raise_alert(
             self.session, self.turn.id, self.call.id, self.call.phone, self.phone_owner_id, words, self.call.speaks_for, hurt
         )
@@ -112,7 +118,7 @@ class DangerTalk:
         if not self.turn.alerted:
             self.alert(hurt=sounds_hurt(self.heard, self.turn.said))
         alert = self.session.exec(select(Alert).where(Alert.turn_id == self.turn.id)).one()
-        alert.said = ", ".join(new)
+        alert.said = as_sentence(", ".join(new))
         self.session.add(alert)
         if self.call.danger:
             self.call.danger = self.call.danger | {"said": alert.said}
@@ -121,6 +127,7 @@ class DangerTalk:
         """The danger is in the question, so the worker hears whether it was understood."""
         danger = self.call.danger
         said = shorten(danger["said"], 200, placeholder="").strip(" .।,?")
+        said = as_sentence(to_you(said)) if self.call.language == ENGLISH else said
         again = danger["tries"] > 0
         text = self.say("ask_danger_again" if again else "ask_danger", said=said)
         if danger["hurt"] and not again:
@@ -165,6 +172,10 @@ class DangerTalk:
             return self.send_alert()
         if answers["answer"]["no"] >= SURE:
             return self.take_alert_back()
+        if self.beside and self.call.danger["tries"] + 1 < TRIES:
+            # "I need a helmet too" is no answer. It stays in line until there is one.
+            self.asked_about = self.call.danger["said"]
+            self.hear_beside_the_danger(self.call.danger["hurt"])
         return self.no_clear_answer()
 
     def add_to_danger(self, words: str, hurt: bool) -> None:
@@ -199,7 +210,7 @@ class DangerTalk:
     def after_danger(self, line: str) -> str:
         # Someone can say only with the answer that a person is hurt.
         call_112 = "" if line == "danger_taken_back" else self.say_112()
-        hurt, self.call.danger = self.call.danger["hurt"], None
+        hurt, self.asked_about, self.call.danger = self.call.danger["hurt"], self.call.danger["said"], None
         # The answer is written before a model is asked about the rest of the sentence.
         self.session.add(self.call)
         self.session.commit()
@@ -210,10 +221,22 @@ class DangerTalk:
     def hear_beside_the_danger(self, hurt: bool) -> None:
         """'Yes, send it, and I also need a helmet.' The helmet waits until the alert is out. A car for somebody who is hurt
         is no ride to work."""
+        answers, known = self.beside, (*ABOUT_THE_DANGER, "transport") if hurt else ABOUT_THE_DANGER
+        if max(answers["wish"], answers["trouble"], answers["wronged"]) >= SURE:
+            # "Tell the manager" sounds like a wish too, so only one with words of its own is taken.
+            answers, known = answers | {"wish": 1.0}, [topic for topic in known if topic != "wish"]
+        before = len(self.call.waiting)
         with suppress(SarvamUnavailable):
-            self.take_beside(self.beside, (*ABOUT_THE_DANGER, "transport") if hurt else ABOUT_THE_DANGER)
+            self.take_beside(answers, known)
+        new = [item for item in self.call.waiting[before:] if item["topic"] != "wish" or self.is_beside_the_danger(item["said"])]
+        self.call.waiting = [*self.call.waiting[:before], *new]
         self.session.add(self.call)
         self.session.commit()
+
+    def is_beside_the_danger(self, words: str) -> bool:
+        """Whether a part of the answer tells something else than the danger, a yes or a no."""
+        said, told = set(plain_words(words)), set(plain_words(self.asked_about))
+        return said < set(plain_words(self.turn.said)) and len(said - told - IN_AN_ANSWER) >= WORDS_OF_ITS_OWN
 
     def told_before(self, words: str) -> bool:
         """The phone agent can pass on one danger twice, with two tools. The console then keeps one report."""

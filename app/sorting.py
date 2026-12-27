@@ -6,7 +6,17 @@ from app import identity
 from app import parts as parts_of
 from app.models import new_id
 from app.noting import LIKELY, SURE
-from app.site_words import A_SENTENCE, is_only_a_number, only_a_filler, plain_no, plain_yes, refuses, starts_with_no, takes_back
+from app.site_words import (
+    A_SENTENCE,
+    is_about_me,
+    is_only_a_number,
+    only_a_filler,
+    plain_no,
+    plain_yes,
+    refuses,
+    starts_with_no,
+    takes_back,
+)
 from app.spoken_numbers import digit_runs, spoken_id
 from app.topics import IN_WORDS, TOPICS
 from app.who_is_talking import CANCEL_QUESTION
@@ -309,12 +319,15 @@ class Sorting:
             rest.append(parts_of.PartShape(words=self.turn.said, topic="wish", for_other=False))
             heard, unclear = [*heard, "wish"], []
         new = [{"topic": part.topic, "said": part.words, "danger": False, "about": None} for part in [*rest, *unclear]]
+        # "His day, and I need an advance": the coworker's is the part that does not say "I".
+        one_is_theirs = for_other and not all(is_about_me(part.words) for part in rest)
         for item, part in zip(new, rest, strict=False):
-            if part.topic != "cancel" and (part.for_other or for_other or self.call.speaks_for):
-                item["about"] = self.call.speaks_for or "ask"
+            if part.topic not in ("cancel", "help"):
+                is_theirs = part.for_other or (for_other and not (one_is_theirs and is_about_me(part.words)))
+                item["about"] = self.whose(part.words, is_theirs)
         # A new list each time, because the database does not see a change inside the old one.
         self.call.waiting = [*self.call.waiting, *new, *stories]
-        if any(item["about"] == "ask" for item in new):
+        if any(item["about"] == "ask" for item in new) and not self.call.speaks_for:
             self.is_told_whose([self.turn.said])
         return heard
 

@@ -2,6 +2,7 @@ import pytest
 
 from app.languages import LANGUAGES
 from app.models import Alert, Attendance, Report
+from app.own_records import as_sentence
 from app.parts import NOT_CLEAR, SMALL_TALK, PartShape, PartsShape, split, without_repeats
 from app.sarvam import SarvamUnavailable
 from tests.test_worker_line import ADVANCE, HALF, TOOLS, rows
@@ -51,6 +52,7 @@ def test_two_things_at_once_in_every_language(call, db, sarvam, language):
     phone = call()
     parts = [("attendance", half_day), ("safety", ladder)]
     phone.speak(f"{half_day}, {ladder}", parts=parts, language=language, **SAFETY_AND_WORK)
+    ladder = as_sentence(ladder)
     assert [alert.said for alert in rows(db, Alert)] == [ladder]
     phone.yes(HALF, language=language)
     assert sarvam.said_to_extract == half_day

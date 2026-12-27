@@ -14,9 +14,12 @@ from app.languages import names_a_danger, supported
 from app.models import Alert, Turn, Worker
 from app.notices import news_for
 from app.noting import LIKELY, MAX_MISSES, SURE, UNCLEAR_TWICE, id_after, in_own_words
-from app.site_words import nothing_more
+from app.site_words import is_about_another, is_about_me, nothing_more, only_a_filler, plain_no, plain_yes
 from app.spoken_numbers import digit_runs, one_by_one, spoken_id
 from app.topics import IN_WORDS, TOPICS, IdentityShape, instructions
+
+# "For Suresh Kumar" and no longer.
+A_NAME = 4
 
 CANCEL_QUESTION = {
     "type": "noul",
@@ -184,8 +187,34 @@ class WhoIsTalking:
             ]
         return other is not None
 
-    def find_whose(self, said: list[str]) -> str:
-        return self.go_through() if self.is_told_whose(said) else self.ask_whose(said)
+    def whose(self, words: str, is_theirs: bool = False) -> int | str | None:
+        """Whose report it is. Beside a coworker the words decide: "I" and "my" are the caller, "him" is the coworker.
+        What does not tell it is asked about."""
+        other = self.call.speaks_for
+        if not other:
+            return "ask" if is_theirs else None
+        if is_about_another(words) or (is_theirs and not is_about_me(words)):
+            return other
+        told = any(note["about"] == other for note in (*self.call.noted, *self.call.waiting))
+        if is_about_me(words):
+            return "ask" if is_theirs or not told else None
+        # Right after "tell me for ID 1002" it is theirs. Later it can be for either of the two.
+        return "ask" if told else other
+
+    def is_told_which(self, answers: dict) -> bool:
+        """The answer to "is this for you or for Suresh?". A short one that is not about themselves names the other."""
+        said = self.turn.said
+        says_nothing = plain_yes(said) or plain_no(said) or only_a_filler(said) or self.turn_is(answers)
+        is_answer = len(said.split()) <= A_NAME and not says_nothing
+        if not (is_about_me(said) or is_about_another(said) or is_answer):
+            return False
+        about = None if is_about_me(said) else self.call.speaks_for
+        self.call.waiting = [item | {"about": about} if item["about"] == "ask" else item for item in self.call.waiting]
+        return True
+
+    def find_whose(self, said: list[str], answers: dict) -> str:
+        known = self.is_told_which(answers) if self.call.speaks_for else self.is_told_whose(said)
+        return self.go_through() if known else self.ask_whose(said)
 
     def ask_whose(self, said: list[str]) -> str:
         self.call.misses += 1
@@ -197,7 +226,8 @@ class WhoIsTalking:
             return self.go_through()
         self.start_draft("whose", said)
         self.call.state = "whose"
-        return self.tell(self.ask_for("ask_other_id"))
+        other = self.session.get(Worker, self.call.speaks_for) if self.call.speaks_for else None
+        return self.tell(self.ask_in_words(self.say("ask_which", name=other.name) if other else self.say("ask_other_id")))
 
     def hear_whose(self) -> str:
         answers = self.ask({**self.topic_questions(), "cancel": CANCEL_QUESTION}, self.call.draft["read_back"])
@@ -214,7 +244,7 @@ class WhoIsTalking:
         if all(item["about"] != "ask" for item in self.call.waiting):
             self.clear()
             return self.go_through()
-        return "" if self.call.danger else self.find_whose([*self.call.draft["said"], self.turn.said])
+        return "" if self.call.danger else self.find_whose([*self.call.draft["said"], self.turn.said], answers)
 
     def take_beside(self, answers: dict, known: tuple, asked: dict | None = None) -> None:
         """Puts in line what was told in the same breath as an answer, if it is surely something else."""

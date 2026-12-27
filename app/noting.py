@@ -11,7 +11,7 @@ from sqlmodel import Session, and_, or_, select
 
 from app import alarms, records, rules, visits
 from app import parts as parts_of
-from app.languages import say_date, say_overtime, ways
+from app.languages import ENGLISH, say_date, say_overtime, ways
 from app.models import Call, Report, Review, Turn, Worker, utc_now
 from app.own_records import as_record
 from app.repeats import same_problem
@@ -19,6 +19,7 @@ from app.sarvam import SarvamUnavailable
 from app.site_words import (
     A_SENTENCE,
     count_said,
+    inside_a_sentence,
     is_only_a_number,
     item_named,
     means_everything,
@@ -30,6 +31,7 @@ from app.site_words import (
     refuses,
     starts_with_no,
     takes_back,
+    to_you,
 )
 from app.spoken_numbers import one_by_one
 from app.topics import (
@@ -309,6 +311,8 @@ class Notes:
             text = shorten(fields["summary"], 120, placeholder="").strip(" .।,")
             if fields.get("finished_plan_id"):
                 text = f"{text}; {self.say('task_done')}"
+        if topic in IN_WORDS and self.call.language == ENGLISH:
+            text = inside_a_sentence(to_you(text))
         if (fields.get("replaces") or (topic == "attendance" and fields.get("old"))) and topic not in ("cancel", "correction"):
             old = records.target(self.session, self.person(item), topic, fields)
             text = self.say("in_place_of", old=self.aloud(old), new=text) if old else text

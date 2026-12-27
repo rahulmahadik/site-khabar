@@ -747,3 +747,12 @@ def test_the_roll_call_is_shown_person_by_person_and_starts_nothing(client, rame
 @pytest.mark.parametrize("code", AS_A_MAN)
 def test_the_app_speaks_as_the_same_woman(code):
     assert [line for line in app_words.every_word()[code].values() if isinstance(line, str) and re.search(AS_A_MAN[code], line)] == []
+
+
+@pytest.mark.parametrize("demo", [False, True])
+def test_just_after_midnight_the_app_shows_the_day_that_the_voice_means(ramesh, client, demo):
+    client.app.dependency_overrides[site_now], client.app.state.demo = lambda: FRIDAY.replace(hour=0, minute=20), demo
+    ramesh.begin()
+    leaving = {"day": "today", "came": "", "came_part": "not_said", "left": "now", "left_part": "not_said"}
+    [day, times] = ramesh.say("आज पूरा दिन, अभी निकल रहा हूँ", FULL_DAY, leaving, attendance=0.95, times=0.95)["noted"]
+    assert day["text"] == ("आज पूरा दिन" if demo else "24 दिसंबर: पूरा दिन") and "दिसंबर" not in times["text"]

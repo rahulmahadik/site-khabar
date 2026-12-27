@@ -146,7 +146,8 @@ class OwnQuestions:
             balance=rules.rupees(wages["balance_paise"]),
             pay_day=self.pay_day(),
         )
-        self.answers.append(text.strip())
+        # Only English says "1 day" and "2 days".
+        self.answers.append(text.strip().replace(" 1 days ", " 1 day "))
 
     def own_sum(self, numbers: dict) -> dict:
         """Only what the caller said, and one sum that plain code does with it."""

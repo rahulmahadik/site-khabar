@@ -191,9 +191,9 @@ def noted_facts(note: dict) -> dict:
     return facts(as_record(note)) if note["topic"] in ("attendance", "advance", "leave") else {}
 
 
-def standing(session: Session, call: Call, now: datetime) -> dict:
+def standing(session: Session, call: Call, now: datetime, demo: bool = False) -> dict:
     """The call as the screen shows it, in the worker's own language."""
-    talk = Conversation(session, None, call, Turn(id="", call_id=call.id), now)
+    talk = Conversation(session, None, call, Turn(id="", call_id=call.id), now, demo=demo)
     notes = [] if call.state == "ended" else [{"topic": note["topic"], "text": talk.phrase(note)} | noted_facts(note) for note in call.noted]
     return {
         "call_id": call.id, "line": last_line(session, call)[0], "language": call.language, "ended": call.state == "ended", "question": question_of(call),
@@ -233,6 +233,7 @@ def speak(
     audio: Annotated[list[UploadFile], File()] = (),
 ) -> dict:
     """A recording, typed words, or a press on yes or no. Sent again with the same turn_id, it is not taken twice."""
+    demo = request.app.state.demo
     call = session.get(Call, str(call_id))
     if call is None or call.source != "app" or call.worker_id != worker.id:
         raise HTTPException(404, "No such call")
@@ -245,24 +246,24 @@ def speak(
     if not (before and before.done):
         if heard and came_too_early(session, call, str(turn_id), str(heard), bool(answer)):
             # The question is said once more, and the app keeps the words.
-            danger = "" if answer else only_a_danger(session, sarvam, call, str(turn_id), recording, words, request.app.state.demo)
+            danger = "" if answer else only_a_danger(session, sarvam, call, str(turn_id), recording, words, demo)
             _, question = last_line(session, call)
             reply = f"{danger} {question}".strip()
             clips = speak_on_the_line(session, sarvam, reply, call.language)
-            return standing(session, call, now) | {"late": True, "danger": bool(danger), "said": "", "reply": reply, "clips": clips}
+            return standing(session, call, now, demo) | {"late": True, "danger": bool(danger), "said": "", "reply": reply, "clips": clips}
         if answer and question_of(call) != to:
             # The press belonged to a question that is not open any more, and must not say yes to another one.
             raise HTTPException(409, "This question is not open any more")
         ask_about_it_now(session, call, str(turn_id))
     try:
-        turn = take_turn(session, sarvam, call, str(turn_id), recording, said_at, words, request.app.state.demo)
+        turn = take_turn(session, sarvam, call, str(turn_id), recording, said_at, words, demo)
     except TurnInProgress:
         raise HTTPException(425, "This recording is already being handled") from None
     except CallEnded:
         raise HTTPException(409, "This call has ended") from None
     # An answer that is asked for once more can be an older one, and must not stand beside a newer question.
     _, reply = last_line(session, call)
-    return standing(session, call, now) | {"said": turn.said, "reply": reply, "clips": speak_on_the_line(session, sarvam, reply, call.language)}
+    return standing(session, call, now, demo) | {"said": turn.said, "reply": reply, "clips": speak_on_the_line(session, sarvam, reply, call.language)}
 
 
 def only_a_danger(session: Session, sarvam: Sarvam, call: Call, turn_id: str, recording: list, words: str, demo: bool) -> str:

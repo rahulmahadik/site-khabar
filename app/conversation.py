@@ -118,7 +118,7 @@ def take_turn(
             turn.said = heard.text
             # Nothing may be half written while a model is thinking, or every other call has to wait.
             with session.no_autoflush:
-                turn.reply = call.last_line = Conversation(session, sarvam, call, turn, now, told_how(call, typed)).reply()
+                turn.reply = call.last_line = Conversation(session, sarvam, call, turn, now, told_how(call, typed), demo).reply()
             turn.done, call.last_at = True, utc_now()
             session.add_all([call, turn])
             session.commit()
@@ -171,7 +171,7 @@ class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Ear
     """One turn. Each class it is made of holds one part of the talk."""
 
     def __init__(
-        self, session: Session, sarvam: Sarvam | None, call: Call, turn: Turn, now: datetime, source: str = ""
+        self, session: Session, sarvam: Sarvam | None, call: Call, turn: Turn, now: datetime, source: str = "", demo: bool = False
     ):
         self.session = session
         self.sarvam = sarvam
@@ -180,6 +180,7 @@ class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Ear
         self.now = now
         self.source = source or call.source
         self.today = now.date()
+        self.demo = demo
         self.refused = ""
         self.begin_notes()
         self.not_sorted, self.no_danger, self.trouble = None, "", ""
@@ -193,8 +194,9 @@ class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Ear
 
     @property
     def shift_day(self) -> date:
-        """At four in the morning a night shift is still working on yesterday's date."""
-        return hours.shift_day(self.site, self.now)
+        """Just after midnight, and through a night shift, "today" is still yesterday's date. The sample site has a full day
+        behind it at any hour, so there the date counts."""
+        return (hours.shift_day if self.demo else hours.told_day)(self.site, self.now)
 
     @property
     def subject(self) -> Worker | None:

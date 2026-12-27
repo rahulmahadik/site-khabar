@@ -55,6 +55,7 @@ pin_locked = "A wrong PIN was said too many times, so the PIN is closed for a wh
 ask_message = "Sorry, I could not recognise you. Tell me what you want to say, and the supervisor will see who it is from."
 about_other = "For {name}, ID {number}."
 ask_other_id = "Tell me the employee ID of the person you are reporting for."
+ask_which = "Is this for you or for {name}?"
 ask_if_other = "This phone belongs to {name}, ID {number}. Are you reporting for the worker with ID {other}? Say yes or no."
 for_other = "All right, tell me for ID {other}."
 for_you = "All right, I will write down what you tell me for yourself."

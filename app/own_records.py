@@ -99,7 +99,7 @@ def told_today(talk, what: str) -> str:
     checks = [
         review
         for review in waiting_checks(talk)
-        if what in ("everything", review.topic) and rules.site_day(review.created_at) == talk.today
+        if what in ("everything", review.topic) and rules.site_day(review.created_at) >= talk.shift_day
     ]
     spoken = "; ".join(talk.aloud(record) for record in told[:MOST_TODAY])
     lines = [talk.say("records_today", list=spoken)] if told else []

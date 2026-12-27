@@ -16,6 +16,15 @@ ONE = tuple(word for words in SITE_WORDS["one"].values() for word in words.split
 PAY = [word for words in SITE_WORDS["pay"].values() for word in words.split()]
 MONEY = [word for words in SITE_WORDS["money"].values() for word in words.split()]
 PAY_IN_ENGLISH = ("wage", "salary", "money", "earned", "my pay", "be paid", "will i get", "do i get")
+ME, SOMEBODY_ELSE = ({word for words in SITE_WORDS[kind].values() for word in words.split()} for kind in ("about_me", "about_another"))
+TO_YOU = [
+    (re.compile(rf"\b{mine}\b", re.IGNORECASE), yours)
+    for mine, yours in {
+        "I am": "you are", "I['’]m": "you are", "I was": "you were", "I": "you", "me": "you", "my": "your", "mine": "yours",
+        "myself": "yourself", "we": "you", "us": "you", "our": "your", "ours": "yours", "ourselves": "yourselves",
+    }.items()
+]
+SMALL_WORDS = set("a an the there this that these those it its no some many one two three you your he she they his her their in on at".split())
 ITEMS = [(item["name"], item["said"].split(), item["heard"].split()) for item in SITE_WORDS["item"]]
 LONGER_LEAVE = [word for words in SITE_WORDS["longer_leave"].values() for word in words.split()]
 # A shorter one is an answer such as ok, and says nothing about the language.
@@ -59,6 +68,10 @@ BESIDE_BACK = {word for line in SITE_WORDS["beside_taking_back"].values() for wo
 # In "okay, leave it" the okay can also mean that all is right. A "जी" is only polite.
 OKAY = YES - {"जी", "ji", "ਜੀ"}
 LONGEST = max(len(line.split()) for line in TAKE_BACK | NOT_WANTED | EVERYTHING | OKAY)
+# What people say with a yes or a no to an alert, such as "yes, quick, send somebody".
+IN_AN_ANSWER = {word for line in (*YES, *NO, *TAKE_BACK) for word in line.split()}.union(
+    BESIDE_BACK, *TELLING.values(), *(line.split() for line in SITE_WORDS["beside_a_yes"].values())
+)
 
 
 def is_one_of(words: str, answers: set[str]) -> bool:
@@ -132,6 +145,31 @@ def nothing_more(words: str) -> bool:
     """Also after a no: "no, that is all"."""
     first, _, rest = " ".join(plain_words(words)).partition(" ")
     return is_one_of(words, ALL) or (first in NO and rest in ALL)
+
+
+def to_you(words: str) -> str:
+    """English words of a worker as the agent says them: "I need a new one" becomes "you need a new one"."""
+    if set(plain_words(words)) & {"you", "your"}:
+        return words
+    for mine, yours in TO_YOU:
+        words = mine.sub(yours, words)
+    return words
+
+
+def inside_a_sentence(words: str) -> str:
+    """Without a capital letter in the middle. A name keeps its own."""
+    first = words.partition(" ")[0].lower()
+    return words[:1].lower() + words[1:] if first in SMALL_WORDS else words
+
+
+def is_about_me(words: str) -> bool:
+    """Such as "मुझे एडवांस चाहिए" or "my wages". With "him" or "my friend" beside it, it is not clear."""
+    said = set(plain_words(words))
+    return bool(said & ME) and not is_about_another(words)
+
+
+def is_about_another(words: str) -> bool:
+    return bool(set(plain_words(words)) & SOMEBODY_ELSE)
 
 
 def item_named(words: str) -> str:
