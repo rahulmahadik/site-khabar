@@ -34,11 +34,15 @@ class Budget:
         """What everyone has spent today is kept in a file, so a restart does not start it again."""
         today = self._today().isoformat()
         if self._day != today:
-            kept = json.loads(self._file.read_text()) if self._file.exists() else {}
+            try:
+                kept = json.loads(self._file.read_text()) if self._file.exists() and not self._day else {}
+            except (OSError, ValueError):
+                # Nobody knows what was spent before, so nothing more is spent today.
+                kept = {today: FOR_A_DAY}
             self._day, self._spent = today, {"everyone": kept.get(today, 0.0)}
 
     def used_up(self, visitor: str, address: str, cost: float = ONE_TURN) -> str:
-        """Whose limit would be passed: everyone's, this visitor's, or nobody's."""
+        """Whose limit would be passed: everyone's, this visitor's, that of their address, or nobody's."""
         with self._lock:
             self._start_day()
             return self._over(visitor, address, cost)
@@ -46,19 +50,24 @@ class Budget:
     def _over(self, visitor: str, address: str, cost: float) -> str:
         if self._spent.get("everyone", 0) + cost > FOR_A_DAY:
             return "everyone"
-        own, near = self._spent.get(visitor, 0), self._spent.get(address, 0)
-        return "visitor" if own + cost > FOR_A_VISITOR or near + cost > FOR_AN_ADDRESS else ""
+        if self._spent.get(visitor, 0) + cost > FOR_A_VISITOR:
+            return "visitor"
+        return "address" if self._spent.get(address, 0) + cost > FOR_AN_ADDRESS else ""
 
     def pay(self, visitor: str, address: str, cost: float) -> None:
         with self._lock:
             self._start_day()
             if self._over(visitor, address, cost):
                 raise LimitReached
+            new = self._file.with_suffix(".new")
+            try:
+                new.write_text(json.dumps({self._day: self._spent["everyone"] + cost}))
+                new.replace(self._file)
+            except OSError:
+                # What cannot be counted is not spent.
+                raise LimitReached from None
             for key in ("everyone", visitor, address):
                 self._spent[key] = self._spent.get(key, 0) + cost
-            new = self._file.with_suffix(".new")
-            new.write_text(json.dumps({self._day: self._spent["everyone"]}))
-            new.replace(self._file)
 
 
 class Replies:

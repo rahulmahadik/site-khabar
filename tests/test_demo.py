@@ -5,11 +5,12 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
-from app.demo import make_demo
+from app.demo import main, make_demo
 from app.hindi import PHRASES
 from app.languages import LANGUAGES
-from app.samples import SAYINGS
+from app.samples import SAYINGS, WithSamples
 from app.tour import STEPS
+from tests.conftest import FakeSarvam
 
 
 @pytest.fixture
@@ -51,11 +52,46 @@ def test_a_buyer_needs_no_key_for_the_ready_sentences(demo, language):
     assert "Asha" in demo.get("/sales").text
 
 
+@pytest.mark.parametrize("has_key", [False, True])
+def test_own_words_without_a_key_lead_to_the_ready_sentences(demo, monkeypatch, has_key):
+    if has_key:
+        monkeypatch.setitem(demo.app.state._state, "sarvam", WithSamples(FakeSarvam()))
+    page = demo.get("/try").text
+    without, usual = "<li data-say-failed>Only the ready sentences are understood here. Tap one.</li>", "<li data-say-failed>That did not go through. Send it again</li>"
+    assert (without in page, usual in page) == (not has_key, has_key)
+
+
+def test_the_page_of_buyers_says_whose_words_the_short_ones_are(demo):
+    demo.get("/today")
+    page = demo.get("/reviews/demo").text
+    assert "What the agent understood and read back: <span" in page and "In short" not in page
+    demo.post("/language", data={"language": "hi"})
+    assert "एजेंट ने जो समझा और पढ़कर सुनाया: <span" in demo.get("/reviews/demo").text
+
+
 def test_the_question_box_is_on_once_its_agent_is_made(tmp_path, monkeypatch):
     monkeypatch.setenv("SARVAM_API_KEY", "a-key")
     monkeypatch.setenv("COWORK_AGENT_ID", "agent-1")
     with TestClient(make_demo(tmp_path)) as client:
         assert "Is there enough cement?" in client.get("/help").text
+
+
+def test_where_the_question_box_is_off_a_link_says_how_to_switch_it_on(demo):
+    assert "It is not switched on here." in demo.get("/help").text and 'docs/helper.md#switch-it-on"' in demo.get("/help").text
+
+
+def test_the_address_is_printed_once_the_sample_weeks_are_ready(monkeypatch, capsys):
+    printed = []
+    monkeypatch.setattr("sys.argv", ["demo"])
+    monkeypatch.setattr("app.demo.make_demo", lambda folder: printed.append(capsys.readouterr().out))
+    monkeypatch.setattr("uvicorn.run", lambda *args, **options: None)
+    main()
+    assert printed == [""] and "Open http://localhost:8010" in capsys.readouterr().out
+
+
+def test_health_says_that_no_key_is_set(demo):
+    answer = demo.get("/health")
+    assert (answer.status_code, answer.json()) == (200, {"records": "ok", "sarvam": "off"})
 
 
 def test_a_real_site_has_no_demo_door(visitor):
@@ -87,8 +123,28 @@ def test_the_first_page_needs_no_cookie_no_script_and_no_sign_in(demo):
 def test_coming_back_shows_the_first_page(demo):
     page = demo.get("/today").text
     assert "<title>Today" in page and "Sign out" not in page and "Back to start" in page
+    # The demo never calls anyone, so this would only look like a fault.
+    assert "Danger reports" in page and "Nobody has been called" not in page
     page = demo.get("/").text
     assert "live demo" in page and "Continue where you were" in page
+
+
+def test_the_talk_page_says_how_to_read_along(demo):
+    hint = "To read along, choose English."
+    assert hint in PHRASES
+    for language in ("hi-IN", "bn-IN"):
+        assert hint in demo.get(f"/try?language={language}").text
+    assert hint not in demo.get("/try?language=en-IN").text
+
+
+def test_coming_back_to_the_talk_keeps_the_worker(demo):
+    assert "You are Ramesh Yadav, a worker" in demo.get("/try").text
+    assert "You are Bikash Mondal, a worker" in demo.get("/try?language=bn-IN").text
+    demo.get("/requests")
+    assert "You are Bikash Mondal, a worker" in demo.get("/try").text
+    # The cards on the start page show the words of Ramesh.
+    assert "You are Ramesh Yadav, a worker" in demo.get("/try?say=advance").text
+    assert "You are Ramesh Yadav, a worker" in demo.get("/try").text
 
 
 def test_a_worker_can_tell_and_save_without_a_script(demo):

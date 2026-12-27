@@ -2,12 +2,15 @@
 
 import tomllib
 from contextlib import nullcontext
+from itertools import groupby
 from pathlib import Path
 
-from app.languages import DEFAULT
+from app.languages import DEFAULT, names_a_danger
 from app.models import Call, SalesTalk
 from app.parts import SMALL_TALK, PartsShape
-from app.sarvam import STORED, SarvamUnavailable, note_answer, within
+from app.sample_numbers import RealNumber, real_number_in
+from app.sarvam import STORED, Heard, SarvamUnavailable, note_answer, within
+from app.spoken_numbers import TWICE, digit_runs
 from app.topics import LATER, LISTS, SHAPES, TOPICS
 
 WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/samples.toml").read_text("utf-8"))
@@ -22,6 +25,8 @@ BUYER = WORDS["buyer"]
 
 # Seconds that the models have for a ready sentence.
 FOR_A_TAP = 4
+# "My phone number is" tells nothing else. A phone number has at least so many digits.
+FEW_WORDS, A_PHONE = 5, 7
 
 
 def plain(text: str) -> str:
@@ -87,6 +92,30 @@ def in_time_for(words: str):
     return within(FOR_A_TAP) if plain(words) in BY_WORDS or buyer_saying(words) else nullcontext()
 
 
+def without_a_real_number(heard: Heard, in_danger: bool = False) -> Heard:
+    """A spoken number is refused like a typed one. Words that tell something else too, such as a danger, are kept without it."""
+    if not real_number_in(heard.text):
+        return heard
+    left = leave_out_numbers(heard.text)
+    if not (in_danger or names_a_danger(heard.text) or len(left.split()) > FEW_WORDS):
+        raise RealNumber
+    return Heard(left, heard.language)
+
+
+def digits_of(word: str) -> int:
+    return sum(sign.isdecimal() for sign in word) or len("".join(digit_runs(word))) or int(word.lower() in TWICE)
+
+
+def leave_out_numbers(words: str) -> str:
+    """Without the runs of digits that are as long as a phone number, also when they are said digit by digit."""
+    kept = []
+    for is_number, group in groupby(words.split(), lambda word: digits_of(word) > 0 or not any(map(str.isalnum, word))):
+        run = list(group)
+        kept += ["…"] if is_number and sum(map(digits_of, run)) >= A_PHONE else run
+    return " ".join(kept)
+
+
+
 class WithSamples:
     """Sarvam, with stored answers for the ready sentences when it is slow, failing or used up for today."""
 
@@ -95,6 +124,9 @@ class WithSamples:
 
     def __getattr__(self, name):
         return getattr(self._sarvam, name)
+
+    def dictate(self, *given) -> Heard:
+        return without_a_real_number(self._sarvam.dictate(*given))
 
     def _or_stored(self, ask, stored):
         """The real answer where there is one."""

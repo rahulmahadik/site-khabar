@@ -135,6 +135,31 @@ def test_nothing_sticks_out_and_nothing_moves_when_asked(chrome, address, width,
     context.close()
 
 
+@pytest.mark.parametrize("width", [1181, 1280, 1366, 1440])
+@pytest.mark.parametrize("language", ["en", "hi"])
+def test_the_drawings_cover_no_word(chrome, address, width, language):  # noqa: F811
+    context = chrome.new_context(viewport={"width": width, "height": 860}, base_url=address, service_workers="block", reduced_motion="reduce")
+    page = context.new_page()
+    page.goto("/")
+    if language == "hi":
+        page.locator("header form button").click()
+        expect(page.locator("html")).to_have_attribute("lang", "hi")
+    covered = """async () => {
+        await document.fonts.ready;
+        const found = [], words = document.createTreeWalker(document.querySelector('.say'), NodeFilter.SHOW_TEXT);
+        while (words.nextNode()) {
+            const line = document.createRange();
+            line.selectNodeContents(words.currentNode);
+            for (const { left, right, top, height } of line.getClientRects())
+                for (let x = right - 1; x > left; x -= 8)
+                    if (document.elementFromPoint(x, top + height / 2)?.closest('.man *, .phone, .desk')) { found.push(words.currentNode.data.trim()); break; }
+        }
+        return found;
+    }"""
+    assert page.evaluate(covered) == []
+    context.close()
+
+
 def test_a_language_is_heard_and_shown(chrome, address):  # noqa: F811
     context = chrome.new_context(base_url=address, service_workers="block")
     page = context.new_page()

@@ -43,6 +43,8 @@ from app.templating import templates
 
 PORT = 8030
 COOKIE = "site_khabar_visitor"
+# Comes with the start page, so two pages opened from it at the same moment lead to one copy.
+FIRST = "site_khabar_first"
 KB, MB = 1024, 1024 * 1024
 MAX_COPIES = 150
 IDLE_SECONDS = 2 * 60 * 60
@@ -59,7 +61,7 @@ SLOWEST_UPLOAD = 30
 STARTS, AT_THE_DOOR = ("/today", "/try"), ("/language", "/logout", "/feedback/demo", "/reviews/demo")
 # The app can ask for a new copy with these, also while it still has the name of an old one.
 APP_BEGINS = ("/api/about", "/api/worker-session")
-BUSY = "The demo is busy", "Many people are trying it right now. Please come back in a few minutes."
+BUSY = "The demo is busy", "Many people are trying it, here or on your network. Please try again later. It can take up to an hour."
 
 
 class TooBig(Exception):
@@ -80,7 +82,7 @@ class Copy:
 def most_bytes(path: str) -> int:
     if path == "/stock/challans":
         return 3 * MB
-    if path.endswith("/turns") or path in ("/reports/drafts", "/announcements/check", "/ask"):
+    if path.endswith("/turns") or path in ("/reports/drafts", "/announcements/check", "/ask", "/api/heard"):
         return MB
     return 100 * KB
 
@@ -112,6 +114,7 @@ class Visit:
         asked_for = self.request.cookies.get(COOKIE, "")
         self.visitor = asked_for if asked_for in demo.copies else ""
         self.is_gone, self.opened = bool(asked_for) and not self.visitor, ""
+        self.first = self.request.cookies.get(FIRST, "")
         scope["state"] = {"copy_is_gone": self.is_gone}
         self.scope = scope | {"method": "GET"} if scope["method"] == "HEAD" else scope
 
@@ -130,17 +133,22 @@ class Visit:
             # A page has to be allowed to be read for this to be seen, so there is no robots.txt.
             headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
             if self.opened:
-                secure = "; Secure" if self.scope["scheme"] == "https" else ""
-                headers.append("Set-Cookie", f"{COOKIE}={self.opened}; Path=/; Max-Age={COOKIE_SECONDS}; HttpOnly; SameSite=Lax{secure}")
+                self.give(headers, COOKIE, self.opened)
             elif self.is_gone and self.path == "/":
                 headers.append("Set-Cookie", f"{COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax")
+            if self.path == "/" and not self.visitor and not self.first:
+                self.give(headers, FIRST, secrets.token_urlsafe(32))
         await self.send(message)
 
-    async def to_the_start(self) -> None:
+    def give(self, headers: MutableHeaders, name: str, value: str) -> None:
+        secure = "; Secure" if self.scope["scheme"] == "https" else ""
+        headers.append("Set-Cookie", f"{name}={value}; Path=/; Max-Age={COOKIE_SECONDS}; HttpOnly; SameSite=Lax{secure}")
+
+    async def to_the_start(self, start: str = "/") -> None:
         if self.is_app:
             return await self.answer(JSONResponse({"detail": "This copy of the demo is gone"}, 410))
-        back = {"HX-Redirect": "/"} if "hx-request" in self.request.headers else {}
-        await self.answer(RedirectResponse("/", 200 if back else 303, back))
+        back = {"HX-Redirect": start} if "hx-request" in self.request.headers else {}
+        await self.answer(RedirectResponse(start, 200 if back else 303, back))
 
     async def refuse(self, title: str, advice: str, status: int) -> None:
         if self.is_app:
@@ -191,6 +199,7 @@ class PublicDemo:
         self.new_copies = Counts(3600, COPIES_AN_HOUR)
         self.requests = Counts(60, REQUESTS_A_MINUTE)
         self.pristine, self.made_for, self.made_at = folder / "pristine.db", None, 0.0
+        self.first_engine = None
         self.renew()
 
     def renew(self) -> None:
@@ -215,6 +224,9 @@ class PublicDemo:
         with closing(sqlite3.connect(self.pristine)) as made, closing(sqlite3.connect(file)) as new:
             made.backup(new)
         engine = make_engine(f"sqlite:///{file}", poolclass=NullPool)
+        # What is prepared for a query is the same for every copy, and once for each would fill the memory.
+        first = self.first_engine = self.first_engine or engine
+        engine.dialect, engine._compiled_cache = first.dialect, first._compiled_cache
         # The pages are the same for everyone. Only what they work with belongs to the visitor.
         app = copy.copy(self.site)
         meter = Metered(self.sarvam, self.budget, self.replies, visitor, address)
@@ -253,10 +265,13 @@ class PublicDemo:
         for visitor in [visitor for visitor, theirs in self.copies.items() if now - theirs.used_at > idle]:
             self.copies.pop(visitor).remove()
 
-    async def open(self, visitor: str, address: str) -> str | None:
+    async def open(self, visitor: str, address: str, first: str) -> str | None:
         """Gives a fresh copy. The visitor keeps their name, so the limit does not start again."""
         await self.renew_if_old()
+        named = hashlib.sha256(self.salt + first.encode()).hexdigest() if first else ""
         async with self.making:
+            if not visitor and named in self.copies:
+                return named
             if self.new_copies.is_too_many(address, self.clock()):
                 return None
             if visitor in self.copies:
@@ -265,7 +280,7 @@ class PublicDemo:
                 self.clean(SPARE_AFTER)
             if len(self.copies) >= MAX_COPIES:
                 return None
-            visitor = visitor or secrets.token_urlsafe(32)
+            visitor = visitor or named or secrets.token_urlsafe(32)
             self.copies[visitor] = await run_in_threadpool(self.make_copy, visitor, address)
             return visitor
 
@@ -292,9 +307,9 @@ class PublicDemo:
             return await visit.to_the_start()
         if visit.needs_a_copy:
             if path.startswith("/voice/calls/"):
-                # The call was in a copy that is gone.
-                return await visit.to_the_start()
-            visit.opened = await self.open(visit.visitor, address)
+                # The call was in a copy that is gone, or the browser keeps no cookies.
+                return await visit.to_the_start("/" if request.cookies else "/?cookies=off")
+            visit.opened = await self.open(visit.visitor, address, visit.first)
             if not visit.opened and path != "/today":
                 return await visit.refuse(*BUSY, 503)
         theirs = self.copies.get(visit.opened or visit.visitor, self.door)

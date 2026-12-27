@@ -18,7 +18,7 @@ from app.models import Call, Report, Turn, Worker
 from app.records import waits_to_be_confirmed
 from app.sarvam import noticed
 from app.templating import templates
-from app.voice import like_a_phone, notes, who_did_what
+from app.voice import like_a_phone, notes, to_check, who_did_what
 
 # The four pictures on the start page. Pressing one says its ready sentence at once.
 ON_THE_CARDS = ("attendance", "leave", "advance", "danger")
@@ -61,6 +61,7 @@ def show_call(request: Request, session: Db, now: Now, sarvam: Voice, call: Call
         "spoken": sorted(first_speakers(session), key=NAMES.get),
         "notes": notes(call), "did": did,
         "saved": saved_records(session, request.state.reader, call.id, call.language),
+        "to_check": to_check(request, session, call),
     }
     return show(request, session, now, "try.html", more)
 
@@ -69,12 +70,20 @@ def first_speakers(session: Session) -> dict[str, Worker]:
     return roll_call.one_for_each_language(session.exec(rules.working()))
 
 
+def who_talked_last(session: Session, everyone: dict[str, Worker]) -> Worker | None:
+    """Their next call tells them what the manager answered. The sample calls came by phone or have no last line."""
+    by_id = {worker.id: worker for worker in everyone.values()}
+    talks = select(Call.worker_id).where(Call.worker_id.in_(by_id), Call.source == "browser", Call.last_line != "")
+    return by_id.get(session.exec(talks.order_by(Call.created_at.desc())).first())
+
+
 @router.get("/try", dependencies=[Depends(like_a_phone)])
 def speak_as_a_worker(request: Request, session: Db, now: Now, sarvam: Voice, language: str = "", say: str = "", now_said: bool = False):
     everyone = first_speakers(session)
     if not everyone:
         raise HTTPException(404, "There is no worker to speak as")
-    worker = everyone.get(language) or next(iter(everyone.values()))
+    # The words on the cards of the start page are those of the first worker.
+    worker = everyone.get(language) or (None if say or language else who_talked_last(session, everyone)) or next(iter(everyone.values()))
     call, greeting = start_call(session, worker.phone, now)
     words = samples.SAYINGS[say]["words"] if say in ON_THE_CARDS and call.state == "listening" else {}
     words = words.get(call.language, words.get(DEFAULT, ""))

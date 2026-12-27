@@ -100,15 +100,16 @@ def send(
 ):
     language = language_for(request, language)
     name, words = " ".join(name.split())[:80], " ".join(words.split())[:600]
+    given = {"name": name, "about": about, "words": words, "rating": rating}
     if not name or not words:
-        given = {"name": name, "about": about, "words": words, "rating": rating}
         return show(request, site, language, 422, given=given, problem="missing")
     # Programs that fill in every field also fill in the one people do not see. A stranger to the demo has no copy to keep it in.
-    is_kept = not website and not is_outside(request, session, now)
+    # Without a last page it is the copy that everyone sees. It is also shown when no other is left, and keeps nothing.
+    is_kept = not website and request.app.state.last_page is not None and not is_outside(request, session, now)
     if is_kept and session.exec(select(Visit.id).where(Visit.draft_id == str(draft))).first() is None:
         address = request.client.host if request.client else ""
         if request.app.state.feedback_from.is_too_many(address, monotonic()) or told_today(session, now) >= A_DAY:
-            return show(request, site, language, 429, problem="too_many")
+            return show(request, site, language, 429, given=given, problem="too_many")
         spoken = language_of(words, language)
         session.add(
             Visit(

@@ -9,11 +9,12 @@ import pytest
 import uvicorn
 from playwright.sync_api import expect
 
+from app import budget
 from app.limits import Counts
 from app.public_demo import PublicDemo
 from app.samples import SAYINGS
 from tests.conftest import TapSarvam
-from tests.test_phone_screens import SMALL, chrome  # noqa: F401
+from tests.test_phone_screens import MICROPHONE, SMALL, a_second_of_silence, chrome  # noqa: F401
 
 LINE = TapSarvam()
 
@@ -60,6 +61,62 @@ def test_a_tap_works_before_the_scripts_are_there_or_without_them(chrome, addres
     context.close()
 
 
+@pytest.mark.parametrize("size", [(390, 844), (390, 664), (360, 800), (360, 640), (320, 568)])
+@pytest.mark.parametrize("language", ["en", "hi"])
+def test_the_talk_opens_with_the_microphone_in_sight(chrome, address, size, language):  # noqa: F811
+    context = chrome.new_context(viewport={"width": size[0], "height": size[1]}, base_url=address, service_workers="block")
+    context.add_cookies([{"name": "site_khabar_language", "value": language, "url": address}])
+    page = context.new_page()
+    page.goto("/try")
+    page.wait_for_timeout(300)
+    big, bar = page.locator("[data-mic]").bounding_box(), page.locator("body > nav").bounding_box()
+    assert big["y"] >= 0 and big["y"] + big["height"] <= bar["y"]
+    context.close()
+
+
+def test_a_ready_sentence_goes_out_while_the_microphone_listens(chrome, address):  # noqa: F811
+    context = chrome.new_context(base_url=address, permissions=["microphone"], service_workers="block")
+    page = context.new_page()
+    page.goto("/try")
+    sent = []
+    page.on("request", lambda request: sent.append(request.post_data_buffer) if request.url.endswith("/turns") else None)
+    page.evaluate(MICROPHONE, 0.05)
+    talk = page.locator("#talk")
+    page.get_by_role("button", name="Speak", exact=True).click()
+    expect(talk).to_have_attribute("data-state", "listening")
+    page.wait_for_timeout(300)
+    page.get_by_role("button", name="An advance", exact=True).click()
+    expect(page.locator("#record")).to_contain_text("2,000")
+    expect(talk).to_have_attribute("data-state", "ready")
+    [only] = sent
+    assert SAYINGS["advance"]["words"]["hi-IN"].encode() in only and b'filename="speech"' not in only
+    # The microphone is free again.
+    page.get_by_role("button", name="Speak", exact=True).click()
+    expect(talk).to_have_attribute("data-state", "listening")
+    context.close()
+
+
+def test_the_goodbye_does_not_ask_for_an_answer(chrome, address, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(LINE, "speak", lambda *given: [a_second_of_silence()])
+    context = chrome.new_context(base_url=address, service_workers="block")
+    page = context.new_page()
+    page.goto("/try")
+    page.evaluate("""() => {
+        window.seen = [];
+        const talk = document.getElementById("talk");
+        new MutationObserver(() => seen.push(talk.dataset.state)).observe(talk, { attributeFilter: ["data-state"] });
+    }""")
+    for label in ("An advance", "Nothing more"):
+        page.get_by_role("button", name=label, exact=True).click()
+        expect(page.locator("#talk")).to_have_attribute("data-state", "speaking")
+    page.evaluate("seen.length = 0")
+    page.get_by_role("button", name="Yes", exact=True).click()
+    expect(page.locator("[data-status]")).to_have_text("Call ended")
+    page.wait_for_timeout(1500)
+    assert "speaking" not in page.evaluate("seen") and page.evaluate("seen.at(-1)") == "ended"
+    context.close()
+
+
 def test_two_taps_from_the_first_page_to_a_saved_record(page):
     page.goto("/")
     expect(page).to_have_title("Site Khabar, live demo")
@@ -86,6 +143,7 @@ def test_one_tap_from_the_first_page_to_the_talk_of_a_buyer(page, part):
     button = page.get_by_role("region", name=part).get_by_role("button", name="Talk as a buyer")
     button.click()
     expect(page.locator("#log")).to_contain_text("Neem Tower")
+    page.wait_for_load_state()
     page.get_by_label("Language of the talk").select_option("ta-IN")
     expect(page.locator("#log")).to_contain_text("வணக்கம்")
     page.go_back()
@@ -173,6 +231,22 @@ def test_the_walkthrough_can_be_closed_and_shown_again(page):
     expect(tour).to_contain_text("Step 1")
     page.locator("main").get_by_role("link", name="Start page").click()
     expect(page).to_have_title("Site Khabar, live demo")
+
+
+def test_typed_words_that_were_not_taken_stay_in_the_field(chrome, address, monkeypatch):  # noqa: F811
+    context = chrome.new_context(base_url=address)
+    page = context.new_page()
+    page.goto("/try")
+    monkeypatch.setattr(budget, "FOR_A_VISITOR", 0)
+    typed = page.get_by_label("Type instead of speaking")
+    typed.fill("मुझे दस्ताने चाहिए")
+    page.get_by_label("Send", exact=True).click()
+    expect(page.locator("#log [data-limit]")).to_be_visible()
+    expect(typed).to_have_value("मुझे दस्ताने चाहिए")
+    page.get_by_role("button", name="A danger", exact=True).click()
+    expect(page.locator("#log")).to_contain_text("being checked with the worker")
+    expect(typed).to_have_value("")
+    context.close()
 
 
 def test_a_press_on_the_start_page_shows_the_words_and_that_it_is_working(chrome, address):  # noqa: F811

@@ -254,6 +254,7 @@ footer { padding: 1.5rem 0; font-size: 1.1rem; }
 
 @media (max-width: 1640px) and (min-width: 821px) { .go { flex-direction: column; align-items: flex-start; } .go a { width: 21rem; min-height: 3.9rem; } .say > p { max-width: 36rem; } .man { left: -16%; } .built a { max-width: 31rem; } .phone { left: 9%; } .desk { width: 18.5rem; padding: .9rem; } .row { padding: .5rem .6rem; gap: .6rem; } }
 @media (max-width: 1380px) and (min-width: 821px) { .built a { max-width: 27rem; } .phone { width: 18.5rem; } .desk { width: 17.5rem; right: -5.5%; } }
+@media (max-width: 1420px) and (min-width: 1181px) { .say > .long, .say > .note { max-width: 35vw; } }
 @media (max-width: 1180px) and (min-width: 821px) { .man { display: none; } .phone { left: 0; width: 17rem; } .desk { width: 15.5rem; } .desk .face { display: none; } }
 @media (max-width: 960px) and (min-width: 821px) { .desk { display: none; } .phone { left: 12%; } }
 @media (max-height: 800px) { .press { left: auto; right: -1.6rem; bottom: 1.6rem; width: 3.6rem; height: 3.6rem; font-size: 1.6rem; box-shadow: 0 .6rem 1.6rem #0009; } }

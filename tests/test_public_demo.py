@@ -1,17 +1,24 @@
+import gc
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.dialects.sqlite.base import SQLiteCompiler
+from sqlalchemy.dialects.sqlite.pysqlite import SQLiteDialect_pysqlite
 from sqlmodel import Session, func, select
 
-from app import budget, public_demo, sales_talk
+from app import budget, public_demo, sales_talk, samples
 from app.budget import ONE_TURN, Budget, LimitReached
 from app.deps import site_now
-from app.models import Attendance, Call, Enquiry, Report, Worker
+from app.models import Attendance, Call, DailyReport, Enquiry, Report, Turn, Worker
 from app.public_demo import COOKIE, PublicDemo
+from app.sample_numbers import ONLY_SAMPLES, RealNumber
 from app.samples import NEWS, SAYINGS, to_say
+from app.sarvam import Heard
 from tests.conftest import TapSarvam
 
 HTMX = {"HX-Request": "true"}
@@ -80,6 +87,43 @@ def test_two_strangers_never_see_each_other(site):
     assert "Pink paint" not in two.get("/stock").text
 
 
+def test_copies_share_what_is_prepared_but_not_their_records(site):
+    clients = stranger(site), stranger(site)
+
+    def add(client, name):
+        for number in range(5):
+            client.post("/stock/items", data={"name": f"{name} {number}", "unit": "tins", "low_at": "1"})
+        return client.get("/stock").text
+
+    with ThreadPoolExecutor(2) as pool:
+        pink, green = pool.map(add, clients, ("Pink paint", "Green paint"))
+    assert "Pink paint 4" in pink and "Green paint" not in pink
+    assert "Green paint 4" in green and "Pink paint" not in green
+    one, two = (site.copies[client.cookies[COOKIE]].app.state.engine for client in clients)
+    assert one.dialect is two.dialect and one.url.database != two.url.database
+
+
+def in_memory(kind):
+    gc.collect()
+    return sum(type(one) is kind for one in gc.get_objects())
+
+
+def test_one_more_visitor_takes_little_memory_and_gives_it_back(site):
+    def visit():
+        client = stranger(site)
+        client.post("/stock/items", data={"name": "Pink paint", "unit": "tins", "low_at": "1"})
+        for path in ("/requests", "/workers", "/stock"):
+            assert client.get(path).status_code == 200
+
+    visit()
+    prepared, dialects = in_memory(SQLiteCompiler), in_memory(SQLiteDialect_pysqlite)
+    visit()
+    visit()
+    assert in_memory(SQLiteCompiler) < prepared * 1.1
+    site.clean(idle=-1)
+    assert in_memory(SQLiteDialect_pysqlite) <= dialects
+
+
 def no_cookies(site, address="203.0.113.1"):
     """A simple page reader: it keeps no cookies and does not follow anything by itself."""
     def ask(path, method="GET", **more):
@@ -131,6 +175,7 @@ def test_a_first_call_from_a_page_opened_directly_works(site):
 def test_a_copy_that_is_gone_leads_back_to_the_first_page(site):
     client = TestClient(site)
     path = f"/voice/calls/{uuid4()}/turns"
+    client.cookies.set("site_khabar_language", "en", domain="testserver.local")
     assert client.post(path, headers=HTMX).headers["hx-redirect"] == "/"
     assert "live demo" in client.post(path).text
     client.cookies.set(COOKIE, "gone", domain="testserver.local")
@@ -142,6 +187,24 @@ def test_a_copy_that_is_gone_leads_back_to_the_first_page(site):
     assert "Your earlier copy is gone" in page
     assert "Continue where you were" not in page and "Start fresh" not in page
     assert COOKIE not in client.cookies and not site.copies
+
+
+def test_a_browser_without_cookies_is_told_why_it_is_on_the_first_page(site):
+    ask = no_cookies(site)
+    back = ask(f"/voice/calls/{uuid4()}/turns", "POST", headers=HTMX).headers["hx-redirect"]
+    assert "allow cookies" in ask(back).text and "allow cookies" not in ask("/").text
+
+
+def test_two_pages_opened_at_once_from_the_first_page_share_a_copy(site):
+    one = TestClient(site)
+    one.get("/")
+    # The second page asks before the first one has brought its cookie.
+    two = TestClient(site, cookies=one.cookies)
+    call_id = re.search(r"/voice/calls/([\w-]+)/turns", one.get("/try").text)[1]
+    two.get("/today")
+    assert len(site.copies) == 1
+    assert "being checked with the worker" in tell(two, call_id, SAYINGS["danger"]["words"]["hi-IN"]).text
+    assert stranger(site).cookies[COOKIE] != two.cookies[COOKIE]
 
 
 def test_the_managers_screen_opens_even_when_no_copy_is_left(site):
@@ -174,6 +237,13 @@ def test_the_main_address_is_always_the_start_page(site):
     client.get("/board", headers=HTMX)
     assert '<a href="/try" data-opening' in client.get("/").text
     assert "Pink paint" in client.get("/stock").text
+
+
+def test_continuing_does_not_say_the_sentence_of_a_card_again(site):
+    client = TestClient(site)
+    for path, back in (("/try?say=danger", "/try"), ("/try?language=ta-IN", "/try?language=ta-IN")):
+        client.get(path)
+        assert f'<div class="back"><a href="{back}" data-opening' in client.get("/").text
 
 
 def test_a_first_visit_has_nothing_to_continue(site):
@@ -209,6 +279,12 @@ def test_a_link_to_a_record_that_is_not_here_leads_to_the_start_page(site):
     assert "live demo" in client.get("/calls/of-another-copy").text
     assert "live demo" in client.post("/stock/items/999", data={"kind": "used", "quantity": "1"}).text
     assert "live demo" in client.get("/no-such-page", headers={"Accept": "text/html"}).text
+
+
+def test_an_address_changed_by_hand_leads_to_the_start_page(site):
+    client, huge = stranger(site), 10**20 - 1
+    for path in (f"/workers/{huge}", f"/wages/{huge}", f"/suppliers/ask/{huge}", f"/print/incident/{huge}", "/attendance?day=0001-01-01", "/print/week?day=0001-01-01"):
+        assert "live demo" in client.get(path, headers={"Accept": "text/html"}).text, path
 
 
 def test_after_a_restart_an_open_page_leads_to_the_start_page(site, service, clock, tmp_path):
@@ -261,6 +337,16 @@ def test_one_address_cannot_take_everything(site, monkeypatch):
     assert stranger(site, "203.0.113.2").get("/").status_code == 200
 
 
+def test_who_finds_no_room_reads_why_and_for_how_long(site):
+    site.new_copies.most = 1
+    stranger(site)
+    late = TestClient(site, client=("203.0.113.1", 50000))
+    page = late.get("/try")
+    assert page.status_code == 503 and "on your network" in page.text and "up to an hour" in page.text
+    late.post("/language", data={"language": "hi"})
+    assert "आपके नेटवर्क पर" in late.get("/try").text
+
+
 def test_one_home_with_many_addresses_counts_as_one(site):
     def address(given):
         scope = {"type": "http", "headers": [], "client": (given, 1)}
@@ -297,6 +383,20 @@ def test_uploads_are_small(site):
     assert client.post("/stock/items", data={"name": "x" * 200_000}).status_code == 413
 
 
+def test_the_manager_can_speak_as_long_as_the_app_records(site, service):
+    service.script = {"said": "Come on Monday"}
+    sound = {"audio": ("speech.m4a", b"x" * 170_000, "audio/mp4")}
+    assert stranger(site).post("/api/heard", files=sound).json() == {"words": "Come on Monday"}
+
+
+def test_the_app_says_why_there_is_no_button_for_the_call(site):
+    client = stranger(site)
+    waiting = next(one["id"] for one in client.get("/api/requests").json()["requests"] if one["status"] == "open")
+    client.post(f"/api/requests/{waiting}", json={"decision": "approved", "words": "Come on Monday"})
+    answer = client.get(f"/api/requests/{waiting}").json()["answer"]
+    assert answer["pretended"] and "Nobody is called" in answer["why_not"]
+
+
 def test_a_full_copy_takes_no_more(site, monkeypatch):
     client = stranger(site)
     monkeypatch.setattr(public_demo, "MAX_RECORDS", 1)
@@ -310,11 +410,20 @@ def test_search_engines_are_asked_not_to_list_it(site):
         assert "noindex" in client.get(path).headers["x-robots-tag"], path
 
 
+def test_a_file_whose_address_changes_with_it_is_kept_by_the_browser(site):
+    client = TestClient(site)
+    style = re.search(r"/static/start/start\.css\?v=\w+", client.get("/").text)[0]
+    assert client.get(style).headers["cache-control"] == "public, max-age=86400"
+    for path in ("/static/app.css", "/static/gone.css?v=1"):
+        assert "cache-control" not in client.get(path).headers, path
+    assert client.get("/today?v=1").headers["cache-control"] == "no-store"
+
+
 def test_every_page_says_that_it_is_a_demo(site):
     client = stranger(site)
     for path in ("/today", "/voice", "/settings", "/help"):
         text = client.get(path).text
-        assert "This demo has sample data" in text and "The judges have the real phone number" in text
+        assert "This demo has sample data" in text and "The real phone number is in the hackathon entry, for the judges." in text
 
 
 def test_the_visitor_cookie_is_private(site):
@@ -370,9 +479,19 @@ def test_own_words_stop_with_a_friendly_message_and_the_call_goes_on(site, servi
     for given in ({"audio": b"sound"}, {"words": "मुझे दस्ताने चाहिए"}):
         answer = tell(client, call_id, **given)
         assert answer.status_code == 200 and "You have used your free tries" in answer.text
+        assert "This sentence was not taken." in answer.text and "Nothing was lost" not in answer.text
         assert answer.headers["hx-reswap"] == "beforeend"
     assert service.calls == []
     assert "data-limit" not in tell(client, call_id, SAYINGS["advance"]["words"]["hi-IN"]).text
+
+
+def test_a_newcomer_is_not_told_that_they_used_the_tries_of_others(site):
+    client = stranger(site)
+    call_id, _ = call(client)
+    site.budget.used_up("", "")
+    site.budget._spent[site.address_of(public_demo.Request({"type": "http", "headers": [], "client": ("203.0.113.1", 1)}))] = budget.FOR_AN_ADDRESS
+    for page in (client.get("/today").text, tell(client, call_id, "मुझे दस्ताने चाहिए").text):
+        assert "The free tries for this network are used up for today." in page and "You have used" not in page
 
 
 def test_typed_and_spoken_words_reach_sarvam_and_are_counted(site, service):
@@ -387,6 +506,56 @@ def test_typed_and_spoken_words_reach_sarvam_and_are_counted(site, service):
     service.script = {"said": "हाँ", "answer": {"yes": 1.0}}
     tell(client, call_id, audio=b"sound")
     assert "transcribe" in service.calls and site.budget._spent["everyone"] > typed > 0
+
+
+def test_a_real_number_is_refused_when_it_is_spoken_too(site, service):
+    client, real = stranger(site), "98765" + "43210"
+    call_id, _ = call(client)
+    service.script = {"said": f"मेरा नंबर {real} है"}
+    answer = tell(client, call_id, audio=b"sound")
+    assert ONLY_SAMPLES in answer.text and real not in answer.text and "decide" not in service.calls
+    draft = {"turn_id": str(uuid4())}
+    answer = client.post("/reports/drafts", data=draft, files={"audio": ("speech", b"sound", "audio/webm")}, headers=HTMX)
+    assert ONLY_SAMPLES in answer.text and real not in answer.text
+    with records(site, client) as session:
+        assert session.exec(select(Turn).where(Turn.call_id == call_id)).all() == [] and session.get(DailyReport, draft["turn_id"]) is None
+
+
+@pytest.mark.parametrize("number", ["# 43210", "# - 43210", "#, 43210", "+91 (#) 43210", "नौ आठ सात छह पांच चार तीन दो एक शून्य"])
+def test_words_beside_a_real_number_are_heard_without_it(number):
+    number = number.replace("#", "98" + "765")
+    said = f"A man is lying under the slab and does not move, call {number}"
+    assert samples.without_a_real_number(Heard(said, "en-IN")).text == "A man is lying under the slab and does not move, call …"
+    assert samples.without_a_real_number(Heard(f"Yes, call {number}", "en-IN"), in_danger=True).text == "Yes, call …"
+    with pytest.raises(RealNumber):
+        samples.without_a_real_number(Heard(f"My phone number is {number}", "en-IN"))
+
+
+def test_the_app_refuses_a_spoken_real_number_too(site, service):
+    phone = TestClient(site)
+    began = phone.post("/api/worker-session", json={"worker_id": 1, "phone": "Pixel 8"}).json()
+    phone.headers["Authorization"] = f"Bearer {began['token']}"
+    path = f"/api/calls/{phone.post('/api/calls').json()['call_id']}/turns"
+    service.script = {"said": "मेरा नंबर " + "98765" + "43210"}
+    answer = phone.post(path, data={"turn_id": str(uuid4())}, files={"audio": ("speech", b"sound", "audio/mp4")})
+    assert answer.status_code == 422 and answer.json() == {"detail": ONLY_SAMPLES}
+
+
+def test_a_sample_number_can_be_spoken(site, service):
+    client = stranger(site)
+    call_id, _ = call(client)
+    service.script = {"said": "मेरा नंबर 0000 200 081 है"}
+    assert ONLY_SAMPLES not in tell(client, call_id, audio=b"sound").text
+
+
+def test_a_danger_is_heard_without_the_number_in_its_words(site, service):
+    client, real = stranger(site), "98765" + "43210"
+    call_id, _ = call(client)
+    service.script = {"said": f"गेट पर आग लगी है, {real[:5]} {real[5:]} पर फ़ोन करो", "danger": 0.95}
+    answer = tell(client, call_id, audio=b"sound").text
+    assert "being checked with the worker" in answer and "गेट पर आग लगी है, … पर फ़ोन करो" in answer and real[5:] not in answer
+    with records(site, client) as session:
+        assert real[5:] not in str(session.exec(select(Turn.said).where(Turn.call_id == call_id)).all())
 
 
 def test_a_voice_heard_before_helps_out_when_bulbul_fails(site, service):
@@ -413,11 +582,42 @@ def test_the_daily_limit_survives_a_restart_and_ends_at_midnight(tmp_path):
     assert again.used_up("new", "new") == ""
 
 
+def test_a_damaged_count_means_that_today_is_used_up_and_tomorrow_works(tmp_path):
+    days, file = [date(2026, 12, 25)], tmp_path / "spent.json"
+    file.write_text("")
+    kept = Budget(file, lambda: days[-1])
+    assert kept.used_up("new", "new") == "everyone"
+    days.append(date(2026, 12, 26))
+    kept.pay("new", "new", ONE_TURN)
+    assert file.read_text() == '{"2026-12-26": 0.7}' and Budget(file, lambda: days[-1]).used_up("new", "new") == ""
+
+
+@pytest.mark.parametrize("trouble", ["damaged", "full"])
+def test_ready_sentences_work_when_the_count_cannot_be_kept(site, service, tmp_path, monkeypatch, trouble):
+    write = Path.write_text
+
+    def no_room(file, *given, **more):
+        if file.name == "spent.new":
+            raise OSError("No space left on device")
+        return write(file, *given, **more)
+
+    if trouble == "damaged":
+        (tmp_path / "spent.json").write_text("")
+    monkeypatch.setattr(Path, "write_text", no_room)
+    client = stranger(site)
+    call_id, _ = call(client)
+    words = SAYINGS["advance"]["words"]["hi-IN"]
+    page = tell(client, call_id, words)
+    assert page.status_code == 200 and words in page.text and "data-limit" not in page.text
+    assert "data-limit" in tell(client, call_id, "मुझे दस्ताने चाहिए").text
+    assert service.calls == []
+
+
 def test_new_visitors_from_one_address_share_a_limit(tmp_path):
     kept = Budget(tmp_path / "spent.json")
     for number in range(5):
         kept.pay(f"visitor {number}", "office", budget.FOR_AN_ADDRESS / 5)
-    assert kept.used_up("another", "office") == "visitor" and kept.used_up("another", "home") == ""
+    assert kept.used_up("another", "office") == "address" and kept.used_up("another", "home") == ""
     assert ONE_TURN < budget.FOR_A_VISITOR
 
 
@@ -441,6 +641,13 @@ def test_a_photo_over_the_limit_gets_the_friendly_page(site):
     photo = {"photo": ("a.png", b"\x89PNG\r\n\x1a\n", "image/png")}
     answer = client.post("/stock/challans", files=photo)
     assert answer.status_code == 429 and "free tries are used up" in answer.text
+
+
+def test_the_buyer_talk_opens_also_while_the_other_site_is_shown(site):
+    client = stranger(site)
+    client.post("/site", data={"site_id": "2"})
+    assert client.post("/sales/talk").status_code == 200
+    assert "Neem Tower" in client.get("/print/week").text
 
 
 def test_the_buyer_talk_says_that_the_tries_are_used_up(site, service):

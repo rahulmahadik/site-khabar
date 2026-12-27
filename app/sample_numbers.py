@@ -82,6 +82,7 @@ async def no_real_numbers(request: Request) -> None:
                 return
         else:
             form: FormData = await request.form()
-            given += [value for key, value in form.multi_items() if key != "phone"]
+            # The page to go back to can hold the ID of a call, and its digits are no phone number.
+            given += [value for key, value in form.multi_items() if key not in ("phone", "back")]
     if any(real_number_in(text) for text in texts(given)):
         raise RealNumber

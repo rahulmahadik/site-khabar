@@ -76,8 +76,9 @@ def test_a_program_that_fills_in_everything_saves_nothing(outside, code, db):
 
 
 def test_one_address_can_send_only_a_few_an_hour(outside, code, db):
-    answers = [outside.post(f"/feedback/{code}", data=fill()).status_code for _ in range(FROM_ONE_ADDRESS + 1)]
-    assert answers == [200] * FROM_ONE_ADDRESS + [429] and len(rows(db, Visit)) == FROM_ONE_ADDRESS
+    answers = [outside.post(f"/feedback/{code}", data=fill()) for _ in range(FROM_ONE_ADDRESS + 1)]
+    assert [answer.status_code for answer in answers] == [200] * FROM_ONE_ADDRESS + [429] and len(rows(db, Visit)) == FROM_ONE_ADDRESS
+    assert "रेत का ट्रक उतारा</textarea>" in answers[-1].text and 'value="राजू ट्रांसपोर्ट"' in answers[-1].text
 
 
 def test_a_day_has_a_limit_for_everyone_together(outside, code, db):
@@ -171,6 +172,16 @@ def test_the_demo_page_keeps_nothing_from_strangers(site):  # noqa: F811
     before = visitor.get("/visitors").text.count("रेत का ट्रक उतारा")
     assert WORDS["hi-IN"]["thanks"] in visitor.post("/feedback/demo", data=fill()).text
     assert visitor.get("/visitors").text.count("रेत का ट्रक उतारा") > before
+
+
+def test_words_never_land_in_the_copy_that_everyone_sees(site):  # noqa: F811
+    site.new_copies.most = 0
+    phone = TestClient(site)
+    assert phone.get("/today").status_code == 200 and not site.copies
+    page = phone.post("/feedback/demo", data=fill(words="गेट पर आग लगी है")).text
+    assert WORDS["hi-IN"]["demo"] in page and WORDS["hi-IN"]["thanks"] not in page
+    for path in ("/visitors", "/review", "/issues"):
+        assert "गेट पर आग लगी है" not in TestClient(site).get(path).text, path
 
 
 def test_a_visitor_sees_the_logo_without_a_link(outside, code):

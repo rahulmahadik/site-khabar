@@ -48,6 +48,12 @@ def test_sample_numbers_are_of_nobody():
     assert all(is_sample(phone) and not real_number_in(phone) and len(phone) == 13 for phone in made) and len(made) > 150
 
 
+def test_the_language_changes_on_the_page_of_any_call(demo):
+    page = "/calls/8dcb36ec-3c77-46e7-89ab-f4919152321c"
+    answer = demo.post("/language", data={"language": "hi", "back": page}, follow_redirects=False)
+    assert (answer.status_code, answer.headers.get("location")) == (303, page)
+
+
 # The talks start with one press
 
 
@@ -181,6 +187,19 @@ def test_a_number_in_the_words_goes_nowhere(demo, db, sarvam):
     assert len(sarvam.calls) - asked <= 1 and len(rows(db, SalesTalk)[0].talk) == 1
     demo.app.state.demo = False
     assert ONLY_SAMPLES not in turn(demo, path, REAL, headers=HX).text
+
+
+def test_a_number_that_is_spoken_to_the_sales_line_goes_nowhere_either(demo, db, sarvam):
+    db.add(Enquiry(name="B", phone=sample_phone(), language="hi-IN", status="visited"))
+    db.commit()
+    sarvam.script = {"said": f"मुझे {REAL} पर फ़ोन कीजिए"}
+    for start in ("/sales/talk", "/sales/enquiries/1/feedback"):
+        path = demo.post(start, follow_redirects=False).headers["location"]
+        answer = demo.post(f"{path}/turns", data={"turn_id": str(uuid4())}, files={"audio": ("speech", b"x", "audio/webm")}, headers=HX)
+        assert ONLY_SAMPLES in answer.text and REAL not in answer.text and len(rows(db, SalesTalk)[-1].talk) == 1
+        # The sound went to Sarvam, so the message does not say that nothing was sent.
+        assert "Nothing was saved." in answer.text
+    assert "extract" not in sarvam.calls
 
 
 def places(routes):
