@@ -235,6 +235,7 @@ h2 { font-size: clamp(2.1rem, 4.8vw, 4.6rem); line-height: 1.04; font-weight: 80
 
 .tongues { background: var(--amber); color: var(--ink); }
 .tongues ul { display: flex; flex-wrap: wrap; gap: clamp(.6rem, 1.2vw, 1.1rem); margin-top: clamp(1.8rem, 3.5vw, 3rem); }
+.tongues li { max-width: 100%; }
 .tongues li a { display: block; padding: .5em .85em .4em; border-radius: 1em; background: var(--ink); color: #fff; font-size: clamp(1.6rem, 3.6vw, 3.4rem); line-height: 1.25; font-weight: 800; text-decoration: none; transition: transform .15s; }
 .tongues li a:hover { transform: translateY(-3px); }
 .tongues li a.on { background: var(--paper); color: var(--ink); }

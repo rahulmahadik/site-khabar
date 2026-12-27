@@ -84,6 +84,14 @@ def test_each_part_has_its_own_ground_space_and_heading(start, theme, language):
     assert page.trouble == []
 
 
+def test_the_names_of_the_languages_fit_in_any_font(start):
+    """Until the fonts are there the phone uses its own, and on some phones that is much wider."""
+    page = start()
+    page.add_style_tag(content=".tongues li { letter-spacing: .3em }")
+    for size in every_size(page):
+        assert page.evaluate(CUT_OFF) == [], size
+
+
 def test_the_dark_theme_of_the_other_pages_is_kept_on_the_start_page(start):
     ground = "getComputedStyle(document.querySelector('.roles')).backgroundColor"
     bright, dark = start(), start(theme="dark")
