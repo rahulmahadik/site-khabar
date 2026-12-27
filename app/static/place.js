@@ -34,10 +34,13 @@
   const show = (one) => one && !isInSight(one) && one.scrollIntoView({ block: "center", behavior: "instant" });
 
   // A form that was not accepted says why, and that has to be seen.
-  const problem = [...document.querySelectorAll("main [role=alert]")].find((one) => isShown(one) && one.textContent.trim() && !one.closest("#talk"));
+  const problems = [...document.querySelectorAll("main [role=alert]")].filter((one) => isShown(one) && one.textContent.trim() && !one.closest("#talk"));
+  const problem = problems.find((one) => one.autofocus) ?? problems[0];
   if (problem && location.pathname === place.action) return show(problem);
   // A page that is itself the answer, such as one with a new password, says it at the top.
   if (document.querySelector("main[data-answer]")) return;
+  // That an alert is on, or over, stands at the top.
+  if (place.action.startsWith("/emergency/")) return;
   // In a played call the newest sentence is what changed.
   if (location.pathname === place.pathname && location.pathname.endsWith("/play")) return show([...document.querySelectorAll("[data-as-worker] .bubble")].at(-1));
   const now = new URLSearchParams(location.search);

@@ -6,15 +6,26 @@
 
   // What refreshes by itself never moves what somebody reads. Safari does not see to that.
   let movesUntil = 0;
+  // Where this script itself has put the page.
+  let putAt = null;
   for (const [type, wait] of Object.entries({ touchstart: 2000, touchmove: 2000, touchend: 300, scroll: 300 })) {
-    addEventListener(type, () => (movesUntil = Date.now() + wait), { passive: true });
+    addEventListener(
+      type,
+      () => {
+        if (type === "scroll" && putAt !== null && Math.abs(scrollY - putAt) < 2) return;
+        putAt = null;
+        movesUntil = Date.now() + wait;
+      },
+      { passive: true },
+    );
   }
   const isMoving = () => Date.now() < movesUntil;
   const topOf = (one) => one.getBoundingClientRect().top;
   const lines = () => [...document.querySelectorAll("main :is(h1, h2, h3, p, a, li, tr, label, dt)")];
   const same = (one) => lines().filter((other) => other.tagName === one.tagName && other.textContent === one.textContent);
 
-  // Remembers the lines in sight, and gives back what puts the first one that is still there where it was.
+  // Remembers the lines in sight, and gives back what puts them where they were. Most of them decide, because a single one can have
+  // a new place in its list, and the page must not run after it.
   function keepPlace(isScrolling = isMoving()) {
     if (scrollY < 1 || isScrolling) return () => {};
     const root = document.documentElement;
@@ -22,18 +33,22 @@
     const seen = lines().filter((one) => topOf(one) >= 0 && topOf(one) < innerHeight && one.getClientRects().length);
     const known = seen.map((one) => [one, topOf(one), same(one).indexOf(one)]);
     return () => {
-      for (const [one, top, number] of known) {
-        const still = one.isConnected ? one : same(one)[number];
-        if (!still) continue;
-        scrollBy({ top: topOf(still) - top, behavior: "instant" });
-        break;
+      const ways = known.map(([one, top, number]) => [one.isConnected ? one : same(one)[number], top]).filter(([still]) => still?.getClientRects().length);
+      const moves = ways.map(([still, top]) => topOf(still) - top).sort((one, other) => one - other);
+      const move = moves[(moves.length - 1) >> 1] ?? 0;
+      if (Math.abs(move) >= 1) {
+        scrollBy({ top: move, behavior: "instant" });
+        putAt = scrollY;
       }
       requestAnimationFrame(() => requestAnimationFrame(() => (root.style.overflowAnchor = "")));
     };
   }
 
+  let lastNews = "";
   live.addEventListener("htmx:afterSwap", () => {
-    const putBack = keepPlace();
+    const news = live.innerHTML;
+    const putBack = news === lastNews ? () => {} : keepPlace();
+    lastNews = news;
     showNews();
     putBack();
   });
@@ -93,6 +108,9 @@
 
   // A part of the page that refreshes itself keeps what is open, chosen and focused in it.
   const last = new WeakMap();
+  // Since when an answer has waited for the finger. Nobody waits for the news longer than this, whatever the finger does.
+  const waits = new WeakMap();
+  const LONGEST_WAIT = 8000;
   const parts = (panel) => [...panel.querySelectorAll("a, button, summary, select")];
   const sameAs = (old) => (part) => part.tagName === old.tagName && part.textContent === old.textContent && part.href === old.href;
 
@@ -101,12 +119,19 @@
     if (!("refreshes" in panel.dataset)) return;
     const answer = event.detail.xhr.responseText;
     const choosing = [...panel.querySelectorAll("select, input:not([type=hidden])")].some((field) => field.value || field === document.activeElement);
-    // A finger on the page, or a page that still rolls, comes first. The next answer is a few seconds away.
-    if (choosing || isMoving() || last.get(panel) === answer) return (event.detail.shouldSwap = false);
+    if (choosing || last.get(panel) === answer) return (event.detail.shouldSwap = false);
+    // In an alert whoever needs help comes first in the list. It is shown at once, and the page follows nobody who is safe now.
+    const isAlert = panel.id === "emergency";
+    // Elsewhere a finger on the page, or a page that still rolls, comes first. The next answer is a few seconds away.
+    if (!isAlert && isMoving()) {
+      if (!waits.has(panel)) waits.set(panel, Date.now());
+      if (Date.now() - waits.get(panel) < LONGEST_WAIT) return (event.detail.shouldSwap = false);
+    }
+    waits.delete(panel);
     last.set(panel, answer);
     const focused = panel.contains(document.activeElement) ? document.activeElement : null;
     const twins = focused ? parts(panel).filter(sameAs(focused)).indexOf(focused) : 0;
-    const putBack = keepPlace();
+    const putBack = isAlert ? () => {} : keepPlace();
     const open = [...panel.querySelectorAll("details")].map((details) => details.open);
     panel.addEventListener(
       "htmx:afterSwap",

@@ -1,6 +1,7 @@
 """Safety, tools, work and wage reports, followed until someone closes them."""
 
 from typing import Annotated, Literal
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -125,7 +126,7 @@ def decide_alert(
 
 
 @router.post("/{report_id}", dependencies=[Depends(staff_only)])
-def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Status, Form()], show: Status = "open"):
+def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Status, Form()], topic: Topic = "all", show: Status = "open"):
     report = session.get(Report, report_id)
     if report is None or report.topic not in TOPICS or report.status not in STATUSES:
         raise HTTPException(404, "No such issue")
@@ -142,7 +143,9 @@ def move(session: Db, now: Now, who: Who, report_id: int, status: Annotated[Stat
             .values(status=status, decided_at=now, decided_by=who, told_in_call="")
         )
         session.commit()
-    return RedirectResponse("/issues" if show == "open" else f"/issues?show={show}", 303)
+    # Back to the list that the person was in.
+    chosen = {name: value for name, value, usual in (("topic", topic, "all"), ("show", show, "open")) if value != usual}
+    return RedirectResponse("/issues" + ("?" + urlencode(chosen) if chosen else ""), 303)
 
 
 @router.post("/{report_id}/mistake", dependencies=[Depends(staff_only)])

@@ -48,8 +48,9 @@ def browser(request):
 
 
 @pytest.fixture
-def phone(browser, address):  # noqa: F811
-    context = browser.new_context(base_url=address, viewport={"width": 393, "height": 660}, has_touch=True, is_mobile=True)
+def phone(browser, address, request):  # noqa: F811
+    more = getattr(request, "param", {})
+    context = browser.new_context(base_url=address, viewport={"width": 393, "height": 660}, has_touch=True, is_mobile=True, **more)
     context.set_default_timeout(8000)
     yield context.new_page()
     context.close()
@@ -160,11 +161,60 @@ def test_nothing_is_swapped_under_a_moving_finger(phone):
     expect(phone.locator("#board [data-old]")).to_have_count(0, timeout=12_000)
 
 
+def test_nobody_waits_long_for_the_news_under_a_moving_finger(phone):
+    open_in_the_middle(phone, "/today")
+    phone.evaluate("""() => { window.finger = setInterval(() => dispatchEvent(new Event("touchmove")), 100); document.querySelector("#board").firstElementChild.dataset.old = ""; }""")
+    tell_a_danger(phone)
+    expect(phone.locator("#board [data-old]")).to_have_count(0, timeout=20_000)
+
+
+def start_an_alert(page):
+    page.goto("/emergency")
+    page.locator("main textarea").first.fill("Fire on floor 4.")
+    page.locator("main form button:not([type=button])").last.click()
+    page.wait_for_url("**/emergency/*")
+    start = page.locator("form[action$='/call'] button")
+    start.scroll_into_view_if_needed()
+    assert page.evaluate("scrollY") > 0
+    with page.expect_navigation():
+        start.click()
+
+
+def test_the_page_opens_at_its_top_when_an_alert_begins(phone):
+    start_an_alert(phone)
+    phone.wait_for_timeout(300)
+    assert phone.evaluate("scrollY") == 0
+    expect(phone.locator("main form[action$='/end'] button").first).to_be_in_viewport()
+
+
+@pytest.mark.parametrize("phone", [{"service_workers": "block"}], indirect=True, ids=["own_answers"])
+def test_the_page_does_not_run_after_a_worker_who_is_safe(phone):
+    """Whoever needs help comes first in the list, and has to be seen."""
+    start_an_alert(phone)
+    sorted_again = phone.evaluate("""() => { const all = document.querySelector("#emergency").cloneNode(true), rows = [...all.querySelectorAll("li")];
+      const list = rows[0].parentElement, help = rows.at(-1); help.append("My leg is stuck");
+      for (let more = 0; more < 40; more++) list.append(...rows.slice(1, 5).map((one) => { const copy = one.cloneNode(true); copy.append(`${more}`); return copy; }));
+      const before = all.innerHTML; list.prepend(help); list.append(rows[0]); return [all.innerHTML, before]; }""")
+    phone.route(re.compile(r"/emergency/[\w-]+$"), lambda route: route.fulfill(body=sorted_again[-1], content_type="text/html"))
+    expect(phone.locator("#emergency li")).not_to_have_count(0)
+    phone.wait_for_timeout(3500)
+    phone.evaluate("scrollBy(0, document.querySelector('#emergency li').getBoundingClientRect().top + 5)")
+    before = phone.evaluate("scrollY")
+    # The next answer has the list in its new order. A finger that is on the page does not hold it back.
+    phone.evaluate("setInterval(() => dispatchEvent(new Event('touchmove')), 100)")
+    sorted_again.pop()
+    expect(phone.locator("#emergency li").first).to_contain_text("My leg is stuck", timeout=5000)
+    phone.wait_for_timeout(200)
+    assert abs(phone.evaluate("scrollY") - before) <= 2
+    expect(phone.locator("#emergency li").first).to_be_in_viewport()
+
+
 @pytest.mark.parametrize("path, button", [
     ("/requests", "form[action^='/requests/'] button"),
     ("/requests?show=approved", "form[action$='/paid'] button"),
     ("/issues", "form[action^='/issues/'] button.button"),
     ("/issues?show=in_progress", "form[action^='/issues/'] button"),
+    ("/issues?topic=tools", "form[action^='/issues/'] button.button"),
     ("/review", "form[action^='/review/'] button[value=refused]"),
     ("/plan", "button[form^='done-']"),
     ("/gear", "form[action^='/gear/'] button"),
