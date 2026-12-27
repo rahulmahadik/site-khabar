@@ -95,6 +95,8 @@ def test_the_voice_is_only_for_an_answer_of_this_visitor(tapper, site):
 
 def test_nobody_can_empty_the_credits_by_tapping(tapper, service, site):
     call_id = begin(tapper)
+    site.budget.used_up("", "")
+    site.budget._spent[tapper.cookies[COOKIE]] = budget.FOR_A_VISITOR - 4
     for _ in range(60):
         call_id = begin(tapper) if "data-ended" in voice(tapper, tap(tapper, call_id, ADVANCE)) else call_id
     assert site.budget._spent[tapper.cookies[COOKIE]] <= budget.FOR_A_VISITOR

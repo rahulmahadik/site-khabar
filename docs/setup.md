@@ -27,7 +27,7 @@ It runs on http://localhost:8030 and can be put behind an HTTPS address.
 - The main address always shows the start page. Someone who comes back can continue where they were or start fresh.
 - Nobody has to give a phone number. Where one is needed, a sample number is there already, and a real one is refused in every form and every talk.
 - There is no phone line, no password sign in and no way to call out. Uploads are small, and search engines are asked not to list it.
-- Ready sentences and own words both use Sarvam, up to an estimated ₹5 for a visitor and ₹100 a day for everyone. After that a message points to the ready sentences, which then get a stored answer. That answer also helps out when the models are slow or down, and no Sarvam product is named under it. The limits are at the top of `app/budget.py`.
+- Ready sentences and own words both use Sarvam, up to an estimated ₹20 for a visitor and ₹100 a day for everyone. After that a message points to the ready sentences, which then get a stored answer. That answer also helps out when the models are slow or down, and no Sarvam product is named under it. The limits are at the top of `app/budget.py`.
 
 ## Your own site
 

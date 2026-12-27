@@ -9,7 +9,7 @@ from sqlmodel import Session, func, select
 from app import budget, public_demo
 from app.budget import ONE_TURN, Budget, LimitReached
 from app.deps import site_now
-from app.models import Attendance, Call, Report, Worker
+from app.models import Attendance, Call, Enquiry, Report, Worker
 from app.public_demo import COOKIE, PublicDemo
 from app.samples import NEWS, SAYINGS, to_say
 from tests.conftest import TapSarvam
@@ -403,7 +403,7 @@ def test_the_daily_limit_survives_a_restart_and_ends_at_midnight(tmp_path):
 
     first = Budget(file, today)
     for number in range(20):
-        first.pay(f"visitor {number}", f"address {number}", budget.FOR_A_VISITOR)
+        first.pay(f"visitor {number}", f"address {number}", budget.FOR_A_DAY / 20)
     again = Budget(file, today)
     assert again.used_up("new", "new") == "everyone"
     with pytest.raises(LimitReached):
@@ -415,7 +415,7 @@ def test_the_daily_limit_survives_a_restart_and_ends_at_midnight(tmp_path):
 def test_new_visitors_from_one_address_share_a_limit(tmp_path):
     kept = Budget(tmp_path / "spent.json")
     for number in range(5):
-        kept.pay(f"visitor {number}", "office", budget.FOR_A_VISITOR)
+        kept.pay(f"visitor {number}", "office", budget.FOR_AN_ADDRESS / 5)
     assert kept.used_up("another", "office") == "visitor" and kept.used_up("another", "home") == ""
     assert ONE_TURN < budget.FOR_A_VISITOR
 
@@ -440,6 +440,38 @@ def test_a_photo_over_the_limit_gets_the_friendly_page(site):
     photo = {"photo": ("a.png", b"\x89PNG\r\n\x1a\n", "image/png")}
     answer = client.post("/stock/challans", files=photo)
     assert answer.status_code == 429 and "free tries are used up" in answer.text
+
+
+def test_everything_once_leaves_enough_to_read_a_document(site, service):
+    """Every answer spoken, one thing at a time, and each reply heard."""
+    client = stranger(site)
+
+    def speak(path, *answers):
+        for said, reads in answers:
+            service.script["said"], service.records = said, [reads] if reads else []
+            page = client.post(f"{path}/turns", data={"turn_id": str(uuid4())}, files={"audio": ("speech", b"x", "audio/webm")}, headers=HTMX)
+            client.post(re.search(r'data-voice-at="([^"]+)"', page.text)[1])
+
+    def begin(path):
+        return client.get(client.post(path, follow_redirects=False).headers["location"]).url.path
+
+    speak(f"/voice/calls/{call(client)[0]}", *[(SAYINGS[key]["words"]["hi-IN"], None) for key in ("advance", "yes", "tools", "yes", "danger", "yes")])
+    speak(
+        begin("/sales/talk"), ("What does a 2 BHK cost?", {"bedrooms": 2}), ("60 lakh", {"budget_rupees": 6000000}), ("Sample Road", {"area": "Sample Road"}),
+        ("Sunday at four", {"day": "sunday", "hour": 4}), ("Asha", {"name": "Asha"}), ("From a friend", {"source": "friend"}), ("yes", None),
+    )
+    speak(begin("/sales/partners/1/talk"), ("Meena", {"buyer_name": "Meena"}), ("2 BHK", {"bedrooms": 2}), ("yes", None))
+    with records(site, client) as copy:
+        buyer = copy.exec(select(Enquiry.id).order_by(Enquiry.id.desc())).first()
+    client.post(f"/sales/enquiries/{buyer}", data={"status": "visited"})
+    speak(begin(f"/sales/enquiries/{buyer}/feedback"), ("Good", {"summary": "It was good", "feels": "happy"}), ("Nothing", {"summary": "It was good", "feels": "happy"}), ("yes", None), ("yes", None))
+    service.records = [{"text": "Flats in Sample Nagar."}]
+    client.post("/sales/adverts/1/texts", data={"languages": ["hi-IN", "en-IN", "mr-IN"]})
+    client.post("/stock/challans", files={"photo": ("a.png", b"\x89PNG\r\n\x1a\n", "image/png")})
+    spent = site.budget._spent[client.cookies[COOKIE]]
+    answer = client.post(f"/sales/enquiries/{buyer}/documents", data={"kind": "pan", "agreed": "true"}, follow_redirects=False)
+    assert answer.status_code == 303 and spent > 5
+    assert budget.FOR_A_DAY == 100
 
 
 def test_typing_is_only_for_the_demo(client, sarvam):

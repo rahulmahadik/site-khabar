@@ -8,7 +8,8 @@ from threading import Lock
 from app.deps import site_now
 from app.sarvam import Sarvam, SarvamUnavailable
 
-FOR_A_VISITOR, FOR_AN_ADDRESS, FOR_A_DAY = 5.0, 25.0, 100.0
+# Everything once, with own spoken words in every talk, fits into the first one.
+FOR_A_VISITOR, FOR_AN_ADDRESS, FOR_A_DAY = 20.0, 50.0, 100.0
 # Hearing half a minute, understanding it and speaking the answer.
 ONE_TURN = 0.7
 HEARING, DECIDING, FILLING, READING_A_PHOTO = 0.25, 0.01, 0.05, 2.5
