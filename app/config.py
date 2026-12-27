@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     sarvam_api_key: SecretStr = SecretStr("")
     agent_secret: SecretStr = SecretStr("")
     webhook_signing_secret: SecretStr = SecretStr("")
+    # The managed agent that answers under Ask Site Khabar. app/make_agent.py fills it in. Off while this is empty.
+    cowork_agent_id: str = ""
     # Lets the manager's Cowork agent read the site. Off while this is empty or shorter than 32 letters.
     cowork_key: SecretStr = SecretStr("")
     console_password: SecretStr = SecretStr("")

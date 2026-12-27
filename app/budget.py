@@ -13,6 +13,8 @@ FOR_A_VISITOR, FOR_AN_ADDRESS, FOR_A_DAY = 20.0, 50.0, 100.0
 # Hearing half a minute, understanding it and speaking the answer.
 ONE_TURN = 0.7
 HEARING, DECIDING, FILLING, READING_A_PHOTO = 0.25, 0.01, 0.05, 2.5
+# One question to the managed agent, with what it looks up.
+ASKING = 0.5
 FOR_A_LETTER = 0.002
 KEPT_REPLIES = 100
 
@@ -115,6 +117,10 @@ class Metered:
     def extract(self, *given, **more):
         self._pay(FILLING)
         return self._sarvam.extract(*given, **more)
+
+    def agent(self, *given):
+        self._pay(ASKING)
+        return self._sarvam.agent(*given)
 
     def translate(self, text: str, source: str, target: str) -> str:
         self._pay(len(text) * FOR_A_LETTER)

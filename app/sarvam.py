@@ -7,13 +7,14 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import reduce
+from uuid import uuid4
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
 from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
-from app.health import BACKUP, OWN_VOICE, Health
+from app.health import AGENT, BACKUP, OWN_VOICE, Health
 from app.languages import NAMES, VOICES, from_dictate, language_of
 from app.topics import WORDS
 
@@ -31,6 +32,12 @@ TOO_LATE = 0.3
 # The main model gets this much of the time that is left, so the backup still has a chance.
 FOR_THE_MAIN_MODEL = 0.6
 ANSWER_BY: ContextVar[float | None] = ContextVar("answer_by", default=None)
+# Sarvam Managed Agents, the agents of Cowork, are not in the SDK used here.
+AGENTS_AT = "https://chat.sarvamclaw.sarvam.ai"
+# How often one question may go back and forth between the agent and its tools.
+MOST_ROUNDS = 6
+# While the agent works, Sarvam sends a sign of life every 15 seconds.
+SILENT = 16
 # Not a model: an answer that was written before.
 STORED = "stored answer"
 ANSWERED: ContextVar[set[str] | None] = ContextVar("answered", default=None)
@@ -74,6 +81,70 @@ def in_time(seconds: float, share: float = 1) -> float:
 
 class SarvamUnavailable(Exception):
     pass
+
+
+class AgentTalk:
+    """One talk with a managed agent. The agent runs at Sarvam. The functions it may call run here, through `use`."""
+
+    def __init__(self, client: httpx.Client, headers: dict, agent_id: str, use: Callable[[str, dict], str]):
+        self._client, self._headers, self._agent_id, self._use = client, headers, agent_id, use
+        self._over = True
+        begun = client.post(f"{AGENTS_AT}/v1/conversations", headers=headers, json={"agentId": agent_id}, timeout=max(in_time(QUICK), TOO_LATE))
+        self._id = begun.raise_for_status().json()["id"]
+
+    def ask(self, words: str) -> str:
+        """The answer in full. Whatever the agent writes before it has looked something up is not part of it."""
+        message = {"id": str(uuid4()), "role": "user", "parts": [{"type": "text", "text": words}]}
+        text, wanted = self._turn("/v1/responses", {"id": self._id, "agentId": self._agent_id, "message": message})
+        for _ in range(MOST_ROUNDS):
+            if not wanted:
+                return text
+            results = [{"toolCallId": call["toolCallId"], "output": self._use(call["name"], call.get("arguments") or {}), "isError": False} for call in wanted["calls"]]
+            number = wanted["requestId"]
+            text, wanted = self._turn(f"/v1/conversations/{self._id}/tool-results", {"requestId": number, "results": results}, {"Idempotency-Key": number})
+        raise SarvamUnavailable(AGENT)
+
+    def _turn(self, path: str, body: dict, more: dict | None = None) -> tuple[str, dict | None]:
+        """Reads one stream of events: the text of the answer, or the functions the agent wants to call."""
+        parts, delivered, wanted, finished, self._over = {}, "", None, False, False
+        wait = httpx.Timeout(QUICK, read=max(in_time(SILENT), TOO_LATE))
+        with self._client.stream("POST", AGENTS_AT + path, headers=self._headers | (more or {}), json=body, timeout=wait) as stream:
+            stream.raise_for_status()
+            for line in stream.iter_lines():
+                if (left := time_left()) is not None and left < TOO_LATE:
+                    raise SarvamUnavailable(AGENT)
+                if not line.startswith("data:") or line.endswith("[DONE]"):
+                    continue
+                event = json.loads(line.removeprefix("data:"))
+                kind = event.get("type")
+                if kind == "text-delta":
+                    parts[event.get("id")] = parts.get(event.get("id"), "") + event["delta"]
+                elif kind == "tool-output-available" and isinstance(event.get("output"), dict):
+                    # Sarvam's own translation of the answer. What the agent writes after it is only a note.
+                    delivered = event["output"].get("delivered_text") or delivered
+                elif kind == "data-function-call-request":
+                    wanted = event["data"]
+                elif kind == "finish":
+                    finished = True
+                elif kind in ("error", "data-turn-limit", "data-stopped", "data-stream-interrupted"):
+                    log.warning("The managed agent ended with %s", kind)
+                    raise SarvamUnavailable(AGENT)
+        text = (delivered or "\n".join(parts.values())).strip()
+        if not wanted and not (finished and text):
+            raise SarvamUnavailable(AGENT)
+        self._over = not wanted
+        return text, wanted
+
+    def delete(self) -> None:
+        """Takes the question, what was looked up and the answer away from Sarvam."""
+        for _ in range(2):
+            try:
+                if not self._over:
+                    self._client.post(f"{AGENTS_AT}/v1/conversations/{self._id}/stop", headers=self._headers, timeout=QUICK)
+                self._client.delete(f"{AGENTS_AT}/v1/conversations/{self._id}", headers=self._headers, timeout=QUICK).raise_for_status()
+                return
+            except httpx.HTTPError as error:
+                log.warning("A talk with the managed agent was not deleted: %s", type(error).__name__)
 
 
 @dataclass
@@ -170,6 +241,8 @@ class Sarvam:
         self._client = SarvamAI(
             api_subscription_key=api_key or "not-set", httpx_client=httpx_client
         )
+        self._agents = httpx_client or httpx.Client()
+        self._agent_headers = {"Authorization": f"Bearer {api_key or 'not-set'}", "X-Panja-Origin": "managed_agents"}
 
     def _call(self, name, method, seconds: float = QUICK, **arguments):
         if not self.ready:
@@ -333,6 +406,28 @@ class Sarvam:
         if status in ("completed", "partially_completed"):
             return self._call("document result", self._client.doc_ai.get_results, job_id=job_id)
         return ChallanUnread() if status in ("failed", "rejected") else None
+
+    @contextmanager
+    def agent(self, agent_id: str, use: Callable[[str, dict], str], afterwards: Callable = lambda task: task()):
+        """A talk with a Sarvam Managed Agent, the kind that Cowork runs. It is deleted at Sarvam at the end."""
+        if not self.ready or not agent_id or self._health.is_resting(AGENT):
+            raise SarvamUnavailable(AGENT)
+        talk = None
+        try:
+            talk = AgentTalk(self._agents, self._agent_headers, agent_id, use)
+            yield talk
+            self._health.worked(AGENT)
+            note_answer(AGENT)
+        except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
+            log.warning("The managed agent failed: %s", type(error).__name__)
+            self._health.failed(AGENT)
+            raise SarvamUnavailable(AGENT) from None
+        except SarvamUnavailable:
+            self._health.failed(AGENT)
+            raise
+        finally:
+            if talk:
+                afterwards(talk.delete)
 
     def speak_as(self, sample: bytes, text: str, language: str) -> bytes:
         """Speaks in the voice of the sample. Sarvam checks the result, and no voice is saved there."""
