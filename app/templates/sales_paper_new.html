@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
-{% block title %}Read a paper, Site Khabar{% endblock %}
+{% block title %}Read a document, Site Khabar{% endblock %}
 {% block main %}
 <a href="/sales/enquiries/{{ enquiry.id }}" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to the buyer</a>
-{{ ui.header("Read a paper", "The app reads what stands on the paper. It does not check with the government if it is real.") }}
+{{ ui.header("Read a document", "The app reads what stands on the document. It does not check with the government if it is real.") }}
 {% if problem %}<p role="alert" class="notice-bad mb-4 max-w-2xl">{{ problem }}</p>{% endif %}
-<form method="post" action="/sales/enquiries/{{ enquiry.id }}/papers" {% if not request.app.state.demo %}enctype="multipart/form-data"{% endif %} class="panel grid max-w-2xl gap-5 p-5" data-busy="Sending">
-  <fieldset><legend class="text-sm font-medium text-soft">Which paper?</legend>
+<form method="post" action="/sales/enquiries/{{ enquiry.id }}/documents" {% if not request.app.state.demo %}enctype="multipart/form-data"{% endif %} class="panel grid max-w-2xl gap-5 p-5" data-busy="Sending">
+  <fieldset><legend class="text-sm font-medium text-soft">Which document?</legend>
     <div class="mt-2 grid gap-3 sm:grid-cols-3">{% for key, label in kinds.items() %}<label class="cursor-pointer rounded-lg border border-line p-3 has-checked:border-primary has-checked:bg-fill"><span class="flex items-center gap-3"><input type="radio" name="kind" value="{{ key }}" class="size-5 accent-full" {% if loop.first %}checked{% endif %}>{{ label }}</span>{% if request.app.state.demo %}<img src="{{ asset('papers/' ~ key ~ '.png') }}" alt="" width="900" height="620" class="mt-3 w-full rounded">{% endif %}</label>{% endfor %}</div></fieldset>
-  {% if request.app.state.demo %}<p class="notice-warn">The demo reads only these sample papers. You cannot send a real one.</p>
+  {% if request.app.state.demo %}<p class="notice-warn">The demo reads only these sample documents. You cannot send a real one.</p>
   {% else %}<label class="block text-sm font-medium text-soft">Photo or PDF<input type="file" name="photo" required accept="image/jpeg,image/png,application/pdf" class="field"></label>{% endif %}
   <div class="rounded-lg bg-fill p-4"><p class="font-semibold">Before you send it, tell the buyer</p>
     <ul class="mt-2 list-disc space-y-1 pl-5 text-sm"><li>The picture goes to Sarvam to be read.</li><li>We delete our copy after reading.</li><li>We cannot delete it at Sarvam.</li></ul></div>

@@ -31,7 +31,7 @@ Open it, press the number to call, and choose **Called** or **Closed**. Managers
 3. Press **Ask the buyer** and hand over the phone or computer. The buyer says in their own language how it was. The agent says in one sentence what it understood, and asks if that is right.
 4. It then asks if others may read it, with the first name. Without a clear yes it stays private.
 
-Under **After the visit** you see the buyer's own words, the short summary, if they are happy, and what to improve.
+Under **After the visit** you see the buyer's own words, the short summary, if they are happy, and what to improve. That is always in the buyer's own words. If they name nothing, the agent asks once: What should we do better? If they still name nothing, it stays empty.
 
 A review comes on the public page only if the buyer agreed **and** the manager pressed **Show it publicly**. **Take it down** hides it again. The page opens with the same code as the feedback poster. Read a review before you show it: the buyer may have said something private.
 
@@ -44,23 +44,23 @@ A review comes on the public page only if the buyer agreed **and** the manager p
 
 The Sales page shows buyers, visits, booked flats and the commission due for each partner. Only managers see money. The app pays nothing: press **Mark as paid** after you paid. Two people with different numbers are two buyers for the app, also if they are one family.
 
-## Read a buyer's papers
+## Read a buyer's documents
 
-1. Open the buyer and press **Read a paper**. Choose PAN card, Aadhaar card or address paper, and a photo or PDF.
+1. Open the buyer and press **Read a document**. Choose PAN card, Aadhaar card or address proof, and a photo or PDF.
 2. Tell the buyer first: the picture goes to Sarvam to be read, we delete our copy after reading, and we cannot delete it at Sarvam. Then tick that they agree. Without the tick nothing is sent.
 3. Sarvam Document AI reads the name, the number and the address. Fields it was not sure about are marked.
-4. Compare every field with the paper and press **Everything is right**.
+4. Compare every field with the document and press **Everything is right**.
 
-- **It reads the paper. It does not check with the government if the paper is real.**
+- **It reads the document. It does not check with the government if the document is real.**
 - Of an Aadhaar number only the last four digits are saved, also when someone types all twelve. A PAN is saved in full.
 - Our copy exists only while it is being sent and is never saved. How long Sarvam keeps the picture is for Sarvam to say, so check there.
 - **Delete** removes what was read. It also goes together with the enquiry.
-- The demo reads only three sample papers that I made myself. Nobody can send a real one there.
+- The demo reads only three sample documents that I made myself. Nobody can send a real one there.
 
 ## Advertisements
 
 1. The manager presses **Add an advertisement**: name, company, place, language, days and cost. It gets a code of three digits.
-2. A buyer who heard the advertisement is asked for the code. With it, the enquiry and the visit count for that advertisement, and you see the cost of one enquiry.
+2. A buyer who says radio, board, newspaper, poster, loudspeaker, Facebook or Instagram, in any of the languages, counts as coming from an advertisement. With one campaign it counts for that one, unless the buyer named another kind. With more, the agent asks once which one it was, and the buyer says the name, the kind or the code. Then the enquiry and the visit count for that advertisement, and you see the cost of one enquiry.
 3. Under **Write a text**, choose the languages. Sarvam 105B writes a short text from the facts sheet, Mayura translates it, and Bulbul reads it aloud.
 4. Every text is a draft until the manager presses **Approve**. When the facts sheet changes, every text has to be approved again.
 
@@ -68,7 +68,7 @@ The Sales page shows buyers, visits, booked flats and the commission due for eac
 - A text with a number that is not on the facts sheet, or with words such as "best" or "guaranteed", is thrown away.
 - A translation can turn a price into another one. When its numbers differ from the English text, it cannot be approved. It can also lose the word "from", so read it.
 - The app publishes nothing and sends nothing to a radio or a company. Ask someone who speaks the language to read the text, and check the advertising rules of your state.
-- A buyer who does not remember the code is not counted for any advertisement.
+- A buyer who cannot say which advertisement it was is not counted for any of them.
 
 ## On the phone
 

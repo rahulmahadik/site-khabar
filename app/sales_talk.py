@@ -1,6 +1,8 @@
 """The talk with someone who asks about a flat. It answers only from the facts sheet, never promises, and saves after one yes."""
 
+import re
 import tomllib
+import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 from typing import Literal
@@ -14,7 +16,7 @@ from app.languages import LANGUAGES, say_date, say_time
 from app.models import Campaign, Enquiry, SalesProject, SalesTalk
 from app.sarvam import Sarvam, SarvamUnavailable
 from app.spoken_numbers import digit_runs
-from app.site_words import only_a_filler, plain_no, plain_yes
+from app.site_words import only_a_filler, plain_no, plain_words, plain_yes
 from app.supplier_talk import day_said
 from app.topics import DayWord, Shape
 
@@ -170,6 +172,36 @@ def understood(shape: BuyerShape, said: str, today: date) -> dict:
     return found
 
 
+def bare(text: str) -> list[str]:
+    """The words without the dots and invisible signs that people and models write or leave out."""
+    return plain_words(re.sub("[\u093c\u09bc\u0a3c\u0abc\u0b3c\u200c\u200d]", "", unicodedata.normalize("NFD", text)))
+
+
+ADVERTISED = {kind: [bare(word)[0] for word in words] for kind, words in WORDS["advertised"].items()}
+
+
+def advertised(said: str) -> set[str]:
+    """What kind of advertisement the words name, such as radio. By a word list, because the model missed some."""
+
+    def names(word: str, listed: str) -> bool:
+        return word in (listed, f"{listed}s") if listed.isascii() or len(listed) < 4 else word.startswith(listed)
+
+    return {kind for kind, listed in ADVERTISED.items() if any(names(word, one) for word in bare(said) for one in listed)}
+
+
+def kinds_of(campaign: Campaign) -> set[str]:
+    return advertised(f"{campaign.name} {campaign.company}") - {"any"}
+
+
+def campaign_in(said: str, campaigns: list[Campaign]) -> int | None:
+    """The one campaign whose code, name or kind was said. Nothing if two could be meant."""
+    runs, words, kinds = digit_runs(said), f" {' '.join(bare(said))} ", advertised(said) - {"any"}
+    for fits in (lambda one: one.code in runs, lambda one: f" {' '.join(bare(one.name))} " in words, lambda one: kinds & kinds_of(one)):
+        if len(meant := [one.id for one in campaigns if fits(one)]) == 1:
+            return meant[0]
+    return None
+
+
 def answers(project: SalesProject, talk: SalesTalk, shape: BuyerShape, said: str) -> list[str]:
     """Straight from the facts sheet. What is not on it is not known."""
     language, told = talk.language, []
@@ -218,33 +250,51 @@ def hear(session: Session, sarvam: Sarvam, project: SalesProject, talk: SalesTal
 
 def answer(session: Session, project: SalesProject, talk: SalesTalk, said: str, shape: BuyerShape | None, now: datetime) -> str:
     found = understood(shape, said, rules.site_day(now)) if shape else {}
-    codes = {one.code: one.id for one in session.exec(select(Campaign)).all()}
-    if talk.step in (SOURCE, AD) and (ad := next((codes[run] for run in digit_runs(said) if run in codes), None)):
-        found |= {SOURCE: "advertisement", AD: ad}
+    campaigns = session.exec(select(Campaign).order_by(Campaign.id)).all()
+    kinds = advertised(said)
+    # A friend or partner who showed it still counts as the friend or partner.
+    if kinds and found.get(SOURCE, "other" if talk.step == SOURCE else "") in ("other", "passing_by"):
+        found[SOURCE] = "advertisement"
+    if talk.step == AD or (talk.step == SOURCE and any(one.code in digit_runs(said) for one in campaigns)):
+        if ad := campaign_in(said, campaigns):
+            found |= {SOURCE: "advertisement", AD: ad}
+    elif found.get(SOURCE) == "advertisement" and len(campaigns) == 1:
+        # The only one there is, unless they name another kind, such as a poster when the campaign is on the radio.
+        named, known = kinds - {"any"}, kinds_of(campaigns[0])
+        if not named or not known or named & known:
+            found[AD] = campaigns[0].id
     told = answers(project, talk, shape, said) if shape else []
     if talk.step == RIGHT:
         return hear_right(session, talk, shape, found, told, now)
     talk.noted = talk.noted | found
     # A no is an answer too: they do not want to say it.
-    if talk.step in found or (shape and shape.right == "no"):
-        return " ".join([*told, go_on(talk, talk.step, codes)])
+    # Which advertisement it was is asked only once.
+    if talk.step in found or (shape and shape.right == "no") or (talk.step == AD and not told):
+        return " ".join([*told, go_on(talk, talk.step, campaigns)])
     if not told:
         talk.misses += 1
         if talk.misses >= TRIES:
-            return go_on(talk, talk.step, codes)
+            return go_on(talk, talk.step, campaigns)
         if not found:
             told = [line(talk.language, "not_clear")]
-    return " ".join([*told, line(talk.language, talk.step)])
+    return " ".join([*told, question(talk, campaigns)])
 
 
-def go_on(talk: SalesTalk, skip: str, codes: dict) -> str:
+def question(talk: SalesTalk, campaigns: list[Campaign]) -> str:
+    """With many campaigns the names would be too long to hear, so it asks for the number."""
+    if talk.step == AD and len(campaigns) <= 3:
+        return line(talk.language, "which_ad", names=", ".join(one.name for one in campaigns))
+    return line(talk.language, talk.step)
+
+
+def go_on(talk: SalesTalk, skip: str, campaigns: list[Campaign]) -> str:
     """The next open question. What was asked twice is left open."""
     asked = [*talk.noted.get("asked", []), skip]
     talk.noted, talk.misses = talk.noted | {"asked": asked}, 0
-    steps = (*STEPS, AD) if codes and talk.noted.get(SOURCE) == "advertisement" else STEPS
+    steps = (*STEPS, AD) if len(campaigns) > 1 and talk.noted.get(SOURCE) == "advertisement" else STEPS
     talk.step = next((step for step in steps if step not in talk.noted and step not in asked), RIGHT)
     if talk.step != RIGHT:
-        return line(talk.language, talk.step)
+        return question(talk, campaigns)
     return line(talk.language, "read_back", facts=facts(talk)) if facts(talk) else over(talk, "not_saved")
 
 

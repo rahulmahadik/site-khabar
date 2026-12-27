@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
-{% block title %}Paper, Site Khabar{% endblock %}
+{% block title %}Document, Site Khabar{% endblock %}
 {% block main %}
 <a href="/sales/enquiries/{{ enquiry.id }}" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to the buyer</a>
-{{ ui.header(kind, "The app reads what stands on the paper. It does not check with the government if it is real.") }}
+{{ ui.header(kind, "The app reads what stands on the document. It does not check with the government if it is real.") }}
 <div id="paper">{% include "_sales_paper.html" %}</div>
 {% endblock %}

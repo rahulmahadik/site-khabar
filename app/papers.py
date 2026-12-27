@@ -1,4 +1,4 @@
-"""A buyer's papers. Document AI reads them, the app keeps no picture, and a person confirms every field."""
+"""A buyer's documents. Document AI reads them, the app keeps no picture, and a person confirms every field."""
 
 import re
 import secrets
@@ -22,7 +22,7 @@ from app.templating import templates
 router = APIRouter(prefix="/sales", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
 PAN, AADHAAR, ADDRESS = "pan", "aadhaar", "address"
-NAMES = {PAN: "PAN card", AADHAAR: "Aadhaar card", ADDRESS: "Address paper"}
+NAMES = {PAN: "PAN card", AADHAAR: "Aadhaar card", ADDRESS: "Address proof"}
 FIELDS = {PAN: ("name", "number"), AADHAAR: ("name", "number", "address"), ADDRESS: ("name", "address")}
 LABELS = {"name": "Name", "number": "Number", "address": "Address"}
 SAMPLES = Path(__file__).parent / "static" / "papers"
@@ -58,14 +58,14 @@ def tidy(kind: str, result: dict, marks: dict) -> dict:
 def find_paper(session: Db, paper_id: str) -> Paper:
     paper = session.get(Paper, paper_id)
     if paper is None:
-        raise HTTPException(404, "No such paper")
+        raise HTTPException(404, "No such document")
     return paper
 
 
 Found = Annotated[Paper, Depends(find_paper)]
 
 
-@router.post("/enquiries/{enquiry_id:int}/papers")
+@router.post("/enquiries/{enquiry_id:int}/documents")
 def read_paper(
     request: Request, session: Db, sarvam: Voice, who: Who, enquiry_id: int, kind: Annotated[Literal["pan", "aadhaar", "address"], Form()],
     agreed: Annotated[bool, Form()] = False, photo: UploadFile | None = None,
@@ -75,7 +75,7 @@ def read_paper(
     if enquiry is None:
         raise HTTPException(404, "No such enquiry")
     if demo and photo:
-        raise HTTPException(403, "The demo reads only its own sample papers")
+        raise HTTPException(403, "The demo reads only its own sample documents")
     if not agreed:
         return new_page(request, enquiry, "Ask the buyer first. Nothing was read.")
     content = (SAMPLES / f"{kind}.png").read_bytes() if demo else photo.file.read(MAX_PHOTO_BYTES + 1) if photo else b""
@@ -92,7 +92,7 @@ def read_paper(
     session.add(paper)
     note(session, who, f"Had the {NAMES[kind]} of {enquiry.name or 'a buyer'} read. The buyer agreed")
     session.commit()
-    return RedirectResponse(f"/sales/papers/{paper.id}", 303)
+    return RedirectResponse(f"/sales/documents/{paper.id}", 303)
 
 
 def new_page(request: Request, enquiry: Enquiry, problem: str = "", status: int = 422):
@@ -100,7 +100,7 @@ def new_page(request: Request, enquiry: Enquiry, problem: str = "", status: int 
     return templates.TemplateResponse(request, "sales_paper_new.html", page, status_code=status if problem else 200)
 
 
-@router.get("/enquiries/{enquiry_id:int}/papers/new")
+@router.get("/enquiries/{enquiry_id:int}/documents/new")
 def choose_paper(request: Request, session: Db, enquiry_id: int):
     enquiry = session.get(Enquiry, enquiry_id)
     if enquiry is None:
@@ -123,7 +123,7 @@ def fetch(session: Session, sarvam, paper: Paper) -> None:
     session.commit()
 
 
-@router.get("/papers/{paper_id}")
+@router.get("/documents/{paper_id}")
 def paper_page(request: Request, session: Db, sarvam: Voice, paper: Found):
     if paper.state == "reading":
         fetch(session, sarvam, paper)
@@ -140,7 +140,7 @@ def show(request: Request, session: Session, paper: Paper, status: int = 200, pr
     return templates.TemplateResponse(request, "_sales_paper.html" if "HX-Request" in request.headers else "sales_paper.html", page, status_code=status)
 
 
-@router.post("/papers/{paper_id}")
+@router.post("/documents/{paper_id}")
 def confirm(request: Request, session: Db, who: Who, paper: Found, given: Given):
     if paper.state != "check":
         raise HTTPException(409, "There is nothing to confirm")
@@ -156,7 +156,7 @@ def confirm(request: Request, session: Db, who: Who, paper: Found, given: Given)
     return RedirectResponse(f"/sales/enquiries/{paper.enquiry_id}", 303)
 
 
-@router.post("/papers/{paper_id}/delete")
+@router.post("/documents/{paper_id}/delete")
 def delete_paper(session: Db, who: Who, paper: Found):
     enquiry = session.get(Enquiry, paper.enquiry_id)
     session.delete(paper)

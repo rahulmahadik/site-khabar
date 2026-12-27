@@ -54,7 +54,7 @@ Everything is in one SQLite file.
 | `stockitem`, `stockupdate`, `challan` | Materials, every change, and deliveries read from photos |
 | `salesproject`, `salestalk`, `enquiry`, `buyerreview` | The facts sheet of the flats, each talk with a buyer, what they want, and what they said after the visit |
 | `partner`, `campaign`, `ad` | Partners who bring buyers, advertisements with their cost, and the texts for them |
-| `paper` | What was read from a buyer's paper. No picture, and only the last four digits of an Aadhaar number |
+| `paper` | What was read from a buyer's document. No picture, and only the last four digits of an Aadhaar number |
 | `supplier`, `supplyask`, `suppliercall` | Saved suppliers, each question to them with the one the manager picked, and what they said in the demo calls |
 | `gearissue`, `notice`, `noticeheard` | Gear given out, announcements with their translations, who they are for and who heard them |
 | `ownvoice` | Announcements in someone's own voice, with who agreed and when. Only while the announcement plays |

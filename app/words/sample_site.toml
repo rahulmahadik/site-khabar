@@ -469,7 +469,7 @@ said = "फ्लॅट मोकळा आहे आणि स्वयंप�
 hindi = "फ़्लैट खुला है और रसोई पसंद आई। पर गेट पर किसी ने रास्ता नहीं बताया, थोड़ा ढूँढना पड़ा।"
 english = "The flat is airy and I liked the kitchen. But nobody showed the way at the gate, I had to look for it."
 summary = { mr = "तुम्हाला फ्लॅट आणि स्वयंपाकघर आवडलं, पण गेटवर रस्ता सापडला नाही.", hindi = "आपको फ़्लैट और रसोई पसंद आई, पर गेट पर रास्ता नहीं मिला।", english = "You liked the flat and the kitchen, but could not find the way at the gate." }
-fix = { mr = "गेटवर रस्ता दाखवणारी पाटी", hindi = "गेट पर रास्ता बताने वाला बोर्ड", english = "A sign at the gate that shows the way" }
+fix = { mr = "गेटवर कोणी रस्ता दाखवला नाही", hindi = "गेट पर किसी ने रास्ता नहीं बताया", english = "Nobody showed the way at the gate" }
 feels = "mixed"
 agreed = true
 approved = true

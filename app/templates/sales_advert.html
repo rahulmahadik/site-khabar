@@ -28,7 +28,7 @@
       <button class="button">{{ icon("pencil") }}<span>Write drafts</span></button></form>{% endif %}
     <section class="panel p-5" aria-label="Advertisement"><h2 class="font-semibold">Advertisement</h2>
       <dl class="mt-2 divide-y divide-line text-sm">{% for label, value in [("Advertising company", it.company), ("Where it runs", it.place), ("Language", it.language | language), ("First day", it.starts.strftime("%d %b")), ("Last day", it.ends.strftime("%d %b")), ("Days", days)] + ([("Cost", it.cost_paise | money)] if manager else []) %}<div class="flex justify-between gap-6 py-2"><dt class="text-muted">{{ label }}</dt><dd class="text-right font-medium">{{ value }}</dd></div>{% endfor %}</dl>
-      <p class="mt-3 text-sm text-muted">A buyer counts here when they say the code to the agent.</p>
+      <p class="mt-3 text-sm text-muted">A buyer counts here when they tell the agent the name, the kind or the code.</p>
       {% if manager %}<form method="post" action="/sales/adverts/{{ it.id }}/delete" class="mt-3"><button class="button-quiet">Delete</button></form>{% endif %}</section>
   </div>
 </div>

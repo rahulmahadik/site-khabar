@@ -308,7 +308,7 @@ def after(client, db, buyer, sarvam):
     return say
 
 
-TOLD = {"summary": "आपको रसोई पसंद आई, पर इंतज़ार करना पड़ा।", "feels": "mixed", "fix": "कम इंतज़ार"}
+TOLD = {"summary": "आपको रसोई पसंद आई, पर इंतज़ार करना पड़ा।", "feels": "mixed", "problem": "बहुत रुकना पड़ा"}
 
 
 def test_feedback_by_voice(after, client, db):
@@ -317,8 +317,69 @@ def test_feedback_by_voice(after, client, db):
     page = after("हाँ")
     assert line("review_saved") in page and "data-ended" in page
     one = rows(db, BuyerReview)[0]
-    assert (one.name, one.said, one.feels, one.fix, one.agreed, one.approved_by) == ("Asha", "रसोई अच्छी है पर बहुत रुकना पड़ा", "mixed", "कम इंतज़ार", True, "")
+    assert (one.name, one.said, one.feels, one.fix, one.agreed, one.approved_by) == ("Asha", "रसोई अच्छी है पर बहुत रुकना पड़ा", "mixed", "रसोई अच्छी है पर बहुत रुकना पड़ा", True, "")
     assert "Partly happy" in client.get("/sales").text
+
+
+@pytest.mark.parametrize(
+    ("words", "reads", "kept"),
+    [
+        ("जगह अच्छी है पर कमरे बहुत छोटे हैं", {"feels": "mixed", "problem": "कमरे बहुत छोटे हैं"}, "कमरे बहुत छोटे हैं"),
+        # A piece that is too short comes with its sentence.
+        ("जगह अच्छी है। ऑफ़िस के बोर्ड पर पुराने दाम थे।", {"feels": "mixed", "problem": "पुराने दाम"}, "ऑफ़िस के बोर्ड पर पुराने दाम थे।"),
+        # The model wrote something that was never said.
+        ("कमरे छोटे हैं, पसंद नहीं आया", {"feels": "not_happy", "problem": "बहुत इंतज़ार करना पड़ा"}, "कमरे छोटे हैं, पसंद नहीं आया"),
+    ],
+)
+def test_what_to_improve_is_what_the_buyer_said(after, db, words, reads, kept):
+    assert line("review_better") not in after(words, summary="कमरे छोटे लगे", **reads)
+    after("हाँ")
+    after("नहीं")
+    assert rows(db, BuyerReview)[0].fix == kept
+
+
+GOOD = {"summary": "आपको बालकनी पसंद आई", "feels": "happy"}
+
+
+@pytest.mark.parametrize("no", ["नहीं", "कुछ नहीं", "बस", "", "सब अच्छा था"])
+def test_what_could_be_better_is_asked_once_and_never_made_up(after, db, no):
+    assert line("review_better") in after("बालकनी बहुत अच्छी है", **GOOD)
+    page = after(no, **GOOD) if no else after("हम्म", **GOOD)
+    assert line("review_better") not in page and "बालकनी पसंद आई" in page
+    after("हाँ")
+    after("नहीं")
+    assert rows(db, BuyerReview)[0].fix == ""
+
+
+def test_an_invented_problem_of_a_happy_buyer_is_not_taken(after, db):
+    assert line("review_better") in after("बालकनी बहुत अच्छी है", **GOOD | {"problem": "बहुत इंतज़ार"})
+    after("गेट पर लाइट लगाओ", **GOOD | {"problem": "गेट पर लाइट लगाओ"})
+    after("हाँ")
+    after("हाँ")
+    one = rows(db, BuyerReview)[0]
+    assert (one.fix, one.said) == ("गेट पर लाइट लगाओ", "बालकनी बहुत अच्छी है गेट पर लाइट लगाओ")
+
+
+def test_a_summary_in_english_is_not_read_to_someone_who_speaks_hindi(after):
+    page = after("कमरा बड़ा है पर शोर बहुत है", summary="You said the room is big but noisy", feels="mixed", problem="शोर बहुत है")
+    assert "You said" not in page and "मैंने समझा: कमरा बड़ा है पर शोर बहुत है" in page
+
+
+def test_an_unhappy_buyer_who_names_nothing_keeps_their_words(after, db):
+    assert line("review_better") in after("मज़ा नहीं आया", summary="आपको मज़ा नहीं आया", feels="not_happy")
+    after("पता नहीं", summary="आपको मज़ा नहीं आया", feels="not_happy")
+    after("हाँ")
+    after("नहीं")
+    assert rows(db, BuyerReview)[0].fix == "मज़ा नहीं आया"
+
+
+def test_the_answer_is_kept_when_the_model_is_away(after, db, sarvam):
+    after("बालकनी बहुत अच्छी है", **GOOD)
+    sarvam.fail_on = {"extract"}
+    assert "बालकनी पसंद आई" in after("पार्किंग बड़ी करो")
+    after("हाँ")
+    after("नहीं")
+    assert rows(db, BuyerReview)[0].fix == "पार्किंग बड़ी करो"
 
 
 def test_only_agreed_and_approved_words_are_public(after, client, visitor, db):
@@ -515,7 +576,7 @@ def test_a_partner_who_calls_the_sales_line_can_register(client, db, sarvam, par
     assert say("हाँ")["status"] == "done" and rows(db, Enquiry)[0].partner_id == 1
 
 
-# The papers
+# The documents
 
 FULL = "1234 5678 9012"
 
@@ -528,13 +589,13 @@ class Read:
 
 @pytest.fixture
 def paper(client, db, buyer, sarvam):
-    """One paper that was sent, and what stands on it."""
+    """One document that was sent, and what stands on it."""
 
     def send(kind="aadhaar", agreed="true", demo=False, **answer):
         client.app.state.demo = demo
         sarvam.challan = Read(**answer) if answer else None
         files = None if demo else {"photo": ("a.png", b"\x89PNG\r\n\x1a\nx", "image/png")}
-        return client.post("/sales/enquiries/1/papers", data={"kind": kind, "agreed": agreed}, files=files)
+        return client.post("/sales/enquiries/1/documents", data={"kind": kind, "agreed": agreed}, files=files)
 
     return send
 
@@ -550,12 +611,12 @@ def test_an_aadhaar_number_is_cut_before_it_is_saved(paper, client, db):
 @pytest.mark.parametrize("typed", [FULL, "123456789012", "9012", "१२३४ ५६७८ ९०१२"])
 def test_a_full_aadhaar_number_that_someone_types_is_cut_too(paper, client, db, typed):
     paper(name="Asha Patil", number=FULL, address="12 Example Road")
-    client.post(f"/sales/papers/{rows(db, Paper)[0].id}", data={"name": "Asha Patil", "number": typed, "address": f"Example Road {typed}"})
+    client.post(f"/sales/documents/{rows(db, Paper)[0].id}", data={"name": "Asha Patil", "number": typed, "address": f"Example Road {typed}"})
     one = rows(db, Paper)[0]
     assert one.state == "kept" and one.read["number"]["value"] == "XXXX XXXX 9012" and "5678" not in str(one.read) and "५६७८" not in str(one.read)
 
 
-def test_the_wrong_kind_of_paper_does_not_keep_the_number(paper, db):
+def test_the_wrong_kind_of_document_does_not_keep_the_number(paper, db):
     paper(kind="pan", name="Asha", number="1234-5678-9012")
     assert rows(db, Paper)[0].read["number"]["value"] == "XXXX XXXX 9012"
 
@@ -563,7 +624,7 @@ def test_the_wrong_kind_of_paper_does_not_keep_the_number(paper, db):
 def test_unsure_fields_are_marked_and_a_person_confirms(paper, client, db):
     page = paper(kind="pan", sure=0.5, name="Asha Patil", number="AAAAA0000A").text
     assert page.count("check this") == 2 and "Please check" in client.get("/sales/enquiries/1").text
-    path = f"/sales/papers/{rows(db, Paper)[0].id}"
+    path = f"/sales/documents/{rows(db, Paper)[0].id}"
     assert client.post(path, data={"name": "Asha Patil", "number": ""}).status_code == 422
     client.post(path, data={"name": "Asha Patil", "number": "AAAAA0000A"})
     assert rows(db, Paper)[0].checked_by == "Manager" and "does not check with the government" in client.get(path).text
@@ -578,36 +639,36 @@ def test_no_reading_without_consent(paper, db, sarvam):
 @pytest.mark.parametrize("demo", [True, False])
 def test_the_buyer_is_told_where_the_picture_goes_before_it_is_sent(paper, client, demo):
     paper(demo=demo, name="Asha")
-    page = client.get("/sales/enquiries/1/papers/new").text
+    page = client.get("/sales/enquiries/1/documents/new").text
     told = [page.index(line) for line in ("The picture goes to Sarvam to be read.", "We delete our copy after reading.", "We cannot delete it at Sarvam.")]
     assert told == sorted(told) and told[-1] < page.index('name="agreed"') < page.index("Read it</button>")
     guide = (Path(__file__).parents[1] / "docs/privacy-and-security.md").read_text()
     assert "The picture goes to Sarvam to be read. We delete our copy after reading. We cannot delete it at Sarvam." in guide
 
 
-def test_the_demo_reads_only_its_own_papers(paper, client, db, sarvam):
+def test_the_demo_reads_only_its_own_documents(paper, client, db, sarvam):
     page = paper(demo=True, name="LAKSHMI IYER", number="0000 0000 0123", address="12 Example Road").text
     assert "not the name of the buyer" in page and "read_paper" in sarvam.calls
     files = {"photo": ("a.png", b"\x89PNG\r\n\x1a\nx", "image/png")}
-    assert client.post("/sales/enquiries/1/papers", data={"kind": "pan", "agreed": "true"}, files=files).status_code == 403
-    assert 'type="file"' not in client.get("/sales/enquiries/1/papers/new").text and len(rows(db, Paper)) == 1
+    assert client.post("/sales/enquiries/1/documents", data={"kind": "pan", "agreed": "true"}, files=files).status_code == 403
+    assert 'type="file"' not in client.get("/sales/enquiries/1/documents/new").text and len(rows(db, Paper)) == 1
 
 
-def test_a_paper_that_is_still_read_waits(paper, client, db, sarvam):
-    assert "Reading the paper" in paper().text
+def test_a_document_that_is_still_read_waits(paper, client, db, sarvam):
+    assert "Reading the document" in paper().text
     sarvam.challan = Read(name=None, number=None, address=None)
-    assert "Nothing could be read" in client.get(f"/sales/papers/{rows(db, Paper)[0].id}").text
+    assert "Nothing could be read" in client.get(f"/sales/documents/{rows(db, Paper)[0].id}").text
 
 
 def test_no_file_and_no_reader(paper, client, db, sarvam):
-    assert client.post("/sales/enquiries/1/papers", data={"kind": "pan", "agreed": "true"}).status_code == 422
+    assert client.post("/sales/enquiries/1/documents", data={"kind": "pan", "agreed": "true"}).status_code == 422
     sarvam.fail_on = {"read_paper"}
     assert paper().status_code == 503 and rows(db, Paper) == []
 
 
-def test_a_paper_can_be_deleted_and_goes_with_the_enquiry(paper, client, db, engine):
+def test_a_document_can_be_deleted_and_goes_with_the_enquiry(paper, client, db, engine):
     paper(kind="pan", name="Asha", number="AAAAA0000A")
-    client.post(f"/sales/papers/{rows(db, Paper)[0].id}/delete")
+    client.post(f"/sales/documents/{rows(db, Paper)[0].id}/delete")
     assert rows(db, Paper) == []
     paper(kind="pan", name="Asha", number="AAAAA0000A")
     one = rows(db, Enquiry)[0]
@@ -618,9 +679,9 @@ def test_a_paper_can_be_deleted_and_goes_with_the_enquiry(paper, client, db, eng
     assert rows(db, Paper) == [] and rows(db, Enquiry) == []
 
 
-def test_guests_and_other_sites_see_no_papers(paper, client, db):
+def test_guests_and_other_sites_see_no_documents(paper, client, db):
     paper(kind="pan", name="Asha", number="AAAAA0000A")
-    path = f"/sales/papers/{rows(db, Paper)[0].id}"
+    path = f"/sales/documents/{rows(db, Paper)[0].id}"
     sign_in_as(client, PIN)
     assert client.get(path).status_code == 403
     one = rows(db, Paper)[0]
@@ -658,23 +719,79 @@ def test_a_wrong_campaign_is_not_saved(client, db, project, wrong):
     assert client.post("/sales/adverts/new", data=GIVEN | wrong).status_code == 422 and rows(db, Campaign) == []
 
 
-def test_a_buyer_says_the_code(talk, client, db):
-    client.post("/sales/adverts/new", data=GIVEN)
-    talk.again()
-    assert line("ad") in talk(EVERYTHING, **ALL | {"source": "advertisement"}).text
-    assert "क्या मैं इसे सेव कर लूँ" in talk("दो शून्य एक").text
+SAW = {
+    "en-IN": ["I heard it on the radio", "saw a board", "in the newspaper", "on a poster", "from a loudspeaker", "Facebook", "on Instagram"],
+    "hi-IN": ["रेडियो पर सुना", "बोर्ड देखा", "अख़बार में पढ़ा", "पोस्टर देखा", "लाउडस्पीकर पर सुना", "फ़ेसबुक पर", "इंस्टाग्राम पर देखा"],
+    "mr-IN": ["रेडिओवर ऐकलं", "बोर्डवर पाहिलं", "वर्तमानपत्रात वाचलं", "पोस्टरवर", "लाऊडस्पीकरवर ऐकलं", "फेसबुकवर", "इन्स्टाग्रामवर"],
+    "bn-IN": ["রেডিওতে শুনেছি", "বোর্ডে দেখেছি", "খবরের কাগজে", "পোস্টারে", "মাইকে শুনেছি", "ফেসবুকে", "ইনস্টাগ্রামে"],
+    "od-IN": ["ରେଡିଓରେ ଶୁଣିଲି", "ବୋର୍ଡରେ ଦେଖିଲି", "ଖବରକାଗଜରେ", "ପୋଷ୍ଟରରେ", "ମାଇକରେ ଶୁଣିଲି", "ଫେସବୁକରେ", "ଇନଷ୍ଟାଗ୍ରାମରେ"],
+    "ta-IN": ["ரேடியோவில் கேட்டேன்", "போர்டில் பார்த்தேன்", "பேப்பரில் படித்தேன்", "போஸ்டரில்", "ஒலிபெருக்கியில்", "பேஸ்புக்கில்", "இன்ஸ்டாகிராமில்"],
+    "te-IN": ["రేడియోలో విన్నాను", "బోర్డు చూశాను", "పేపర్లో చదివాను", "పోస్టర్‌లో", "లౌడ్‌స్పీకర్‌లో", "ఫేస్‌బుక్‌లో", "ఇన్‌స్టాగ్రామ్‌లో"],
+    "kn-IN": ["ರೇಡಿಯೋದಲ್ಲಿ ಕೇಳಿದೆ", "ಬೋರ್ಡ್ ನೋಡಿದೆ", "ಪೇಪರ್‌ನಲ್ಲಿ", "ಪೋಸ್ಟರ್‌ನಲ್ಲಿ", "ಧ್ವನಿವರ್ಧಕದಲ್ಲಿ", "ಫೇಸ್‌ಬುಕ್‌ನಲ್ಲಿ", "ಇನ್‌ಸ್ಟಾಗ್ರಾಮ್‌ನಲ್ಲಿ"],
+    "pa-IN": ["ਰੇਡੀਓ ਤੇ ਸੁਣਿਆ", "ਬੋਰਡ ਦੇਖਿਆ", "ਅਖ਼ਬਾਰ ਵਿੱਚ", "ਪੋਸਟਰ ਤੇ", "ਲਾਊਡਸਪੀਕਰ ਤੇ", "ਫੇਸਬੁੱਕ ਤੇ", "ਇੰਸਟਾਗ੍ਰਾਮ ਤੇ"],
+    "gu-IN": ["રેડિયો પર સાંભળ્યું", "બોર્ડ જોયું", "છાપામાં વાંચ્યું", "પોસ્ટર પર", "લાઉડસ્પીકર પર", "ફેસબુક પર", "ઇન્સ્ટાગ્રામ પર"],
+    "ml-IN": ["റേഡിയോയിൽ കേട്ടു", "ബോർഡിൽ കണ്ടു", "പത്രത്തിൽ വായിച്ചു", "പോസ്റ്ററിൽ", "ഉച്ചഭാഷിണിയിൽ", "ഫേസ്ബുക്കിൽ", "ഇൻസ്റ്റാഗ്രാമിൽ"],
+}
+KINDS = ["radio", "board", "newspaper", "poster", "loudspeaker", "facebook", "instagram"]
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_every_kind_of_advertisement_is_known_in_every_language(language):
+    assert [sales_talk.advertised(words) for words in SAW[language]] == [{kind} for kind in KINDS]
+
+
+@pytest.mark.parametrize("words", ["मेरे भाई ने बताया", "a friend told me", "I was passing by", "I need a loan", "नोएडा से", "யாரோ சொன்னார்கள்", "addition to the family", "मेरे ऑफ़िस से"])
+def test_other_answers_name_no_advertisement(words):
+    assert sales_talk.advertised(words) == set()
+
+
+def add_campaign(client, name, company="Example Media"):
+    client.post("/sales/adverts/new", data=GIVEN | {"name": name, "company": company})
+
+
+UNTOLD = {key: value for key, value in ALL.items() if key != "source"}
+
+
+@pytest.mark.parametrize(("model", "kept"), [("other", "advertisement"), ("not_said", "advertisement"), ("passing_by", "advertisement"), ("friend", "friend"), ("partner", "partner")])
+def test_radio_counts_as_an_advertisement_whatever_the_model_says(talk, db, model, kept):
+    talk(EVERYTHING, **UNTOLD)
+    talk("रेडियो पर सुना", source=model)
     talk("हाँ")
-    one = rows(db, Enquiry)[0]
-    assert (one.source, one.campaign_id) == ("advertisement", 1) and "Radio" in client.get("/sales/enquiries/1").text
+    assert rows(db, Enquiry)[0].source == kept
 
 
-def test_a_code_nobody_has_is_left_open(talk, client, db):
-    client.post("/sales/adverts/new", data=GIVEN)
-    talk.again()
-    talk(EVERYTHING, **ALL | {"source": "advertisement"})
-    for words in ("999", "याद नहीं", "हाँ"):
-        talk(words)
-    assert [one.campaign_id for one in rows(db, Enquiry)] == [None]
+def test_a_board_somewhere_else_in_the_talk_is_no_advertisement(talk, db):
+    page = talk("बोर्ड ऑफ़िस में काम करता हूँ, बजट 60 लाख", **UNTOLD).text
+    assert re.findall(r"<p class=.bubble[^>]*>(.*?)</p>", page)[-1] == line("source")
+
+
+@pytest.mark.parametrize(("words", "ad"), [("रेडियो पर सुना", 1), ("विज्ञापन देखा", 1), ("पोस्टर देखा", None)])
+def test_with_one_campaign_nothing_more_is_asked(talk, client, db, words, ad):
+    add_campaign(client, "Local radio")
+    talk(EVERYTHING, **UNTOLD)
+    assert "क्या मैं इसे सेव कर लूँ" in talk(words, source="other").text
+    talk("हाँ")
+    assert (rows(db, Enquiry)[0].source, rows(db, Enquiry)[0].campaign_id) == ("advertisement", ad)
+
+
+@pytest.mark.parametrize(
+    ("answer", "ad"), [("दो शून्य दो", 2), ("लाउडस्पीकर वाला", 2), ("local radio", 1), ("याद नहीं", None), ("999", None), ("रेडियो या लाउडस्पीकर", None)]
+)
+def test_with_more_campaigns_it_asks_once_which_one(talk, client, db, answer, ad):
+    add_campaign(client, "Local radio")
+    add_campaign(client, "Market loudspeaker")
+    talk(EVERYTHING, **UNTOLD)
+    assert line("which_ad", names="Local radio, Market loudspeaker") in talk("विज्ञापन से", source="advertisement").text
+    assert "क्या मैं इसे सेव कर लूँ" in talk(answer).text
+    talk("हाँ")
+    assert (rows(db, Enquiry)[0].source, rows(db, Enquiry)[0].campaign_id) == ("advertisement", ad)
+
+
+def test_many_campaigns_are_not_read_out(talk, client):
+    for name in ("Local radio", "Market loudspeaker", "City board", "Poster"):
+        add_campaign(client, name)
+    talk(EVERYTHING, **UNTOLD)
+    assert line("ad") in talk("विज्ञापन से", source="advertisement").text
 
 
 def test_texts_are_drafts_until_the_manager_approves(client, db, campaign, sarvam):
@@ -749,7 +866,7 @@ def test_every_sales_page_is_in_hindi(client, db):
     db.expire_all()
     client.post("/language", data={"language": "hi"})
     seen, pages = set(), ["/sales", "/sales?show=closed", "/sales/project", "/sales/talk", "/sales/partners/new", "/sales/partners/1", "/sales/adverts/new", "/sales/adverts/1", "/sales/adverts/2"]
-    pages += [f"/sales/enquiries/{one.id}" for one in rows(db, Enquiry)] + ["/sales/enquiries/1/papers/new"]
+    pages += [f"/sales/enquiries/{one.id}" for one in rows(db, Enquiry)] + ["/sales/enquiries/1/documents/new"]
     known = words_of_people(db)
     for page in pages:
         answer = client.get(page)

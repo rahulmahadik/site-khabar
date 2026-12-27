@@ -13,7 +13,7 @@ Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.
 | Content Studio (voice cloning, beta) | Default model | An announcement in the voice of the manager or supervisor who recorded it | Workers hear a voice they know, in their own language. Off until someone reads a consent sentence | [`own_voice.py`](../app/own_voice.py) |
 | Bulbul, text to speech | `bulbul:v4-flash` | Every reply on the browser line, and the spoken morning summary | One voice for each language | [`voice.py`](../app/voice.py), [`morning.py`](../app/morning.py) |
 | Mayura, translate | `mayura:v1` | Plans, announcements, emergency alerts, the summary in other languages. The backup for workers' words | Staff speak or write once | [`plan.py`](../app/plan.py), [`notices.py`](../app/notices.py), [`alerting.py`](../app/alerting.py) |
-| Document AI | Extract | Delivery notes and a buyer's papers | It gives a confidence for each field, so unsure ones are marked | [`stock.py`](../app/stock.py), [`papers.py`](../app/papers.py) |
+| Document AI | Extract | Delivery notes and a buyer's documents | It gives a confidence for each field, so unsure ones are marked | [`stock.py`](../app/stock.py), [`papers.py`](../app/papers.py) |
 | Cowork | A Cowork agent, and a connector for it | Answers how-to questions from the guides. Once connected, also questions about the site: today, open requests, open dangers, stock, supplier offers and flat enquiries | Five tools that only read. Tested with the official MCP client, not connected to a Cowork workspace yet. See [A helper for questions](helper.md) | [`cowork.py`](../app/cowork.py), [`docs/cowork`](cowork/) |
 
 ## Languages
