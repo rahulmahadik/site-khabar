@@ -77,7 +77,7 @@ Sample data. All voices are Sarvam Bulbul.
 
 No sign-up and no microphone needed. [Open the live demo][demo]
 
-In the demo you talk in the browser. The number of the phone line is in the hackathon entry, and both use the same app.
+In the demo you talk in the browser. The number of the phone line is in the hackathon entry, for the judges, and both use the same app.
 
 | Press | Look for |
 | --- | --- |

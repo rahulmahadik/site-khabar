@@ -38,16 +38,17 @@ def test_each_name_on_the_first_screen_says_what_it_does(demo, language):  # noq
     names = re.findall(r"<b>([^<]+)<small>([^<]+)</small></b>", demo.get("/").text.partition('<p class="built">')[2].partition("</p>")[0])
     assert [name.strip() for name, _ in names] == ["Voice Agents", "Saaras", "Prism", "Sarvam 105B", "Bulbul"]
     assert all(bool(re.search("[a-z]", does)) == (language == "en") for _, does in names)
+    assert names[3][1] == {"en": "writes", "hi": "लिखता है"}[language]
 
 
 def test_the_phone_line_and_the_talk_in_the_browser_are_told_apart(demo):  # noqa: F811
     how = unescape(demo.get("/").text).partition('id="how"')[2].partition("</section>")[0]
-    assert "The number is in the hackathon entry, and the talk here in the browser uses the same app" in how
+    assert "The number is in the hackathon entry, for the judges, and the talk here in the browser uses the same app" in how
     assert "An agent that looks into the records and answers the manager’s questions" in how
     demo.post("/language", data={"language": "hi"})
     how = demo.get("/").text.partition('id="how"')[2].partition("</section>")[0]
-    assert "नंबर हैकाथॉन की एंट्री में है" in how and re.findall(r"<dd>[^<]*[a-z]{3}[^<]*</dd>", how) == []
-    assert "The number of the phone line is in the hackathon entry, and both use the same app." in Path("README.md").read_text("utf-8")
+    assert "नंबर जजों के लिए हैकाथॉन की एंट्री में है" in how and re.findall(r"<dd>[^<]*[a-z]{3}[^<]*</dd>", how) == []
+    assert "The number of the phone line is in the hackathon entry, for the judges, and both use the same app." in Path("README.md").read_text("utf-8")
 
 
 @pytest.mark.parametrize("place, shown", [
@@ -144,6 +145,9 @@ def test_nothing_sticks_out_and_nothing_moves_when_asked(chrome, address, width,
         page.locator("header form button").click()
         expect(page.locator("html")).to_have_attribute("lang", "hi")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    beside = "[...document.querySelectorAll('.numbers b small')]"
+    too_long = "e => e.getClientRects().length > 1 || e.getBoundingClientRect().right > e.closest('li').getBoundingClientRect().right"
+    assert page.evaluate(f"{beside}.length") == 4 and page.evaluate(f"{beside}.filter({too_long}).map(e => e.textContent)") == []
     assert page.evaluate("document.getAnimations().filter(one => one.playState === 'running').length") == 0
     expect(page.locator(".stamp")).to_have_css("opacity", "1")
     if width >= 1024:
