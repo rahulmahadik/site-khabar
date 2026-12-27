@@ -412,6 +412,21 @@ void main() {
     expect(find.text('Send again'), findsNothing);
   });
 
+  testWidgets('no hello stands before the question about a danger that waited', (tester) async {
+    final site = Site()
+      ..last = 'That is all, goodbye'
+      ..asks = {'A man fell': 'danger'};
+    await start(tester, site);
+    site.reached = false;
+    await type(tester, 'A man fell');
+    site.reached = true;
+    await type(tester, 'That is all, goodbye');
+    await press(tester, 'Send again');
+    expect(site.calls, 2);
+    expect(find.text('I heard A man fell'), findsOneWidget);
+    expect(find.text('Yes'), findsOneWidget);
+  });
+
   testWidgets('words that the site will never take come back to be changed', (tester) async {
     final api = Api(
       'https://a.example',

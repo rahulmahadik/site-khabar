@@ -136,7 +136,8 @@ class Talk extends ChangeNotifier {
     one.call = call!['call_id'] as String;
     try {
       final answer = await api.turn(one.call, one.form, one.sound);
-      if (hello == null || answer['late'] == true) return answer;
+      // Nothing stands or is said before the question about a danger.
+      if (hello == null || answer['late'] == true || answer['question'] == 'danger') return answer;
       // The hello can bring news that is told only once.
       return {
         ...answer,
