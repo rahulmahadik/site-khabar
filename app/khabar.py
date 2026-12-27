@@ -7,8 +7,8 @@ changes a line. What people told is given in their own words, or in the translat
 import re
 import tomllib
 from base64 import b64decode
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
@@ -21,7 +21,7 @@ from sqlmodel import Session, select
 from app import alarms, callers, morning, review, rules, task_call, work_round
 from app.attendance import Day, on_leave
 from app.auth import not_for_guests, signed_in
-from app.deps import Db, Now, Voice
+from app.deps import Db, Now, Phones, Voice
 from app.hindi import DATES
 from app.languages import HINDI
 from app.models import Alert, Attendance, Call, DailyReport, PlanLine, Report, Review, TaskCall, Worker
@@ -31,16 +31,16 @@ from app.round_words import hindi_of, known
 from app.sites import this_site
 from app.stock import levels
 from app.templating import templates
-from app.topics import ISSUES, LABELS, NEED_ANSWER
+from app.topics import ISSUES, NEED_ANSWER
 
 router = APIRouter(prefix="/khabar", dependencies=[Depends(signed_in), Depends(not_for_guests)])
 
 TEXTS = tomllib.loads((Path(__file__).resolve().parent / "words" / "khabar.toml").read_text("utf-8"))
-DANGER, FINISHED, GOING_ON, HELD_UP, NEEDS, SILENT, YES, CAME = "danger", "done", "half", "stuck", "needs", "silent", "yes", "came"
+DANGER, FINISHED, GOING_ON, HELD_UP, NEEDS, SILENT, WAITING, CAME = "danger", "done", "half", "stuck", "needs", "silent", "waiting", "came"
 # In the order of the news.
 PARTS = {
     DANGER: "Dangers", FINISHED: "Done", GOING_ON: "Not finished", HELD_UP: "Stuck, and why", NEEDS: "Help and material",
-    SILENT: "No answer", YES: "Needs a yes", CAME: "Who came",
+    SILENT: "No answer", WAITING: "Still waiting", CAME: "Who came",
 }
 OPENING, MORE = "opening", "more"
 # About a minute when it is read aloud.
@@ -52,6 +52,12 @@ LONGEST = 40
 MOST_NAMES, MOST_DANGERS = 3, 3
 CHIPS = 7
 NOT_CLOSED = ("open", "in_progress")
+NOT_FINISHED = (task_call.HALF, task_call.NOT_STARTED, task_call.STUCK)
+# Everyone who told of the same thing is one issue. A danger has its own part.
+ONE_ISSUE = (Report.topic.in_(ISSUES), Report.danger.is_(False), Report.same_as.is_(None))
+
+
+CanAsk = Callable[[Worker, PlanLine], bool]
 
 
 class Source(NamedTuple):
@@ -78,6 +84,10 @@ class Line:
     place: str = ""
     # The worker that the visitor of the demo has played.
     played: str = ""
+    # The place is the next step of something that waits, and stands beside the line.
+    is_step: bool = False
+    # It waits for whoever reads the page.
+    is_yours: bool = False
 
     @property
     def key(self) -> str:
@@ -108,8 +118,8 @@ def words_in(line: Line) -> int:
 class Desk:
     """Puts the lines of one day together, for one reader."""
 
-    def __init__(self, session: Session, reader: Reader, day: date, now: datetime, demo: bool, manager: bool):
-        self.session, self.reader, self.day, self.now, self.demo, self.manager = session, reader, day, now, demo, manager
+    def __init__(self, session: Session, reader: Reader, day: date, now: datetime, demo: bool, manager: bool, can_ask: CanAsk):
+        self.session, self.reader, self.day, self.now, self.demo, self.manager, self.can_ask = session, reader, day, now, demo, manager, can_ask
         self.is_today = day == rules.site_day(now)
         self.workers = {worker.id: worker for worker in session.exec(select(Worker))}
         self.texts = TEXTS[reader.language]
@@ -319,36 +329,17 @@ class Desk:
     # What people need
 
     def issues(self) -> list[Line]:
-        lines, older = [], []
-        for report in self.reports(Report.topic.in_(ISSUES), Report.status.in_((*NOT_CLOSED, "closed")), Report.danger.is_(False), Report.same_as.is_(None)):
+        lines, started = [], []
+        for report in self.reports(*ONE_ISSUE, Report.status.in_((*NOT_CLOSED, "closed"))):
             if self.happened(report.created_at):
                 key, part = "says_settled" if report.status == "closed" else "says", HELD_UP if report.topic == "work_update" else NEEDS
                 href = "/issues?show=closed" if report.status == "closed" else "/issues"
                 lines.append(self.says(key, part, report, self.with_repeats(report), href, "Issues"))
-            elif self.is_today and report.status != "closed":
-                older.append(self.from_report(report))
-        if older:
-            text = self.say("older_one") if len(older) == 1 else self.say("older", n=len(older))
-            lines.append(Line(NEEDS, text, tuple(older), "/issues", "Issues"))
-        return lines
-
-    def waiting(self) -> list[Report]:
-        """Requests that nobody has answered yet."""
-        asked = self.reports(Report.topic.in_(NEED_ANSWER), Report.status == "open")
-        return [report for report in asked if self.is_today or self.happened(report.created_at)]
-
-    def material(self) -> list[Line]:
-        lines = []
-        for report in reversed(self.waiting()):
-            if report.topic != "material":
-                continue
-            sources, worker = (self.from_report(report),), self.workers.get(report.worker_id)
-            what = self.written(rules.with_quantity(report.item, report.quantity))
-            if what[1:2].islower():
-                what = what[0].lower() + what[1:]
-            by = {"day": self.date(report.needed_on)} if report.needed_on else {}
-            text = self.say("material_by" if by else "material", name=self.name(report), what=what, **by)
-            lines.append(Line(NEEDS, text, sources, "/requests", "Requests", self.played(sources, worker)))
+            elif self.is_today and report.status == "in_progress":
+                started.append(self.from_report(report))
+        if started:
+            text = self.say("started_one") if len(started) == 1 else self.say("started", n=len(started))
+            lines.append(Line(NEEDS, text, tuple(started), "/issues?show=in_progress", "Issues"))
         return lines
 
     def low_stock(self) -> list[Line]:
@@ -363,19 +354,83 @@ class Desk:
             sources.append(Source(f"stockitem {item.id}", f"{item.name}, {left}", note="Counted from the records. Nobody said this."))
         return [Line(NEEDS, self.say("low", what="; ".join(what)), tuple(sources), "/stock", "Stock")]
 
-    def yes(self) -> list[Line]:
-        lines, waiting = [], self.waiting()
-        if waiting:
-            told = {report.topic for report in waiting}
-            what = ", ".join(self.written(LABELS[topic]).lower() for topic in NEED_ANSWER if topic in told)
-            key, sources = "yes" if self.manager else "managers_yes", tuple(map(self.from_report, waiting))
-            text = self.say(f"{key}_one", what=what) if len(waiting) == 1 else self.say(key, n=len(waiting), what=what)
-            lines.append(Line(YES, text, sources, "/requests", "Requests"))
-        held = [one for one in self.session.exec(select(Review).where(Review.status == "waiting").order_by(Review.id)) if self.is_today or self.happened(one.created_at)]
-        if held:
-            text = self.say("check_one") if len(held) == 1 else self.say("check", n=len(held))
-            lines.append(Line(YES, text, tuple(map(self.from_review, held)), "/review", "To check"))
-        return lines
+    # What was put off
+
+    def since(self, first: date) -> str:
+        """How long something waits, counted from a date that is saved."""
+        days = (rules.site_day(self.now) - first).days
+        return self.texts["since_today"] if days < 1 else self.texts["since_yesterday"] if days == 1 else self.say("since_days", n=days)
+
+    def still_waiting(self) -> list[Line]:
+        """What waits longest comes first, whoever it is about."""
+        found = [*self.requests(), *self.put_off_issues(), *self.unfinished(), *self.to_check()]
+        return [line for _, line in sorted(found, key=lambda pair: pair[0])]
+
+    def requests(self) -> list[tuple[date, Line]]:
+        """Requests that nobody has answered yet."""
+        found = []
+        for report in self.reports(Report.topic.in_(NEED_ANSWER), Report.status == "open"):
+            if self.is_today or self.happened(report.created_at):
+                first, sources = rules.site_day(report.created_at), (self.from_report(report),)
+                text = f"{self.asked(report)} {self.say('waits_yes' if self.manager else 'waits_managers_yes', since=self.since(first))}"
+                played = self.played(sources, self.workers.get(report.worker_id))
+                place, step = ("Answer the request", True) if self.manager else ("Requests", False)
+                found.append((first, Line(WAITING, text, sources, "/requests", place, played, step, self.manager)))
+        return found
+
+    def asked(self, report: Report) -> str:
+        if report.topic != "material":
+            return self.say(f"asks_{report.topic}", name=self.name(report))
+        what = self.written(rules.with_quantity(report.item, report.quantity))
+        if what[1:2].islower():
+            what = what[0].lower() + what[1:]
+        by = {"day": self.date(report.needed_on)} if report.needed_on else {}
+        return self.say("material_by" if by else "material", name=self.name(report), what=what, **by)
+
+    def put_off_issues(self) -> list[tuple[date, Line]]:
+        """Issues of earlier days that nobody has started on."""
+        found = []
+        for report in self.reports(*ONE_ISSUE, Report.status == "open") if self.is_today else []:
+            if not self.happened(report.created_at):
+                first, is_mine = rules.site_day(report.created_at), (report.routed_to == "manager") == self.manager
+                line = self.says("says", WAITING, report, self.with_repeats(report), "/issues", "Mark it done")
+                whom = "waits_you" if is_mine else f"waits_{report.routed_to}"
+                found.append((first, replace(line, text=f"{line.text} {self.say(whom, since=self.since(first))}", is_step=True, is_yours=is_mine)))
+        return found
+
+    def unfinished(self) -> list[tuple[date, Line]]:
+        """Tasks that the worker called not finished on an earlier day, and that are still on the plan and not done."""
+        told: dict[tuple[int, str], list[TaskCall]] = {}
+        earlier = select(TaskCall).where(TaskCall.day < self.day, TaskCall.state.in_(NOT_FINISHED)).order_by(TaskCall.day)
+        for call in self.session.exec(earlier) if self.is_today else []:
+            told.setdefault((call.worker_id, call.text), []).append(call)
+        here, found = {worker.id: worker for worker in self.session.exec(rules.working())}, []
+        for (who, text), calls in told.items():
+            same = select(PlanLine).where(PlanLine.worker_id == who, PlanLine.text == text, PlanLine.day >= calls[0].day).order_by(PlanLine.day)
+            tasks = self.session.exec(same).all() if who in here else []
+            # The same work can be done one day and begin again on a later one.
+            done = max((task.day for task in tasks if task.done_at), default=date.min)
+            calls, tasks = [call for call in calls if call.day > done], [task for task in tasks if task.day > done]
+            if calls and tasks:
+                found.append((calls[0].day, self.put_off_task(here[who], tasks, calls)))
+        return found
+
+    def put_off_task(self, worker: Worker, tasks: list[PlanLine], calls: list[TaskCall]) -> Line:
+        task = next((task for task in tasks if task.day == self.day), tasks[-1])
+        sources = tuple(self.from_task(worker, task, call) for call in reversed(calls))
+        text = f"{self.say('unfinished', name=worker.name, task=self.task_of(worker, task))} {self.say('open_since', since=self.since(calls[0].day))}"
+        if self.can_ask(worker, task):
+            return Line(WAITING, text, sources, "/work-round", "Ask again", is_step=True)
+        return Line(WAITING, text, sources, f"/plan?day={task.day}", "Mark it done", is_step=True)
+
+    def to_check(self) -> list[tuple[date, Line]]:
+        waiting = self.session.exec(select(Review).where(Review.status == "waiting").order_by(Review.created_at)).all()
+        held = [one for one in waiting if self.is_today or self.happened(one.created_at)]
+        if not held:
+            return []
+        first = rules.site_day(held[0].created_at)
+        text = self.say("check_one" if len(held) == 1 else "check", n=len(held), since=self.since(first))
+        return [(first, Line(WAITING, text, tuple(map(self.from_review, held)), "/review", "Check it", is_step=True))]
 
     def from_review(self, held: Review) -> Source:
         worker, (said, english) = self.workers.get(held.worker_id), review.told(held)
@@ -401,10 +456,12 @@ ANSWERED = {
 WITH_THE_REASON = (task_call.HALF, task_call.STUCK)
 
 
-def read(session: Session, reader: Reader, day: date, now: datetime, demo: bool = False, manager: bool = True) -> News:
+def read(
+    session: Session, reader: Reader, day: date, now: datetime, demo: bool = False, manager: bool = True, can_ask: CanAsk = lambda *_: False,
+) -> News:
     """The whole news of a day. The page and the sound both come from this one list."""
-    desk = Desk(session, reader, day, now, demo, manager)
-    found = [*desk.dangers(), *desk.work(), *desk.material(), *desk.low_stock(), *desk.issues(), *desk.yes(), *desk.attendance()]
+    desk = Desk(session, reader, day, now, demo, manager, can_ask)
+    found = [*desk.dangers(), *desk.work(), *desk.low_stock(), *desk.issues(), *desk.still_waiting(), *desk.attendance()]
     order = list(PARTS)
     # What the visitor has told in the demo is the first of its part.
     lines = sorted(found, key=lambda line: (order.index(line.part), not line.played))
@@ -417,13 +474,15 @@ def read(session: Session, reader: Reader, day: date, now: datetime, demo: bool 
 
 
 def to_be_heard(lines: list[Line], room: int) -> list[Line]:
-    """What fits into a minute: something from every part before a second line of one, and the dangers before all."""
+    """What fits into a minute: something from every part before a second line of one, and before all the dangers and what waits longest for the reader."""
     # Room for the first and the last sentence of the news.
     most, room, turn = MOST_LINES - 2, room - LAST_WORDS, {}
     ranked = []
     for line in lines:
-        turn[line.part] = turn.get(line.part, 0) + 1
-        ranked.append((0 if (line.part == DANGER and turn[DANGER] <= MOST_DANGERS) or line.played else turn[line.part], line))
+        kind = line.part, line.is_yours
+        turn[kind] = turn.get(kind, 0) + 1
+        is_first = turn[kind] <= MOST_DANGERS if line.part == DANGER else line.is_yours and turn[kind] == 1
+        ranked.append((0 if is_first or line.played else turn[kind], line))
     chosen = []
     for _, line in sorted(ranked, key=lambda pair: pair[0]):
         if len(chosen) < most and words_in(line) <= room:
@@ -443,9 +502,15 @@ def why_silent(request: Request, news: News, language: str) -> str:
 
 
 @router.get("")
-def khabar_page(request: Request, session: Db, now: Now, day: Day):
+def khabar_page(request: Request, session: Db, outbound: Phones, now: Now, day: Day):
     reader, today, demo = request.state.reader, now.date(), request.app.state.demo
-    news = read(session, reader, day, now, demo, request.state.is_manager)
+
+    def can_ask(worker: Worker, task: PlanLine) -> bool:
+        """Only if the button for a call stands beside this task on the work round."""
+        reason = work_round.reason_against(request, session, worker, outbound)
+        return work_round.can_be_called(request, task, task_call.call_about(session, task), reason, outbound, now)
+
+    news = read(session, reader, day, now, demo, request.state.is_manager, can_ask)
     page = {
         "news": news, "parts": [(title, lines) for part, title in PARTS.items() if (lines := [line for line in news.lines if line.part == part])],
         "day": day, "is_today": day == today, "days": [today - timedelta(days=ago) for ago in range(CHIPS)], "demo": demo, "language": reader.language,

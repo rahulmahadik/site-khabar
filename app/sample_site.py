@@ -547,7 +547,7 @@ class Weeks:
         self.add_yesterday()
 
     def add_yesterday(self) -> None:
-        """Most workers said themselves that their work was done. The supervisor ticked the others."""
+        """Most workers said themselves that their work was done, and one had not begun. The supervisor ticked the others."""
         for number, line in enumerate(self.session.exec(select(PlanLine).where(PlanLine.day == self.day(1), PlanLine.done_at.is_not(None)).order_by(PlanLine.id)).all()):
             if number % 4 == 3:
                 continue
@@ -558,6 +558,14 @@ class Weeks:
                 worker_id=line.worker_id, day=line.day, text=line.text, spoken=line.spoken, language=language, mode="demo", step="over", kind="ask",
                 told=True, status="answered", state="done", said=said, said_at=at, sent_at=at, tries=tries,
             ))
+
+        line = self.session.exec(select(PlanLine).where(PlanLine.day == self.day(1), PlanLine.done_at.is_(None))).one()
+        said, at = next(one["says"] for one in round_words.WORDS[HINDI]["answers"] if one["is"] == "not_started"), self.at(1, 16, 40)
+        tries = [{"at": self.at(1, 9, 50).isoformat(), "result": "told"}, {"at": at.isoformat(), "result": "answered"}]
+        self.session.add(TaskCall(
+            worker_id=line.worker_id, day=line.day, text=line.text, spoken=line.spoken, language=HINDI, mode="demo", step="over", kind="ask",
+            told=True, status="answered", state="not_started", said=said, said_at=at, sent_at=at, tries=tries,
+        ))
 
     def add_blocked(self) -> None:
         self.session.add(Blocked(phone="+910000100088", blocked_by=WHO["manager"], created_at=self.at(21, 12)))

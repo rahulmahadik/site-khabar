@@ -56,7 +56,7 @@ def tasked(db, who=1, state="", said="", tries=2, day=TODAY, **more):
 
 
 def told(db, topic, who=1, at=FRIDAY, **more):
-    given = {"draft_id": f"report-{topic}-{who}-{at}-{len(more)}", "routed_to": "manager", "said": "x", "source": "phone"} | more
+    given = {"draft_id": f"report-{topic}-{who}-{at}-{more}", "routed_to": "manager", "said": "x", "source": "phone"} | more
     db.add(Report(topic=topic, worker_id=who, created_at=at, **given))
     db.commit()
 
@@ -182,29 +182,158 @@ def test_a_danger_that_is_settled_is_never_called_open(client, quiet):
 def test_what_people_need(quiet):
     told(quiet, "tools", 6, summary="ଦୁଇଟି ହେଲମେଟ୍ ଦରକାର", summary_en="Needs two helmets")
     told(quiet, "work_update", 8, summary="पाणी नाही", summary_en="There is no water")
-    told(quiet, "material", item="Cement", quantity="50 bags", needed_on=TODAY + timedelta(days=1), summary="सीमेंट", summary_en="Cement")
-    told(quiet, "safety", 2, at=FRIDAY - timedelta(days=4), summary="लाइट नहीं है", summary_en="There is no light")
+    told(quiet, "safety", 2, at=FRIDAY - timedelta(days=4), status="in_progress", summary="लाइट नहीं है", summary_en="There is no light")
     quiet.add(StockItem(id=1, name="Bricks", unit="pieces", low_at=500_000))
     quiet.flush()
     quiet.add(StockUpdate(item_id=1, change=200_000, source="console"))
     quiet.commit()
     assert texts(quiet) == [
-        "Ganesh Pawar says: There is no water.", "Ramesh Yadav asks for cement, 50 bags, by 26 December.", "Low in stock: Bricks, 200 pieces.",
-        "Prakash Behera says: Needs two helmets.", "One thing from earlier days is still open.", "One request waits for your yes: material.",
+        "Ganesh Pawar says: There is no water.", "Low in stock: Bricks, 200 pieces.", "Prakash Behera says: Needs two helmets.",
+        "One thing from earlier days has been started and is not closed yet.",
     ]
-    assert "Ramesh Yadav ने 26 दिसंबर तक माँगा है: सीमेंट, 50 बोरी।" in texts(quiet, HINDI)
+
+
+# Still waiting
+
+
+def before(days):
+    return FRIDAY - timedelta(days=days)
+
+
+def waiting(db, *given, **more):
+    return [line for line in news(db, *given, **more).lines if line.part == "waiting"]
+
+
+def test_what_waits_says_since_when_and_for_whom(client, quiet):
+    told(quiet, "material", item="Cement", quantity="50 bags", needed_on=TODAY + timedelta(days=1), summary="सीमेंट चाहिए", summary_en="I need cement")
+    told(quiet, "advance", 2, at=before(1), amount_paise=200_000, summary="घर भेजना है", summary_en="To send home")
+    told(quiet, "leave", 3, at=before(3), leave_from=TODAY, leave_to=TODAY)
+    told(quiet, "tools", 6, at=before(5), routed_to="supervisor", summary="हेलमेट चाहिए", summary_en="Needs a helmet")
+    # What waits longest comes first.
+    assert [line.text for line in waiting(quiet)] == [
+        "Prakash Behera says: Needs a helmet. It has waited 5 days for the supervisor.",
+        "Imran Ali asks for leave. It has waited 3 days for your yes.",
+        "Sunita Devi asks for an advance. It has waited since yesterday for your yes.",
+        "Ramesh Yadav asks for cement, 50 bags, by 26 December. It has waited since today for your yes.",
+    ]
+    assert [line.text for line in waiting(quiet, HINDI)][1:] == [
+        "Imran Ali ने छुट्टी माँगी है। यह 3 दिन से आपकी हाँ के लिए रुका है।",
+        "Sunita Devi ने एडवांस माँगा है। यह कल से आपकी हाँ के लिए रुका है।",
+        "Ramesh Yadav ने 26 दिसंबर तक माँगा है: सीमेंट, 50 बोरी। यह आज से आपकी हाँ के लिए रुका है।",
+    ]
+    page = client.get("/khabar").text
+    part = page[page.index(">Still waiting</h2>") :]
+    assert part.count(">Answer the request</a>") == 3 and part.count(">Mark it done</a>") == 1
+    assert "घर भेजना है" in part and "To send home" in part and "Nothing was said beside it." in part
+
+
+def test_a_supervisor_reads_whom_it_waits_for(client, quiet):
+    told(quiet, "leave", 3, at=before(2), leave_from=TODAY, leave_to=TODAY)
+    told(quiet, "tools", 6, at=before(2), routed_to="supervisor", summary="हेलमेट चाहिए", summary_en="Needs a helmet")
+    told(quiet, "wages", 6, at=before(2), routed_to="manager", summary="पैसे कम हैं", summary_en="Some pay is missing")
+    ends = [line.text.partition("It has waited ")[2] for line in waiting(quiet, manager=False)]
+    assert ends == ["2 days for the manager's yes.", "2 days for you.", "2 days for the manager."]
+    sign_in_as(client, SUPERVISOR)
+    page = client.get("/khabar").text
+    assert "Answer the request" not in page and page.count(">Mark it done</a>") == 2
+
+
+def test_the_days_are_those_of_the_site(quiet):
+    # Shortly before and after midnight on the site.
+    late, early = datetime(2026, 12, 23, 23, 50, tzinfo=SITE_TIMEZONE), datetime(2026, 12, 24, 0, 10, tzinfo=SITE_TIMEZONE)
+    told(quiet, "advance", 2, at=late)
+    told(quiet, "advance", 3, at=early)
+    assert [line.text.partition("waited ")[2] for line in waiting(quiet)] == ["2 days for your yes.", "since yesterday for your yes."]
+
+
+def test_what_is_answered_started_or_closed_waits_no_more(quiet):
+    for status in ("approved", "refused", "cancelled"):
+        told(quiet, "advance", 2, at=before(3), status=status)
+    for number, status in enumerate(("in_progress", "closed", "cancelled")):
+        told(quiet, "tools", 3 + number, at=before(3), status=status, summary="हेलमेट", summary_en="Helmet")
+    assert waiting(quiet) == []
+
+
+def test_reports_to_check_wait_as_one_line(client, quiet):
+    for number, days in enumerate((0, 2)):
+        draft = {"fields": {"summary_en": "No pay yet", "summary": "पैसे नहीं मिले"}}
+        quiet.add(Review(draft_id=f"r{number}", topic="message", draft=draft, phone="1", source="phone", created_at=before(days)))
+    quiet.commit()
+    assert texts(quiet) == ["2 reports still have to be checked by a person. The oldest has waited 2 days."]
+    assert texts(quiet, day=TODAY - timedelta(days=2)) == ["One report still has to be checked by a person. It has waited 2 days."]
+    assert ">Check it</a>" in client.get("/khabar").text
+
+
+def test_a_task_that_was_put_off_keeps_its_first_day(quiet):
+    first, second = TODAY - timedelta(days=3), TODAY - timedelta(days=1)
+    tasked(quiet, state="not_started", said="अभी शुरू नहीं किया।", day=first)
+    tasked(quiet, state="half", said="आधा हो गया है, आधा बाकी है।", day=second)
+    (line,) = waiting(quiet)
+    assert line.text == f"Ramesh Yadav has not finished yet: {TASK}. It has been open 3 days."
+    assert [source.words.original for source in line.sources] == ["आधा हो गया है, आधा बाकी है।", "अभी शुरू नहीं किया।"]
+    assert (line.place, line.href) == ("Mark it done", f"/plan?day={second}")
+    # Moved to today, it can be asked about again.
+    tasked(quiet, tries=0)
+    (line,) = waiting(quiet, can_ask=lambda worker, task: task.day == TODAY)
+    assert (line.place, line.href) == ("Ask again", "/work-round") and line.text.endswith("It has been open 3 days.")
+    assert waiting(quiet)[0].href == f"/plan?day={TODAY}"
+    assert waiting(quiet, HINDI)[0].text == f"Ramesh Yadav का यह काम अभी पूरा नहीं हुआ: {SPOKEN}। यह 3 दिन से बाकी है।"
+
+
+def test_a_task_waits_no_more_once_it_is_done(quiet):
+    tasked(quiet, state="stuck", said=SAND, day=TODAY - timedelta(days=3))
+    tasked(quiet, state="half", said="आधा हो गया है, आधा बाकी है।", day=TODAY - timedelta(days=1))
+    middle = PlanLine(worker_id=1, day=TODAY - timedelta(days=2), text=TASK, done_at=FRIDAY)
+    quiet.add(middle)
+    quiet.commit()
+    # Done in between, and begun again since.
+    assert waiting(quiet)[0].text.endswith("It has been open since yesterday.")
+    quiet.add(PlanLine(worker_id=1, day=TODAY, text=TASK, done_at=FRIDAY))
+    quiet.commit()
+    assert waiting(quiet) == []
+
+
+@pytest.mark.parametrize("what", ["taken off the plan", "another task", "left", "silent", "unclear"])
+def test_a_task_that_nobody_put_off_is_not_listed(quiet, what):
+    yesterday = TODAY - timedelta(days=1)
+    tasked(quiet, state={"silent": "", "unclear": "to_check"}.get(what, "half"), said="" if what == "silent" else "आधा", day=yesterday)
+    task, worker = quiet.exec(select(PlanLine)).one(), quiet.get(Worker, 1)
+    if what == "taken off the plan":
+        quiet.delete(task)
+    if what == "another task":
+        task.text = "Brick work"
+    if what == "left":
+        worker.left_on = TODAY
+    quiet.commit()
+    assert waiting(quiet) == []
+
+
+def test_the_button_to_ask_again_stands_only_where_a_call_is_possible(demo, client, quiet):
+    page = demo.get("/khabar").text
+    assert page.count(">Ask again</a>") == 1
+    tasked(quiet, state="half", said="आधा", day=TODAY - timedelta(days=1))
+    tasked(quiet, tries=0)
+    page = client.get("/khabar").text
+    assert "Ask again" not in page and f'href="/plan?day={TODAY}" class="button-quiet">Mark it done</a>' in page
+
+
+def test_the_sample_shows_what_waits_since_today_and_since_days(demo):
+    page = demo.get("/khabar").text
+    for words in ("It has waited 3 days for your yes.", "It has waited since today for your yes.", "It has waited 11 days for the supervisor."):
+        assert words in page
+    with Session(demo.app.state.engine) as session:
+        work_in(session, 1)
+        for language, words in ((ENGLISH, "3 days for your yes."), (HINDI, "3 दिन से आपकी हाँ के लिए रुका है।")):
+            found = khabar.read(session, Reader(session, language, ready=False), site_now().date(), site_now(), demo=True)
+            assert any(line.text.endswith(words) for line in found.spoken)
 
 
 def test_a_yes_is_given_on_its_own_page(client, quiet):
     told(quiet, "advance", 2, amount_paise=200_000, summary="घर भेजना है", summary_en="To send home")
-    told(quiet, "leave", 3, leave_from=TODAY, leave_to=TODAY)
-    quiet.add(Review(draft_id="r", topic="message", draft={"fields": {"summary_en": "No pay yet", "summary": "पैसे नहीं मिले"}}, phone="1", source="phone", created_at=FRIDAY))
-    quiet.commit()
-    assert texts(quiet) == ["2 requests wait for your yes: advance, leave.", "One report still has to be checked by a person."]
-    assert texts(quiet, manager=False)[0] == "2 requests wait for the manager's yes: advance, leave."
+    told(quiet, "wish", 3, summary="पानी", summary_en="Water")
     page = client.get("/khabar").text
     main = page[page.index("<main") : page.index("</main>")]
-    assert 'href="/requests"' in main and 'href="/review"' in main and "<form" not in main
+    assert main.count('href="/requests"') == 2 and "<form" not in main
 
 
 def test_attendance_is_one_line(quiet):
@@ -261,7 +390,7 @@ def test_the_sample_day_has_every_kind_of_answer(demo):
         work_in(session, 1)
         found = khabar.read(session, Reader(session, ENGLISH, ready=False), site_now().date(), site_now(), demo=True)
     spoken = [line.part for line in found.spoken]
-    assert spoken == ["opening", "danger", "danger", "done", "half", "stuck", "needs", "silent", "yes", "came", "more"]
+    assert spoken == ["opening", "danger", "danger", "done", "half", "stuck", "needs", "silent", "waiting", "more"]
     assert not any(line.played for line in found.lines)
     assert "These answers are samples." in demo.get("/khabar").text
 
@@ -369,7 +498,7 @@ def test_guests_stay_out_and_a_supervisor_reads_it(client, quiet, sarvam):
     address = sounds(client.get("/khabar").text)[0]
     sign_in_as(client, SUPERVISOR)
     page = unescape(client.get("/khabar").text)
-    assert "One request waits for the manager's yes: advance." in page
+    assert "Sunita Devi asks for an advance. It has waited since today for the manager's yes." in page
     assert all(client.get(one).status_code == 200 for one in sounds(page))
     sign_in_as(client, PIN)
     assert client.get("/khabar").status_code == client.get(address).status_code == 403
@@ -387,7 +516,12 @@ def test_two_sites_never_mix(client, quiet):
     with Session(quiet.get_bind()) as session:
         work_in(session, other.id)
         tasked(session, worker.id, state="stuck", said=SAND)
-        assert texts(session) == [f"Asha is stuck: {TASK}. They say: {SAND_EN}"]
+        tasked(session, worker.id, state="half", said="आधा", day=TODAY - timedelta(days=1))
+        told(session, "advance", worker.id, at=before(2), amount_paise=100_000)
+        assert texts(session) == [
+            f"Asha is stuck: {TASK}. They say: {SAND_EN}", "Asha asks for an advance. It has waited 2 days for your yes.",
+            f"Asha has not finished yet: {TASK}. It has been open since yesterday.",
+        ]
     first = client.get("/khabar").text
     assert "Asha" not in first and "Ramesh Yadav says it is done" in first
     second = client.post("/site", data={"site_id": other.id}) and client.get("/khabar").text
@@ -439,7 +573,10 @@ def test_what_the_visitor_asks_for_and_the_danger_they_tell(demo):
     play(demo, "Imran Ali", "1 0 0 3", ready("hi-IN", "half")["says"], "हाँ")
     play(demo, "Kamla Sahu", "1 0 0 5", ready("hi-IN", "danger")["says"], "हाँ")
     page = demo.get("/khabar").text
-    assert page.count("You, as Imran Ali") == 2 and "Imran Ali asks for cement." in page
+    assert page.count("You, as Imran Ali") == 2 and "Imran Ali asks for cement. It has waited since today for your yes." in page
+    # Asked today, so it would be the last by its age.
+    waiting = page[page.index(">Still waiting</h2>") :]
+    assert "You, as Imran Ali" in waiting[: waiting.index("</details>")]
     dangers = page[page.index(">Dangers</h2>") : page.index(">Done</h2>")]
     assert "You, as Kamla Sahu" in dangers[: dangers.index("</details>")] and page.count('id="you"') == 1
 

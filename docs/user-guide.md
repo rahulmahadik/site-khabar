@@ -148,7 +148,7 @@ It is written after six each morning from yesterday's records. Read it, or hear 
 
 ### Hear the news of the site
 
-Open **The Khabar** in the evening and tap **Listen to the news**. It tells you in about a minute what got done, what is stuck and why, who needs help or material, who did not answer and what needs your yes. Open dangers come first. Tap a line to see the words it comes from, or go from there to the page where you can act. Supervisors see it too. [More about it](khabar.md).
+Open **The Khabar** in the evening and tap **Listen to the news**. It tells you in about a minute what got done, what is stuck and why, who needs help or material, who did not answer and what is still waiting. Open dangers come first. What waits for your yes says for how many days, with a button to the page where you answer. Tap a line to see the words it comes from, or go from there to the page where you can act. Supervisors see it too. [More about it](khabar.md).
 
 ### Print
 

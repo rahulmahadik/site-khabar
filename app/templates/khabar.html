@@ -45,9 +45,10 @@
             </li>
             {% endfor %}
           </ul>
-          <a href="{{ line.href }}" class="link mt-3 inline-flex min-h-11 items-center gap-1 text-sm">{{ line.place }}{{ icon("chevron-right") }}</a>
+          {% if not line.is_step %}<a href="{{ line.href }}" class="link mt-3 inline-flex min-h-11 items-center gap-1 text-sm">{{ line.place }}{{ icon("chevron-right") }}</a>{% endif %}
         </div>
       </details>
+      {% if line.is_step %}<p class="px-5 pb-3.5"><a href="{{ line.href }}" class="button-quiet">{{ line.place }}</a></p>{% endif %}
     </li>
     {% endfor %}
   </ul>

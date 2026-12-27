@@ -325,7 +325,7 @@ hindi = "ट्रेन के टिकट के लिए"
 [[request]]
 late = true
 worker = 10
-ago = 1
+ago = 3
 status = "open"
 topic = "material"
 item = "Welding rods"
