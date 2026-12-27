@@ -76,7 +76,7 @@ On a construction site the small jobs of the day are put off: attendance, an adv
 
 [<picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/opening-phone-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/opening-still.webp"><source media="(max-width: 600px)" srcset="docs/images/opening-phone.webp"><img src="docs/images/opening.webp" width="100%" alt="One call, and the day's small jobs are done. A worker says in Hindi that they worked the full day and need an advance. Both are noted, saved after one yes and shown on the manager's screen. The manager approves, the worker is told, and a danger is alerted at once."></picture>][demo]
 
-**Watch the demo (2 min)**
+**Demo video (2 min)**
 
 [<img src="docs/images/demo-video.webp" width="560" alt="Product demo, 2 minutes. A worker asks for an advance of 2,000 rupees in Hindi, and the manager's screen shows it approved">][video]
 
@@ -161,7 +161,7 @@ My own test in ten languages, computer voices and typed words, 25 and 26 Decembe
 
 ## Good to know
 
-This is not an emergency service: in an emergency call 112. [Good to know](docs/limits.md)
+This is not an emergency service: in an emergency call 112. [The rest](docs/limits.md)
 
 ## License
 

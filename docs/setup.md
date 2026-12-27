@@ -27,7 +27,7 @@ SARVAM_API_KEY=<YOUR_KEY> uv run python -m app.public_demo
 
 It runs on http://localhost:8030 and can be put behind an HTTPS address.
 
-- Every visitor gets a private copy of the sample site. It is deleted after two quiet hours.
+- Every visitor gets a private copy of the sample site. Unused for two hours, it is deleted.
 - The main address always shows the start page. Someone who comes back can continue where they were or start fresh.
 - Nobody has to give a phone number. Where one is needed, a sample number is there already, and a real one is refused in every form, in everything that is typed and when it is spoken to the sales line.
 - There is no phone line, no password sign in and no way to call out. Uploads are small, and search engines are asked not to list it.

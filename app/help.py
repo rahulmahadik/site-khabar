@@ -27,7 +27,7 @@ HELP = [
     ("Money", "wallet", [
         ("How are wages worked out?", "Days and overtime from the attendance register, at the wage of that day. A new wage changes an old day only if you change that day."),
         ("Who can say yes to money and leave?", "Only the manager. The worker hears the answer at the start of their next call."),
-        ("Do late hours change pay?", "No. Late, early and hours on site are only shown. Pay follows the day and the overtime, which you can correct."),
+        ("Does coming late change pay?", "No. Late, early and hours on site are only shown. Pay follows the day and the overtime, which you can correct."),
         ("What if a day is wrong?", "Tap the day in Attendance and correct it. The change is listed under Changes."),
     ]),
     ("If something is wrong", "triangle-alert", [

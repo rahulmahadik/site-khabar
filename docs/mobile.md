@@ -30,8 +30,8 @@ The worker side speaks all ten Indian languages and English.
 - Sign in with the address of your console and the manager's password. The app has no address of its own.
 - **Today** has the open dangers first, who is present, and the numbers of the day.
 - **Requests** shows one at a time. Approve, refuse or ask a question, or swipe right for yes and left for no. You have four seconds to undo it. Press the microphone to say a few words of your own, and read them before you send them.
-- **Roll-call** shows who is safe, who needs help and who has not answered. It is started only on the console.
 - **Call and tell the worker** is a button of its own after that. It works only if [calling back](call-back.md) is set up, and all its rules hold here too.
+- **Roll-call** shows who is safe, who needs help and who has not answered. It is started only on the console.
 
 The buttons are in the language chosen on the first page. What the server writes itself, such as the reason why a call is not possible, is in English or Hindi. The app does not ring for a danger, so keep the console open for that.
 

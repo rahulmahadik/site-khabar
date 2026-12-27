@@ -32,13 +32,13 @@ Ramesh needs an advance. This is one example, from the first call to a finished 
 
 | Step | What happens | Done by |
 | --- | --- | --- |
-| 1. Listen | He says in Hindi that he needs an advance | **Saaras** turns speech into text |
-| 2. Who is calling | His own phone names him. From an unknown phone, it asks for an employee ID | Code checks the phone. **Sarvam 105B** picks out a spoken ID or name |
-| 3. What he wants | An advance, and not a danger | **Decisions API** scores every topic, and danger, in one go |
-| 4. Details | He gave no amount, so it asks how much. He says two thousand | **Sarvam 105B** fills in the request. Code sees what is missing |
-| 5. Note and go on | "Noted: an advance of 2000 rupees. Anything else?" He says that this was all, hears it once more and is asked if everything is right | **Bulbul** speaks every reply |
-| 6. Act | He says yes. The request is saved and waits for the manager, who approves it | Code knows a plain yes, the **Decisions API** judges any other answer. Code saves it |
-| 7. Follow up | His next call begins with the answer. The manager pays him and marks it as paid, and it comes off what he is owed | Code keeps the answer. **Bulbul** says it |
+| 1. Listen | They say in Hindi that they need an advance | **Saaras** turns speech into text |
+| 2. Who is calling | Their own phone names them. From an unknown phone, it asks for an employee ID | Code checks the phone. **Sarvam 105B** picks out a spoken ID or name |
+| 3. What they want | An advance, and not a danger | **Prism** scores every topic, and danger, in one go |
+| 4. Details | They gave no amount, so it asks how much. They say two thousand | **Sarvam 105B** fills in the request. Code sees what is missing |
+| 5. Note and go on | "Noted: an advance of 2000 rupees. Anything else?" They say that this was all, hear it once more and are asked if everything is right | **Bulbul** speaks every reply |
+| 6. Act | They say yes. The request is saved and waits for the manager, who approves it | Code knows a plain yes, **Prism** judges any other answer. Code saves it |
+| 7. Follow up | Their next call begins with the answer. The manager pays them and marks it as paid, and it comes off what they are owed | Code keeps the answer. **Bulbul** says it |
 
 Plain code does the arithmetic and never saves the same report twice.
 
@@ -46,7 +46,7 @@ Plain code does the arithmetic and never saves the same report twice.
 
 1. The browser sends a recording with an id. The same id sent twice gives the same answer and saves nothing twice.
 2. Saaras turns it into text.
-3. The Decisions API scores every topic, danger, and yes or no in one request.
+3. Prism scores every topic, danger, and yes or no in one request.
 4. A danger comes first. The console shows that it is being checked, and the agent asks at once if it should alert the manager. A clear yes starts the alarm.
 5. For each topic, Sarvam 105B fills in a fixed form, such as a day, an amount or a place.
 6. Code checks the form, works out dates and money, and asks if something is missing.

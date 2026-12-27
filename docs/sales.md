@@ -4,7 +4,7 @@ For the people who sell the flats of a project. A buyer enquires about a flat in
 
 ## Fill in the facts sheet
 
-Open **Sales** and press **Fill it in**. The manager writes the name and the place, the price from for each flat, the planned possession month and the RERA number. The agent tells buyers only what stands there.
+Open **Sales** and press **Fill it in**. The manager writes the name and the place, the starting price of each flat, the planned possession month and the RERA number. The agent tells buyers only what stands there.
 
 ## Talk as a buyer
 

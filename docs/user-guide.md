@@ -7,7 +7,7 @@ Site Khabar is a voice AI agent for construction sites. This guide is for the si
 - [Worker](#worker)
 - [मज़दूर के लिए](#मज़दूर-के-लिए)
 
-The whole console can be read in English or Hindi. Use the language button in the side menu, or under **More** on a phone.
+All pages can be read in English or Hindi. Use the language button in the side menu, or under **More** on a phone.
 
 ![The Today page in Hindi](images/hindi.webp)
 
@@ -23,7 +23,7 @@ What a worker said shows in the language you read, with their own words below it
 | --- | --- | --- |
 | ![A call on a phone, with one big microphone button](images/phone-call.webp) | ![The Today page on a phone](images/phone-today.webp) | ![Attendance on a phone, in Hindi and dark](images/phone-attendance.webp) |
 
-- **Talk to the agent.** Tap the big button and speak, then tap again to stop. It is amber when it is your turn, red while it listens, and turns while it works. The small button on its left says the last answer again.
+- **Talk to the agent.** Tap the big button and speak, then tap again to stop. It is amber when it is your turn, red while it listens, and spins while it works. The small button on its left says the last answer again.
 - **Unknown number** lets you choose the language of the first words. The choice is kept in that browser.
 - **If the microphone is blocked**, the page says how to allow it.
 - **Call from this phone** shows under **Talk to the agent** only when the site's own number is filled in under **Settings**.
@@ -38,7 +38,7 @@ What a worker said shows in the language you read, with their own words below it
 
 ![The Today page with a danger report, four counts and a chart](images/today.webp)
 
-From top to bottom: dangers, reports that need checking, today's counts, and what is waiting for someone. Before the day is over, a count is compared with yesterday only as "so far".
+From top to bottom: dangers, reports that need checking, today's counts, and what is waiting for someone. Until the day is over, a count says "so far" next to yesterday's number.
 
 **Today** and **To check** renew themselves every few seconds. A danger also shows at the top of whichever page is open:
 
@@ -49,7 +49,7 @@ From top to bottom: dangers, reports that need checking, today's counts, and wha
 | New danger report | The worker said yes. Red, with a sound | Deal with it, then choose **Mark as handled** |
 | Could not be confirmed, please check now | No clear answer, or the call ended | Ring the worker or look, then choose **Confirm danger** or **False alarm** |
 
-If the worker says that it was a mistake, it goes away by itself. **Issues** keeps how each one ended, and the weekly report counts the false ones. Under **Settings** you can turn the sound off, or allow a notification that shows over other windows. Both need a page of the console open in a browser. After you close a danger, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake. It is refused if someone changed the record since.
+If the worker says that it was a mistake, it goes away by itself. **Issues** keeps how each one ended, and the weekly report counts the false ones. Under **Settings** you can turn the sound off, or allow a notification that shows over other windows. Both work only while a page is open in a browser. After you close a danger, and after approving or refusing, **Undo** is there for 20 seconds in case it was a mistake. It is refused if someone changed the record since.
 
 ![A new danger shows on whichever page is open](images/danger-alert.webp)
 
@@ -94,7 +94,7 @@ This works in the demo only. It has sample suppliers and demo calls, and no phon
 
 To see what a buyer hears, open **Sales** and press **Talk as a buyer**.
 
-Each line there is an enquiry: the buyer, the flat, the budget and the preferred site visit. Open it, call them and press **Called**. A question the agent could not answer stands there too. More in [Sales](sales.md).
+Each line under **Sales** is an enquiry: the buyer, the flat, the budget and the preferred site visit. Open it, call them and press **Called**. A question the agent could not answer stands there too. More in [Sales](sales.md).
 
 ### Check wages
 
@@ -162,13 +162,13 @@ A report lands under **To check** when it came from a phone that is not the work
 
 **Danger to confirm** is at the top of this page. A danger from someone who is not an approved worker starts no alarm and no call. It waits here, with a yellow line on **Today**. Go and look, or send someone. **Confirm danger** then makes it a real danger with the alarm, the call to the manager and an open issue. **Not real** closes it with your reason. What one phone number said is one item, however many times it called.
 
+"The app was not answering during this call" means that these are only the worker's words. Ask the worker, then fill it in yourself.
+
 ### Stop a number that is a nuisance
 
 The manager can choose **block this number** on a call, or next to a report or a danger under **To check**. The caller then hears one short line, and nothing else they say is saved. A danger is still taken and waits to be confirmed. If it is a worker's own number, the page asks again first. A hidden number cannot be blocked. **Settings** lists the blocked numbers and has **Unblock**. Both steps are written under **Changes**.
 
 A number that belongs to no approved worker can call 10 times a day. After that the agent asks the caller to speak to the supervisor. Change this under **Settings**. If you have more than one site, the highest limit counts, because the agent does not know yet which site a new caller means.
-
-"The app was not answering during this call" means that these are only the worker's words. Ask the worker, then fill it in yourself.
 
 ### Visitors
 
@@ -252,20 +252,20 @@ The agent greets you by name if it knows your phone, with good morning, good aft
 
 1. Say what you want in your own language. For example: "I worked a full day today and two hours overtime".
 2. The agent says in a few words what it noted, and asks if there is more. Go on, or say what is wrong, such as "no, 3000". You can change something from earlier too.
-3. When you are done, say "that is all". The agent reads everything back once. Say **yes**, and it is saved. No day, sum, leave or material is saved without your yes. If you only asked the agent to tell the manager something, it goes on when you say that there is nothing else. Changed your mind? Say "do not tell the manager", and nothing is sent.
+3. When you are done, say "that is all". The agent reads everything back once. Say **yes**, and it is saved. No day, money, leave or material is saved without your yes. If you only asked the agent to tell the manager something, it goes on when you say that there is nothing else. Changed your mind? Say "do not tell the manager", and nothing is sent.
 
 ### One call, word for word
 
 | | In Hindi | In English |
 | --- | --- | --- |
 | Worker | आज पूरा दिन काम किया और दो घंटे ओवरटाइम | Worked the full day today, and two hours of overtime |
-| Line | ठीक है, मैंने लिख लिया: आज पूरा दिन, ओवरटाइम 2 घंटे। और कुछ बताना है? | Okay, I have noted full day today, overtime 2 hours. Anything else? |
+| Agent | ठीक है, मैंने लिख लिया: आज पूरा दिन, ओवरटाइम 2 घंटे। और कुछ बताना है? | Okay, I have noted full day today, overtime 2 hours. Anything else? |
 | Worker | दो हज़ार एडवांस चाहिए | I need an advance of two thousand |
-| Line | अच्छा जी, मैंने लिख लिया: 2000 रुपये का एडवांस। और क्या लिखूँ? | Alright, I have noted an advance of 2000 rupees. What else shall I note? |
+| Agent | अच्छा जी, मैंने लिख लिया: 2000 रुपये का एडवांस। और क्या लिखूँ? | Alright, I have noted an advance of 2000 rupees. What else shall I note? |
 | Worker | नहीं, तीन हज़ार | No, three thousand |
-| Line | जी, अब यह लिखा है: 3000 रुपये का एडवांस। और कोई बात? | Got it. Now it is an advance of 3000 rupees. Is there more? |
+| Agent | जी, अब यह लिखा है: 3000 रुपये का एडवांस। और कोई बात? | Got it. Now it is an advance of 3000 rupees. Is there more? |
 | Worker | बस, इतना ही | That is all |
-| Line | आज पूरा दिन, ओवरटाइम 2 घंटे; 3000 रुपये का एडवांस। सब सही है? | Full day today, overtime 2 hours; an advance of 3000 rupees. Is everything right? |
+| Agent | आज पूरा दिन, ओवरटाइम 2 घंटे; 3000 रुपये का एडवांस। सब सही है? | Full day today, overtime 2 hours; an advance of 3000 rupees. Is everything right? |
 | Worker | हाँ | Yes |
 
 Days, money, leave and material are saved after one yes at the end. A message only for the manager is passed on when the worker says that this was all, and not if they take it back. If the call breaks off before the yes, the notes wait for a person and nothing is lost.
@@ -321,8 +321,6 @@ If you call from someone else's phone, the agent asks for your employee ID. Say 
 
 एजेंट आपका फ़ोन पहचानता है तो आपका नाम लेकर नमस्ते कहता है, और सुबह सुप्रभात भी।
 
-आपकी बताई समस्या साइट बंद कर दे, तो अगली कॉल की शुरुआत में आप यह सुनेंगे। असल में न निपटी हो तो बताइए।
-
 1. अपनी भाषा में अपनी बात बोलिए। जैसे: "आज पूरा दिन काम किया और दो घंटे ओवरटाइम"।
 2. एजेंट थोड़े शब्दों में बताएगा कि क्या लिखा, और पूछेगा कि और कुछ है क्या। आगे बोलिए, या ग़लती हो तो बताइए, जैसे "नहीं, तीन हज़ार"। पहले बताई बात भी बदल सकते हैं।
 3. बात पूरी हो जाए तो "बस, इतना ही" बोलिए। एजेंट सब कुछ एक बार सुनाएगा। **हाँ** बोलिए और सब दर्ज हो जाएगा। हाज़िरी, पैसा, छुट्टी या सामान आपके हाँ के बिना सेव नहीं होता। सिर्फ़ मैनेजर तक कोई बात पहुँचानी हो, तो "और कुछ नहीं" बोलते ही वह चली जाती है। मन बदल जाए तो "मैनेजर को मत बताओ" बोलिए, फिर कुछ नहीं भेजा जाता।
@@ -334,6 +332,8 @@ If you call from someone else's phone, the agent asks for your employee ID. Say 
 आख़िरी हाँ से पहले कॉल कट जाए तो भी आपकी बात खोती नहीं। वह सुपरवाइज़र के पास रहती है, जो उसे देखकर पक्की करते हैं।
 
 एजेंट कहे कि साइट का सिस्टम जवाब नहीं दे रहा, तो कुछ दर्ज नहीं हुआ है। थोड़ी देर बाद फिर कॉल कीजिए। ख़तरा हो तो एजेंट का इंतज़ार मत कीजिए: दूर हटिए और सुपरवाइज़र को अभी बताइए।
+
+साइट वाले आपकी बताई समस्या निपटा दें, तो अगली कॉल की शुरुआत में आप यह सुनेंगे। सच में न निपटी हो तो बताइए।
 
 नीचे लिखी हर बात ब्राउज़र में होती है और फ़ोन लाइन से जुड़ी है।
 

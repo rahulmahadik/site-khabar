@@ -18,7 +18,7 @@ STEPS = [
     ("/print/poster", "A poster for the gate. Visitors scan the code and write a few words in their own language, or call Site Khabar."),
     ("/emergency", "In an emergency every approved worker is asked one thing in their own language: are you safe? Write a message, start it and watch the board fill. Here nobody is called. You can answer as one of the workers yourself."),
     ("/summary", "Each morning the owner gets a short summary, in any of the workers' languages."),
-    ("/print/week", "The whole week on one page, ready to print. That is the end of the walkthrough."),
+    ("/print/week", "The whole week on one page, ready to print. That is the end of the tour."),
 ]
 
 

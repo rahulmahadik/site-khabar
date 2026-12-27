@@ -40,7 +40,7 @@ jobs are done.</h1>
     <p class="long"><span>Workers, supervisors, managers and suppliers just talk.</span> <span>Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.</span> <span>On the phone, in the browser and in the app.</span></p>
     {% if request.app.state.last_page %}<div class="back"><a href="{{ request.app.state.last_page }}" data-opening="Opening"><span data-label>Continue where you were</span></a>{% if request.app.state.visitor %}<form method="post" action="/logout"><button>Start fresh</button></form>{% endif %}</div>
     {% elif request.query_params.get("cookies") == "off" %}<p class="note" role="status">Your copy was not found. Choose again to start a new one. If this comes back, allow cookies.</p>
-    {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{{ "Your earlier copy is gone. A new one starts with your choice." if request.state.copy_is_gone else "No sign up. No microphone needed." }}</p>{% endif %}
+    {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{{ "Your earlier copy is gone. Press a button to start a new one." if request.state.copy_is_gone else "No sign up. No microphone needed." }}</p>{% endif %}
     <p class="built"><a href="#how"><span>Built with Sarvam</span>{% for product, does in [("Voice Agents", "take calls"), ("Saaras", "hears"), ("Prism", "sorts"), ("Sarvam 105B", "writes"), ("Bulbul", "speaks")] %}<b>{{ product }} <small>{{ does }}</small></b>{% endfor %}<b>and 6 more</b></a></p>
   </div>
   <figure class="play" id="play">
