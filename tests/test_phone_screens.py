@@ -484,6 +484,29 @@ def test_one_line_of_the_news_that_is_gone_is_left_out(open_at, site):
     assert page.locator("#no-sound").is_hidden()
 
 
+@pytest.mark.parametrize("has_voice", [True, False])
+def test_a_danger_whose_sound_fails_is_never_left_out_without_a_word(open_at, site, has_voice):
+    site[1].state.news_sound = Replies()
+    page = open_at(390)
+    page.goto("/khabar")
+    notice = page.locator("[data-unheard]").first
+    line = page.locator("[data-words^='danger '][data-sound]").first
+    said, asked = notice.get_attribute("data-unheard"), []
+    page.on("request", lambda one: asked.append(one.url))
+    page.route(f"**{line.get_attribute('data-sound')}", lambda route: route.fulfill(status=503))
+    if not has_voice:
+        page.route(f"**{said}", lambda route: route.fulfill(status=503))
+    expect(notice).to_be_hidden()
+    page.get_by_role("button", name="Listen to the news").click()
+    expect(notice).to_have_text("A danger could not be read aloud. Please read it on the page.")
+    expect(notice).to_be_visible()
+    # The news goes on, and what is written stays.
+    expect(page.locator("[data-sound]").last).to_have_class(re.compile("news-heard"), timeout=30_000)
+    expect(page.locator(".news-heard")).to_have_count(0)
+    expect(notice).to_be_visible()
+    assert any(url.endswith(said) for url in asked) and page.locator("#no-sound").is_hidden()
+
+
 def test_news_that_cannot_be_heard_says_so(open_at, site, monkeypatch):
     site[1].state.news_sound = Replies()
     monkeypatch.setattr(site[1].state.sarvam, "broken_sound", True)

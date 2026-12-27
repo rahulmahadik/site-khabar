@@ -53,8 +53,15 @@
         const playing = new Promise((done) => audio.addEventListener("playing", done, { once: true }));
         next = after && Promise.race([playing, failing]).then(() => fetch(after.dataset.sound)).catch(() => null);
         // One line can be gone when the news has changed. Two in a row mean that there is no voice.
-        const failed = await failing;
+        let failed = await failing;
         if (mine !== round) return;
+        const unheard = failed && line.closest("li")?.querySelector("[data-unheard]");
+        if (unheard) {
+          // A danger is never left out without a word: it is written beside it, and said if there is still a voice.
+          unheard.hidden = false;
+          failed = await play(unheard.dataset.unheard).then(() => false, () => true);
+          if (mine !== round) return;
+        }
         missed = failed ? missed + 1 : 0;
         if (missed === 2 || missed === lines.length) throw new Error("No voice");
       }
