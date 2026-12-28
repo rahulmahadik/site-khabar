@@ -238,6 +238,16 @@ def test_someone_told_the_times_on_every_day_people_came(engine, day):
     assert came <= told
 
 
+@pytest.mark.parametrize("now", ["2026-12-29", "2026-12-31", "2027-01-06", "2027-01-07", "2027-03-02"])
+def test_who_worked_was_paid_before_whatever_the_day_is(engine, now):
+    now = datetime.fromisoformat(f"{now}T12:00").replace(tzinfo=SITE_TIMEZONE)
+    with Session(engine) as session:
+        seed(session, now.date())
+        fill(session, now)
+        worked, paid = (set(session.exec(select(table.worker_id))) for table in (Attendance, Payment))
+        assert len(worked) > 10 and worked <= paid
+
+
 @pytest.mark.parametrize("day", [27, 29])
 def test_who_told_of_the_railing_was_at_work_that_day(engine, day):
     now = datetime(2026, 12, day, 12, tzinfo=SITE_TIMEZONE)

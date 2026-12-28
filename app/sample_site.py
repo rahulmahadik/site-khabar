@@ -65,7 +65,7 @@ WHO = {"manager": f"{MANAGER}, manager", "supervisor": f"{SUPERVISOR}, superviso
 
 RAMESH, IMRAN, GANESH, MURUGAN, VENKAT, SHIVANNA, GURPREET, DINESH = 1, 3, 8, 9, 10, 11, 12, 14
 # Days ago: who joined later, who was away for a while, who left, and when a wage went up.
-JOINED, AWAY, LEFT, RISE = {MURUGAN: 30}, {VENKAT: range(27, 34)}, {DINESH: 12}, 18
+JOINED, AWAY, LEFT, RISE = {MURUGAN: 40}, {VENKAT: range(27, 34)}, {DINESH: 12}, 18
 OLD_WAGE = 85_000
 # Known from the pages of the last week, so the day has to fit: worker, days ago, how they worked.
 FIXED = {(1, 2): "f", (3, 2): "f", (1, 1): "o", (2, 1): "f", (3, 1): "h", (4, 1): "f", (6, 1): "f", (7, 1): "f", (SHIVANNA, 1): "-", (3, 6): "f", (3, 5): "f", (6, 10): "f"}
