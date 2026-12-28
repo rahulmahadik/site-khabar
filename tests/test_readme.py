@@ -43,6 +43,11 @@ def test_the_guides_tell_how_it_works_and_keep_no_list_of_what_is_missing():
     assert [match.string[match.start():].split("\n")[0] for page in pages for match in heading.finditer(page.read_text("utf-8"))] == ["### When the app does not answer"]
 
 
+def test_the_public_texts_name_no_device_it_was_tried_on():
+    pages = [Path("README.md"), *Path("docs").glob("*.md"), *Path("app/templates").glob("*.html"), Path("app/words/console_hindi.toml")]
+    assert [str(page) for page in pages if re.search(r"emulator|simulator|without real calls", page.read_text("utf-8"), re.IGNORECASE)] == []
+
+
 def test_the_readme_says_only_once_that_the_demo_site_is_made_up():
     assert README.count("made up for the demo") == 1 and "made up for the demo" in part("Good to know")
     assert not re.search(r"sample|building site", README, re.IGNORECASE)

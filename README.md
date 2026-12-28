@@ -112,7 +112,7 @@ On a phone, **Requests** and **Help** are under **More**.
 
 Workers talk and see their requests and pay. The manager sees the day and answers. If the internet drops in a talk, what you say waits while the app is open. [What it does](docs/mobile.md)
 
-| A worker talks | The manager answers | The start, iPhone simulator |
+| A worker talks | The manager answers | The start |
 | --- | --- | --- |
 | <img src="docs/images/app-talk.webp" alt="A worker says what they did, and three tickets show what was noted: full day, overtime and an advance" width="200"> | <img src="docs/images/app-answer.webp" alt="A request for leave with Approve, Refuse and Ask" width="200"> | <img src="docs/images/app-iphone.webp" alt="The first page of the app: I am a worker, I am the manager, and eleven languages" width="200"> |
 
@@ -122,7 +122,7 @@ Workers talk and see their requests and pay. The manager sees the day and answer
 2. Open the file and allow the install.
 3. Choose **I am the manager** and press **Sign in**, no password needed. Then pick who you want to be: worker or manager.
 
-**On iPhone:** the same app runs in Apple's iPhone simulator.
+**iPhone:** the same app, [built from the source with Xcode](mobile/README.md).
 
 ## Built with Sarvam
 

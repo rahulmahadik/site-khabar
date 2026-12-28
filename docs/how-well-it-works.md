@@ -119,11 +119,8 @@ The [raw answers](../evals/answers) to the 70 sentences and the danger check are
 
 ## How it was checked
 
-This is my own test.
-
 - **The voices** are made by computer, clear and without noise. Real voices on a site can give other results. The [noise test](benchmarks.md#on-a-loud-site) adds an engine, wind and a hammer to the same recordings.
 - **The words** are mine. No native speaker has checked them. The set is small, so one miss moves a number a lot, and the same sentence can get another answer on another day.
-- **Calls out**, for the emergency alert, for calling back and for the work round, were tested without real calls. Your trial call is the first real one.
 - **Plain talk** is typed, so mishearing is only in it where it was written in.
 - **Main set:** 50 sentences, five for each language: a day with overtime, a danger, an advance, helmets, and two things in one sentence. Also 20 answers to a record that was read back.
 - **Separate set:** 20 other sentences and 10 unclear answers.

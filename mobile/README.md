@@ -2,7 +2,7 @@
 
 The code of the small app for a worker and for the manager, made with Flutter. What it does is in [docs/mobile.md](../docs/mobile.md).
 
-You need [Flutter](https://docs.flutter.dev/get-started/install) and the Android SDK. For the iPhone simulator you need a Mac with Xcode.
+You need [Flutter](https://docs.flutter.dev/get-started/install) and the Android SDK. For the iPhone you need a Mac with Xcode.
 
 ## Run it
 
@@ -26,9 +26,9 @@ flutter run --dart-define=SERVER=https://site.example
 
 To add a worker's phone, open the worker on the console, press **Add phone** and scan the code with the app.
 
-## Run it in an iPhone simulator
+## Build it for the iPhone
 
-Open Xcode once, get its iOS platform, and start a simulator:
+Open Xcode once, get its iOS platform, start a simulator and run the app:
 
 ```sh
 xcodebuild -downloadPlatform iOS
@@ -36,7 +36,9 @@ open -a Simulator
 flutter run
 ```
 
-The name, the icon and the texts for the microphone and the camera are set. A server on the same Mac is reached at `http://localhost:8000`. It runs in the simulator. A real iPhone also needs signing with your own Apple developer account.
+The name, the icon and the texts for the microphone and the camera are set. A server on the same Mac is reached at `http://localhost:8000`.
+
+For your own iPhone, open `ios/Runner.xcworkspace` in Xcode, choose your team under **Signing & Capabilities**, connect the phone and run it from there.
 
 ## Test it
 
@@ -70,6 +72,6 @@ That is one file for new and for older phones. Without `SIGNING` the file gets t
 | `lib` | The screens. They hold no rules, the server decides |
 | `assets/words.json` | Every word in 11 languages, written by `uv run python -m app.app_words` from `app/words` |
 | `fonts` | [Anek](https://github.com/EkType/Anek), under the [SIL Open Font License](fonts/LICENSE) |
-| `android`, `ios` | The part for Android and the one for the iPhone simulator, with my own drawing as the icon |
+| `android`, `ios` | The part for Android and the one for the iPhone, with my own drawing as the icon |
 
 The other icons on the screens are the Material Icons that come with Flutter, under the Apache License 2.0.

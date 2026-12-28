@@ -2,7 +2,7 @@
 
 Site Khabar in one app, for the worker and for the manager. It is a choice: a call or the browser does the same for a worker. The rules stay on the server, and the app shows what it says.
 
-It is an Android app. The same app runs in Apple's iPhone simulator.
+One app for Android and iPhone, from the same code. The Android app is [ready to download](#installing-it-on-android), the iPhone app is [built from the source](../mobile/README.md).
 
 ![Five screens of the app in front of a construction site at sunset](images/app-wide.webp)
 

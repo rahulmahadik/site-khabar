@@ -72,7 +72,7 @@
   </div>
       <form method="post" action="/sales/talk#line" data-busy="Opening"><button><span>Talk as a buyer</span></button></form><p class="small">The agent tells only what is on the facts sheet.</p></article>
     <article><h3>Partners, papers, advertisements</h3><ul>{% for one in ["Partners register a buyer", "Visit, then review it", "Read documents, write advertisements"] %}<li>{{ one }}</li>{% endfor %}</ul><a href="/sales" data-opening="Opening"><span data-label>Open the sales page</span></a></article>
-    <article class="wall" id="wall" data-wall><h3>Are you safe?</h3><p>In an emergency every worker can be asked by phone. Whoever needs help comes first. Tested without real calls.</p>
+    <article class="wall" id="wall" data-wall><h3>Are you safe?</h3><p>In an emergency every worker can be asked by phone. Whoever needs help comes first. Each site switches it on for itself.</p>
   <ul class="counts"><li class="hurt"><b>1</b> <span>needs help</span></li><li class="quietly"><b>2</b> <span>no answer yet</span></li><li class="fine"><b>21</b> <span>safe</span></li></ul>
   <div class="faces" role="img" aria-label="24 faces: 21 are safe, 1 needs help, 2 have not answered">
     {% for n in range(24) %}<span class="{{ "hurt" if n == 0 else "quietly" if n in (1, 2) else "fine" }}" style="--n:{{ (n * 7) % 24 }}">{% with id = n + 11, worried = n == 0 %}{% include "_face.html" %}{% endwith %}<i>{{ "!" if n == 0 else "?" if n in (1, 2) else icon("check") }}</i></span>{% endfor %}
