@@ -131,8 +131,9 @@ class Attendance(SQLModel, table=True):
     half_days: int
     overtime_minutes: int = 0
     earned_paise: int = 0
-    # The worker had no daily wage yet, so the day itself is still to be priced.
-    only_overtime: bool = False
+    # The part of it that is overtime of a worker without a daily wage. While it is all of it, the day itself is still to
+    # be priced. Not known for days saved before this was kept.
+    overtime_alone_paise: int | None = None
     source: str = "browser"
     call_id: str | None = Field(default=None, index=True)
     reported_by: int | None = Field(default=None, foreign_key="worker.id")

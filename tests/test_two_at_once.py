@@ -241,6 +241,23 @@ def test_first_daily_wage_counts_also_after_a_new_overtime_rate(client, db):
         assert earned(db, asha.id) == [paise], (wage, rate)
 
 
+@pytest.mark.parametrize(("paise", "alone", "then"), [(10_000, None, 80_000), (80_000, 10_000, 80_000)])
+def test_day_of_an_older_version_is_priced_once(client, db, paise, alone, then):
+    """It did not write down what was overtime alone, and it may have priced the day meanwhile."""
+    client.post("/workers", data=NEW | {"daily_wage": "0", "overtime_hour": "100"})
+    asha = find(db, "Asha")
+    client.post(f"/attendance/{asha.id}", data={"half_days": "2", "overtime_minutes": "60"})
+    [day] = [row for row in rows(db, Attendance) if row.worker_id == asha.id]
+    day.earned_paise, day.overtime_alone_paise = paise, alone
+    db.commit()
+    for rate in ("110", "120"):
+        client.post(f"/workers/{asha.id}", data=NEW | {"phone": "", "daily_wage": "0", "overtime_hour": rate})
+        assert earned(db, asha.id) == [paise]
+    for _ in range(2):
+        client.post(f"/workers/{asha.id}", data=NEW | {"phone": "", "daily_wage": "700", "overtime_hour": "120"})
+        assert earned(db, asha.id) == [then]
+
+
 def test_overtime_part_stays_when_first_wage_comes_with_a_new_rate(client, db):
     client.post("/workers", data=NEW | {"daily_wage": "0", "overtime_hour": "100"})
     asha = find(db, "Asha")

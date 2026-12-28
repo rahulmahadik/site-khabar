@@ -3,7 +3,7 @@
 from calendar import monthrange
 from datetime import date, datetime, time, timedelta
 
-from sqlalchemy import case, or_
+from sqlalchemy import case
 from sqlmodel import Session, func, select
 
 from app.config import SITE_TIMEZONE
@@ -187,18 +187,20 @@ def month_totals(session: Session, today: date) -> dict[int, tuple[int, int]]:
 def priced(worker: Worker, half_days: int, overtime_minutes: int) -> dict:
     """What is written beside a day about its pay."""
     pay = day_pay(worker, half_days, overtime_minutes)
-    return {"earned_paise": pay, "only_overtime": pay > 0 and not worker.daily_wage_paise}
+    return {"earned_paise": pay, "overtime_alone_paise": 0 if worker.daily_wage_paise else pay}
 
 
-def price_unpriced_days(session: Session, worker: Worker) -> None:
+def price_unpriced_days(session: Session, worker: Worker, before: Worker) -> None:
     """Fills in pay for days reported before the worker had a wage. Other days, and overtime, keep their old rate."""
-    unpriced = or_(Attendance.earned_paise == 0, Attendance.only_overtime)
-    for row in session.exec(select(Attendance).where(Attendance.worker_id == worker.id, unpriced)):
-        if not row.only_overtime:
+    for row in session.exec(select(Attendance).where(Attendance.worker_id == worker.id)):
+        alone = row.overtime_alone_paise
+        if alone is None and not before.daily_wage_paise:
+            alone = day_pay(before, row.half_days, row.overtime_minutes)
+        if not row.earned_paise:
             row.sqlmodel_update(priced(worker, row.half_days, row.overtime_minutes))
-        elif worker.daily_wage_paise:
+        elif row.earned_paise == alone:
             row.earned_paise += day_pay(worker, row.half_days, 0)
-            row.only_overtime = False
+            row.overtime_alone_paise = 0 if worker.daily_wage_paise else alone
         session.add(row)
 
 

@@ -275,16 +275,18 @@ def without_credit(said: str) -> str:
 
 def tells_only_of_the_truck(said: str) -> bool:
     """Every part of it is about the delivery and what it costs, or is a "no" alone. One other word, such as "now" in "not
-    now, delivery was free", and the no may be about the goods."""
+    now, delivery was free", or a second "no", and it may be about the goods."""
     from app.report_lines import as_starts, letters
 
-    truck, no = as_starts(WORDS["truck"]["starts"]), as_starts(" ".join(TAX_WORDS["not"]))
-    beside = {*no, *as_starts(WORDS["truck"]["beside"])}
+    starts, beside, free = (as_starts(WORDS["truck"][kind]) for kind in ("starts", "beside", "free"))
+    no = {*as_starts(" ".join(TAX_WORDS["not"]))} - {*free}
+    known = {*beside, *free, *no}
     parts = [words for part in re.split(r"[,;:।.!?\n]+", letters(said)) if (words := plain_words(part))]
-    about = [any(word.startswith(truck) for word in words) for words in parts]
-    return any(about) and all(
-        all(word.startswith(truck) or word in beside for word in words) if here else len(words) == 1 and words[0] in no
-        for here, words in zip(about, parts, strict=True)
+    about = [words for words in parts if any(word.startswith(starts) for word in words)]
+    return bool(about) and all(
+        all(word.startswith(starts) or word in known for word in words) and sum(word in no for word in words) < 2
+        if words in about else len(words) == 1 and words[0] in {*no, *free}
+        for words in parts
     )
 
 
