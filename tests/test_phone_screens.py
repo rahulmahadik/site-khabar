@@ -74,7 +74,7 @@ def chrome():
         try:
             browser = playwright.chromium.launch(
                 channel="chrome",
-                args=["--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required"],
+                args=["--use-fake-device-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--disable-audio-output"],
             )
         except Error:
             if os.environ.get("CI"):

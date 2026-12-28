@@ -41,7 +41,7 @@ LETTERS = "new Promise((done) => setTimeout(done, 300)).then(() => document.font
 def browser(request):
     with sync_playwright() as playwright:
         try:
-            opened = playwright.webkit.launch() if request.param == "webkit" else playwright.chromium.launch(channel="chrome")
+            opened = playwright.webkit.launch() if request.param == "webkit" else playwright.chromium.launch(channel="chrome", args=["--disable-audio-output"])
         except Error:
             if request.param == "chrome" and os.environ.get("CI"):
                 raise
