@@ -20,7 +20,7 @@ router = APIRouter(prefix="/gear", dependencies=[Depends(signed_in)])
 
 Show = Literal["out", "back", "lost"]
 STATUSES = {"out": "With workers", "back": "Returned", "lost": "Lost or damaged"}
-# What every worker on a building site should have.
+# What every worker on a construction site should have.
 MUST_HAVE = ("Helmet", "Safety shoes")
 
 

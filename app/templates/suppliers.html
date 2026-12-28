@@ -6,7 +6,7 @@
 {% set for_request = request.query_params.get("for_request", "") or given.get("for_request", "") %}
 <a href="{{ '/suppliers/ask/' ~ for_request if for_request.isdecimal() else '/stock' }}" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}{{ "Back to the request" if for_request.isdecimal() else "Back to stock" }}</a>
 {{ ui.header("Suppliers", "The shops and dealers the agent may ask when material is needed.") }}
-{% if demo %}<p class="notice-warn mb-4">This is the demo with sample suppliers. No phone rings.</p>{% endif %}
+{% if demo %}<p class="mb-4 text-sm text-muted">No phone rings in the demo.</p>{% endif %}
 <div class="grid items-start gap-5 lg:grid-cols-[3fr_2fr]">
   <section class="panel overflow-hidden" aria-label="Saved suppliers">
     <ul class="divide-y divide-line">

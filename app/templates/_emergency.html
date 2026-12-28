@@ -1,7 +1,7 @@
 {% import "_ui.html" as ui with context %}
 {% set can_edit = request.state.can_edit %}
 {% set badge = {"draft": ("Not sent yet", "wait"), "calling": ("Alert is on", "bad"), "ended": ("Ended", "off"), "cancelled": ("Cancelled", "off")}[emergency.state] %}
-{% if emergency.state in ("draft", "calling") %}{% include "_test_mode.html" %}{% elif emergency.mode == "demo" %}<p class="notice-warn mb-4">This was the demo with sample data. Nobody was called.</p>{% elif emergency.mode == "test" %}<p class="notice-warn mb-4">This was a test. Only the numbers on the test list were called.</p>{% endif %}
+{% if emergency.state in ("draft", "calling") %}{% include "_test_mode.html" %}{% elif emergency.mode == "demo" %}<p class="notice-warn mb-4">This was the demo. Nobody was called.</p>{% elif emergency.mode == "test" %}<p class="notice-warn mb-4">This was a test. Only the numbers on the test list were called.</p>{% endif %}
 <div class="flex flex-wrap items-start justify-between gap-3">
   <div class="min-w-0">
     <span class="tag {{ tone[badge[1]] }}">{{ badge[0] }}</span>

@@ -14,7 +14,7 @@
 {% block main %}
 <a href="/requests{{ '?show=' ~ report.status if report.status != 'open' }}" class="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-muted hover:text-ink">{{ icon("chevron-left") }}Back to the list</a>
 {{ ui.header("Ask suppliers", "The agent asks for stock, price, day and delivery charge. It never bargains, agrees a price, orders or pays by itself.") }}
-{% if demo %}<p class="notice-warn mb-4">This is the demo with sample suppliers and demo calls. No phone rings.</p>
+{% if demo %}<p class="mb-4 text-sm text-muted">No phone rings in the demo.</p>
 {% else %}<p class="notice-warn mb-4">Calling suppliers is not set up.</p>{% endif %}
 
 <section class="panel p-5" aria-label="Request">

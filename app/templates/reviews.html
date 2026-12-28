@@ -7,7 +7,7 @@
   {% if request.app.state.demo %}{% with home_classes = "button-quiet min-h-11 shrink-0" %}{% include "_home.html" %}{% endwith %}{% endif %}</div>
   <h1 class="mt-6 text-2xl font-semibold tracking-tight">What buyers say</h1>
   <p class="mt-1 text-sm text-muted"><span>{{ project.name }}</span>, <span>{{ project.place }}</span>{% if project.rera %}<span class="block">RERA {{ project.rera }}</span>{% endif %}</p>
-  {% if request.app.state.demo %}<p class="notice-warn mt-4">This is the demo. The project and the buyers are made up.</p>{% endif %}
+  {% if request.app.state.demo %}<p class="mt-4 text-sm text-muted">This is the demo. The project and the buyers are made up.</p>{% endif %}
   <ul class="mt-5 grid gap-4">
     {% for one in reviews %}<li class="panel p-5"><p class="font-semibold">{{ one.name or "A buyer" }} <span class="font-normal text-muted">{{ one.created_at.strftime("%b %Y") }}</span></p>
       <blockquote class="mt-2" lang="{{ one.language | html_lang }}">{{ one.said }}</blockquote>

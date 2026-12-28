@@ -25,7 +25,7 @@ PRODUCTS = ["Voice Agents", "Saaras", "Prism", "Sarvam 105B", "Token Factory", "
 
 def test_a_reader_without_scripts_gets_every_part(demo):  # noqa: F811
     page = " ".join(unescape(demo.get("/").text).split())
-    assert "such as internet technicians. It is built and shown for building sites only." in page
+    assert "such as internet technicians. It is built and shown for construction sites only." in page
     for words in ("Say it once. The site reports back.", "Put off all day.", "On a site, work is not refused, it is put off",
                   "The agent asks today, so nobody has to remember, write or chase.", "Speak the way you speak at home.",
                   "The whole site in your pocket.", "How well it works", "Who are you on the site?", "All it can do", "A phone app for the worker and the manager", *PRODUCTS):
@@ -109,8 +109,8 @@ def test_the_three_roles_stand_side_by_side(chrome, address, width):  # noqa: F8
 
 
 @pytest.mark.parametrize("language, words", [
-    ("en", ("Download for Android", "Open the file and allow your browser to install it.", "Release and checksum", "All sample data.")),
-    ("hi", ("Android के लिए डाउनलोड करें", "फ़ाइल खोलें और ब्राउज़र को इंस्टॉल करने की अनुमति दें।", "रिलीज़ और चेकसम", "सब सैंपल डेटा है।")),
+    ("en", ("Download for Android", "Open the file and allow your browser to install it.", "Release and checksum")),
+    ("hi", ("Android के लिए डाउनलोड करें", "फ़ाइल खोलें और ब्राउज़र को इंस्टॉल करने की अनुमति दें।", "रिलीज़ और चेकसम")),
 ])
 def test_the_app_can_be_downloaded(demo, language, words):  # noqa: F811
     demo.cookies.set("site_khabar_language", language)

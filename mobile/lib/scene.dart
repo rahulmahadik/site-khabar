@@ -65,7 +65,7 @@ enum DayPart {
   };
 }
 
-/// The building site of the demo video, drawn live: the sky, clouds that drift, a crane that turns, the frame of the house
+/// The construction site of the demo video, drawn live: the sky, clouds that drift, a crane that turns, the frame of the house
 /// and, close by, the worker with the phone.
 class SiteScene extends StatefulWidget {
   const SiteScene({super.key, required this.part, this.horizon = .7, this.worker = 0, this.workerAt = .74, this.houseAt = -.34, this.rise = 1});

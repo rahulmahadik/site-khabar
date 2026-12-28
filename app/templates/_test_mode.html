@@ -1,2 +1,2 @@
-{% if demo %}<p class="notice-warn mb-4"><span>This is the demo with sample data. Nobody is called.</span> <span>One sample worker for each language gets the alert.</span></p>
+{% if demo %}<p class="notice-warn mb-4"><span>This is the demo. Nobody is called.</span> <span>One sample worker for each language gets the alert.</span></p>
 {% elif test_numbers is not none %}<p class="notice-warn mb-4 font-semibold">Test mode, calls only {{ test_numbers }} {{ "number" if test_numbers == 1 else "numbers" }}. Everyone else is only shown.</p>{% endif %}

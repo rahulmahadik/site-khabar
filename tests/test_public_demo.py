@@ -609,7 +609,7 @@ def test_every_page_says_that_it_is_a_demo(site):
     client = stranger(site)
     for path in ("/today", "/voice", "/settings", "/help"):
         text = client.get(path).text
-        assert "This demo has sample data" in text and "The real phone number is in the hackathon entry, for the judges." in text
+        assert text.count("Neem Tower is a made-up site.") == 1 and "cleared after two hours without use" in text
 
 
 def test_the_visitor_cookie_is_private(site):

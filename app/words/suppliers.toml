@@ -1,7 +1,7 @@
 # What the agent says to a supplier. It only asks and passes on. It never bargains, agrees a price, orders by itself or pays.
 
 [say.en-IN]
-hello = "Hello, this is an automated call for the building site {site}. We need: {what}. Do you have it?"
+hello = "Hello, this is an automated call for the construction site {site}. We need: {what}. Do you have it?"
 stock = "Do you have it?"
 price = "What is the price, and is that for one or for all of it?"
 day = "When can it reach the site?"
@@ -19,7 +19,7 @@ costs = "delivery charge {amount} rupees"
 thanks = "Thank you. This is not an order yet. The manager decides, and we call again if it is ordered."
 no_stock = "All right, thank you for telling me. Goodbye."
 no_calls = "All right, this line will not call you again. Goodbye."
-order = "Hello, this is an automated call for the building site {site}. The manager wants to order this from you: {what}. You told us: {facts}."
+order = "Hello, this is an automated call for the construction site {site}. The manager wants to order this from you: {what}. You told us: {facts}."
 still_right = "Is that still right?"
 take_it = "You also said: {said}. I cannot promise or pay anything, the manager decides that. Do you take this order?"
 ordered = "Thank you, it is ordered: {what}. Goodbye."

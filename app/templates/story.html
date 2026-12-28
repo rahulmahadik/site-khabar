@@ -24,7 +24,7 @@
 </div>
 {% else %}
 {% macro next() %}<a href="{{ story.evening }}" class="{{ told.next_button }}">{{ icon("volume-2") }}<span>Hear the news of today</span></a><a href="/" class="{{ told.other_button }}">{{ icon("house") }}<span>Home</span></a>{% endmacro %}
-{% call told.head(story, "One list. Nobody had to be chased.", "Your answer is on top. The others are sample answers. Whoever is not asked yet can be played too, with the button beside them.") %}{{ next() }}{% endcall %}
+{% call told.head(story, "One list. Nobody had to be chased.", "Your answer is on top. Whoever is not asked yet can be played too, with the button beside them.") %}{{ next() }}{% endcall %}
 {% include "_work_list.html" %}
 {% endif %}
 {% endblock %}

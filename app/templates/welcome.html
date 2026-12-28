@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0e1626">
   <title>Site Khabar, live demo</title>
-  <meta name="description" content="The voice AI agent for a building site. The supervisor says the work once. The agent tells every worker in their own language, asks how it went, and in the evening tells you the news of your site. Also attendance, requests, safety and materials, in ten Indian languages and English.">
+  <meta name="description" content="The voice AI agent for a construction site. The supervisor says the work once. The agent tells every worker in their own language, asks how it went, and in the evening tells you the news of your site. Also attendance, requests, safety and materials, in 10 Indian languages and English.">
   <link rel="icon" href="{{ asset('logo.svg') }}" type="image/svg+xml">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Site Khabar">
@@ -35,6 +35,7 @@
     <h1>Say it once.
 The site
 reports back.</h1>
+    <p class="slogan" lang="hi">एक बार बोल दो।<br>शाम को साइट की पूरी ख़बर।</p>
     <p class="short"><span>On a site, work gets put off: “I will tell you tomorrow.”</span> <b>This voice AI agent asks every worker today, and tells the manager in the evening.</b></p>
     <div class="go">
       <a class="big" href="/work-round/story" data-opening="Opening">{{ icon("chevron-right") }}<span data-label>Play the story</span></a>
@@ -47,7 +48,7 @@ reports back.</h1>
     <p class="built"><a href="#how"><span>Built with Sarvam</span>{% for product, does in [("Voice Agents", "take calls"), ("Saaras", "hears"), ("Prism", "sorts"), ("Sarvam 105B", "writes"), ("Bulbul", "speaks")] %}<b>{{ product }} <small>{{ does }}</small></b>{% endfor %}<b>and 6 more</b></a></p>
   </div>
   <figure class="play round" data-play="[400, 3000, 3900, 5200, 6300, 7400]" data-again="14000">
-    <figcaption class="only-read">The supervisor says the work once, each worker is told and asked in their own language, and in the evening their answers are the news of the site. Sample data.</figcaption>
+    <figcaption class="only-read">The supervisor says the work once, each worker is told and asked in their own language, and in the evening their answers are the news of the site.</figcaption>
     {% include "_worker_drawing.html" %}
     <div class="phone"><div class="screen">
       <p class="when">{{ icon("sun") }}<span>Morning, supervisor speaks</span></p>

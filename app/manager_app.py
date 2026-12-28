@@ -288,7 +288,7 @@ def one_answer(request: Request, session: Db, outbound: Phones, now: Now, report
     if given is None:
         return found
     demo = request.app.state.demo
-    why_not = "This is the demo with sample data. Nobody is called." if demo and stands["can_call"] else stands["why_not"]
+    why_not = "This is the demo. Nobody is called." if demo and stands["can_call"] else stands["why_not"]
     return found | {"answer": {
         "kind": given.kind, "words": given.words, "will_hear": stands["line"], "can_call": stands["can_call"],
         "why_not": shown(request, why_not) if why_not else "", "pretended": demo,

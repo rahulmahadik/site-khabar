@@ -39,7 +39,7 @@
 
 <section class="tongues" aria-labelledby="tongues">
   <h2 id="tongues">Speak the way you speak at home.</h2>
-  <p class="lead"><span>Ten Indian languages and English, on the phone, in the browser and in the app.</span> <span>Tap one to hear it.</span></p>
+  <p class="lead"><span>10 Indian languages and English, on the phone, in the browser and in the app.</span> <span>Tap one to hear it.</span></p>
   <ul>
     {% for code, own in [("hi", "हिन्दी"), ("bn", "বাংলা"), ("ta", "தமிழ்"), ("te", "తెలుగు"), ("mr", "मराठी"), ("gu", "ગુજરાતી"), ("kn", "ಕನ್ನಡ"), ("ml", "മലയാളം"), ("pa", "ਪੰਜਾਬੀ"), ("od", "ଓଡ଼ିଆ"), ("en", "En<wbr>glish" | safe)] %}
     {% set full = code ~ "-IN" %}<li><a href="{{ asset("start/voice/" ~ code ~ ".mp3") }}" data-hear lang="{{ full | html_lang }}" title="{{ full | language }}">{{ own }}</a><p lang="{{ full | html_lang }}">{{ line(full, "help_own") }}</p></li>{% endfor %}
@@ -60,7 +60,7 @@
 
 <section class="all" id="all" aria-labelledby="all-title">
   <h2 id="all-title">All it can do</h2>
-  <p class="lead"><span>Workers, supervisors, managers and suppliers just talk.</span> <span>Site Khabar handles attendance, requests, safety and materials, in ten Indian languages and English.</span> <span>On the phone, in the browser and in the app.</span></p>
+  <p class="lead"><span>Workers, supervisors, managers and suppliers just talk.</span> <span>Site Khabar handles attendance, requests, safety and materials, in 10 Indian languages and English.</span> <span>On the phone, in the browser and in the app.</span></p>
   <div class="tiles">
     <article><h3>Supervisor</h3><ul>{% for one in ["Daily report by voice", "Plan tomorrow’s work", "Check what is unclear"] %}<li>{{ one }}</li>{% endfor %}</ul><a href="/reports/new" data-opening="Opening"><span data-label>Speak the daily report</span></a></article>
     <article><h3><span>Ask Site Khabar</span></h3><p class="mine">Is there enough cement?</p><p class="theirs"><span>Cement is low with only 15 bags left.</span><small>Looked at: Stock and supplier offers</small></p><a href="/help#ask" data-opening="Opening"><span data-label>Ask Site Khabar</span></a></article>
@@ -76,8 +76,7 @@
   <ul class="counts"><li class="hurt"><b>1</b> <span>needs help</span></li><li class="quietly"><b>2</b> <span>no answer yet</span></li><li class="fine"><b>21</b> <span>safe</span></li></ul>
   <div class="faces" role="img" aria-label="24 faces: 21 are safe, 1 needs help, 2 have not answered">
     {% for n in range(24) %}<span class="{{ "hurt" if n == 0 else "quietly" if n in (1, 2) else "fine" }}" style="--n:{{ (n * 7) % 24 }}">{% with id = n + 11, worried = n == 0 %}{% include "_face.html" %}{% endwith %}<i>{{ "!" if n == 0 else "?" if n in (1, 2) else icon("check") }}</i></span>{% endfor %}
-  </div>
-      <p class="small">Sample data.</p></article>
+  </div></article>
   </div>
   <p class="links">{% for path, name in [("/khabar", "The Khabar"), ("/attendance", "Attendance"), ("/wages", "Wages"), ("/issues", "Issues"), ("/visitors", "Visitors"), ("/sales", "Sales"), ("/help", "Help")] %}<a href="{{ path }}">{{ name }}</a>{% endfor %}</p>
 </section>
@@ -87,7 +86,7 @@
   <p class="lead"><span class="badge">A phone app for the worker and the manager</span></p>
   <a class="pill" href="https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk" target="_blank" rel="noopener">Download for Android</a>
   <p class="small"><span>Open the file and allow your browser to install it. Play Protect may ask too.</span> <a href="https://github.com/rahulmahadik/site-khabar/releases/latest" target="_blank" rel="noopener">Release and checksum</a></p>
-  <p class="small">For the demo, choose “I am the manager” and leave the password empty. All sample data.</p>
+  <p class="small">For the demo, choose “I am the manager” and leave the password empty.</p>
   <div class="slide" tabindex="0" role="group" aria-label="Pictures of the app"><img src="{{ asset("start/app.webp") }}" width="2000" height="746" loading="lazy" alt="Five screens of the app: start, a talk, my requests, today on site and a request with Approve and Refuse"></div>
   <p class="hint">{{ icon("chevron-left") }}Slide to see all five{{ icon("chevron-right") }}</p>
 </section>
@@ -100,7 +99,7 @@
       ("phone", "The worker speaks", [("Voice Agents", "Answers the phone. The number is in the hackathon entry, for the judges, and the talk here in the browser uses the same app"), ("Saaras", "Hears in the browser")]),
       ("clipboard-list", "It becomes a record", [("Prism", "Sorts the request, spots danger, checks an unclear yes"), ("Sarvam 105B", "Finds the day, the amount, the place"), ("Token Factory", "A second model, if the first one fails")]),
       ("volume-2", "The agent answers", [("Bulbul", "Speaks in the worker’s language")]),
-      ("house", "The manager decides", [("Mayura", "Translates plans and alerts"), ("Dictate", "Writes down the daily report"), ("Document AI", "Reads the photo of a delivery note"), ("Content Studio", "Speaks in the manager’s own voice, beta"), ("Cowork", "An agent that looks into the records and answers the manager’s questions")])] %}
+      ("house", "The manager decides", [("Mayura", "Translates plans and alerts"), ("Dictate", "Writes down the daily report"), ("Document AI", "Reads the photo of a delivery note"), ("Content Studio", "Speaks in the manager’s own voice"), ("Cowork", "An agent that looks into the records and answers the manager’s questions")])] %}
     <li><i>{{ icon(name) }}</i><h3>{{ title }}</h3><dl>{% for product, job in products %}<div><dt>{{ product }}</dt><dd>{{ job }}</dd></div>{% endfor %}</dl></li>{% endfor %}
   </ol>
   <p class="rule"><b>AI listens and writes. Site Khabar checks and saves.</b> Days, money, leave and material are saved after a yes.</p>
@@ -114,16 +113,16 @@
     <li><b>51 <small>of 66</small></b><p>Harder typed sentences, also new to the app, were understood.</p></li>
     <li><b>1.3 <small>seconds</small></b><p>Typical time to understand one sentence, before the answer is spoken.</p></li>
   </ul>
-  <p class="small"><span>My own tests in ten languages, December 2026.</span> <span>For 66 of 73 and 51 of 66 only the counts were kept, not the raw answers.</span> <a href="https://github.com/rahulmahadik/site-khabar/blob/main/docs/how-well-it-works.md#how-it-was-checked" target="_blank" rel="noopener">How it was checked</a></p>
+  <p class="small"><span>My own tests in 10 languages, December 2026.</span> <a href="https://github.com/rahulmahadik/site-khabar/blob/main/docs/how-well-it-works.md#how-it-was-checked" target="_blank" rel="noopener">How it was checked</a></p>
 </section>
 
 <section class="last" aria-labelledby="last">
   <h2 id="last">Try it now.</h2>
   <div class="go"><a class="big" href="/work-round/story" data-opening="Opening">{{ icon("chevron-right") }}<span data-label>Play the story</span></a><a class="quiet" href="/try" data-opening="Opening">{{ icon("mic") }}<span data-label>Talk as a worker</span></a></div>
   <ul class="notes">
-    <li>Everything here is sample data, and nobody is called.</li>
-    <li>The same agent could serve other teams in the field, such as internet technicians. It is built and shown for building sites only.</li>
-    {% if request.app.state.visitor %}<li>You get your own private copy. Unused for two hours, it is deleted.</li>
+    <li>Nobody is called from this demo.</li>
+    <li>The same agent could serve other teams in the field, such as internet technicians. It is built and shown for construction sites only.</li>
+    {% if request.app.state.visitor %}<li><span>Your own demo site, only for you, cleared after two hours without use.</span> <span>Neem Tower is a made-up site.</span></li>
     <li>The real phone number is in the hackathon entry, for the judges.</li>{% endif %}
   </ul>
   <p class="links"><a href="https://github.com/rahulmahadik/site-khabar" target="_blank" rel="noopener">The code on GitHub</a></p>
