@@ -98,6 +98,8 @@ def test_a_ready_sentence_goes_out_while_the_microphone_listens(chrome, address)
 
 
 def test_the_goodbye_does_not_ask_for_an_answer(chrome, address, monkeypatch):  # noqa: F811
+    # Nothing from an earlier test, because only this sound has a length.
+    monkeypatch.setattr(budget.Replies, "get", lambda *given: None)
     monkeypatch.setattr(LINE, "speak", lambda *given: [a_second_of_silence()])
     context = chrome.new_context(base_url=address, service_workers="block")
     page = context.new_page()

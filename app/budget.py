@@ -8,7 +8,7 @@ from pathlib import Path
 from threading import Lock
 
 from app.deps import site_now
-from app.sarvam import Sarvam, SarvamUnavailable
+from app.sarvam import Sarvam, SarvamUnavailable, note_answer
 
 # Everything once, with own spoken words in every talk, fits into the first one.
 FOR_A_VISITOR, FOR_AN_ADDRESS, FOR_A_DAY = 20.0, 50.0, 100.0
@@ -26,12 +26,17 @@ class LimitReached(SarvamUnavailable):
 
 
 class Budget:
-    def __init__(self, file: Path, today=lambda: site_now().date()):
+    def __init__(self, file: Path, today=lambda: site_now().date(), most: float | None = None):
         self._file = file
         self._today = today
+        self._most = most
         self._lock = Lock()
         self._day, self._spent = "", {}
         self._can_count = True
+
+    @property
+    def total(self) -> float:
+        return self._spent.get("everyone", 0)
 
     def _start_day(self) -> None:
         """What everyone has spent today is kept in a file, so a restart does not start it again."""
@@ -74,7 +79,7 @@ class Budget:
             return self._over(visitor, address, cost)
 
     def _over(self, visitor: str, address: str, cost: float) -> str:
-        if self._spent.get("everyone", 0) + cost > FOR_A_DAY:
+        if self.total + cost > (self._most or FOR_A_DAY):
             return "everyone"
         # There may be room again by now.
         if not self._can_count and not self._write_down(self._spent["everyone"]):
@@ -185,8 +190,12 @@ class Metered:
     def speak(self, text: str, language: str, codec: str = "wav") -> list[str]:
         key = text, language, codec
         if kept := self._replies.get(key):
+            # It is still the voice of Bulbul, only not asked for again.
+            note_answer("text to speech")
             return kept
         self._pay(len(text) * FOR_A_LETTER)
         clips = self._sarvam.speak(text, language, codec)
+        if not any(clips):
+            raise SarvamUnavailable("text to speech")
         self._replies.keep(key, clips)
         return clips

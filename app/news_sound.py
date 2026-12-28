@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import logging
 import re
+import secrets
 import time
 from base64 import b64decode, b64encode
 from collections.abc import AsyncIterator
@@ -18,11 +19,17 @@ from app.budget import Replies
 from app.story import ADDRESS
 
 log = logging.getLogger(__name__)
-HOUSE = "house"
+# Made up anew at each start, so nobody from outside can come under this name.
+HOUSE = secrets.token_hex(16)
 # Sarvam gets at most one line a second from here, so visitors never wait for it.
 EVERY = 1.1
 KEPT_SECONDS = 3 * 24 * 60 * 60
+# Rupees a day.
+FOR_THE_HOUSE = 15.0
+# Seconds until it looks again for a new day, and after something went wrong.
+LOOKS_EVERY, AGAIN_AFTER = 60, 600
 READY, PENDING = re.compile(r'type="hidden" name="words" value="([^"]+)"'), re.compile(r'name="pending" value="([^"]+)"')
+EARLIER = re.compile(r'href="(/khabar\?day=[^"]+)"')
 SOUND = re.compile(r'data-(?:sound|unheard)="([^"]+)"')
 
 
@@ -48,7 +55,12 @@ class HouseSounds:
 
     def __init__(self, sounds: NewsSounds):
         self._sounds = sounds
-        self.get = sounds.get
+
+    def get(self, key):
+        if clips := self._sounds.get(key):
+            # Written again, so what is still in use never gets old, and what a visitor heard first gets a file too.
+            self.keep(key, clips)
+        return clips
 
     def keep(self, key, clips: list[str]) -> None:
         self._sounds.keep(key, clips)
@@ -100,6 +112,8 @@ async def every_answer(visitor: httpx.AsyncClient, fresh: str) -> AsyncIterator[
         for words in taps:
             page = await visitor.post(call, data={"words": words})
         yield page.text
+        # Who leaves here for the news hears other sums there.
+        yield (await visitor.get("/khabar")).text
         if answers := READY.findall(page.text):
             waiting += [(*taps, unescape(words)) for words in answers]
         else:
@@ -107,21 +121,27 @@ async def every_answer(visitor: httpx.AsyncClient, fresh: str) -> AsyncIterator[
 
 
 async def speak_the_news(demo, every: float = EVERY) -> int:
-    """Asks for every line that a visitor of the news or the guided day can hear. Returns how many there are."""
+    """Asks for every line that a visitor of the news or the guided day can hear. Returns how many there are. The first line
+    that stays silent ends it, so nothing more is paid while Bulbul does not answer."""
     heard = set()
 
     async def hear(page: str) -> None:
         for address in SOUND.findall(page):
             if address not in heard:
                 heard.add(address)
-                await visitor.get(address)
-                await asyncio.sleep(every)
+                paid = demo.purse.total
+                (await visitor.get(address)).raise_for_status()
+                if demo.purse.total != paid:
+                    await asyncio.sleep(every)
 
     try:
         async with visitor_of(demo) as visitor:
             for language in ("en", "hi"):
                 await start_fresh(visitor, language)
-                await hear((await visitor.get("/khabar")).text)
+                today = (await visitor.get("/khabar")).text
+                await hear(today)
+                for earlier in EARLIER.findall(today):
+                    await hear((await visitor.get(earlier)).text)
                 async for page in guided_days(visitor, language):
                     await hear(page)
     finally:
@@ -133,12 +153,14 @@ async def keep_the_news_ready(demo) -> None:
     """The sample weeks are made again every hour. What has a sound already costs nothing."""
     spoken = None
     while demo.sarvam.ready:
+        pause = LOOKS_EVERY
         try:
             await demo.renew_if_old()
-            if spoken != demo.made_at:
+            if spoken != (made_at := demo.made_at):
                 await speak_the_news(demo)
                 forget_old(demo.sounds.folder)
-                spoken = demo.made_at
-        except Exception:
-            log.warning("The news could not be spoken ahead")
-        await asyncio.sleep(60)
+                spoken = made_at
+        except Exception as trouble:
+            log.warning("The news could not be spoken ahead: %s", type(trouble).__name__)
+            pause = AGAIN_AFTER
+        await asyncio.sleep(pause)

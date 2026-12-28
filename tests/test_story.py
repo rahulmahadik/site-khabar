@@ -3,17 +3,21 @@
 import asyncio
 import os
 import re
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from uuid import uuid4
 
+import httpx
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
 from playwright.sync_api import expect
 from sqlalchemy.exc import InvalidRequestError
 from sqlmodel import Session, select
 
-from app import inside, news_sound, round_words, story, task_call
+from app import inside, news_sound, public_demo, round_words, story, task_call
 from app.budget import FOR_A_DAY
 from app.languages import ENGLISH, HINDI, LANGUAGES, ways
 from app.models import PlanLine, Report, TaskCall, Worker
@@ -21,6 +25,7 @@ from app.public_demo import COOKIE
 from app.records import raise_alert
 from app.same_line import in_other_words
 from app.samples import SAYINGS, WithSamples
+from app.sarvam import SarvamUnavailable, noticed
 from tests.test_demo import demo  # noqa: F401
 from tests.test_first_page import address, chrome  # noqa: F401
 from tests.test_phone_screens import CUT, SMALL
@@ -449,8 +454,15 @@ def test_the_call_speaks_without_paying_even_when_the_tries_are_used_up(site, se
 def test_the_app_speaks_the_news_ahead_and_visitors_hear_it_without_paying(site, service):  # noqa: F811
     lines = by_itself(news_sound.speak_the_news(site, every=0))
     spoken, files = service.calls.count("speak"), list(site.sounds.folder.glob("*.mp3"))
-    assert 20 < lines and spoken == len(files) == service.calls.count("speak") == len(service.calls) and site.budget._spent.get("everyone", 0) == 0 and 0 < site.purse._spent["everyone"] < 10
+    assert 20 < lines and spoken == len(files) == service.calls.count("speak") == len(service.calls) and site.budget._spent.get("everyone", 0) == 0 and 0 < site.purse.total < news_sound.FOR_THE_HOUSE
     assert not site.copies
+    # Again, and as after a restart: nothing is paid, and what is in use does not get old.
+    for file in files:
+        os.utime(file, (0, 0))
+    site.sounds._kept.clear()
+    assert by_itself(news_sound.speak_the_news(site)) == lines and service.calls.count("speak") == spoken
+    news_sound.forget_old(site.sounds.folder)
+    assert len(list(site.sounds.folder.glob("*.mp3"))) == len(files)
     # As after a restart, when only the files are left, and with nothing left for this day.
     site.sounds._kept.clear()
     site.budget.used_up("", "")
@@ -459,6 +471,8 @@ def test_the_app_speaks_the_news_ahead_and_visitors_hear_it_without_paying(site,
         visitor = stranger(site)
         evening = answers(visitor, in_the_call(visitor), kind)
         news = visitor.get("/khabar").text
+        for earlier in news_sound.EARLIER.findall(news):
+            news += visitor.get(earlier).text
         assert "data-read-news" in evening and "data-read-news" in news and "tries" not in evening + news
         for sound in news_sound.SOUND.findall(evening + news):
             assert visitor.get(sound).status_code == 200, sound
@@ -471,11 +485,87 @@ def test_the_app_speaks_the_news_ahead_and_visitors_hear_it_without_paying(site,
     assert not list(site.sounds.folder.iterdir())
 
 
+def test_a_silent_bulbul_ends_the_speaking_ahead_and_costs_one_line(site, service):  # noqa: F811
+    service.fail_on = {"speak"}
+    with pytest.raises(httpx.HTTPStatusError):
+        by_itself(news_sound.speak_the_news(site, every=0))
+    assert 0 < site.purse.total < 1 and not site.copies and not site.sounds.folder.exists()
+
+
+def test_the_app_speaks_only_for_a_few_rupees_a_day(site, service, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(site.purse, "_most", 1.0)
+    with pytest.raises(httpx.HTTPStatusError):
+        by_itself(news_sound.speak_the_news(site, every=0))
+    assert 0.5 < site.purse.total <= 1 and site.budget.total == 0
+
+
+def test_the_news_is_spoken_again_after_a_failure_and_for_new_weeks(site, monkeypatch):  # noqa: F811
+    tries = []
+
+    async def speak(_):
+        tries.append(site.made_at)
+        if len(tries) == 1:
+            raise OSError
+        if len(tries) == 2:
+            site.made_at += 1
+
+    async def rounds():
+        work = asyncio.create_task(news_sound.keep_the_news_ready(site))
+        await asyncio.sleep(0.3)
+        work.cancel()
+
+    monkeypatch.setattr(news_sound, "speak_the_news", speak)
+    monkeypatch.setattr(news_sound, "LOOKS_EVERY", 0)
+    monkeypatch.setattr(news_sound, "AGAIN_AFTER", 0)
+    began = site.made_at
+    by_itself(rounds())
+    assert tries == [began, began, began + 1]
+
+
+def test_the_app_finishes_the_line_it_speaks_before_it_stops(site, service, monkeypatch):  # noqa: F811
+    """Else its records are closed while a thread still reads them, and Python itself falls over."""
+    steps, speaks, close = [], service.speak, Session.close
+
+    def slowly(*given):
+        steps.append("begins")
+        time.sleep(0.4)
+        steps.append("ends")
+        return speaks(*given)
+
+    def closes(session):
+        if steps:
+            steps.append("closed")
+        close(session)
+
+    monkeypatch.setattr(public_demo, "keep_the_news_ready", news_sound.keep_the_news_ready)
+    monkeypatch.setattr(service, "speak", slowly)
+    monkeypatch.setattr(Session, "close", closes)
+    server = uvicorn.Server(uvicorn.Config(site, port=0, log_level="warning"))
+    running = threading.Thread(target=server.run)
+    running.start()
+    while not steps:
+        time.sleep(0.01)
+    server.should_exit = True
+    running.join()
+    assert steps == ["begins", "ends", "closed"] and not site.copies
+
+
+def test_a_sound_with_nothing_in_it_is_not_kept(site, service, monkeypatch):  # noqa: F811
+    visitor = site.copies[stranger(site).cookies[COOKIE]].app.state.visitor
+    monkeypatch.setattr(service, "speak", lambda *given: [""])
+    with pytest.raises(SarvamUnavailable):
+        visitor.speak("नमस्ते", HINDI)
+    monkeypatch.undo()
+    assert visitor.speak("नमस्ते", HINDI) != [""]
+
+
 def test_the_same_words_are_paid_only_once(site, service):  # noqa: F811
     one, two = (site.copies[visitor.cookies[COOKIE]].app.state.visitor for visitor in (stranger(site), stranger(site, "203.0.113.2")))
     one.speak("नमस्ते", HINDI)
     paid = site.budget._spent["everyone"]
-    assert two.speak("नमस्ते", HINDI) and service.calls.count("speak") == 1 and site.budget._spent["everyone"] == paid
+    with noticed() as answered:
+        assert two.speak("नमस्ते", HINDI) and service.calls.count("speak") == 1 and site.budget._spent["everyone"] == paid
+    assert answered == {"text to speech"}
 
 
 def test_the_evening_waits_for_an_answer(demo):  # noqa: F811

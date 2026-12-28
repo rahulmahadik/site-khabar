@@ -38,7 +38,7 @@ from app.deps import follow_up, get_sarvam, site_now
 from app.health import Health
 from app.limits import Counts
 from app.main import ROUTED, create_app
-from app.news_sound import HOUSE, HouseSounds, NewsSounds, keep_the_news_ready
+from app.news_sound import FOR_THE_HOUSE, HOUSE, HouseSounds, NewsSounds, keep_the_news_ready
 from app.outbound import Outbound
 from app.samples import WithSamples
 from app.sarvam import Sarvam
@@ -228,7 +228,8 @@ class PublicDemo:
         self.sarvam = sarvam or Sarvam(key, health=self.health)
         self.budget, self.replies = Budget(spent), Replies(made_before())
         # What the app speaks by itself is paid from here, so visitors keep all of theirs.
-        self.purse, self.sounds = Budget(spent.with_name("house.json")), NewsSounds(spent.with_name("news"))
+        self.purse = Budget(spent.with_name(f"{spent.stem}-house.json"), most=FOR_THE_HOUSE)
+        self.sounds = NewsSounds(spent.with_name(f"{spent.stem}-news"))
         self.site = create_app(self.settings, demo=True)
         self.site.middleware_stack = self.site.build_middleware_stack()
         self.salt = secrets.token_bytes(16)
@@ -411,6 +412,7 @@ class PublicDemo:
         await receive()
         cleaning.cancel()
         speaking.cancel()
+        await asyncio.wait([speaking])
         self.clean(idle=-1)
         self.door.remove()
         self.pristine.unlink()

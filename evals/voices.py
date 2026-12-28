@@ -6,6 +6,7 @@ uv run python -m evals.voices
 """
 
 import asyncio
+import json
 import tempfile
 from base64 import b64decode
 from pathlib import Path
@@ -65,7 +66,7 @@ def main() -> None:
     for name, sound, _, _ in parts:
         (SOUNDS / name).write_bytes(sound)
     head = "# What the agent says in the call of the guided day, and the sound of it. Written by evals/voices.py, not by hand."
-    WORDS.write_text("\n\n".join([head, *(f'[[line]]\nfile = "{name}"\nlanguage = "{language}"\ntext = "{text}"' for name, _, text, language in parts)]) + "\n", "utf-8")
+    WORDS.write_text("\n\n".join([head, *(f'[[line]]\nfile = "{name}"\nlanguage = "{language}"\ntext = {json.dumps(text, ensure_ascii=False)}' for name, _, text, language in parts)]) + "\n", "utf-8")
     print(len(lines), "lines,", sum(len(text) for text, _ in lines), "letters")
 
 

@@ -9,6 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
+from app import public_demo
 from app.ask import LOOK_FIRST
 from app.config import SITE_TIMEZONE, Settings
 from app.db import make_engine
@@ -218,6 +219,18 @@ class FakeOutbound:
 @pytest.fixture
 def phones():
     return FakeOutbound()
+
+
+@pytest.fixture(scope="session", autouse=True)
+def nothing_spoken_ahead():
+    """A demo that runs beside a test would tap through the guided day in the middle of it. Its own tests start this by themselves."""
+
+    async def nothing(_demo):
+        pass
+
+    with pytest.MonkeyPatch.context() as change:
+        change.setattr(public_demo, "keep_the_news_ready", nothing)
+        yield
 
 
 @pytest.fixture(scope="session")
