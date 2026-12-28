@@ -223,7 +223,43 @@ def test_to_remove_something_is_work_too(words):
     assert last_told(words) in ("", 2.0) and not putting_right.what_goes(words)[0]
 
 
-@pytest.mark.parametrize("words", ["कोई ख़तरा नहीं है", "रॉन्ग नंबर", "गलत सीमेंट आया है", "Wrong cement came", "नहीं, 3000", "ओवरटाइम गलत है"])
+@pytest.mark.parametrize("words", (Path(__file__).parent / "not_taken_out.txt").read_text("utf-8").splitlines())
+def test_plain_code_is_never_sure_of_these(words):
+    """Questions, work, pay, other days, and "do not cancel it". They are left to the whole sentence or to a question."""
+    assert last_told(words) != NO_MORE and not putting_right.what_goes(words)[0] and not putting_right.takes_out_everything(words)
+
+
+@pytest.mark.parametrize(("words", "gone"), [
+    ("एडवांस तो चाहिए पर छुट्टी कैंसिल कर दो", {"leave"}), ("आज की हाज़िरी सही है ओवरटाइम कैंसिल करो", {"overtime"}), ("छुट्टी के बाद वाला ओवरटाइम हटा दो", {"overtime"}),
+    ("my attendance is correct but remove the overtime", {"overtime"}), ("Cancel my leave but I want the advance", {"leave"}),
+    ("लीव कैंसिल करो, नहीं नहीं, एडवांस कैंसिल करो", {"advance"}), ("एडवांस कैंसिल ओवरटाइम रखो", {"advance"}), ("cancel the leave and the advance", {"leave", "advance"}),
+])
+def test_only_what_stands_beside_it_goes(words, gone):
+    assert putting_right.what_goes(words)[0] == gone
+
+
+def test_cancel_after_how_many_hours_leaves_the_day(tool, tell, db):
+    unclear = TWO_HOURS | {"overtime_hours": 0}
+    tell("आज पूरा दिन काम किया, ओवरटाइम किया", *[unclear] * 4, attendance=0.95)
+    tell("कैंसिल करो", cancel=0.95)
+    assert noted(db) == NO_OVERTIME
+
+
+@pytest.mark.parametrize("words", ["हाँ, दो घंटे किया था", "हाँ, ओवरटाइम दो घंटे किया था"])
+def test_yes_with_the_hours_is_no_yes_to_take_it_out(tool, tell, db, words):
+    ask_for_the_hours(tool, tell)
+    tell(words, *[TWO_HOURS] * 4, attendance=0.95)
+    assert noted(db) == DAY
+
+
+def test_the_offer_and_let_it_stay(hear, tell, db):
+    hear("day", "अरे नहीं, रॉन्ग है", at_end=True)
+    tell("ओवरटाइम")
+    tell("नहीं, रहने दो")
+    assert noted(db) == DAY
+
+
+@pytest.mark.parametrize("words", ["गलत नहीं है", "no mistake", "தப்பு இல்ல", "తప్పు లేదు", "something is wrong here", "कोई ख़तरा नहीं है", "रॉन्ग नंबर", "गलत सीमेंट आया है", "Wrong cement came", "नहीं, 3000", "ओवरटाइम गलत है"])
 def test_more_than_only_wrong(words):
     assert not putting_right.only_wrong(words)
 

@@ -120,7 +120,7 @@ class Earlier:
     def fill_cancel(self, shape) -> None:
         """Something from this call only leaves the notes. Something saved earlier today is cancelled with the last yes."""
         said = self.call.draft["said"][-1]
-        if putting_right.lets_it_stay(putting_right.plain(said)) or (self.is_about_something_else() and putting_right.only_tells_of_it(self.turn.said)):
+        if putting_right.lets_it_stay(putting_right.plain(said)) or (putting_right.only_tells_of_it(self.turn.said) and self.is_about_something_else()):
             self.call.draft = None
             return
         if shape.what in ("attendance", "not_said") and self.says_overtime_is_wrong():

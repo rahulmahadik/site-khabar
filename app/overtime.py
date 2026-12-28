@@ -5,12 +5,15 @@ import re
 from app.amounts import has_a_half
 from app.languages import LANGUAGES
 from app.putting_right import (
+    A_BARE_NO,
     ANOTHER_DAY,
     BESIDE_TAKING_OUT,
+    BETWEEN,
     BREAK,
     DID_NOT_GET,
     NO_AND_NAME,
     TAKE_OUT,
+    asks,
     has,
     lets_it_stay,
     listed,
@@ -98,7 +101,7 @@ STRESS = {"ही", "भी", "तो", "पण", "सुद्धा", "ও", "
 
 def none_beside(text: str) -> bool:
     """Whether the no in this breath is about the overtime that it names."""
-    if has(text, DID_NOT_GET) or not places(text, OVERTIME):
+    if has(text, DID_NOT_GET) or has(text, TAKE_OUT) or asks(text) or not places(text, OVERTIME):
         return False
     at = max(places(text, OVERTIME))
     behind = [word for word in text[at:].split() if word not in STRESS]
@@ -110,11 +113,17 @@ def none_beside(text: str) -> bool:
         return False
     no = next((place for place in range(len(behind)) if has(f" {' '.join(behind[place:])} ", NONE) and not has(f" {' '.join(behind[place + 1 :])} ", NONE)), None)
     if no is not None:
+        # "The light was not there in the overtime": another word stands between the two.
+        near = [*behind[:no], *(behind[no + 1 : no + 2] if text.isascii() else [])]
+        if not all(word in BETWEEN or has(f" {word} ", IS_DONE) or has(f" {word} ", NONE) for word in near):
+            return False
         # "Did overtime, the food did not come", without a stop between the two.
         done = next((place for place in range(no) if has(f" {behind[place]} ", IS_DONE)), None)
         return done is None or done == no - 1
     in_front = text[:at].split()[-IN_FRONT_IN_ENGLISH if text.isascii() else -1 :]
-    return has(f" {' '.join(in_front)} ", NONE) or (bool(NO_AND_NAME.intersection(in_front[-1:])) and not IN_FRONT.search(text))
+    at_no = next((place for place, word in enumerate(in_front) if has(f" {word} ", NONE)), None)
+    is_near = at_no is not None and all(word in BETWEEN or has(f" {word} ", IS_DONE) or has(f" {word} ", NONE) or is_number(word) or names_hours(word) for word in in_front[at_no:])
+    return is_near or (bool(NO_AND_NAME.intersection(in_front[-1:])) and not IN_FRONT.search(text))
 
 
 OVER_ALONE = {word.split()[0] for word in OVERTIME if " " in word.strip()}
@@ -139,10 +148,13 @@ def last_told(words: str) -> float | str:
     """The hours of overtime that count in "two hours, no, three hours", or NO_MORE if the last words take it out.
     Nothing if plain code can not be sure. Money that did not come and other days say nothing about the hours of today."""
     gone, stays = what_goes(words)
-    said, told, about = "", 0, set()
-    for part in parts_of(words):
+    said, told, about, denied = "", 0, set(), False
+    for part in parts_of(words, with_noes=True):
         if has(part, ANOTHER_DAY):
             return ""
+        if part == A_BARE_NO:
+            said = "" if said == NO_MORE else said
+            continue
         named, others = places(part, OVERTIME), things_in(part) - {"overtime"}
         about = things_in(part) or about
         numbers = [spot.group(1) for spot in IN_FRONT.finditer(part)]
@@ -155,7 +167,7 @@ def last_told(words: str) -> float | str:
         if not named and not all(is_number(word) or word in BESIDE_TAKING_OUT for word in OF_HOURS.sub(" ", part).split()):
             # Eight hours of work are no overtime.
             continue
-        if asks_about_pay(part) or lets_it_stay(part):
+        if asks_about_pay(part) or asks(part) or lets_it_stay(part):
             continue
         rest = DENIED.sub("", part)
         if named and takes_out(part) and not others and len(numbers) < 2:
@@ -169,11 +181,11 @@ def last_told(words: str) -> float | str:
         elif (hours_in(rest) or hours_in(behind_the_no(part))) and not none_beside(part):
             said = float(hours_in(rest) or hours_in(behind_the_no(part)))
         elif named and none_beside(part):
-            said = NO_MORE
+            said, denied = NO_MORE, True
         elif numbers or has_a_half(without_known_halves(part)) or has(part, MINUTES):
             said = ""
         told += 1
-    if "overtime" in stays and said == NO_MORE:
+    if "overtime" in stays and said == NO_MORE and not denied:
         return ""
     return NO_MORE if "overtime" in gone and not (said or told_numbers(words)) else said
 

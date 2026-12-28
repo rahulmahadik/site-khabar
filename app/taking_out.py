@@ -7,9 +7,12 @@ from app.noting import is_about_a_note
 from app.putting_right import (
     EXTRA_HOURS,
     GEAR,
+    KEEP,
     THINGS,
     has,
+    lets_it_stay,
     only_names,
+    only_takes_out,
     parts_of,
     plain,
     spelled,
@@ -26,6 +29,7 @@ from app.topics import AttendanceShape
 # A shorter word in the name of a thing, such as an M in "8 mm", is in too many sentences.
 A_NAME = 4
 MOST_NAMED = 4
+A_FEW = 3
 # What is asked if the thing shall stay after all.
 DETAIL = {"overtime": "bad_overtime", "advance": "ask_amount", "leave": "ask_leave_start"}
 
@@ -51,7 +55,7 @@ class TakingOut:
         """Beside a day with overtime, "those two extra hours" are the overtime."""
         things = {note["id"]: self.names_of(note) for note in self.call.noted if note["topic"] in ("tools", "material")}
         attendance = self.day_noted()
-        hours = EXTRA_HOURS if attendance and attendance["fields"]["overtime_minutes"] else []
+        hours = EXTRA_HOURS if attendance and attendance["fields"]["overtime_minutes"] and overtime.names_hours(self.turn.said) else []
         return THINGS | things | {"overtime": [*THINGS["overtime"], *hours]}
 
     def names_the_overtime(self) -> bool:
@@ -186,18 +190,33 @@ class TakingOut:
         thing = draft["offers"]
         self.call.draft = {key: value for key, value in draft.items() if key != "offers"}
         noted = next((note for note in self.call.noted if note["id"] == draft["id"]), None)
+        told, last = plain(said), overtime.last_told(said) if thing == "overtime" else ""
         only_a_no = (plain_no(said) and not refuses(said)) or (starts_with_no(said) and len(said.split()) == 1)
-        there_was_none = overtime.says_none(said) and not only_a_no
-        no_more = thing == "overtime" and (overtime.last_told(said) == overtime.NO_MORE or there_was_none)
-        if plain_yes(said) or starts_with_yes(said) or refuses(said) or no_more:
-            self.told_again = True
-            if thing != "overtime":
+        if isinstance(last, float) or (starts_with_yes(said) and not plain_yes(said) and not takes_out(told)):
+            # "Yes, I did two hours."
+            return ""
+        if only_a_no or lets_it_stay(told) or has(told, KEEP):
+            if noted and not only_a_no:
                 self.clear()
-                self.take_out([noted] if noted else [])
+                self.changed = [noted]
                 return self.go_through()
-            self.take_out_overtime_of(draft, noted)
-            return self.go_through() if self.call.state == "listening" else self.call.draft["read_back"]
-        return self.ask_the_detail(draft, DETAIL[thing]) if only_a_no else ""
+            return self.ask_the_detail(draft, DETAIL[thing])
+        there_was_none = last == overtime.NO_MORE or (thing == "overtime" and len(told.split()) <= A_FEW and overtime.says_none(said))
+        if not (plain_yes(said) or refuses(said) or takes_out(told) or there_was_none):
+            return ""
+        self.told_again = True
+        if thing != "overtime":
+            self.clear()
+            self.take_out([noted] if noted else [])
+            return self.go_through()
+        self.take_out_overtime_of(draft, noted)
+        return self.go_through() if self.call.state == "listening" else self.call.draft["read_back"]
+
+    def only_drops_the_overtime(self) -> bool:
+        """"Cancel it" as the answer to how many hours it was. The day of work was told all the same."""
+        draft, said = self.call.draft, plain(self.turn.said)
+        about = (draft.get("read") or {}).get("overtime_said") or any(map(overtime.is_named, draft["said"]))
+        return draft["topic"] == "attendance" and bool(about) and takes_out(said) and only_takes_out(said)
 
     def take_out_overtime_of(self, draft: dict, noted: dict | None) -> None:
         """The day of work stays, also if it was not noted yet because only its hours were open."""

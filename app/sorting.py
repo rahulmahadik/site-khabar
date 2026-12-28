@@ -376,6 +376,10 @@ class Sorting:
             return self.hear_what_to_leave_out()
         if draft.get("offers") and (text := self.hear_if_taken_out()):
             return text
+        if self.only_drops_the_overtime():
+            noted = next((note for note in self.call.noted if note["id"] == draft["id"]), None)
+            self.take_out_overtime_of(draft, noted)
+            return self.go_through() if self.call.state == "listening" else self.call.draft["read_back"]
         only_a_sound, is_unclear = only_a_filler(self.turn.said), draft["topic"] == "message"
         if only_a_sound and (more := self.once("go_ahead") or self.once("not_heard")):
             return more
