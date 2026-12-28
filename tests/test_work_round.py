@@ -974,10 +974,32 @@ def test_the_amount_beside_a_yes_is_in_the_request(work, sarvam):
     work.is_asked()
     sarvam.records = [{"items": [CEMENT]}]
     work.says("सीमेंट ख़त्म हो गया", state={"stuck": 0.9}, material=0.9)
-    assert work.says("हाँ, पचास बोरी", answer={"yes": 0.95}) == ("done", last("material_asked", what="सीमेंट"))
+    sarvam.records = [{"items": [CEMENT | {"quantity": 50, "unit": "bags", "unit_said": "बोरी"}]}]
+    assert work.says("हाँ, पचास बोरी", answer={"yes": 0.95}) == ("done", last("material_asked", what="सीमेंट, 50 बोरी"))
     (report,) = requests_of(work)
-    assert "पचास बोरी" in report.summary and "पचास बोरी" in report.summary_en and not report.quantity
+    assert (report.item, report.quantity) == ("Cement", "50 bags") and report.summary_en.startswith("Cement, 50 bags needed")
+    assert "पचास बोरी" in report.summary and "पचास बोरी" in report.summary_en
     assert "पचास बोरी" in work.call().said
+
+
+@pytest.mark.parametrize("said, more", [
+    ("हाँ, पचास बोरी", {"quantity": 15, "unit": "bags", "unit_said": "बोरी"}),
+    ("हाँ, पचास बोरी", {"quantity": 50, "unit": "", "unit_said": ""}),
+    ("हाँ, पाँच बजे तक", {"quantity": 5, "unit": "bags", "unit_said": "बोरी"}),
+    ("हाँ, चालीस या पचास बोरी", {"quantity": 50, "unit": "bags", "unit_said": "बोरी"}),
+    ("हाँ, ढाई सौ बोरी", {"quantity": 100, "unit": "bags", "unit_said": "बोरी"}),
+    ("हाँ, पचास बोरी", None),
+])  # fmt: skip
+def test_an_amount_that_is_not_sure_stays_in_their_words(work, sarvam, monkeypatch, said, more):
+    work.is_asked()
+    sarvam.records = [{"items": [CEMENT]}]
+    work.says("सीमेंट ख़त्म हो गया", state={"stuck": 0.9}, material=0.9)
+    sarvam.records = [{"items": [CEMENT | (more or {})]}]
+    if more is None:
+        monkeypatch.setattr(sarvam, "extract", lambda *given, **also: (_ for _ in ()).throw(SarvamUnavailable("extract")))
+    assert work.says(said, answer={"yes": 0.95}) == ("done", last("material_asked", what="सीमेंट"))
+    (report,) = requests_of(work)
+    assert not report.quantity and said.split(", ")[1] in report.summary
 
 
 def test_a_danger_that_only_the_model_knows_before_the_id(work, db):
