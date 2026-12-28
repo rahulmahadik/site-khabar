@@ -9,13 +9,17 @@ Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.
 | Saaras, speech to text | `saaras:v4` | Every turn on the browser line | Workers mix languages in one sentence. A list of site words, such as shuttering and TMT, helps it hear them | [`conversation.py`](../app/conversation.py) |
 | Sarvam Prism (Decisions API) | `sarvam-prism` | Topics, danger, yes or no, joining repeat reports | It returns a score, so the app can ask again when it is not sure | [`sorting.py`](../app/sorting.py), [`conversation.py`](../app/conversation.py), [`repeats.py`](../app/repeats.py) |
 | Chat | `sarvam-105b` | Splitting a sentence into reports, filling in each one, picking out a spoken ID or name, the daily report, and a worker's own words in the reader's language | It follows a strict JSON form, and keeps to what was said: "someone could fall" does not become "someone fell" | [`parts.py`](../app/parts.py), [`reading.py`](../app/reading.py), [`sales_talk.py`](../app/sales_talk.py), [`adverts.py`](../app/adverts.py) |
-| Dictate | Default model | The supervisor's daily report and spoken announcements | It gives finished text, with numbers as digits | [`reports.py`](../app/reports.py), [`notices.py`](../app/notices.py) |
+| Dictate | Default model | The supervisor's daily report, spoken announcements and giving out work | It gives finished text, with numbers as digits | [`reports.py`](../app/reports.py), [`notices.py`](../app/notices.py), [`work_round.py`](../app/work_round.py) |
 | Token Factory, open models | `gemma4` | The same work as `sarvam-105b`, only when that model fails or is resting | The agent keeps filling in records. The same request and the same checks in code apply | [`sarvam.py`](../app/sarvam.py) |
 | Content Studio (voice cloning, beta) | Default model | An announcement in the voice of the manager or supervisor who recorded it | Workers hear a voice they know, in their own language. Off until someone reads a consent sentence | [`own_voice.py`](../app/own_voice.py) |
 | Bulbul, text to speech | `bulbul:v4-flash` | Every reply on the browser line, and the spoken morning summary | One voice for each language | [`voice.py`](../app/voice.py), [`morning.py`](../app/morning.py) |
 | Mayura, translate | `mayura:v1` | Plans, announcements, emergency alerts, the summary in other languages. The backup for workers' words | Staff speak or write once | [`plan.py`](../app/plan.py), [`notices.py`](../app/notices.py), [`alerting.py`](../app/alerting.py) |
 | Document AI | Extract | Delivery notes and a buyer's documents | It gives a confidence for each field, so unsure ones are marked | [`stock.py`](../app/stock.py), [`papers.py`](../app/papers.py) |
 | Cowork (Managed Agents) | An agent on `sarvam-105b` with six functions of this app | [Ask Site Khabar](helper.md): the manager asks about the site or the app, typed or spoken, and gets an answer in the same language | It picks what to look up by itself. The functions run in this app, only read and leave out private things. The app checks each number in the answer and deletes the talk at Sarvam | [`ask.py`](../app/ask.py), [`facts.py`](../app/facts.py), `AgentTalk` in [`sarvam.py`](../app/sarvam.py) |
+
+## See it while it happens
+
+Each step of the guided day has a strip, **Inside Site Khabar**. It shows what a product heard, wrote or spoke, how sure Prism was and how long it took. The visitor taps ready answers, so these values come from one saved run with its date. [`evals/inside.py`](../evals/inside.py) makes it, and the values are in [`inside.toml`](../app/words/inside.toml).
 
 ## Languages
 

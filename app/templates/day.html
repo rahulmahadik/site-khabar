@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1626">
+  <title>One day on site, Site Khabar</title>
+  <link rel="icon" href="{{ asset('logo.svg') }}" type="image/svg+xml">
+  <link rel="preload" href="{{ asset('start/latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <style>@font-face { font-family: Anek; src: url({{ asset('start/latin.woff2') }}) format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0000-02FF, U+2000-20CF, U+2100-22FF; }</style>
+  <link rel="stylesheet" href="{{ asset('start/start.css') }}">
+  <link rel="stylesheet" href="{{ asset('start/day.css') }}">
+  <script src="{{ asset('theme.js') }}"></script>
+  {% if step == 3 %}<script src="{{ asset('khabar.js') }}" defer></script>{% endif %}
+</head>
+<body>
+{% macro next(label, sign="chevron-right", act="") %}<button class="next" {% if act %}name="act" value="{{ act }}"{% endif %}>{{ icon(sign) }}<span>{{ label }}</span></button>{% endmacro %}
+{% set reads = request.state.reader.language | html_lang %}
+<main class="stage {{ ["dawn", "noon", "dusk"][step - 1] }}">
+  {% include "_scene.html" %}
+  <header>
+    <a class="name" href="/" aria-label="Site Khabar, to the start page"><img src="{{ asset('logo.svg') }}" alt="" width="40" height="40"><b>Site Khabar</b></a>
+    <ol class="steps" aria-label="Morning, day, evening">{% for name in steps %}<li {% if loop.index == step %}aria-current="step"{% endif %} class="{{ "past" if loop.index < step }}"><i aria-hidden="true">{{ icon("check") if loop.index < step else icon(["sun", "phone", "moon"][loop.index0]) }}</i><span>{{ name }}</span></li>{% endfor %}</ol>
+    <div class="tools">{% with language_button = "language", language_label = "" %}{% include "_language.html" %}{% endwith %}<a class="leave" href="/" aria-label="Back to start" title="Back to start">{{ icon("x") }}</a></div>
+  </header>
+  {% if step == 1 %}
+  <figure class="person"><img src="{{ asset("start/people/supervisor.svg") }}" alt="" width="570" height="640"><figcaption>You, as the supervisor</figcaption></figure>
+  <section class="card" aria-label="Give work by speaking">
+    <h1>The supervisor says the work once.</h1>
+    {% if not tasks %}
+    <p class="about">No calling around. You speak as the supervisor first, and answer as a worker after that.</p>
+    <p class="says large"><span lang="{{ language | html_lang }}">{{ said }}</span>{% if means %}<small data-meaning>{{ means }}</small>{% endif %}</p>
+    <form action="{{ address }}"><input type="hidden" name="said" value="true">{{ next("Say it", "volume-2") }}</form>
+    {% else %}
+    <p class="says"><span lang="{{ language | html_lang }}">{{ said }}</span></p>
+    <p class="about">{% if tasks | selectattr("own") | list | length == tasks | length %}The agent repeats it, and tells each worker in their own language:{% else %}The agent repeats it:{% endif %}</p>
+    <ul class="given">{% for one in tasks %}{% set id = one.worker.id %}<li>{% include "_face.html" %}<p><b>{{ one.worker.name }}</b><span>{{ one.work }}</span>{% if one.own and one.own != one.work %}<small><span>{{ one.worker.language | language }}</span>: <span lang="{{ one.worker.language | html_lang }}">{{ one.own }}</span></small>{% endif %}</p></li>{% endfor %}</ul>
+    <p class="agent" lang="{{ reads }}">{{ asked }}</p>
+    <form method="post" action="{{ address }}/yes"><input type="hidden" name="pending" value="{{ kept }}">{{ next("Yes, save it", "check") }}</form>
+    {% if sound %}<audio controls autoplay src="{{ asset(sound) }}" aria-label="What the supervisor says"></audio>{% endif %}
+    {% endif %}
+  </section>
+  {% elif step == 2 %}
+  {% set lang = call.language | html_lang %}
+  <figure class="person {{ "rings" if ringing }}"><img src="{{ asset("start/people/ramesh-talks.svg" if is_on and not ringing else "start/people/ramesh.svg") }}" alt="" width="570" height="640"><figcaption>You, as {{ worker.name }}</figcaption></figure>
+  <section class="card" aria-label="Phone" data-as-worker>
+    {% if not is_on %}
+    <h1>The agent noted your answer.</h1>
+    {% set last = call.talk[-1].text if call.talk else "" %}{% if last %}<p class="agent" data-last-words><small>The agent said:</small><span lang="{{ lang }}">{{ last }}</span>{% if meaning.get(last) %}<small data-meaning>{{ meaning[last] }}</small>{% endif %}</p>{% endif %}
+    {% for clip in clips %}<audio controls {% if loop.first %}autoplay{% endif %} src="data:audio/{{ 'wav' if clip.startswith('UklG') else 'mpeg' }};base64,{{ clip }}"></audio>{% endfor %}
+    <p class="about">Nobody had to be chased. In the evening every answer is in the news of the site.</p>
+    <a class="next" href="{{ address }}/{{ line_id }}/evening">{{ icon("chevron-right") }}<span>Go to the evening</span></a>
+    {% elif ringing %}
+    <h1>Now you answer as {{ worker.name }}.</h1>
+    <p class="about">The agent calls and asks how the work went. You answer as the worker. No real calls are made.</p>
+    <p class="calls"><i>{{ icon("phone") }}</i><span><b>{{ request.state.site.name }}</b><small>Calls {{ worker.name }}</small></span></p>
+    <form method="post">{{ next("Pick up", "phone", "pick_up") }}</form>
+    {% else %}
+    <h1 class="only-read">In the call</h1>
+    <div class="talk" aria-live="polite">{% for one in now %}<p class="{{ "agent" if one.who == "line" else "says" }}"><span lang="{{ lang }}">{{ one.text }}</span>{% if meaning.get(one.text) %}<small data-meaning>{{ meaning[one.text] }}</small>{% endif %}</p>{% endfor %}</div>
+    {% for clip in clips %}<audio controls {% if loop.first %}autoplay{% endif %} src="data:audio/{{ 'wav' if clip.startswith('UklG') else 'mpeg' }};base64,{{ clip }}"></audio>{% endfor %}
+    {% if ready %}<p class="about">{{ "Tap how the work went:" if call.step == "asked" else "Tap your answer:" }}</p>{% endif %}
+    {% for label, text in ready %}<form method="post"><input type="hidden" name="words" value="{{ text }}"><button class="answer">{% if says_it_twice %}<b lang="{{ lang }}">{{ text }}</b>{% else %}<b>{{ label }}</b><span lang="{{ lang }}">{{ text }}</span>{% endif %}{% if says_more(label, text) %}<small data-meaning>{{ says_more(label, text) }}</small>{% endif %}</button></form>{% endfor %}
+    {% if asks_pin %}<form method="post" class="typed"><input name="words" maxlength="300" required aria-label="Type instead of speaking" placeholder="Or type here"><button class="answer">Send</button></form>{% endif %}
+    {% endif %}
+  </section>
+  {% else %}
+  <figure class="person"><img src="{{ asset("start/people/manager.svg") }}" alt="" width="570" height="640"><figcaption>The manager</figcaption></figure>
+  <section class="card" aria-label="The news of today">
+    <h1>Your answer is in the news.</h1>
+    <p class="agent" lang="{{ reads }}" data-your-answer>{{ first_played.text }}</p>
+    {% if your_request %}<p class="also-said" lang="{{ reads }}" data-your-request>{{ your_request.text }}</p>{% endif %}
+    <ul class="people">{% for row in people %}{% set id, worried = row.worker.id, row.state in ("stuck", "no_answer") %}
+      <li class="{{ {"done": "good", "stuck": "bad", "no_answer": "none"}.get(row.state, "wait") }}">{% include "_face.html" %}<p><b>{{ row.worker.name }}</b><small>{{ states[row.state][0] }}</small>{% if loop.first %}<small class="you">You</small>{% endif %}</p></li>{% endfor %}</ul>
+    {% if not silent %}
+    <button type="button" class="next" data-read-news><span class="contents">{{ icon("volume-2") }}<span>Listen to the news</span></span><span class="hidden">{{ icon("square") }}<span>Stop</span></span></button>
+    <ul class="heard">{% for line in news.spoken %}<li><span lang="{{ reads }}" data-sound="/khabar/{{ day }}/{{ language }}/{{ line.key }}.mp3">{{ line.text }}</span>{% if line.part == "danger" %}<span role="alert" hidden data-unheard="/khabar/{{ day }}/{{ language }}/{{ news.unheard.key }}.mp3" lang="{{ reads }}">{{ news.unheard.text }}</span>{% endif %}</li>{% endfor %}</ul>
+    <p role="alert" hidden id="no-sound">The news could not be read aloud just now. Load the page again, or read it here.</p>
+    {% endif %}
+    <a class="{{ "next" if silent else "after" }}" href="/today">{{ icon("chevron-right") }}<span>Look around the whole app</span></a>
+  </section>
+  {% endif %}
+  <details class="inside">
+    <summary>{{ icon("settings") }}<b>Inside Site Khabar</b><small>{% if behind.saved_on %}Saved run, {{ behind.saved_on }}{% else %}This run{% endif %}</small>{{ icon("chevron-right") }}</summary>
+    <ol>{% for one in behind.lines %}<li style="--n: {{ loop.index0 }}"><b>{{ one.who }}</b> <span>{{ one.did }}</span>{% for words in one.words %}<q lang="{{ one.language | html_lang }}">{{ words }}</q>{% endfor %}</li>
+    {% else %}<li><span>Nothing yet. It fills in when the supervisor speaks.</span></li>{% endfor %}</ol>
+    {% if behind.saved_on and behind.lines %}<p>These sentences went through Sarvam’s products once for real. Your tap is a ready answer and needs no model.</p>{% endif %}
+  </details>
+</main>
+</body>
+</html>

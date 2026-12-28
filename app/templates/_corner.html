@@ -1,4 +1,4 @@
 {# The one place for round buttons at the lower right. They stand in a column, so none can lie on another. #}
 <div id="corner" class="corner"><button type="button" data-to-top hidden aria-label="Back to top" title="Back to top">{{ icon("chevron-left") }}</button>
-{% if request.app.state.demo and story is not defined %}<details data-people><summary aria-label="Worker, supervisor or manager" title="Worker, supervisor or manager">{{ icon("users") }}{{ icon("x") }}</summary>
+{% if request.app.state.demo %}<details data-people><summary aria-label="Worker, supervisor or manager" title="Worker, supervisor or manager">{{ icon("users") }}{{ icon("x") }}</summary>
   <nav aria-label="Worker, supervisor or manager">{% for place, sign, name, task in [("/try", "mic", "Worker", "Talk to it"), ("/work-round", "clipboard-list", "Supervisor", "Give out work"), ("/today", "sun", "Manager", "See the day")] %}<a href="{{ place }}">{{ icon(sign) }}<span><b>{{ name }}</b> <small>{{ task }}</small></span></a>{% endfor %}</nav></details>{% endif %}</div>

@@ -1,6 +1,5 @@
 {% extends "base.html" %}
 {% import "_ui.html" as ui with context %}
-{% import "_story.html" as told_story with context %}
 {% block title %}The Khabar, Site Khabar{% endblock %}
 {% block scripts %}<script src="{{ asset('khabar.js') }}" defer></script>{% endblock %}
 {% set here = language | html_lang %}
@@ -14,25 +13,19 @@
 {% endmacro %}
 {% macro listen(style) %}<button type="button" data-read-news class="{{ style }}"><span class="contents">{{ icon("volume-2") }}<span>Listen to the news</span></span><span class="hidden">{{ icon("square") }}<span>Stop</span></span></button>{% endmacro %}
 {% block main %}
-{% if story is defined %}{% call told_story.head(story, "Your answer is in the news.", "", "p") %}
-<p class="w-full text-lg font-semibold text-amber" lang="{{ here }}" data-your-answer>{{ first_played.text }}</p>
-{% if your_request %}<p class="w-full" lang="{{ here }}" data-your-request>{{ your_request.text }}</p>
-{% endif %}
-{% if not silent %}{{ listen(told_story.next_button) }}{% endif %}
-{% if your_request %}<a href="{{ your_request.href }}" class="{{ told_story.other_button if not silent else told_story.next_button }}">{{ your_request.place }}</a>{% endif %}
-<a href="#you" class="{{ told_story.other_button }}">See your answer</a>{% endcall %}{% endif %}
 {{ ui.header("The Khabar", "The news of your site, once a day in about a minute. Open a line to see whose words it comes from.") }}
 <div class="mb-4 flex gap-2 overflow-x-auto whitespace-nowrap pb-1">{% for other in days %}<a href="/khabar{% if not loop.first %}?day={{ other }}{% endif %}" {% if other == day %}aria-current="true"{% endif %} class="chip shrink-0">{{ "Today" if loop.first else "Yesterday" if loop.index == 2 else other.strftime("%d %b") }}</a>{% endfor %}</div>
 <section class="panel mb-5 p-5" aria-label="Listen">
   <p class="text-lg font-semibold">{{ sentence(news.opening) }}</p>
   {% if silent %}<p class="mt-2 text-sm text-muted">{{ silent }}</p>
   {% else %}<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-    {% if story is not defined %}{{ listen("button min-h-12 px-6 text-base") }}{% endif %}
+    {{ listen("button min-h-12 px-6 text-base") }}
     <span class="text-sm text-muted">About {{ news.seconds }} seconds</span>
   </div>
   <p role="alert" hidden class="notice-bad mt-3" id="no-sound">The news could not be read aloud just now. Load the page again, or read it here.</p>{% endif %}
 </section>
-{% if demo and story is not defined %}<div class="mb-5 flex flex-wrap items-center gap-3"><p>Answer as a worker, and your own answer comes into the news.</p>{% if is_today %}<a href="/work-round" class="button-quiet">{{ icon("phone") }}<span>Answer as a worker</span></a>{% endif %}</div>{% endif %}
+{% if first_played and is_today %}<p class="mb-5"><span class="font-semibold">Your answer is in the news.</span> <a href="#you" class="link inline-flex min-h-11 items-center">See your answer</a></p>
+{% elif demo %}<div class="mb-5 flex flex-wrap items-center gap-3"><p>Answer as a worker, and your own answer comes into the news.</p>{% if is_today %}<a href="/work-round" class="button-quiet">{{ icon("phone") }}<span>Answer as a worker</span></a>{% endif %}</div>{% endif %}
 {% if not is_today %}<p class="mb-4 text-sm text-muted">What was told on this day, as the records stand now.</p>{% endif %}
 {% if news.has_older %}<p class="mb-4 text-sm text-muted">For tasks this page looks back 14 days. Older ones stand in the plan of their day.</p>{% endif %}
 {% for part in news.parts %}

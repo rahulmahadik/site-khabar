@@ -36,7 +36,6 @@ from app.reading import Reader, Words, html
 from app.round_words import hindi_of, known
 from app.sites import this_site
 from app.stock import levels
-from app.story import at_step
 from app.suppliers import on_order
 from app.templating import templates
 from app.topics import ISSUES, NEED_ANSWER
@@ -766,9 +765,9 @@ def why_silent(request: Request, news: News, language: str) -> str:
     return "The free tries are used up, so it is not read aloud right now. Everything stands on this page."
 
 
-@router.get("")
-def khabar_page(request: Request, session: Db, outbound: Phones, now: Now, day: Day):
-    reader, today, demo = request.state.reader, now.date(), request.app.state.demo
+def news_page(request: Request, session: Session, outbound: Phones, now: datetime, day: date) -> dict:
+    """The news of a day with everything that a page needs to show it and to read it aloud."""
+    reader, demo = request.state.reader, request.app.state.demo
 
     def can_ask(worker: Worker, task: PlanLine) -> bool:
         """Only if the button for a call stands beside this task on the work round."""
@@ -778,13 +777,20 @@ def khabar_page(request: Request, session: Db, outbound: Phones, now: Now, day: 
     news = read(session, reader, day, now, demo, request.state.is_manager, can_ask)
     # Their answer about the work, before anything else they have told or asked for.
     first_played = min((line for line in news.lines if line.played), key=lambda line: (not line.is_answer, line.part == WAITING), default=None)
-    # What the worker needs waits for the manager, and the visitor can answer that now.
-    your_request = next((line for line in news.lines if line.is_yours and line != first_played and (line.played or line.is_theirs)), None)
-    page = {
-        "news": news, "your_request": your_request, "most_shown": MOST_SHOWN, "heard": {line.name for line in news.spoken},
-        "day": day, "is_today": day == today, "days": [today - timedelta(days=ago) for ago in range(CHIPS)], "demo": demo, "language": reader.language,
-        "silent": why_silent(request, news, reader.language), "first_played": first_played,
-    } | (at_step(3) if first_played and day == today else {})
+    return {
+        "news": news, "heard": {line.name for line in news.spoken}, "day": day, "language": reader.language, "silent": why_silent(request, news, reader.language),
+        "first_played": first_played,
+        # What the worker needs waits for the manager, and the visitor can answer that now.
+        "your_request": next((line for line in news.lines if line.is_yours and line != first_played and (line.played or line.is_theirs)), None),
+    }
+
+
+@router.get("")
+def khabar_page(request: Request, session: Db, outbound: Phones, now: Now, day: Day):
+    today = now.date()
+    page = news_page(request, session, outbound, now, day) | {
+        "most_shown": MOST_SHOWN, "is_today": day == today, "days": [today - timedelta(days=ago) for ago in range(CHIPS)], "demo": request.app.state.demo,
+    }
     return templates.TemplateResponse(request, "khabar.html", page)
 
 

@@ -1102,8 +1102,6 @@ def test_the_answer_of_the_visitor_is_the_first_of_its_part(demo, said, part, ho
     assert 'id="you"' in line and "You, as Imran Ali" in line and "<details" in line and " open>" in line
     assert said in line and how in line and ">Sample<" not in line and "without an answer" not in line
     assert page.count('id="you"') == 1 and "Your answer is in the news." in page
-    # The third step of the story, and the way to the tour stands below the news.
-    assert re.search(r'aria-current="step".{0,400}<span>Evening</span>', page, re.DOTALL) and page.index("Show the tour") > page.index('id="you"')
     with Session(demo.app.state.engine) as session:
         work_in(session, 1)
         found = khabar.read(session, Reader(session, ENGLISH, ready=False), site_now().date(), site_now(), demo=True)

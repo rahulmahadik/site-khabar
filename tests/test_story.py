@@ -10,7 +10,7 @@ from playwright.sync_api import expect
 from sqlalchemy.exc import InvalidRequestError
 from sqlmodel import Session, select
 
-from app import round_words, story
+from app import inside, round_words, story, task_call
 from app.languages import ENGLISH, HINDI, LANGUAGES, ways
 from app.models import PlanLine, Report, TaskCall, Worker
 from app.public_demo import COOKIE
@@ -40,18 +40,14 @@ def in_the_call(visitor) -> str:
 
 
 def answers(visitor, call: str, kind: str) -> str:
-    """Plays the whole call without a browser and returns the list."""
+    """Answers the whole call without a browser and returns the evening."""
     visitor.post(call, data={"act": "pick_up"})
     visitor.post(call, data={"words": "1 0 0 1"})
     ended = visitor.post(call, data={"words": round_words.ready(HINDI, kind)["says"]}).text
-    if f'href="{call}/list"' not in ended:
+    if f'href="{call}/evening"' not in ended:
         ended = visitor.post(call, data={"words": "नहीं"}).text
-    assert f'href="{call}/list"' in ended
+    assert f'href="{call}/evening"' in ended
     return unescape(visitor.get(f"{call}/list").text)
-
-
-def first_row(page: str) -> str:
-    return " ".join(re.sub("<[^>]+>", " ", re.findall(r"<tr.*?</tr>", page, re.S)[1]).split())
 
 
 # By taps, as a visitor
@@ -77,7 +73,7 @@ def play(page, answer: int, look=lambda: None) -> int:
     tap(choices.nth(answer))
     if choices.count():
         tap(choices.first)
-    tap(page.locator('main a[href="/khabar"]'))
+    tap(page.locator('main a[href$="/evening"]'))
     look()
     return taps
 
@@ -90,17 +86,19 @@ def test_a_new_visitor_gets_through_by_taps(talk, language, answer, state):  # n
     assert play(page, answer) <= MOST_TAPS
     # From the first page on it is their own copy, and nobody asked for a microphone or an account.
     assert [one["value"] for one in page.context.cookies() if one["name"] == "site_khabar_visitor"] == [one["value"] for one in before if one["name"] == "site_khabar_visitor"] != []
-    # The story ends in the news, and the visitor's own answer is there at once.
-    assert page.url.endswith("/khabar")
+    # The day ends in the news, and the visitor's own answer is there at once.
+    assert page.url.endswith("/evening")
     notice = page.locator("main [data-your-answer]")
     expect(notice).to_be_in_viewport()
-    assert notice.inner_text() == page.locator("#you summary [data-words]").inner_text() and "Ramesh Yadav" in notice.inner_text()
-    page.go_back()
-    page.locator('main a[href$="/list"]').click()
-    mine = page.locator("tbody tr").first
-    expect(mine).to_contain_text("You, as Ramesh Yadav" if language == "en" else "आप, Ramesh Yadav बनकर")
-    expect(mine).to_contain_text(round_words.ready(ENGLISH if language == "en" else HINDI, state)["english" if language == "en" else "says"] if language == "hi" else round_words.ready(HINDI, state)["english"])
-    expect(page.locator("tbody")).to_contain_text("Sample answer" if language == "en" else "सैंपल जवाब")
+    assert "Ramesh Yadav" in notice.inner_text()
+    mine = page.locator(".people li").first
+    expect(mine).to_contain_text("You" if language == "en" else "आप")
+    expect(mine).to_contain_text({"done": ("Done", "पूरा"), "half": ("Half done", "आधा हुआ"), "stuck": ("Stuck", "अटका हुआ")}[state][language == "hi"])
+    expect(page.locator(".people li")).to_have_count(4)
+    # Until here there was no menu, and one button opens everything.
+    assert page.locator("nav, aside, [href='/emergency']").count() == 0
+    page.locator('main a[href="/today"]').click()
+    expect(page.locator('nav a[href="/attendance"]').first).to_be_attached()
     assert page.locator("[data-mic], [type=password]").count() == 0 and page.problems == []
 
 
@@ -130,11 +128,7 @@ def test_every_step_fits_at_every_size(talk, language, theme):  # noqa: F811
         page.set_viewport_size({"width": 390, "height": 844})
 
     play(page, 1, look)
-    page.go_back()
-    page.locator('main a[href$="/list"]').click()
-    page.wait_for_load_state()
-    look()
-    assert step >= 8 and wrong == [] and page.problems == [], "\n".join(wrong)
+    assert step >= 7 and wrong == [] and page.problems == [], "\n".join(wrong)
 
 
 @pytest.mark.parametrize("size", [(360, 740), (360, 800), (390, 844), (1440, 900)])
@@ -144,12 +138,8 @@ def test_the_next_button_is_in_sight_without_scrolling(talk, size):  # noqa: F81
 
     def look():
         page.wait_for_timeout(80)
-        bar = page.locator('nav[aria-label="Quick"]')
-        low = bar.bounding_box()["y"] if bar.is_visible() else size[1]
-        for button in page.locator("main form button, main section:first-of-type a").all():
-            box = button.bounding_box()
-            assert box["y"] >= 0 and box["y"] + box["height"] <= low, (page.url, button.inner_text())
-            break
+        box = page.locator(".card :is(.next, .answer)").first.bounding_box()
+        assert box["y"] >= 0 and box["y"] + box["height"] <= size[1], page.url
 
     play(page, 1, look)
 
@@ -159,10 +149,7 @@ def test_the_story_needs_no_script(chrome, address):  # noqa: F811
     page = context.new_page()
     page.goto(ADDRESS)
     assert play(page, 0) <= MOST_TAPS
-    expect(page.locator("#you")).to_be_visible()
-    page.go_back()
-    page.locator('main a[href$="/list"]').click()
-    expect(page.locator("tbody tr").first).to_contain_text("Yes, the work is done.")
+    expect(page.locator("[data-your-answer]")).to_be_visible()
     context.close()
 
 
@@ -234,9 +221,9 @@ def test_the_agent_says_that_the_cement_waits_for_the_manager(demo):  # noqa: F8
     assert "मैनेजर को पहले से पता है कि आपको यह चाहिए" in page and "The manager already knows that you need this: Cement." in page
     # It stands above the call, where it is seen on a phone too.
     assert "you need this: Cement." in page[page.index("data-last-words") : page.index("Go to the evening")]
+    top = unescape(demo.get(f"{call}/evening").text)
+    assert "Ramesh Yadav, plaster the third floor: only half is done. The cement ran out." in top and "cement, 50 bags" in top and "for your yes" in top
     news = unescape(demo.get("/khabar").text)
-    top = news[news.index("data-your-answer") : news.index("See your answer")]
-    assert "Ramesh Yadav, plaster the third floor: only half is done. The cement ran out." in top and "cement, 50 bags" in top and "for your yes" in top and 'href="/requests"' in top
     waiting = news[news.index("Still waiting") :]
     assert waiting.index("cement, 50 bags") < waiting.index("Venkat Reddy")
     with Session(demo.app.state.engine) as session:
@@ -253,9 +240,24 @@ def test_the_supervisor_speaks_hindi_and_the_english_stands_below(demo):  # noqa
 
 def test_the_news_can_be_heard_with_the_first_button_of_the_evening(demo, monkeypatch):  # noqa: F811
     monkeypatch.setattr("app.khabar.why_silent", lambda *_: "")
-    answers(demo, in_the_call(demo), "half")
-    news = demo.get("/khabar").text
-    assert news.count("data-read-news") == 1 and news.index("data-your-request") < news.index("data-read-news") < news.index("Answer the request")
+    news = answers(demo, in_the_call(demo), "half")
+    assert news.count("data-read-news") == 1 and news.index("data-your-request") < news.index("data-read-news") < news.index("Look around the whole app")
+    sounds = re.findall(r'data-sound="([^"]+)"', news)
+    assert sounds == re.findall(r'data-sound="([^"]+)"', demo.get("/khabar").text) and demo.get(sounds[0]).status_code in (200, 503)
+
+
+def test_the_line_that_is_heard_is_shown(talk, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("app.khabar.why_silent", lambda *_: "")
+    page = talk(path=ADDRESS)
+    page.route("**/khabar/**/*.mp3", lambda route: route.fulfill(path="app/static/start/voice/supervisor.mp3", content_type="audio/mpeg"))
+    play(page, 1)
+    expect(page.locator(".heard")).to_be_hidden()
+    page.locator("[data-read-news]").click()
+    expect(page.locator(".heard .news-heard")).to_be_visible()
+    assert page.locator(".heard li > span:visible").count() == 1
+    page.locator("[data-read-news]").click()
+    expect(page.locator(".heard")).to_be_hidden()
+    assert page.problems == []
 
 
 def test_without_a_request_the_agent_offers_to_ask(demo):  # noqa: F811
@@ -269,7 +271,7 @@ def test_without_a_request_the_agent_offers_to_ask(demo):  # noqa: F811
     demo.post(call, data={"words": "हाँ"})
     with Session(demo.app.state.engine) as session:
         assert [report.status for report in cement(session)] == ["refused", "open"]
-    news = unescape(demo.get("/khabar").text)
+    news = unescape(demo.get(f"{call}/evening").text)
     assert "only half is done" in re.search(r"data-your-answer>(.*?)</p>", news)[1] and "cement" in re.search(r"data-your-request>(.*?)</p>", news)[1]
 
 
@@ -292,20 +294,17 @@ def test_the_answer_stands_on_top_also_after_a_danger(demo):  # noqa: F811
         bikash = session.exec(select(Worker).where(Worker.name == "Bikash Mondal")).one()
         raise_alert(session, str(uuid4()), "", "", bikash.id, "An electric wire is lying open on the fourth floor", hurt=False)
         session.commit()
-    answers(demo, in_the_call(demo), "done")
-    news = unescape(demo.get("/khabar").text)
-    assert "lying open on the fourth floor" in news and "Plaster the third floor" in re.search(r"data-your-answer>(.*?)</p>", news)[1]
+    news = unescape(answers(demo, in_the_call(demo), "done"))
+    assert "lying open on the fourth floor" in demo.get("/khabar").text and "Plaster the third floor" in re.search(r"data-your-answer>(.*?)</p>", news)[1]
 
 
 def test_a_finished_task_does_not_speak_of_the_cement(demo):  # noqa: F811
-    answers(demo, in_the_call(demo), "done")
-    assert "data-your-request" not in demo.get("/khabar").text
+    assert "data-your-request" not in answers(demo, in_the_call(demo), "done")
 
 
 def test_the_other_worker_has_a_sample_answer(demo):  # noqa: F811
-    page = answers(demo, in_the_call(demo), "half")
-    row = next(row for row in re.findall(r"<tr.*?</tr>", page, re.S) if "Bikash Mondal" in row)
-    assert "Yes, the work is done." in row and "Sample answer" in row and "Answer as the worker" not in row
+    people = answers(demo, in_the_call(demo), "half")
+    assert re.search(r'<li class="good">(?:(?!</li>).)*Bikash Mondal', people, re.S)
     news = unescape(demo.get("/khabar").text)
     line = next(line for line in re.findall(r"<details.*?</details>", news, re.S) if "Bikash Mondal" in line and "Tie the steel for the stairs" in line)
     assert '"tag tag-off">Sample<' in line and "You, as" not in line
@@ -326,9 +325,9 @@ def test_back_leads_to_the_step_before(talk, language):  # noqa: F811
 
 
 def test_it_can_be_played_again_with_another_answer(demo):  # noqa: F811
-    for kind, words in (("done", "Yes, the work is done."), ("stuck", "The sand ran out"), ("half", "Only half is done")):
-        row = first_row(answers(demo, in_the_call(demo), kind))
-        assert row.startswith("You, as Ramesh Yadav") and words in row
+    for kind, words in (("done", "it is done"), ("stuck", "sand"), ("half", "only half is done")):
+        page = unescape(answers(demo, in_the_call(demo), kind))
+        assert words in re.search(r"data-your-answer>(.*?)</p>", page)[1], page
 
 
 def test_the_answer_also_stands_on_the_real_list(demo):  # noqa: F811
@@ -371,16 +370,60 @@ def test_a_second_yes_at_the_same_moment_is_no_error(demo, monkeypatch):  # noqa
 def test_only_the_demo_tells_the_story(client, demo):  # noqa: F811
     assert client.get(ADDRESS).status_code == client.get(ADDRESS, params={"said": "true"}).status_code == client.get(f"{ADDRESS}/1").status_code == 404
     assert demo.post(f"{ADDRESS}/yes", data={"pending": ""}).status_code == 422
-    assert demo.get(f"{ADDRESS}/1/list").status_code == 200
+    assert demo.get(f"{ADDRESS}/99999/evening").status_code == 404
 
 
 def test_every_step_is_in_hindi(demo):  # noqa: F811
     demo.post("/language", data={"language": "hi"})
     call = in_the_call(demo)
     pages = [demo.get(ADDRESS).text, demo.get(call).text, demo.post(call, data={"act": "pick_up"}).text, demo.post(call, data={"words": "1001"}).text]
-    pages += [demo.post(call, data={"words": round_words.ready(HINDI, "done")["says"]}).text, demo.get(f"{call}/list").text]
-    heads = [unescape(re.sub("<[^>]+>|\\s", " ", re.search(r'<ol .*?aria-label="सुबह, दिन, शाम".*?</section>', page, re.S)[0])) for page in pages]
-    assert [re.findall("[A-Za-z]{3,}", head.replace("Ramesh Yadav", "")) for head in heads] == [[]] * 6
+    pages += [demo.post(call, data={"words": round_words.ready(HINDI, "half")["says"]}).text, demo.get(f"{call}/evening").text]
+    # Names of people, of the site and of products stay, and so do the words of a person and what a model gave back.
+    names = "Ramesh|Bikash|Mondal|Yadav|Neem|Tower|Shivanna|Gowda|Venkat|Reddy|Vikas|Dictate|Sarvam|Saaras|Prism|Bulbul|Read in English|Site Khabar"
+    for page in pages:
+        shown = re.sub(r"<(script|style|title)\b.*?</\1>|<q\b.*?</q>", " ", page, flags=re.S)
+        assert re.findall("[A-Za-z]{3,}", re.sub(names, "", unescape(re.sub("<[^>]+>", " ", shown)))) == []
+
+
+# What works behind it
+
+
+def test_the_strip_fills_with_the_saved_run_and_says_so(demo):  # noqa: F811
+    saved = inside.SAVED
+
+    def strip(page: str) -> str:
+        return " ".join(unescape(re.sub("<[^>]+>", " ", re.search(r'<details class="inside">.*?</details>', page, re.S)[0])).split())
+
+    assert "Nothing yet." in strip(demo.get(ADDRESS).text)
+    morning = strip(demo.get(ADDRESS, params={"said": "true"}).text)
+    assert f"Saved run, {inside.DAY}" in morning and saved["heard"]["text"] in morning and "sounds like Vikas: Bikash Mondal" in morning
+    call = in_the_call(demo)
+    assert "Bengali" in strip(demo.get(call).text)
+    demo.post(call, data={"act": "pick_up"})
+    assert saved["spoke"]["text"] in strip(demo.post(call, data={"words": "1001"}).text)
+    ended = strip(demo.post(call, data={"words": round_words.ready(HINDI, "half")["says"]}).text)
+    half = saved["answer"]["half"]
+    assert half["heard"] in ended and f"Prism is {half['sure']} percent sure that the work is half done." in ended and half["english"] in ended
+    evening = strip(demo.get(f"{call}/evening").text)
+    assert "This run" in evening and "Saved run" not in evening and "from the records" in evening
+
+
+@pytest.mark.parametrize("state", ["done", "half", "stuck"])
+def test_the_app_decides_the_same_from_the_saved_run(sarvam, state):
+    """What the strip says about plain code is what plain code does with these numbers."""
+    one = inside.SAVED["answer"][state]
+    rest = (100 - one["sure"]) / 100
+    chances = {name: 0.0 for name in ("done", "half", "not_started", "stuck", "unclear")} | {"unclear": rest, one["state"]: one["sure"] / 100}
+    answers = {"state": chances, "material": one["material"] / 100, "danger": one["danger"] / 100}
+    sarvam.decide = lambda *_: {name: 0.0 for name in task_call.QUESTIONS} | {"now": {"now": 0.0}} | answers
+    heard = task_call.understand(sarvam, one["heard"], HINDI)
+    assert (heard.state, heard.danger, heard.material) == (state, False, one["material"] >= 80)
+
+
+def test_the_evening_waits_for_an_answer(demo):  # noqa: F811
+    call = in_the_call(demo)
+    for place in ("evening", "list"):
+        assert demo.get(f"{call}/{place}").url.path == call
 
 
 def test_a_new_visitor_gets_a_copy_of_their_own(site):  # noqa: F811

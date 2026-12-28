@@ -1,7 +1,6 @@
 {% import "_ui.html" as ui with context %}
 <div id="round" {% if saved is defined %}hx-swap-oob="true"{% endif %}>
-{% if story is defined %}<dl class="mb-4 flex flex-wrap gap-2">{% for label, number in totals %}<div class="flex items-baseline gap-2 rounded-full border border-line bg-surface px-3.5 py-1.5"><dt class="text-sm text-soft">{{ label }}</dt><dd class="order-first font-semibold">{{ number }}</dd></div>{% endfor %}</dl>
-{% else %}<dl class="mb-5 flex flex-wrap gap-3">{% for label, number in totals %}<div class="panel min-w-36 flex-1 p-4"><dt class="text-sm text-muted">{{ label }}</dt><dd class="mt-1 text-3xl font-semibold tracking-tight">{{ number }}</dd></div>{% endfor %}</dl>{% endif %}
+<dl class="mb-5 flex flex-wrap gap-3">{% for label, number in totals %}<div class="panel min-w-36 flex-1 p-4"><dt class="text-sm text-muted">{{ label }}</dt><dd class="mt-1 text-3xl font-semibold tracking-tight">{{ number }}</dd></div>{% endfor %}</dl>
 {% if others or ticked %}<p class="mb-4 text-sm text-muted">{% if others %}<span>{{ others }} {{ "task has" if others == 1 else "tasks have" }} no clear answer from the worker yet.</span> {% endif %}{% if ticked %}<span>{{ ticked }} {{ "was" if ticked == 1 else "were" }} ticked by the supervisor.</span>{% endif %}</p>{% endif %}
 {% if was_saved %}<p id="saved" class="scroll-mt-4 mb-4 rounded-lg bg-good-soft px-4 py-3 text-sm text-good" role="status">Saved. They can hear it in their language.</p>{% endif %}
 <div class="panel overflow-hidden">
@@ -10,11 +9,11 @@
     <thead><tr><th scope="col" class="w-52">Worker</th><th scope="col">Task</th><th scope="col">How far</th><th scope="col">Calls</th></tr></thead>
     <tbody>
       {% for row in rows %}
-      {% set call, is_you = row.call, story is defined and row.task.id == you %}
-      <tr{% if is_you %} class="bg-accent-soft"{% endif %}>
-        <td>{% if is_you %}<span class="tag tag-wait mb-2">You, as {{ row.worker.name }}</span>{% endif %}{{ ui.person(row.worker, row.worker.trade ~ ", " ~ (row.worker.language | language)) }}{% if row.worker.no_calls %}<span class="tag tag-bad mt-2">Wants no calls</span>{% endif %}{% if row.away %}<span class="tag tag-off mt-2">On leave</span>{% endif %}</td>
+      {% set call = row.call %}
+      <tr>
+        <td>{{ ui.person(row.worker, row.worker.trade ~ ", " ~ (row.worker.language | language)) }}{% if row.worker.no_calls %}<span class="tag tag-bad mt-2">Wants no calls</span>{% endif %}{% if row.away %}<span class="tag tag-off mt-2">On leave</span>{% endif %}</td>
         <td data-label="Task"><span class="block"><span>{{ row.task.text }}</span>{% if row.task.spoken and row.task.spoken != row.task.text %}<span class="mt-0.5 block text-sm text-muted" lang="{{ row.worker.language | html_lang }}">{{ row.task.spoken }}</span>{% endif %}</span></td>
-        <td data-label="How far"><span class="block"><span class="tag {{ tone[states[row.state][1]] }}">{{ states[row.state][0] }}</span>{% if row.words %}<span class="mt-2 block">{{ ui.words(row.words) }}</span>{% endif %}{% if row.when and row.state != "open" %}<span class="mt-1 block text-xs text-muted">{{ row.when | when }}</span>{% endif %}{% if story is defined and not is_you and call and call.tries and row.state != "open" %}<span class="mt-1 block text-xs text-muted">Sample answer</span>{% endif %}</span></td>
+        <td data-label="How far"><span class="block"><span class="tag {{ tone[states[row.state][1]] }}">{{ states[row.state][0] }}</span>{% if row.words %}<span class="mt-2 block">{{ ui.words(row.words) }}</span>{% endif %}{% if row.when and row.state != "open" %}<span class="mt-1 block text-xs text-muted">{{ row.when | when }}</span>{% endif %}</span></td>
         <td data-label="Calls"><span class="flex flex-col items-start gap-1.5">
           {% for one in call.tries if call %}<span class="text-sm"><span class="text-muted">{{ (one.at | moment).astimezone(day_zone).strftime("%H:%M") }}</span> <span>{{ ended[one.result or call.status][0] }}</span></span>{% endfor %}
           {% if call and call.status == "not_sent" %}<span class="text-sm">{{ ended.not_sent[0] }}</span>{% endif %}

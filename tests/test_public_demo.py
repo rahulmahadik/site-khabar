@@ -197,7 +197,7 @@ def test_who_comes_back_later_gets_a_new_copy_without_a_word(site, path):
     client = TestClient(site)
     client.cookies.set(COOKIE, "gone", domain="testserver.local")
     opened = client.get(path)
-    assert opened.status_code == 200 and "Neem Tower" in opened.text and not opened.history
+    assert opened.status_code == 200 and "voice AI agent for construction sites" not in opened.text and not opened.history
     assert len(site.copies) == 1
 
 

@@ -1,4 +1,4 @@
-"""The story of the start page, played by taps on the work round: the supervisor gives out work, one worker answers, and the evening brings the news.
+"""The guided day of the start page, a stage of its own: the supervisor gives out work, one worker answers, and the evening brings the news.
 
 Everything it does is what the work round does. Only the visitor of the demo sees it, in their own copy of the sample site.
 """
@@ -11,12 +11,13 @@ from sqlalchemy.exc import IntegrityError, InvalidRequestError
 from sqlalchemy.orm.exc import StaleDataError
 from sqlmodel import Session, delete
 
-from app import giving_work, rules, task_call
+from app import giving_work, inside, rules, task_call
 from app.answers import REASONS
 from app.audit import Who
 from app.auth import not_for_guests, signed_in, staff_only
 from app.deps import Db, Now, Phones, Voice, follow_up
 from app.front import only_in_the_demo
+from app.khabar import news_page
 from app.languages import ENGLISH, HINDI
 from app.models import PlanLine, TaskCall, Worker
 from app.plan import lines_for
@@ -26,7 +27,9 @@ from app.task_call import DONE, HALF, STUCK
 from app.templating import templates
 from app.work_round import (
     ANSWERS,
+    NO_ANSWER,
     PENDING,
+    STATES,
     Played,
     act_in_the_call,
     find,
@@ -44,14 +47,14 @@ router = APIRouter(prefix=ADDRESS, dependencies=[Depends(signed_in), Depends(not
 moved = APIRouter(prefix=OLD_ADDRESS, dependencies=[Depends(signed_in)])
 
 STEPS = ("Morning", "Day", "Evening")
-# How the story ends: the news of the day, and in it the answer of the visitor.
-EVENING = "/khabar"
 # The visitor taps one of these. They are ready answers of the work round.
 HOW_IT_WENT = [label for label, kind in ANSWERS if kind in (DONE, HALF, STUCK)]
 
 
-def at_step(number: int) -> dict:
-    return {"story": {"step": number, "steps": STEPS, "address": ADDRESS, "evening": EVENING}}
+def show(request: Request, step: int, page: dict, lines: list[dict]):
+    """One step of the stage. `lines` are what works behind it."""
+    behind = {"lines": lines, "saved_on": "" if step == len(STEPS) else inside.DAY}
+    return templates.TemplateResponse(request, "day.html", page | {"step": step, "steps": STEPS, "address": ADDRESS, "behind": behind})
 
 
 def sentence(language: str) -> str:
@@ -97,7 +100,7 @@ def morning(request: Request, session: Db, sarvam: Voice, now: Now, said: bool =
     language = request.state.reader.language
     if said:
         return read_back(request, session, sarvam, now, language)
-    return templates.TemplateResponse(request, "story.html", at_step(1) | what_is_said(language))
+    return show(request, 1, what_is_said(language), [])
 
 
 def read_back(request: Request, session: Session, sarvam: Voice, now: Now, language: str):
@@ -110,7 +113,7 @@ def read_back(request: Request, session: Session, sarvam: Voice, now: Now, langu
     own = {task["words"][ENGLISH]: task["words"] for task in WORK["task"]}
     tasks = [{"worker": (worker := session.get(Worker, one.worker)), "task": one, "work": one.english if spoken != language else one.said, "own": own.get(one.english, {}).get(worker.language, "")} for one in given["pending"]]
     page = what_is_said(language) | {"asked": line(language, "give_confirm"), "tasks": tasks, "kept": PENDING.dump_json(given["pending"]).decode()}
-    return templates.TemplateResponse(request, "story.html", at_step(1) | page)
+    return show(request, 1, page, inside.morning(tasks[-1]["worker"].name))
 
 
 @router.post("/yes", dependencies=[Depends(staff_only)])
@@ -139,29 +142,61 @@ def save(session: Db, sarvam: Voice, who: Who, now: Now, pending: Annotated[str,
 
 @router.get("/{line_id:int}")
 def day(request: Request, session: Db, sarvam: Voice, line_id: int, call: Played):
-    page = the_call(request, session, sarvam, line_id, call) | {"back": f"{ADDRESS}/{line_id}/list", "again": False}
+    page = the_call(request, session, sarvam, line_id, call)
     if call.step in ("name", "who"):
         # The other ready answer is of somebody else who picks up, and ends the call.
         page["ready"] = page["ready"][:1]
+        page["says_it_twice"] = call.language == request.state.reader.language
     elif call.step == "asked" and not call.danger:
         page["ready"] = [(label, words) for label, words in page["ready"] if label in HOW_IT_WENT]
-    return templates.TemplateResponse(request, "task_play.html", page | at_step(2))
+    return show(request, 2, page | {"line_id": line_id, "now": the_last_words(call)}, behind_the_call(session, call, page["ringing"]))
+
+
+def the_last_words(call: TaskCall) -> list[dict]:
+    """The last answer of the worker and what the agent said to it. One thing at a time stands on the stage."""
+    since = max((at for at, one in enumerate(call.talk or []) if one["who"] == "worker"), default=0)
+    return (call.talk or [])[since:]
+
+
+def behind_the_call(session: Session, call: TaskCall, is_ringing: bool) -> list[dict]:
+    if is_ringing:
+        others = the_two(session) - {call.worker_id}
+        return inside.ringing(session.get(Worker, min(others)).name if others else "")
+    return inside.answered(call.state) if call.state else inside.asking() if call.step == "asked" else [inside.step(inside.OWN, "checks who is speaking before the task is told.")]
 
 
 @router.post("/{line_id:int}", dependencies=[Depends(staff_only), Depends(follow_up)])
 def answer(session: Db, sarvam: Voice, now: Now, line_id: int, call: Played, act: Annotated[Literal["pick_up", "say"], Form()] = "say", words: Annotated[str, Form(max_length=300)] = ""):
     # One call tells the task and asks how far it is, as in a real round when the first one was not picked up.
     act_in_the_call(session, sarvam, now, call, act, words, late=True)
-    return RedirectResponse(f"{ADDRESS}/{line_id}#now", 303)
+    return RedirectResponse(f"{ADDRESS}/{line_id}", 303)
+
+
+@router.get("/{line_id:int}/evening")
+def evening(request: Request, session: Db, outbound: Phones, now: Now, line_id: int):
+    """The news of today. The answer of the visitor comes first."""
+    task = find(session, line_id)
+    page = news_page(request, session, outbound, now, task.day)
+    if page["first_played"] is None:
+        # Nothing has been answered yet.
+        return RedirectResponse(f"{ADDRESS}/{line_id}", 303)
+    news = page["news"]
+    return show(request, 3, page | {"people": four_people(the_round(request, session, outbound, now, task.day)["rows"], line_id), "states": STATES}, inside.evening(len(news.spoken), not page["silent"]))
+
+
+def four_people(rows: list[dict], line_id: int) -> list[dict]:
+    """The visitor, the other one of this morning, and then one who is stuck and one who did not pick up."""
+    rows = sorted(rows, key=lambda row: (row["task"].id != line_id, row["state"] != DONE))
+    first, others = rows[:2], rows[2:]
+    picked = [next((row for row in others if row["state"] == state), None) for state in (STUCK, NO_ANSWER)]
+    found = [row for row in picked if row]
+    return [*first, *found, *(row for row in others if row not in found)][:4]
 
 
 @router.get("/{line_id:int}/list")
-def the_list(request: Request, session: Db, outbound: Phones, now: Now, line_id: int):
-    """The list of today, with the worker of the visitor first."""
-    task = find(session, line_id)
-    page = the_round(request, session, outbound, now, task.day)
-    page["rows"].sort(key=lambda row: row["task"].id != line_id)
-    return templates.TemplateResponse(request, "story.html", page | at_step(2) | {"you": line_id})
+def the_list(line_id: int):
+    """Where the list of this step was before."""
+    return RedirectResponse(f"{ADDRESS}/{line_id}/evening", 303)
 
 
 @moved.get("")
