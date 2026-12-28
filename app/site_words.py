@@ -68,6 +68,7 @@ YES, NO, ALL, FILLER, TAKE_BACK = (whole_answers(SITE_WORDS[kind]) for kind in (
 IT_IS_ME, SURELY, GO_ON = (whole_answers(SITE_WORDS[kind]) for kind in ("it_is_me", "surely", "go_on"))
 JUST_TRY, WHAT_IS_THIS = ({code: whole_answers({code: lines}) for code, lines in SITE_WORDS[kind].items()} for kind in ("just_try", "what_is_this"))
 BESIDE_TRYING = {code: set(plain_words(words)) for code, words in SITE_WORDS["beside_trying"].items()}
+HELLO = {word for words in SITE_WORDS["hello"].values() for word in plain_words(words)}
 LONGEST_TRY = max(len(line.split()) for kind in (JUST_TRY, WHAT_IS_THIS) for lines in kind.values() for line in lines)
 NOT_WANTED, NO_NEED, EVERYTHING = (whole_answers(SITE_WORDS[kind]) for kind in ("not_wanted", "no_need", "everything"))
 BESIDE_BACK = {word for line in SITE_WORDS["beside_taking_back"].values() for word in line.split()}
@@ -147,17 +148,13 @@ def wants_to_try(words: str) -> tuple[str, str]:
         elif beside := {code for code, small in BESIDE_TRYING.items() if said[0] in small}:
             size = 1
             languages |= beside if len(beside) == 1 else set()
+        elif only_a_filler(said[0]):
+            size = 1
         else:
             return "", ""
         said = said[size:]
     others = languages - {ENGLISH}
     return (wish, others.pop() if len(others) == 1 else "" if others else ENGLISH) if wish else ("", "")
-
-
-def names_a_try(words: str) -> bool:
-    """One of these words among others, such as "The caller is a judge". What they want is then left to a model."""
-    said = f" {' '.join(plain_words(words))} "
-    return any(f" {line} " in said for lines in JUST_TRY.values() for line in lines)
 
 
 def takes_back(words: str) -> bool:
@@ -186,10 +183,16 @@ def only_a_filler(words: str) -> bool:
     return is_one_of(words, FILLER)
 
 
+def only_says_hello(words: str) -> bool:
+    """Or such as "hmm" or "is anybody there?", from someone who has not begun yet."""
+    said = plain_words(words)
+    return bool(said) and all(word in HELLO or only_a_filler(word) for word in said)
+
+
 def nothing_more(words: str) -> bool:
     """Also after a no, and several of them in a row: "no thanks, that is all"."""
     said = plain_words(words)
-    after_a_no = next((said[size:] for size in range(min(len(said), LONGEST_END), 0, -1) if " ".join(said[:size]) in NO), said)
+    after_a_no = next((said[size:] for size in range(min(len(said), LONGEST_END), 0, -1) if " ".join(said[:size]) in NO - TAKE_BACK), said)
     return is_one_of(words, ALL) or only_says(after_a_no, ALL)
 
 

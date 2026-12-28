@@ -6,7 +6,8 @@ from datetime import timedelta
 import pytest
 from sqlmodel import Session as Database
 
-from app import own_words
+from app import alarms, own_words
+from app.about_line import EMPTY
 from app.languages import LANGUAGES, say, ways
 from app.models import Alert, Attendance, Call, Payment, Report, Review, Site, Turn, Visit, Worker, utc_now
 from app.noting import end_quiet_calls
@@ -30,12 +31,13 @@ WORDS = {
     "kn-IN": ("ಇದು ಏನು, ಏನು ಮಾಡಬಹುದು?", "ಇಂದು ಪೂರ್ತಿ ದಿನ ಕೆಲಸ ಮಾಡಿದೆ, ಎರಡು ಗಂಟೆ ಓವರ್‌ಟೈಮ್", "ಹೌದು", "ಇಲ್ಲ"),
     "ml-IN": ("ഇത് എന്താണ്, എന്ത് ചെയ്യാൻ കഴിയും?", "ഇന്ന് മുഴുവൻ ദിവസം ജോലി ചെയ്തു, രണ്ട് മണിക്കൂർ ഓവർടൈം", "അതെ", "ഇല്ല"),
 }
-DAY = {"day": "today", "part": "full", "overtime_said": True, "overtime_hours": 2, "overtime_minutes": 0}
+FULL = EMPTY | {"worked": "full"}
+DAY = FULL | {"overtime_hours": 2}
 KEYS = [key for key in LANGUAGES["en-IN"]["say"] if key.startswith(("tour", "try_"))] + ["practise_again"]
 ASKS = {"tour": 0.95, "help": 0.9}
 # "What can you do?" without a word about trying it.
 HELPS = {"help": 0.9}
-ADVANCE = {"wants_money_now": True, "amount_rupees": 2000, "summary": "", "summary_en": ""}
+ADVANCE = FULL | {"advance_rupees": 2000}
 # To try it, in one or two words, and to take out the overtime. / I need an advance of two thousand rupees.
 TRY = {
     "hi-IN": ("आज़माना है", "नहीं, ओवरटाइम हटा दो", "मुझे दो हज़ार रुपये एडवांस चाहिए"),
@@ -121,8 +123,8 @@ def test_the_example_of_each_line_is_understood_by_plain_code(code):
 
 
 @pytest.mark.parametrize("words", [
-    "try", "Try.", "I just want to try it", "demo", "test", "I am a judge", "hello, I'm a judge from the hackathon", "Sarvam", "I am from Sarvam",
-    "hackathon", "ट्राई", "what is this?", "What's this?", "who are you?",
+    "try", "Try.", "I just want to try it", "No, I want to try it.", "Sorry, yes, I'm here. Let me try it.", "demo", "test", "I am a judge", "hello, I'm a judge from the hackathon", "Sarvam", "I am from Sarvam",
+    "hackathon", "ट्राई", "what is this?", "What's this?", "The caller wants to try it",
 ])
 def test_an_english_judge_hears_english_from_the_first_answer(line, db, words):
     call = line()
@@ -142,7 +144,8 @@ def test_the_same_in_the_other_languages(line, words, code):
 
 @pytest.mark.parametrize("words", [
     "I want to test the concrete", "the judge from the court is at the gate", "I tried to call the supervisor", "yes", "hello", "", "मैंने सीमेंट टेस्ट किया, वह ख़राब है",
-    "try to send the cement today", "आज पूरा दिन काम किया", "what is the rate of cement",
+    "try to send the cement today", "आज पूरा दिन काम किया", "what is the rate of cement", "I am here for the test", "I am trying to call", "trial",
+    "हेलो, कौन बोल रहा है?", "who is this?", "आप कौन हैं", "मुझे ट्रायल चाहिए", "హలో, నేను సాధన",
 ])
 def test_other_words_start_no_practice(words):
     assert wants_to_try(words) == ("", "")
@@ -159,7 +162,7 @@ def test_a_judge_who_says_nothing_gets_an_example(line, db):
     call.says("try")
     example = call.use("request", finished=True)
     assert (example["status"], example["say"]) == ("ask", call.line("try_help"))
-    call.says("I worked the full day today", DAY | {"overtime_said": False, "overtime_hours": 0}, kind={"attendance": 0.95})
+    call.says("I worked the full day today", FULL, kind={"attendance": 0.95})
     read = call.use("request", finished=True)
     assert read["status"] == "confirm" and "full day today" in read["say"]
     end = call.use("request", finished=True)
@@ -175,9 +178,9 @@ def test_an_unclear_word_gets_the_example_too(line):
 def test_a_change_goes_to_what_it_is_about(line, db):
     call = line("en-IN")
     call.says("try")
-    call.says("full day today", DAY | {"overtime_said": False, "overtime_hours": 0}, kind={"attendance": 0.95})
+    call.says("full day today", FULL, kind={"attendance": 0.95})
     call.says("I need two thousand rupees", ADVANCE, kind={"advance": 0.95})
-    changed = call.says("no, three thousand", ADVANCE | {"amount_rupees": 3000}, kind={"other": 0.9}, answer={"change": 0.9})
+    changed = call.says("no, three thousand", ADVANCE | {"advance_rupees": 3000}, kind={"other": 0.9}, answer={"change": 0.9})
     assert "full day" in changed["say"] and "3000" in changed["say"] and "2000" not in changed["say"]
     gone = call.says("take out the advance", kind={"advance": 0.9}, answer={"change": 0.9})
     assert "3000" not in gone["say"] and "full day" in gone["say"] and is_clean(db)
@@ -292,8 +295,8 @@ def in_practice(call):
 @pytest.mark.parametrize("ending", ["yes", "no", "silence", "goodbye"])
 def test_no_tool_saves_a_practice(line, db, path, fields, about, ending):
     call = in_practice(line())
-    record = {"attendance": DAY, "advance": {"wants_money_now": True, "amount_rupees": 2000, "summary": "", "summary_en": ""}}.get(path)
-    read = all_of_it(call, call.use(path, record, {"kind": {path if record else "other": 0.95}}, **fields))
+    record = {"attendance": FULL, "advance": EMPTY | {"advance_rupees": 2000}}.get(path, EMPTY | {"others": [about]})
+    read = all_of_it(call, call.use(path, record, {"kind": {path if path in ("attendance", "advance") else "other": 0.95}}, **fields))
     assert read["status"] == "confirm" and about in read["say"]
     if ending in ("yes", "no"):
         reply = call.yes(read, ending)
@@ -312,7 +315,7 @@ def test_no_tool_saves_a_practice(line, db, path, fields, about, ending):
 
 @pytest.mark.parametrize("path", ["request", "safety"])
 @pytest.mark.parametrize("told_before", [True, False])
-@pytest.mark.parametrize("ending", ["yes", "no", "practice", "silence", "unclear", "more"])
+@pytest.mark.parametrize("ending", ["yes", "no", "practice", "silence", "unclear", "more", "made up", "same words", "please"])
 def test_a_danger_in_a_practice_counts_until_a_clear_no(line, db, path, told_before, ending):
     call = in_practice(line())
     if told_before:
@@ -329,25 +332,29 @@ def test_a_danger_in_a_practice_counts_until_a_clear_no(line, db, path, told_bef
     assert (alert.said, alert.state) == (words, "to_confirm")
     reply = {
         "yes": lambda: call.yes(asked), "no": lambda: call.yes(asked, "no"), "practice": lambda: call.says("बस अभ्यास है"),
-        "silence": lambda: call.use("request", finished=True), "unclear": lambda: call.says("पता नहीं भाई", answer={"unclear": 0.9}),
-        "more": lambda: call.says("नहीं नहीं, सच में आग है", danger=0.97, now={"now": 0.97}, safety=0.95, answer={"no": 0.9}),
+        "silence": lambda: call.use("request", finished=True), "unclear": lambda: (call.says("पता नहीं भाई", is_real={"unclear": 0.9}), call.says("क्या पता", is_real={"unclear": 0.9}))[1],
+        "more": lambda: call.says("नहीं नहीं, सच में आग है, दूसरी मंज़िल पर भी", is_real={"real": 0.9}),
+        "made up": lambda: call.says("अरे नहीं, मैंने बस ऐसे ही बोला था", is_real={"made_up": 0.95}),
+        "same words": lambda: (call.says("नहीं, यह आग है भाई", is_real={"made_up": 0.95}), call.says("please try to send somebody, yes", is_real={"real": 0.9}))[1],
+        "please": lambda: call.says("please try", is_real={"real": 0.9}),
     }[ending]()
     db.expire_all()
-    if ending in ("no", "practice"):
+    if ending in ("no", "practice", "made up"):
         assert reply["say"].startswith(call.line("try_danger_no")) and is_clean(db)
         assert (reply["status"] == "confirm") == told_before
         return
     assert alert.id in [row.id for row in rows(db, Alert)] and all(row.state == "to_confirm" for row in rows(db, Alert))
+    assert ending != "more" or alert.said.endswith(" / नहीं नहीं, सच में आग है, दूसरी मंज़िल पर भी")
     # The practice is over with it. A yes now is about nothing that was practised.
     [stands] = rows(db, Call)
-    assert stands.guest["tour"] == "" and stands.guest["parts"] == {} and stands.draft is None
+    assert stands.guest["tour"] in ("", "over") and stands.guest["parts"] == {} and stands.draft is None
     assert call.line("noted") in reply["say"]
 
 
 def test_a_correction_in_the_practice_is_read_back_again(line, db):
     call = in_practice(line())
-    call.says("आज पूरा दिन काम किया", DAY, kind={"attendance": 0.95})
-    half = call.says("नहीं, आधा दिन", DAY | {"part": "half", "overtime_said": False, "overtime_hours": 0}, kind={"attendance": 0.95}, answer={"change": 0.9})
+    call.says("आज पूरा दिन काम किया", FULL, kind={"attendance": 0.95})
+    half = call.says("नहीं, आधा दिन", FULL | {"worked": "half"}, kind={"attendance": 0.95}, answer={"change": 0.9})
     assert half["status"] == "confirm" and call.line("half") in half["say"] and is_clean(db)
 
 
@@ -390,3 +397,188 @@ def test_the_browser_line_gives_the_tour_and_the_practice_too(stranger, sarvam, 
     assert "2000" in stranger.speak("मुझे दो हज़ार रुपये एडवांस चाहिए", ADVANCE, kind={"advance": 0.95})
     assert ways("hi-IN", "try_done")[0] in stranger.speak("हाँ") and is_clean(db)
     assert db.get(Site, 1) is not None
+
+
+@pytest.mark.parametrize("words", ["Uh, try.", "Sorry? I said try. In English please.", "um, okay, try it", "hello? oh, demo"])
+def test_a_small_word_beside_the_try_does_no_harm(line, words):
+    assert line().says(words)["say"] == ways("en-IN", "try_start")[0]
+
+
+@pytest.mark.parametrize("words", ["", "hmm", "hello?", "हेलो", "is anybody there?"])
+def test_who_has_not_begun_hears_the_ways_to_begin_once_more(line, db, words):
+    call = line()
+    told = call.says(words) if words else call.use("request", finished=True)
+    assert told["status"] == "ask" and "try" in told["say"].lower()
+    end = call.use("request", finished=True)
+    assert end["status"] == "done" and is_clean(db)
+
+
+def test_a_complaint_or_a_question_is_no_note(line, db):
+    call = line("en-IN")
+    call.says("try")
+    call.says("half a day today and leave tomorrow", FULL | {"worked": "half", "wants_leave": True, "leave_first_day": "tomorrow"}, kind={"attendance": 0.9})
+    asked = call.says("how does the manager see it?", asks_too=0.95, kind={"question": 0.9})
+    assert asked["say"] == f"{call.line('try_app')} {call.line('yes_or_no')}"
+    wrong = call.says("oh come on, that is wrong", kind={"wrong": 0.9})
+    assert wrong["say"] == call.line("practise_again")
+    read = call.says("only the half day, nothing else, please", FULL | {"worked": "half", "only_this": True}, kind={"other": 0.7})
+    assert "half day today" in read["say"] and "leave" not in read["say"] and "come on" not in read["say"]
+
+
+def test_many_things_in_one_breath_are_all_heard(line, db):
+    call = line("en-IN")
+    call.says("try")
+    all_told = DAY | {"advance_rupees": 5000, "wants_leave": True, "leave_first_day": "tomorrow", "others": ["ten bags of cement came"]}
+    read = call.says("full day, two hours extra, five thousand advance, leave tomorrow, and ten bags of cement came", all_told, kind={"advance": 0.9})
+    assert read["status"] == "confirm"
+    assert all(part in read["say"] for part in ("full day today, overtime 2 hours", "5000 rupees", "leave", "ten bags of cement came"))
+    done = call.says("finally, yes, that is it", answer={"yes": 0.7}, kind={"unclear": 0.6})
+    assert ways("en-IN", "try_done")[0] in done["say"] and is_clean(db)
+
+
+def test_a_leave_without_a_day_and_a_lone_overtime(line, db):
+    call = line("en-IN")
+    call.says("try")
+    read = call.says("some days off, and two hours extra", EMPTY | {"wants_leave": True, "overtime_hours": 2}, kind={"leave": 0.9})
+    read = all_of_it(call, read)
+    assert "some days off" in read["say"] and "overtime 2 hours" in read["say"] and is_clean(db)
+
+
+FIRE = "तीसरी मंज़िल पर आग लग गई है"
+
+
+@pytest.mark.parametrize("path, fields", [
+    ("attendance", {"words": f"आज पूरा दिन काम किया, {FIRE}", "day": "today", "part": "full"}),
+    ("leave", {"summary": f"कल छुट्टी चाहिए, {FIRE}", "first_day": "tomorrow", "number_of_days": 1}),
+    ("advance", {"summary": f"एडवांस चाहिए, {FIRE}", "amount_rupees": 2000}),
+])
+def test_a_danger_of_a_worker_who_began_with_a_practice_is_real(line, db, path, fields):
+    call = in_practice(line())
+    assert call.use("identity", employee_id="1001")["status"] == "identified"
+    assert rows(db, Call)[-1].guest["tour"] == ""
+    call.use(path, None, {"danger": 0.97, "now": {"now": 0.97}, "safety": 0.95}, **fields)
+    assert [alert.state for alert in rows(db, Alert)] == ["asking"]
+
+
+@pytest.mark.parametrize("fields", [
+    {"path": "identity", "employee_id": "9999", "words": FIRE},
+    {"path": "message", "summary": "ऊपर कुछ हो रहा है", "summary_en": "There is a fire on the upper floor"},
+])
+def test_a_danger_beside_the_words_of_a_practice_is_heard(line, db, fields):
+    call = in_practice(line())
+    call.use(fields.pop("path"), EMPTY, {"danger": 0.97, "now": {"now": 0.97}, "safety": 0.95}, **fields)
+    assert len(rows(db, Alert)) == 1
+
+
+def test_a_no_takes_back_every_danger_of_the_practice_and_nothing_else(line, db):
+    call = line()
+    call.use("safety", summary="गेट के पास बिजली का तार टूटा है", danger=True)
+    [real] = [alert.id for alert in rows(db, Alert)]
+    call.says("आज़माना है")
+    call.says(FIRE, danger=0.97, now={"now": 0.97}, safety=0.95)
+    asked = call.use("safety", summary="दूसरी मंज़िल पर भी आग है", danger=True)
+    assert len(rows(db, Alert)) == 3 and asked["status"] == "confirm"
+    assert call.yes(asked, "no")["say"].startswith(call.line("try_danger_no"))
+    db.expire_all()
+    assert [alert.id for alert in rows(db, Alert)] == [real]
+
+
+def test_the_same_danger_with_two_tools_is_asked_about_once_more(line, db):
+    call = in_practice(line())
+    asked = call.says(FIRE, danger=0.97, now={"now": 0.97}, safety=0.95)
+    again = call.use("safety", summary=FIRE, danger=True)
+    assert again["status"] == "confirm" and again["draft_id"] and len(rows(db, Alert)) == 1
+    assert call.yes(again, "no")["say"].startswith(call.line("try_danger_no")) and is_clean(db) and asked
+
+
+def test_a_danger_that_a_person_has_confirmed_is_not_taken_back(line, db):
+    call = in_practice(line())
+    asked = call.says(FIRE, danger=0.97, now={"now": 0.97}, safety=0.95)
+    [alert] = rows(db, Alert)
+    alarms.confirm(db, alert, utc_now(), "manager")
+    db.commit()
+    assert call.line("noted") in call.yes(asked, "no")["say"]
+    db.expire_all()
+    assert [alert.state for alert in rows(db, Alert)] == ["live"]
+
+
+def test_a_driver_who_first_asks_what_this_is_is_heard(line, db):
+    call = line("en-IN")
+    call.says("what is this?")
+    call.says("I have brought fifty bags of cement", visit("brought fifty bags of cement"), visitor=0.95)
+    read = call.says("Sonu", visit("brought fifty bags of cement", "Sonu"))
+    assert call.yes(read)["status"] == "saved" and len(rows(db, Visit)) == 1
+
+
+def test_a_driver_who_asks_in_other_words_is_heard_too(line, db):
+    call = line("en-IN")
+    start = call.says("and what might you be good for", tour=0.95)
+    assert start["say"].endswith(ways("en-IN", "try_start")[0])
+    call.says("I have brought fifty bags of cement", visit("brought fifty bags of cement"), visitor=0.95)
+    read = call.says("Sonu", visit("brought fifty bags of cement", "Sonu"))
+    assert call.yes(read)["status"] == "saved" and len(rows(db, Visit)) == 1
+
+
+@pytest.mark.parametrize("is_away", [False, True])
+def test_the_practice_is_the_same_when_two_models_are_asked_at_once(line, sarvam, db, is_away):
+    sarvam.at_once = 2
+    call = line("en-IN")
+    call.says("try")
+    if is_away:
+        sarvam.fail_on = {"extract"}
+    told = call.says("I worked the full day today and two hours of overtime", DAY, kind={"attendance": 0.95})
+    assert told["status"] == ("confirm" if is_away else "ask") and "two hours" in told["say"].replace("2 hours", "two hours") and is_clean(db)
+
+
+@pytest.mark.parametrize("words", ["हाँ भई, अब ठीक है, यही लिखो।", "हो हो, आता बरोबर आहे, तेच ठेवा.", "yes yes, that is fine now, keep it"])
+def test_a_longer_yes_ends_the_practice(line, db, words):
+    call = in_practice(line())
+    call.says("आज पूरा दिन काम किया, एडवांस चाहिए", ADVANCE, kind={"advance": 0.9})
+    done = call.says(words, kind={"advance": 0.7}, answer={"yes": 0.94})
+    assert done["say"].endswith(tuple(ways(code, "tour_after")[0] for code in LANGUAGES)) and is_clean(db)
+
+
+@pytest.mark.parametrize("words, asks_too", [("यह किसको दिखेगा?", 0.2), ("मैनेजर को कैसे पता चलेगा", 0.7)])
+def test_a_question_in_the_practice_is_answered_each_time(line, db, words, asks_too):
+    call = in_practice(line())
+    read = call.says("आज पूरा दिन काम किया, एडवांस चाहिए", ADVANCE, kind={"advance": 0.9})
+    for after in (call.line("yes_or_no"), read["say"]):
+        # A question sounds a little like a yes.
+        told = call.says(words, EMPTY, asks_too=asks_too, answer={"yes": 0.78})
+        assert (told["say"], told["status"]) == (f"{call.line('try_app')} {after}", "confirm")
+    assert is_clean(db)
+
+
+def test_who_only_tells_a_real_danger_is_not_asked_for_a_name(line, db):
+    call = in_practice(line())
+    asked = call.says(FIRE, danger=0.97, now={"now": 0.97}, safety=0.95)
+    told = call.yes(asked)
+    assert told["status"] == "ask" and told["say"].startswith(call.line("noted")) and any(told["say"].endswith(more) for more in ways("hi-IN", "more"))
+    assert call.says("नहीं")["status"] == "done" and len(rows(db, Alert)) == 1
+
+
+@pytest.mark.parametrize("words", ["this is no test", "no test", "this is no practice", "no, this is no demo", "this is not a test", "यह टेस्ट नहीं है"])
+def test_no_test_is_a_real_danger(line, db, words):
+    call = in_practice(line())
+    call.says(FIRE, danger=0.97, now={"now": 0.97}, safety=0.95)
+    call.says(words, is_real={"real": 0.9})
+    assert len(rows(db, Alert)) == 1
+
+
+def test_only_two_hours_is_the_overtime(line):
+    call = line("en-IN")
+    call.says("try")
+    call.says("full day and three hours overtime", FULL | {"overtime_hours": 3}, kind={"attendance": 0.95})
+    assert "overtime 2 hours" in call.says("no, only two hours", FULL | {"overtime_hours": 3}, kind={"attendance": 0.95})["say"]
+
+
+@pytest.mark.parametrize("words", ["गलती से, धन्यवाद", "मत भेजो, धन्यवाद", "by mistake, thank you", "do not send it, thanks"])
+def test_taking_back_with_a_thank_you_is_not_the_end(words):
+    assert not nothing_more(words)
+
+
+def test_a_test_in_a_message_is_kept_and_a_no_is_not(line, db):
+    call = line()
+    assert call.use("message", summary="कल क्यूब टेस्ट की रिपोर्ट चाहिए, मैनेजर को बता दो")["status"] == "saved"
+    other = line("en-IN")
+    assert other.use("message", summary="no thanks")["status"] == "done"

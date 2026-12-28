@@ -23,7 +23,16 @@ from app.languages import ENGLISH, say, ways
 from app.models import Call, Site, Worker, new_id
 from app.noting import LIKELY, REPLY_QUESTION, SURE
 from app.parts import words_of
-from app.site_words import has_grown, is_only_a_number, nothing_more, numbers_in, plain_no, plain_yes, starts_with_yes
+from app.site_words import (
+    has_grown,
+    is_only_a_number,
+    nothing_more,
+    numbers_in,
+    only_says_hello,
+    plain_no,
+    plain_yes,
+    starts_with_yes,
+)
 from app.spoken_numbers import digit_runs, spoken_id
 from app.topics import LATER, TOPICS, IdentityShape, VisitShape, instructions
 
@@ -54,8 +63,10 @@ NOBODY_YET = {
     "said": [], "name": "", "name_en": "", "is": "", "call_back": False, "saved": False,
     # What a yes means in the tour, its last lines and their language, and whether they have told why they call.
     "tour": "", "lines": [], "spoke": "", "why": False,
-    # What was told in the practice: for each kind its words, and how it is read back.
-    "parts": {},
+    # What holds in the practice, as a form, and all the words it was told with.
+    "parts": {}, "practised": [],
+    # They have only asked what this is. The dangers they had told before the practice.
+    "only_asked": False, "alerts_before": [],
 }
 MARK = "visit_ask_rating"
 SAME_NAME = 0.6
@@ -136,6 +147,8 @@ class FromOutside(Tour):
             return self.finish()
         if not visiting and (started := self.start_if_they_try()):
             return started
+        if self.has_not_begun and only_says_hello(said) and (told := self.tell_how_to_begin()):
+            return told
         if tour and (plain_yes(said) or plain_no(said)):
             return self.say_yes_on_tour() if plain_yes(said) else self.say_no_on_tour()
         answers = self.sort(

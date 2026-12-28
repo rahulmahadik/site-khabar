@@ -74,6 +74,28 @@ class LeaveShape(Shape):
     summary_en: str
 
 
+class PracticeShape(Shape):
+    """What someone tells or takes back in one turn of a practice."""
+
+    in_plain_english: str
+    takes_back: list[Literal["day_worked", "overtime", "advance", "leave", "other"]]
+    only_this: bool
+    worked: Literal["not_said", "full", "half", "absent"]
+    worked_on: Literal["today", "yesterday"]
+    overtime_hours: int
+    overtime_minutes: int
+    advance_rupees: int
+    wants_leave: bool
+    leave_first_day: DayWord
+    leave_first_date: int
+    leave_first_month: int
+    leave_last_day: DayWord
+    leave_last_date: int
+    leave_last_month: int
+    leave_number_of_days: int
+    others: list[str]
+
+
 class NoteShape(Shape):
     summary: str
     summary_en: str

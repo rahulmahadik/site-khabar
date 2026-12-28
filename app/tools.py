@@ -40,7 +40,7 @@ from app.own_words import IN_ONE_BREATH, hear
 from app.phones import caller_phone, readings
 from app.sales import next_line
 from app.sarvam import Sarvam, SarvamUnavailable, within
-from app.site_words import A_SENTENCE, is_only_a_number, language_in, names_a_try, nothing_more, wants_to_try
+from app.site_words import A_SENTENCE, is_only_a_number, language_in, nothing_more, plain_no, wants_to_try
 from app.spoken_numbers import digit_runs
 from app.topics import LISTS, SHAPES, SITE_WORDS, DayWord, IdentityShape, PartOfDay
 
@@ -502,7 +502,9 @@ def danger_in(session: Session, sarvam: Sarvam, call: Call, body: CallBody, now:
         return ""
     turn = Turn(id=draft_id_for(call, "danger", {"said": words}), call_id=call.id, said=words)
     conversation = Conversation(session, sarvam, call, turn, now)
-    if conversation.practises and (getattr(body, "words", "") or getattr(body, "summary", "")):
+    heard = getattr(body, "words", "") or getattr(body, "summary", "")
+    only_in_english = names_a_danger(getattr(body, "summary_en", "")) and not names_a_danger(heard)
+    if conversation.practises and call.worker_id is None and not getattr(body, "employee_id", "") and heard and not only_in_english:
         # These words are heard as part of the practice, and it asks about a danger itself.
         return ""
     with within(COMPARE_WITHIN):
@@ -676,9 +678,9 @@ def take_message(session: Session, sarvam: Sarvam, call: Call, body: NoteBody, n
     if call.worker_id:
         return answer("not_saved", conversation.say("dropped"))
     said = body.summary or body.summary_en
-    if said and (conversation.guest["tour"] or names_a_try(said)):
+    if said and (conversation.guest["tour"] or wants_to_try(said)[0]):
         return on_tour(session, sarvam, call, now, "message", body, said)
-    if nothing_more(said) or (not said and conversation.guest["saved"]):
+    if nothing_more(said) or plain_no(said) or (not said and conversation.guest["saved"]):
         return sum_up(session, call, now)
     if not said:
         return who_is_it(session, call, conversation)
@@ -767,7 +769,7 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
     if told and call.worker_id:
         return answer("saved", conversation.say("already_saved"))
     if call.worker_id is None and not held_back(session, call):
-        if conversation.practises and not told:
+        if conversation.practises:
             say = f"{say} {conversation.ask_if_real()}"
             session.add(call)
             session.commit()

@@ -47,6 +47,7 @@ class WhoIsTalking:
     told_pin = ""
 
     def now_talking_to(self, worker: Worker) -> str:
+        self.stop_tour()
         self.worker, self.call.worker_id = worker, worker.id
         self.settled = "identified"
         told = callers.now_known(self.session, self.call)
@@ -162,7 +163,7 @@ class WhoIsTalking:
 
     def hear_message(self) -> str:
         """The caller could not be made out, so the words are kept for a supervisor."""
-        if nothing_more(self.turn.said):
+        if nothing_more(self.turn.said) or plain_no(self.turn.said):
             return self.finish()
         if started := self.start_if_they_try():
             return started
