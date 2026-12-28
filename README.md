@@ -216,6 +216,6 @@ My own test in 10 languages, computer voices and typed words, 25 and 26 December
 [morning]: https://sitekhabar.vitbhatti.com/watch?at=morning
 [day]: https://sitekhabar.vitbhatti.com/watch?at=day
 [evening]: https://sitekhabar.vitbhatti.com/watch?at=evening
-[short]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@86f15eaf7c7dd5fb279680948b238bad721402fc/docs/demo-video-short.mp4
+[short]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@d4f9e8e26df036a3327df4af12c1229c26a21084/docs/demo-video-short.mp4
 [apk]: https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk
 [demo]: https://sitekhabar.vitbhatti.com
