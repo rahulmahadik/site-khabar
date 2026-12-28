@@ -8,8 +8,10 @@ import pytest
 
 from app import putting_right
 from app.languages import LANGUAGES, say, ways
+from app.meaning import Meaning
 from app.models import Call
 from app.overtime import NO_MORE, last_told
+from app.samples import to_say
 from tests.test_plain_talk import speaks
 from tests.test_tools import rows
 
@@ -87,6 +89,35 @@ def test_only_wrong_is_asked_about_and_never_read_back(hear, tell, db, language,
     assert asked[0] == say(language, "which_to_change", things=say(language, "or").join([say(language, "the_day"), say(language, "the_overtime")]))
     asked.append(tell(second)["say"])
     assert len(set(asked)) == 2 and noted(db) == DAY
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_answers_to_tap_fit_the_question(hear, tell, db, language):
+    """In the demo, with the English line below each question."""
+    def shown(question):
+        assert language == "en-IN" or Meaning(language, "en-IN").of(question)
+        db.expire_all()
+        return dict(to_say(rows(db, Call)[-1]))
+
+    asked = hear("day", SENTENCES["wrong"][language], language=language, at_end=True)["say"]
+    ready = shown(asked)
+    assert ready == {"The day": say(language, "the_day"), "The overtime": say(language, "the_overtime")}
+    assert list(shown(tell(ready["The overtime"])["say"])) == ["Yes", "No"]
+    asked = hear("day", SENTENCES["wrong"][language], language=language, at_end=True)["say"]
+    assert shown(tell(shown(asked)["The day"])["say"]) == {"Full day": say(language, "full"), "Half day": say(language, "half")}
+
+
+@pytest.mark.parametrize("words", ["day", "the day please", "दिन", "वो दिन"])
+def test_the_short_name_of_the_day_is_an_answer(hear, tell, words):
+    language = "en-IN" if words.isascii() else HI
+    hear("day", SENTENCES["wrong"][language], language=language, at_end=True)
+    assert tell(words)["say"] in ways(language, "ask_part")
+
+
+def test_no_capital_letter_inside_a_sentence(hear, tell):
+    told = hear("day+advance", "make the advance 3000", {"amount_rupees": 3000, "summary": "", "summary_en": ""}, language="en-IN", advance=0.95, attendance=0.01)["say"]
+    assert ", now it is an advance of 3000 rupees." in told
+    assert Meaning("en-IN", HI).of(told)
 
 
 @in_every_language("advance")

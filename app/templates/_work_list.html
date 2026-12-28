@@ -19,7 +19,7 @@
           {% for one in call.tries if call %}<span class="text-sm"><span class="text-muted">{{ (one.at | moment).astimezone(day_zone).strftime("%H:%M") }}</span> <span>{{ ended[one.result or call.status][0] }}</span></span>{% endfor %}
           {% if call and call.status == "not_sent" %}<span class="text-sm">{{ ended.not_sent[0] }}</span>{% endif %}
           {% if row.next %}<span class="text-sm text-muted">{{ row.next }}</span>{% endif %}
-          {% if row.can_call and request.state.can_edit %}<form method="post" action="/work-round/{{ row.task.id }}/call" data-busy="One moment"><button class="button-quiet sm:whitespace-nowrap">{{ icon("phone") }}<span>{{ "Play the worker" if demo else "Call now" }}</span></button></form>{% endif %}
+          {% if row.can_call and request.state.can_edit %}<form method="post" action="/work-round/{{ row.task.id }}/call" data-busy="One moment"><button class="button-quiet sm:whitespace-nowrap">{{ icon("phone") }}<span>{{ "Answer as the worker" if demo else "Call now" }}</span></button></form>{% endif %}
           {% if row.playing and request.state.can_edit %}<a href="/work-round/{{ row.task.id }}/play" class="button-quiet sm:whitespace-nowrap">{{ icon("phone") }}<span>Go on with the call</span></a>{% endif %}
           {% if not row.next and not (call and call.tries) and not row.can_call and not row.playing %}<span class="text-sm text-muted">Not called</span>{% endif %}
         </span></td>

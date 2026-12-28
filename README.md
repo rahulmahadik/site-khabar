@@ -32,8 +32,8 @@ Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-ha
 
 No sign-up and no microphone needed. [Open the live demo][demo]
 
-1. **Morning:** tap **Play the story**, then **Say it** and **Yes, save it**.
-2. **Day:** tap **Pick up**, then **Yes, it is me**, and tap how the work went. You play the worker. No phone rings.
+1. **Morning:** tap **See it work**, then **Say it** and **Yes, save it**.
+2. **Day:** tap **Pick up**, then **Yes, it is me**, and tap how the work went. You answer as the worker. No phone rings.
 3. **Evening:** tap **Hear the news of today**. Your own answer is in it, read aloud by Sarvam Bulbul.
 
 - Work counts as done only when the worker says it. The same round is built for phone calls, which each site switches on for itself. [How the calls work](docs/work-round.md)
@@ -120,7 +120,7 @@ Workers talk and see their requests and pay. The manager sees the day and answer
 
 1. [Download the app][apk].
 2. Open the file and allow the install.
-3. Choose **I am the manager** and press **Sign in**, no password needed. Then pick who you want to be: worker or manager.
+3. Tap **I am a worker** and talk. For the manager's side, tap **I am the manager** and **Sign in**, no password needed.
 
 **iPhone:** the same app, [built from the source with Xcode](mobile/README.md).
 

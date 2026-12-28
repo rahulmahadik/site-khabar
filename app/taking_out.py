@@ -5,6 +5,7 @@ from app import overtime
 from app.amounts import numbers
 from app.noting import is_about_a_note
 from app.putting_right import (
+    BETWEEN,
     EXTRA_HOURS,
     GEAR,
     KEEP,
@@ -24,7 +25,7 @@ from app.putting_right import (
 )
 from app.site_words import plain_no, plain_words, plain_yes, refuses, starts_with_no, starts_with_yes
 from app.sorting import as_waiting
-from app.topics import AttendanceShape
+from app.topics import SHORT_NAMES, AttendanceShape, short_names
 
 # A shorter word in the name of a thing, such as an M in "8 mm", is in too many sentences.
 A_NAME = 4
@@ -138,15 +139,9 @@ class TakingOut:
 
     def things_noted(self) -> list[str]:
         """Short names of what could be wrong. Nothing, if there is no short name for one of them."""
-        names = []
-        for note in self.call.noted:
-            if note["topic"] == "attendance":
-                names += [self.say("the_day"), self.say("the_overtime")]
-            elif note["topic"] in ("advance", "leave"):
-                names.append(self.say(f"the_{note['topic']}"))
-            else:
-                return []
-        return list(dict.fromkeys(names))
+        if any(note["topic"] not in SHORT_NAMES for note in self.call.noted):
+            return []
+        return [self.say(key) for key in short_names(self.call.noted)]
 
     def ask_what_to_change(self) -> str:
         """The first time with the things to choose from."""
@@ -156,7 +151,7 @@ class TakingOut:
 
     def hear_what_is_wrong(self) -> str:
         """"The overtime", and nothing told about it. The line offers to take it out."""
-        thing = only_names(self.turn.said) if self.asks_what_is_wrong else ""
+        thing = (only_names(self.turn.said) or ("attendance" if self.says_the_day() else "")) if self.asks_what_is_wrong else ""
         topic = "attendance" if thing == "overtime" else thing
         note = next((note for note in reversed(self.call.noted) if note["topic"] == topic), None)
         if note is None:
@@ -166,6 +161,11 @@ class TakingOut:
         if thing == "overtime" and not note["fields"]["overtime_minutes"]:
             return self.ask_the_detail(note, "bad_overtime")
         return self.offer_to_take_out(thing, note)
+
+    def says_the_day(self) -> bool:
+        """The short name that the question offered. In another place "the day" could be any day."""
+        said, day = (set(plain(words).split()) for words in (self.turn.said, self.say("the_day").removeprefix("the ")))
+        return day <= said and said - day <= set(BETWEEN)
 
     def ask_the_detail(self, note: dict, key: str) -> str:
         question = self.question(key)

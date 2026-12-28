@@ -290,7 +290,7 @@ def test_a_finished_task_does_not_speak_of_the_cement(demo):  # noqa: F811
 def test_the_other_worker_has_a_sample_answer(demo):  # noqa: F811
     page = answers(demo, in_the_call(demo), "half")
     row = next(row for row in re.findall(r"<tr.*?</tr>", page, re.S) if "Bikash Mondal" in row)
-    assert "Yes, the work is done." in row and "Sample answer" in row and "Play the worker" not in row
+    assert "Yes, the work is done." in row and "Sample answer" in row and "Answer as the worker" not in row
     news = unescape(demo.get("/khabar").text)
     line = next(line for line in re.findall(r"<details.*?</details>", news, re.S) if "Bikash Mondal" in line and "Tie the steel for the stairs" in line)
     assert '"tag tag-off">Sample<' in line and "You, as" not in line
@@ -364,7 +364,7 @@ def test_every_step_is_in_hindi(demo):  # noqa: F811
     call = in_the_call(demo)
     pages = [demo.get(ADDRESS).text, demo.get(call).text, demo.post(call, data={"act": "pick_up"}).text, demo.post(call, data={"words": "1001"}).text]
     pages += [demo.post(call, data={"words": round_words.ready(HINDI, "done")["says"]}).text, demo.get(f"{call}/list").text]
-    heads = [unescape(re.sub("<[^>]+>|\\s", " ", re.search(r'<ol .*?aria-label="कहानी".*?</section>', page, re.S)[0])) for page in pages]
+    heads = [unescape(re.sub("<[^>]+>|\\s", " ", re.search(r'<ol .*?aria-label="सुबह, दिन, शाम".*?</section>', page, re.S)[0])) for page in pages]
     assert [re.findall("[A-Za-z]{3,}", head.replace("Ramesh Yadav", "")) for head in heads] == [[]] * 6
 
 

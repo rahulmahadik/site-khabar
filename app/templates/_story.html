@@ -1,7 +1,7 @@
 {# The head of each step of the played story: where the visitor is, what happens now and the one next button. #}
 {% macro head(story, title, about, tag="h1") %}
 <section class="mb-4 rounded-2xl sm:mb-5 bg-side p-4 text-white shadow-card sm:p-6">
-  <ol class="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold" aria-label="The story">{% for name in story.steps %}<li {% if loop.index == story.step %}aria-current="step"{% endif %} class="flex items-center gap-1.5 {{ "text-amber" if loop.index == story.step else "text-slate-300" }}"><span class="grid size-6 place-items-center rounded-full text-xs {{ "bg-amber text-slate-900" if loop.index <= story.step else "border border-white/30" }}" aria-hidden="true">{{ loop.index if loop.index >= story.step else icon("check") }}</span><span>{{ name }}</span></li>{% endfor %}</ol>
+  <ol class="flex flex-wrap gap-x-4 gap-y-1 text-sm font-semibold" aria-label="Morning, day, evening">{% for name in story.steps %}<li {% if loop.index == story.step %}aria-current="step"{% endif %} class="flex items-center gap-1.5 {{ "text-amber" if loop.index == story.step else "text-slate-300" }}"><span class="grid size-6 place-items-center rounded-full text-xs {{ "bg-amber text-slate-900" if loop.index <= story.step else "border border-white/30" }}" aria-hidden="true">{{ loop.index if loop.index >= story.step else icon("check") }}</span><span>{{ name }}</span></li>{% endfor %}</ol>
   <{{ tag }} class="mt-3 text-2xl leading-tight font-semibold tracking-tight">{{ title }}</{{ tag }}>
   {% if about %}<p class="mt-1.5 max-w-2xl text-slate-200">{{ about }}</p>{% endif %}
   {% if caller %}<div class="mt-4 flex flex-wrap gap-3">{{ caller() }}</div>{% endif %}

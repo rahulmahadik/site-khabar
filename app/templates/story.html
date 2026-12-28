@@ -5,7 +5,7 @@
 {% block main %}
 {% if story.step == 1 %}
 <div class="mx-auto max-w-2xl">
-  {{ told.head(story, "The supervisor says the work once.", "" if tasks else "No calling around. You play the supervisor first, and a worker after that.") }}
+  {{ told.head(story, "The supervisor says the work once.", "" if tasks else "No calling around. You speak as the supervisor first, and answer as a worker after that.") }}
   <section class="panel flex flex-col gap-3 p-4 sm:gap-4 sm:p-6" aria-label="Give work by speaking">
     {% if not tasks %}
     <p class="text-sm text-muted">This is what the supervisor says:</p>
@@ -24,7 +24,7 @@
 </div>
 {% else %}
 {% macro next() %}<a href="{{ story.evening }}" class="{{ told.next_button }}">{{ icon("volume-2") }}<span>Hear the news of today</span></a><a href="/" class="{{ told.other_button }}">{{ icon("house") }}<span>Home</span></a>{% endmacro %}
-{% call told.head(story, "One list. Nobody had to be chased.", "Your answer is on top. Whoever is not asked yet can be played too, with the button beside them.") %}{{ next() }}{% endcall %}
+{% call told.head(story, "One list. Nobody had to be chased.", "Your answer is on top. You can answer for the others too, with the button beside them.") %}{{ next() }}{% endcall %}
 {% include "_work_list.html" %}
 {% endif %}
 {% endblock %}

@@ -35,4 +35,4 @@ Set up [emergency calls](emergency-calls.md) and [calling back](call-back.md) fi
 | `WORK_ROUND_AT` | When the afternoon calls begin, `16:00` if left out |
 | `CALL_BACKS_A_DAY` | Shared with the calls back. Without it 20 tries a day, which is enough for ten workers with two calls each |
 
-In the demo no phone rings. Tap **Play the worker** and answer with a ready sentence or your own words.
+In the demo no phone rings. Tap **Answer as the worker** and answer with a ready sentence or your own words.

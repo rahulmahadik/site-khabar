@@ -43,4 +43,4 @@ Each line is its own sound and is kept in memory, so a line that did not change 
 
 ## In the demo
 
-Tap **Play a worker**, answer, and then **Hear the news of today**: your own answer stands first in its part, marked with "You, as" and the name.
+Tap **Answer as a worker**, answer, and then **Hear the news of today**: your own answer stands first in its part, marked with "You, as" and the name.

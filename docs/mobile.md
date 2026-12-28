@@ -12,7 +12,7 @@ One app for Android and iPhone, from the same code. The Android app is [ready to
 | --- | --- | --- |
 | <img src="images/app-talk.webp" alt="Three tickets with what the worker has just told" width="220"> | <img src="images/app-requests.webp" alt="An approved advance with the words of the manager" width="220"> | <img src="images/app-pay.webp" alt="The pay of the month and a dot for each day" width="220"> |
 
-- **Adding the phone.** The manager opens the worker's page and presses **Add phone**. The worker opens the app, chooses "I am a worker" and scans the code. The code works once and for ten minutes. The manager can switch the phone off again on the same page.
+- **Adding the phone.** The manager opens the worker's page and presses **Add phone**. The worker opens the app, taps the small code button under the two faces and scans the code. In an app you built yourself, **I am a worker** opens the camera. The code works once and for ten minutes. The manager can switch the phone off again on the same page.
 - **Speak** starts a talk. The agent greets the worker, tells any news and listens. Press and speak, up to 28 seconds at a time, or type. A recording without a voice in it is not sent.
 - What was noted drops in as tickets, and one **Yes** saves it all. In a danger the whole screen turns red.
 - **My requests** shows what was asked for, how far it is (sent, seen, answered), and the manager's reason or question in the worker's language. A button reads it out.
@@ -46,7 +46,7 @@ The buttons are in the language chosen on the first page. What the server writes
 
 ## The demo
 
-Choose **I am the manager**, leave the password empty and press **Sign in**. If you built the app yourself, type the address of a demo first. Then choose who to be: the manager or a sample worker. The app opens a private copy of the demo and keeps nothing of it on the phone.
+Tap **I am a worker**, and a worker of the demo who speaks the chosen language is there, ready to talk. For the manager, choose **I am the manager**, leave the password empty and press **Sign in**. There you can also choose any other worker. The app opens a private copy of the demo and keeps nothing of it on the phone. If you built the app yourself, choose **I am the manager** and type the address of a demo first.
 
 ## Installing it on Android
 

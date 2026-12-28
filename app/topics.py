@@ -22,6 +22,8 @@ IN_WORDS = (*ISSUES, "wish")
 PAY = (*MONEY, "attendance")
 # Reports that can be put right by voice with new words.
 CORRECTED = ("safety", "work_update")
+# The short names, in the words of the languages, of what can be wrong in a note.
+SHORT_NAMES = {"attendance": ["the_day", "the_overtime"], "advance": ["the_advance"], "leave": ["the_leave"]}
 # Drafts that only settle who is calling.
 WHO = ("identity", "person", "other")
 
@@ -32,6 +34,10 @@ DayWord = Literal[
 
 
 PartOfDay = Literal["not_said", "morning", "afternoon", "evening", "night"]
+
+
+def short_names(notes: list[dict]) -> list[str]:
+    return list(dict.fromkeys(key for note in notes for key in SHORT_NAMES.get(note["topic"], [])))
 
 
 class Shape(BaseModel):

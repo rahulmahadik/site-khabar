@@ -310,7 +310,7 @@ def test_after_giving_work_saved_and_who_got_it_are_in_sight(phone, way):
     rows = phone.locator("#round tbody tr")
     expect(rows.first).to_be_in_viewport()
     assert sorted(names) == sorted(name for row in rows.all()[: len(names)] for name in names if name in row.inner_text())
-    expect(rows.first.get_by_role("button", name="Play the worker")).to_have_count(1)
+    expect(rows.first.get_by_role("button", name="Answer as the worker")).to_have_count(1)
 
 
 def test_the_newest_sentence_of_a_played_call_is_in_sight(phone):

@@ -88,7 +88,7 @@ This works in the demo only. It has sample suppliers and demo calls, and no phon
 4. **Ordered** stands there only after that yes. Until then it is **Waiting for the supplier**, and you can pick them again or pick someone else.
 5. The worker hears on the next call that it is ordered. When it comes, read its delivery note under **Stock**. It is compared with the order, and what is different is shown.
 
-**Play this supplier yourself** lets you answer the call in your own words.
+**Answer as this supplier** lets you answer the call in your own words.
 
 ### Answer enquiries from buyers
 
@@ -267,7 +267,7 @@ The agent greets you by name if it knows your phone, with good morning, good aft
 | Worker | दो हज़ार एडवांस चाहिए | I need an advance of two thousand |
 | Agent | अच्छा जी, मैंने लिख लिया: 2000 रुपये का एडवांस। और क्या लिखूँ? | Alright, I have noted an advance of 2000 rupees. What else shall I note? |
 | Worker | नहीं, तीन हज़ार | No, three thousand |
-| Agent | जी, अब यह लिखा है: 3000 रुपये का एडवांस। और कोई बात? | Got it. Now it is an advance of 3000 rupees. Is there more? |
+| Agent | जी, अब यह लिखा है: 3000 रुपये का एडवांस। और कोई बात? | Got it, now it is an advance of 3000 rupees. Is there more? |
 | Worker | बस, इतना ही | That is all |
 | Agent | आज पूरा दिन, ओवरटाइम 2 घंटे; 3000 रुपये का एडवांस। सब सही है? | Full day today, overtime 2 hours; an advance of 3000 rupees. Is everything right? |
 | Worker | हाँ | Yes |

@@ -5,13 +5,13 @@ from contextlib import nullcontext
 from itertools import groupby
 from pathlib import Path
 
-from app.languages import DEFAULT, names_a_danger
+from app.languages import DEFAULT, ENGLISH, names_a_danger, say, ways
 from app.models import Call, SalesTalk
 from app.parts import SMALL_TALK, PartsShape
 from app.sample_numbers import RealNumber, real_number_in
 from app.sarvam import STORED, Heard, SarvamUnavailable, note_answer, within
 from app.spoken_numbers import TWICE, digit_runs
-from app.topics import LATER, LISTS, SHAPES, TOPICS
+from app.topics import LATER, LISTS, SHAPES, TOPICS, short_names
 
 WORDS = tomllib.loads((Path(__file__).resolve().parent / "words/samples.toml").read_text("utf-8"))
 SAYINGS = {saying["key"]: saying | {"words": saying["words"] | {"en-IN": saying["english"]}} for saying in WORDS["say"]}
@@ -75,6 +75,8 @@ def to_say(call: Call) -> list[tuple[str, str]]:
     if asked.get("topic") == "leave_out":
         named = [(thing["label"], thing["words"]) for thing in asked["things"]]
         return [*dict.fromkeys(named), (SAYINGS["all_of_it"]["label"], SAYINGS["all_of_it"]["words"][call.language])]
+    if not call.danger and (choices := choices_in(call)):
+        return choices
     state, language = "confirming" if call.danger else "roll_call" if call.roll_call else "from_the_manager" if call.asked_by_manager else call.state, call.language
     keys = {
         "identity": ["identity"],
@@ -82,9 +84,19 @@ def to_say(call: Call) -> list[tuple[str, str]]:
         "from_the_manager": ["yes", "no"],
         "listening": ["done", *NEWS] if call.noted else [*NEWS, "done"],
         "confirming": ["yes", "no"],
-        "clarifying": [*SUMS, "no"] if asked.get("topic") == "advance" else ["no"],
+        "clarifying": ["yes", "no"] if asked.get("offers") else [*SUMS, "no"] if asked.get("topic") == "advance" else ["no"],
     }.get(state, [])
     return [(SAYINGS[key]["label"], SAYINGS[key]["words"].get(language, SAYINGS[key]["words"][DEFAULT])) for key in keys]
+
+
+def choices_in(call: Call) -> list[tuple[str, str]]:
+    """The answers to a question that is not one for a yes or a no."""
+    draft, keys = call.draft or {}, []
+    if call.state == "confirming" and draft.get("asks_what"):
+        keys = short_names(call.noted)
+    elif call.state == "clarifying" and draft.get("read_back") in ways(call.language, "ask_part"):
+        keys = ["full", "half"]
+    return [(say(ENGLISH, key).capitalize(), say(call.language, key)) for key in keys]
 
 
 def for_a_buyer(talk: SalesTalk) -> list[tuple[str, str]]:

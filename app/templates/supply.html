@@ -36,7 +36,7 @@
   {% if order.talk %}
   <details class="mt-3" {% if ask.state == "asking" %}open{% endif %}><summary class="link inline-flex min-h-11 cursor-pointer items-center text-sm">What was said in the call</summary>{{ talk(order) }}</details>
   {% endif %}
-  {% if order.status in ("waiting", "calling") %}<a href="/suppliers/calls/{{ order.id }}/play" class="button mt-4">Play this call yourself{{ icon("chevron-right") }}</a>{% endif %}
+  {% if order.status in ("waiting", "calling") %}<a href="/suppliers/calls/{{ order.id }}/play" class="button mt-4">Answer this call yourself{{ icon("chevron-right") }}</a>{% endif %}
   {% if ask.state in ("ordered", "delivered") %}<dl class="mt-3">{% for step, label in steps if step != "stock" %}{{ row(label, order_facts[step]) }}{% endfor %}{{ together(order_sum, order_tax) }}</dl>{% endif %}
   {% if ask.state == "ordered" and had_condition %}<p class="notice-warn mt-3"><span class="font-semibold"><span>Condition</span>: <span>{{ had_condition }}</span>.</span> <span>The agent has not promised or paid it. Settle it with them yourself.</span></p>{% endif %}
   {% if ask.state == "ordered" %}<p class="mt-3 text-sm text-muted">The worker hears on the next call that it is ordered. When it comes, read its delivery note under Stock. It is checked against this order.</p>{% endif %}
@@ -75,8 +75,8 @@
       {% if ask.state == "asking" %}
       <div class="mt-3 flex flex-col gap-2">
         {% if one.can_pick and not changed %}<a href="/suppliers/ask/{{ report.id }}?pick={{ one.call.id }}#confirm" class="button">{{ "Pick anyway" if one.condition else "Pick this one" }}</a>{% endif %}
-        {% if demo and one.call.status in ("waiting", "calling") %}<a href="/suppliers/calls/{{ one.call.id }}/play" class="button-quiet">Play this call yourself</a>
-        {% elif demo and one.call.status != "no_calls" %}<form method="post" action="/suppliers/calls/{{ one.call.id }}/play"><button name="act" value="again" class="button-quiet w-full">Play this supplier yourself</button></form>{% endif %}
+        {% if demo and one.call.status in ("waiting", "calling") %}<a href="/suppliers/calls/{{ one.call.id }}/play" class="button-quiet">Answer this call yourself</a>
+        {% elif demo and one.call.status != "no_calls" %}<form method="post" action="/suppliers/calls/{{ one.call.id }}/play"><button name="act" value="again" class="button-quiet w-full">Answer as this supplier</button></form>{% endif %}
       </div>
       {% endif %}
     </article>

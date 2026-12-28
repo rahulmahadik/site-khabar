@@ -78,7 +78,7 @@ Save a version of the agent, put its number in `OUTBOUND_APP_VERSION`, and resta
 3. Call Site Khabar, ask for an advance, and approve it with a reason under **Requests**.
 4. Press **Call and tell the worker**. Try once with a wrong ID and once without picking up.
 
-In the demo no phone rings, and the page says so. You play the worker: pick up, let it ring, be someone else, or answer.
+In the demo no phone rings, and the page says so. You answer as the worker: pick up, let it ring, be someone else, or answer.
 
 ## What Sarvam hears
 

@@ -825,7 +825,7 @@ def test_the_sample_day_has_every_kind_of_answer(demo):
     spoken = [line.part for line in found.spoken]
     assert spoken == ["opening", "danger", "danger", "waiting", "waiting", "done", "half", "stuck", "needs", "silent", "more"]
     assert not any(line.played for line in found.lines)
-    assert "Play a worker, and your own answer comes into the news." in demo.get("/khabar").text
+    assert "Answer as a worker, and your own answer comes into the news." in demo.get("/khabar").text
 
 
 def test_more_than_fits_says_how_many_more(quiet):

@@ -48,7 +48,7 @@
 {% if emergency.state == "calling" and limit %}<p role="alert" class="notice-bad mt-5">The limit of {{ limit }} calls for one alert is reached. Reach the others yourself.</p>{% endif %}
 {% if emergency.state == "calling" and demo %}
 <div class="panel mt-5 flex flex-wrap items-center justify-between gap-4 p-5">
-  <p class="max-w-xl text-sm text-soft"><strong class="block text-base text-ink">Now play a worker yourself</strong>Answer by speaking or typing, in any of these languages. Then come back and see your own words here.</p>
+  <p class="max-w-xl text-sm text-soft"><strong class="block text-base text-ink">Now answer as a worker yourself</strong>Answer by speaking or typing, in any of these languages. Then come back and see your own words here.</p>
   <a href="/try" class="button">Answer as a worker{{ icon("chevron-right") }}</a>
 </div>
 {% elif emergency.state == "calling" %}<p class="mt-4 text-sm text-muted">Those who are on the site today are called first. Whoever has not said that they are safe is called once more. Go to people who still do not answer, or phone them.</p>{% endif %}

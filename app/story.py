@@ -93,7 +93,7 @@ def read_back(request: Request, session: Session, sarvam: Voice, now: Now, langu
     others = {worker: line for worker, line in lines_for(session, rules.site_day(now)).items() if worker not in two}
     given = understood(session, sarvam, others, [sentence(language)], language)
     if not given["pending"]:
-        raise HTTPException(409, "The story needs the workers of the sample site. Go back and choose Start fresh")
+        raise HTTPException(409, "This needs the workers of the sample site. Go back and choose Start fresh")
     own = {task["words"][ENGLISH]: task["words"] for task in WORK["task"]}
     tasks = [{"worker": (worker := session.get(Worker, one.worker)), "task": one, "own": own.get(one.english, {}).get(worker.language, "")} for one in given["pending"]]
     page = {"said": sentence(language), "language": language, "asked": line(language, "give_confirm"), "tasks": tasks, "kept": PENDING.dump_json(given["pending"]).decode()}

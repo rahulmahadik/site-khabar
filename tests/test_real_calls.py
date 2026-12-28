@@ -390,7 +390,7 @@ def test_the_same_rules_hold_in_every_language(tell, yes, speaks, db, language):
     noted = tell(wants, ADVANCE | {"amount_rupees": 300}, topic="advance")
     assert say(language, "wrote", about=say(language, "about_advance", amount=300)) in noted["say"]
     changed = tell(number, ADVANCE | {"amount_rupees": 3000}, wages=0.9)
-    assert say(language, "now_it_is", about=say(language, "about_advance", amount=3000)) in changed["say"]
+    assert say(language, "now_it_is", about=say(language, "about_advance", amount=3000)).lower() in changed["say"].lower()
     yes()
     assert [held.topic for held in rows(db, Review)] == ["wages", "advance"]
 

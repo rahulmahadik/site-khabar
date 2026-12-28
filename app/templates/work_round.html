@@ -7,8 +7,8 @@
 <div class="mb-4 flex flex-wrap gap-2">{% for other, label in days %}<a href="/work-round?day={{ other }}" {% if other == day %}aria-current="true"{% endif %} class="chip">{{ label }}, {{ other.strftime("%d %b") }}</a>{% endfor %}</div>
 {% if not is_today %}<p class="mb-4 text-sm text-muted">Calls are only about the work of today.</p>
 {% elif demo %}{# Whoever has heard the task already is asked how far it is. #}{% set can_play = rows | selectattr("can_call") | list %}{% set first = can_play | selectattr("call") | first or can_play | first %}
-<div class="notice-warn mb-4 flex flex-wrap items-center gap-3"><p>No phone rings in this demo. Tap Play the worker, and answer as the worker would.</p>
-{% if first and request.state.can_edit %}<form method="post" action="/work-round/{{ first.task.id }}/call" data-busy="One moment"><button class="button-quiet">{{ icon("phone") }}<span>Play</span> <span>{{ first.worker.name }}</span></button></form>{% endif %}</div>
+<div class="notice-warn mb-4 flex flex-wrap items-center gap-3"><p>No phone rings in this demo. Tap Answer as the worker, and say what the worker would say.</p>
+{% if first and request.state.can_edit %}<form method="post" action="/work-round/{{ first.task.id }}/call" data-busy="One moment"><button class="button-quiet">{{ icon("phone") }}<span>Answer as</span> <span>{{ first.worker.name }}</span></button></form>{% endif %}</div>
 {% elif not is_on %}<p class="notice-warn mb-4">Calls for the work round are switched off. The list shows what the plan and the workers' own calls say.</p>
 {% elif test_numbers is not none %}<p class="notice-warn mb-4">Test mode: only the numbers on the test list are called.</p>
 {% elif over %}<p class="mb-4 text-sm text-muted">{{ over }}</p>

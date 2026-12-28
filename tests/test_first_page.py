@@ -121,7 +121,7 @@ def test_the_goodbye_does_not_ask_for_an_answer(chrome, address, monkeypatch):  
 def test_two_taps_from_the_first_page_to_a_saved_record(page):
     page.goto("/")
     expect(page).to_have_title("Site Khabar, live demo")
-    for choice in ("Play the story", "Talk as a worker", "See the manager’s screen"):
+    for choice in ("See it work", "Talk as a worker", "See the manager’s screen"):
         expect(page.get_by_role("link", name=choice).first).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate(SMALL) == []
@@ -171,7 +171,7 @@ def test_the_first_press_opens_the_story(chrome, address, size, font):  # noqa: 
     page.route(re.compile(r"\.css"), with_font)
     page.route(re.compile(r"\.woff2"), lambda route: held.append(route))
     page.goto("/", wait_until="commit")
-    link = page.get_by_role("link", name="Play the story").first
+    link = page.get_by_role("link", name="See it work").first
     while not page.evaluate("performance.getEntriesByName('first-contentful-paint').length"):
         page.wait_for_timeout(50)
     before = link.bounding_box()

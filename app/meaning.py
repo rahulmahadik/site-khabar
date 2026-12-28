@@ -20,12 +20,14 @@ from app.models import Alert, Answer, Call, Emergency, Notice, PlanLine, Transla
 from app.own_records import as_sentence
 from app.samples import READY, plain
 from app.site_words import inside_a_sentence, to_you
+from app.topics import SHORT_NAMES
 
 NUMBERS = {"amount", "earned", "balance", "days", "n"}
 DAYS = {"day", "start", "end"}
 THINGS = {"about", "list", "old", "new", "item", "said", "summary", "work", "words", "alert"}
 NAMES = {"who", "name"}
-KNOWN_SLOTS = NUMBERS | DAYS | THINGS | NAMES | {"part", "overtime", "pay_day"}
+CHOICES = {"thing", "things"}
+KNOWN_SLOTS = NUMBERS | DAYS | THINGS | NAMES | CHOICES | {"part", "overtime", "pay_day"}
 # What a note is called inside a line.
 ABOUT = ("about_today", "about_attendance", "about_advance", "about_leave", "about_leave_day", "about_wages", "about_message", "about_cancel", "in_place_of", "task_done")
 # These end with what fills them, and are whole sentences all the same.
@@ -97,8 +99,8 @@ class Meaning:
 
     def readings(self, text: str, tried: dict):
         for at, okay in enumerate(ways(self.spoken, "okay")):
-            if text.startswith(f"{okay}, ") and (rest := self.sentences_of(text[len(okay) + 2 :], tried)):
-                yield f"{line_in(self.wanted, self.spoken, 'okay', at)}, {rest}"
+            if text.startswith(f"{okay}, ") and (rest := self.sentences_of(as_sentence(text[len(okay) + 2 :]), tried)):
+                yield f"{line_in(self.wanted, self.spoken, 'okay', at)}, {inside_a_sentence(rest)}"
         ends = [space.start() for space in re.finditer(r"\s+|$", text)]
         for begins, pattern, key, at in sentences(self.spoken):
             if not text.startswith(begins):
@@ -134,6 +136,8 @@ class Meaning:
         if slot in DAYS:
             day = spoken_days(self.spoken).get(value)
             return say_date(self.wanted, day) if day else None
+        if slot in CHOICES:
+            return self.choices(value)
         if slot in NAMES:
             return self.who(slot, value)
         if slot == "part":
@@ -146,6 +150,12 @@ class Meaning:
             return self.sentences_of(value.strip(), {})
         things = [self.thing(one) for one in value.split("; ")]
         return "; ".join(things) if all(things) else self.quoted.get(plain(value))
+
+    def choices(self, value: str) -> str | None:
+        """"The day or the overtime"."""
+        keys = {say(self.spoken, key): key for names in SHORT_NAMES.values() for key in names}
+        named = [keys.get(name) for name in value.split(say(self.spoken, "or"))]
+        return say(self.wanted, "or").join(say(self.wanted, key) for key in named) if all(named) else None
 
     def who(self, slot: str, value: str) -> str | None:
         if not value.strip():

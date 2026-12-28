@@ -281,7 +281,7 @@ class Notes:
             told = list(dict.fromkeys(self.phrase(item) for item in items if not item.get("quiet")))
             if told:
                 lines.append(self.say(key, about="; ".join(told)))
-        return f"{self.okay()}, {' '.join(lines)}" if lines else ""
+        return f"{self.okay()}, {inside_a_sentence(' '.join(lines))}" if lines else ""
 
     def tell(self, question: str = "") -> str:
         """The whole reply: what was noted, an answer, and then a question or the way on."""

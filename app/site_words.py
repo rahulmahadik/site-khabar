@@ -26,7 +26,7 @@ TO_YOU = [
         "I": "you", "me": "you", "my": "your", "mine": "yours", "myself": "yourself", "we": "you", "us": "you", "our": "your", "ours": "yours", "ourselves": "yourselves",
     }.items()
 ]
-SMALL_WORDS = set("a an the there this that these those it its no some many one two three you your he she they his her their in on at".split())
+SMALL_WORDS = set("a an the there this that these those it its no some many one two three you your he she they his her their in on at now".split())
 ITEMS = [(item["name"], item["said"].split(), item["heard"].split()) for item in SITE_WORDS["item"]]
 LONGER_LEAVE = [word for words in SITE_WORDS["longer_leave"].values() for word in words.split()]
 # A shorter one is an answer such as ok, and says nothing about the language.
