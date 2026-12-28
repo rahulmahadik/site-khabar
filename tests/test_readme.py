@@ -21,7 +21,7 @@ def test_there_are_as_many_tests_as_the_badge_says():
     at_least = int(re.search(r"!\[([\d,]+)\+ tests\]", README)[1].replace(",", ""))
     # Rounded down, and not left far behind.
     assert at_least <= int(re.search(r"(\d+) tests collected", found.stdout)[1]) < at_least + 500
-    assert f"/badge/Test%20cases-{at_least:,}%2B-".replace(",", "%2C") in README
+    assert f"/badge/Cases-{at_least:,}%2B-".replace(",", "%2C") in README
     told = [number for guide in Path("docs").glob("*.md") for number in re.findall(r"([\d,]+) automated tests", guide.read_text("utf-8"))]
     assert len(told) >= 2 and {int(number.replace(",", "")) for number in told} == {at_least}
 
@@ -48,9 +48,10 @@ def test_the_readme_says_only_once_that_the_demo_site_is_made_up():
     assert not re.search(r"sample|building site", README, re.IGNORECASE)
 
 
-def test_the_badges_stand_only_under_the_name():
-    top, _, rest = README.partition("## एक बार बोल दो।")
-    assert top.count("![") == 10 and "img.shields.io" not in rest
+def test_the_badges_stand_in_one_line_above_the_name():
+    top, _, rest = README.partition("\n# <img")
+    [line] = [line for line in top.splitlines() if "img.shields.io" in line]
+    assert line.count("![") == 10 and "<br>" not in line and "img.shields.io" not in rest and rest.partition("\n")[0].endswith("Site Khabar")
 
 
 def test_indian_languages_are_counted_with_a_number():

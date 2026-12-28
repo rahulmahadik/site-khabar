@@ -1,8 +1,8 @@
 <div align="center">
 
-# <img src="app/static/logo.svg" height="36" align="absmiddle" alt=""> Site Khabar
+[![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) ![6,000+ tests](https://img.shields.io/badge/Cases-6%2C000%2B-1c7a45) ![Coverage 97%](https://img.shields.io/badge/Coverage-97%25-1c7a45) [![MIT license](https://img.shields.io/badge/MIT%20license-586679)](LICENSE) [![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Sarvam-11%20products-f5a300)](#built-with-sarvam) ![11 languages](https://img.shields.io/badge/11%20languages-f5a300) ![Python 3.15](https://img.shields.io/badge/Python%203.15-1d2a45) ![FastAPI](https://img.shields.io/badge/FastAPI-1d2a45) ![SQLite](https://img.shields.io/badge/SQLite-1d2a45) ![Flutter](https://img.shields.io/badge/Flutter-1d2a45)
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) ![6,000+ tests](https://img.shields.io/badge/Test%20cases-6%2C000%2B-1c7a45) ![Coverage 97%](https://img.shields.io/badge/Coverage-97%25-1c7a45) [![MIT license](https://img.shields.io/badge/License-MIT-586679)](LICENSE)<br>[![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Sarvam-11%20products-f5a300)](#built-with-sarvam) ![11 languages](https://img.shields.io/badge/Languages-11-f5a300) ![Python 3.15](https://img.shields.io/badge/Python-3.15-1d2a45) ![FastAPI](https://img.shields.io/badge/FastAPI-1d2a45) ![SQLite](https://img.shields.io/badge/SQLite-1d2a45) ![Flutter](https://img.shields.io/badge/Flutter-1d2a45)
+# <img src="app/static/logo.svg" height="36" align="absmiddle" alt=""> Site Khabar
 
 ## एक बार बोल दो।<br>शाम को साइट की पूरी ख़बर।
 
