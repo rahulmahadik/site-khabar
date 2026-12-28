@@ -33,6 +33,9 @@ READING = """() => { const parts = [...document.querySelectorAll("main > section
   const now = parts.findLastIndex((one) => one.getBoundingClientRect().top <= innerHeight * 0.4);
   return [now, Math.round(parts[now].getBoundingClientRect().top)]; }"""
 
+# The letters of the languages come with the first scroll. Nobody is further down before they are there.
+LETTERS = "new Promise((done) => setTimeout(done, 300)).then(() => document.fonts.ready).then(() => true)"
+
 
 @pytest.fixture(scope="module", params=["webkit", "chrome"])
 def browser(request):
@@ -71,19 +74,21 @@ def test_the_start_page_does_not_move_under_the_finger(phone, language):
     assert len({*up["heights"], *down["heights"]}) == 1
 
 
-@pytest.mark.parametrize("part", [2, 5, 7])
+@pytest.mark.parametrize("part", [2, 4, 5, 6, 7])
 def test_the_start_page_stays_at_its_part_when_the_language_changes(phone, part):
     # On every other page the browser gets the small program for when there is no internet, and that stands in between from then on.
     phone.goto("/today")
     phone.evaluate("navigator.serviceWorker?.ready.then(() => true)")
     phone.goto("/")
+    phone.evaluate("scrollTo(0, 300)")
+    phone.evaluate(LETTERS)
     phone.evaluate("(n) => scrollTo(0, document.querySelectorAll('main > section')[n].getBoundingClientRect().top + scrollY - 60)", part)
     before = phone.evaluate(READING)
     phone.evaluate("document.querySelector(\"form[action='/language'] button\").click()")
     expect(phone.locator("header form button")).to_have_text("Read in English")
     after = phone.evaluate(READING)
     assert before[0] == after[0] == part
-    assert abs(before[1] - after[1]) < 40
+    assert abs(before[1] - after[1]) < 10
 
 
 @pytest.mark.parametrize("link", ["/try?say=danger", "/today", "/help"])
@@ -92,17 +97,15 @@ def test_back_opens_the_start_page_where_it_was_left(phone, link):
     phone.goto("/today")
     phone.goto("/")
     at = phone.locator(f"main > section:not(.first) a[href='{link}']").first
-    # The letters of the languages come with the first scroll. Nobody is further down before they are there.
-    letters = "new Promise((done) => setTimeout(done, 300)).then(() => document.fonts.ready).then(() => true)"
     phone.evaluate("scrollTo(0, 300)")
-    phone.evaluate(letters)
+    phone.evaluate(LETTERS)
     at.evaluate("(one) => scrollTo(0, one.getBoundingClientRect().top + scrollY - 200)")
     before = phone.evaluate(READING)
     at.click()
     phone.wait_for_url(f"**{link}")
     phone.go_back()
     phone.wait_for_timeout(500)
-    phone.evaluate(letters)
+    phone.evaluate(LETTERS)
     after = phone.evaluate(READING)
     assert after[0] == before[0] and abs(after[1] - before[1]) < 30
 

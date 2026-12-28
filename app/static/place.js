@@ -15,10 +15,11 @@
     const all = marks();
     const mark = all.findLastIndex((one) => isShown(one) && topOf(one) <= line());
     const next = all.findIndex((one, number) => number > mark && isShown(one) && topOf(one) > line());
+    const first = all.findIndex((one) => isShown(one) && topOf(one) >= 0 && topOf(one) <= line());
     const [from, to] = between(all, mark, next);
     const { pathname, search } = location;
     const action = new URL(event.submitter?.getAttribute("formaction") || event.target.getAttribute("action") || "", location).pathname;
-    const place = { pathname, search, action, at: Date.now(), y: scrollY, mark, next, share: (line() - from) / (to - from) };
+    const place = { pathname, search, action, at: Date.now(), y: scrollY, mark, next, first, top: first < 0 ? 0 : topOf(all[first]), share: (line() - from) / (to - from) };
     try { sessionStorage.setItem("place", JSON.stringify(place)); } catch { /* Without storage the page opens at its top. */ }
   });
 
@@ -51,7 +52,8 @@
     // Another language makes every part longer or shorter, so there the part counts.
     if (place.action === "/language" && place.y > 0 && [place.mark, place.next].every((number) => number < 0 || (all[number] && isShown(all[number])))) {
       const [from, to] = between(all, place.mark, place.next);
-      top = scrollY + from + place.share * (to - from) - line();
+      // The first part in sight keeps its height exactly.
+      top = all[place.first] && isShown(all[place.first]) ? scrollY + topOf(all[place.first]) - place.top : scrollY + from + place.share * (to - from) - line();
     }
     scrollTo({ top, behavior: "instant" });
   };
