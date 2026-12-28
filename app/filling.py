@@ -154,6 +154,8 @@ class Filling:
                 self.clear()
                 return ""
             self.call.state = "clarifying"
+            if missing.question == "bad_overtime" and "bad_overtime 0" in self.call.told and "take_out_it 0" not in self.call.told:
+                return self.offer_to_take_out("overtime", self.call.draft)
             return self.ask_in_words(self.question(missing.question))
         except rules.NotAllowed as refused:
             self.refused = refused.reason

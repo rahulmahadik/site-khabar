@@ -9,11 +9,12 @@ from uuid import NAMESPACE_URL, uuid5
 
 from sqlmodel import Session, and_, or_, select
 
-from app import alarms, overtime, records, rules, visits
+from app import alarms, records, rules, visits
 from app import parts as parts_of
 from app.languages import ENGLISH, say_date, say_overtime, ways
 from app.models import Call, Report, Review, Turn, Worker, utc_now
 from app.own_records import as_record
+from app.putting_right import only_wrong
 from app.repeats import same_problem
 from app.sarvam import SarvamUnavailable
 from app.site_words import (
@@ -60,7 +61,7 @@ UNCLEAR_TWICE = 2
 QUIET_FOR = timedelta(minutes=5)
 MOST_AT_ONCE = 4
 # After one of these the caller can no longer know what is noted.
-NOT_CLEAR = ("what_to_change", "ask_leave_out", "unclear", "pass_on", "left_out", "say_again", "not_heard")
+NOT_CLEAR = ("what_to_change", "which_to_change", "take_out_it", "ask_leave_out", "unclear", "pass_on", "left_out", "say_again", "not_heard")
 ONE_KIND = {"material", "tools"}
 COUNTS = {"tools": "count", "material": "quantity", "attendance": "overtime_hours"}
 
@@ -172,6 +173,11 @@ def in_own_words(draft_id: str, said: list[str], about: int | None = None) -> di
     }
 
 
+def is_about_a_note(call: Call) -> bool:
+    """Whether the open question is about something that stands in the notes already."""
+    return bool(call.draft) and any(note["id"] == call.draft["id"] for note in call.noted)
+
+
 def left_open(call: Call) -> list[dict]:
     """Everything of a call that no yes was said to, also what a question was still open about."""
     draft, notes = call.draft, [*call.noted]
@@ -179,7 +185,7 @@ def left_open(call: Call) -> list[dict]:
     a_sentence = draft and draft["topic"] == "message" and len(set(" ".join(draft["said"]).split())) >= A_SENTENCE
     if a_sentence:
         notes.append(in_own_words(draft["id"], draft["said"], draft.get("about")))
-    elif draft and draft["topic"] not in (*WHO, "all", "message") and draft.get("said"):
+    elif draft and draft["topic"] not in (*WHO, "all", "message") and draft.get("said") and not is_about_a_note(call):
         whole = draft.get("fields") and draft["topic"] != "visit"
         notes.append(draft if whole else in_own_words(draft["id"], draft["said"], draft.get("about")))
     notes += [in_own_words(id_after({"id": call.id}, item["said"]), [item["said"]]) for item in call.waiting]
@@ -428,7 +434,9 @@ class Notes:
         if best == "removes" and does[best] < SURE and self.turn_is(answers) == "nothing_more":
             # "Well... let it be" ends the call, and the day of work that was noted stays.
             return ""
-        if best == "removes" and overtime.is_named(self.turn.said) and any(note["topic"] == "attendance" for note in self.meant(answers)):
+        if best == "removes" and self.is_about_something_else():
+            return ""
+        if best == "removes" and self.names_the_overtime() and any(note["topic"] == "attendance" for note in self.meant(answers)):
             # Without the overtime, the day of work still counts.
             best, does = "changes", does | {"changes": does[best]}
         return best if best != "adds" and does[best] >= LIKELY else ""
@@ -499,8 +507,10 @@ class Notes:
             self.changed.append(chosen)
         if self.new or self.changed or self.answers or tells_more:
             return ""
-        question = self.once("what_to_change")
-        if not question:
+        question = self.ask_what_to_change()
+        if question:
+            self.wait_for_the_yes(question, asks_what=True)
+        else:
             self.note_words([self.turn.said], chosen["about"])
         return question
 
@@ -521,7 +531,7 @@ class Notes:
                 new |= {"summary": self.turn.said, "summary_en": f"{rules.with_quantity(item, str(count))} needed" if item and count else ""}
             new[key] = count
         if topic == "attendance":
-            new = self.without_what_is_to_come(new)
+            new = self.with_last_words(self.without_what_is_to_come(new))
         after = changed(topic, before, new)
         is_same = after == before and any(new[key] not in ("", 0, False, "not_said") for fields in CHANGES[topic][1] for key in fields)
         # A note from a tool of its own has no words that could be read once more, only the name of its topic.
@@ -649,11 +659,12 @@ class Notes:
     def noted_line_again(self) -> str:
         return "; ".join(self.phrase(note) for note in self.changed or self.new or self.call.noted)
 
-    def wait_for_the_yes(self, read_back: str) -> None:
+    def wait_for_the_yes(self, read_back: str, asks_what: bool = False) -> None:
         facts = [(note["id"], sorted(without_wording(note["fields"]).items(), key=str)) for note in self.call.noted]
         self.call.draft = {
             "id": str(uuid5(NAMESPACE_URL, repr((self.call.id, "all", self.times_saved, facts)))), "topic": "all", "said": [], "danger": False,
             "about": None, "fields": {"notes": len(facts)}, "shown": {}, "read_back": read_back, "language": self.call.language,
+            "asks_what": asks_what,
         }
         self.call.state = "confirming"
 
@@ -717,12 +728,17 @@ class Notes:
             return self.leave_out()
         if plain_yes(said):
             return self.whole_list_again() if self.asks_what_is_wrong else f"{self.save_all()} {self.say_goodbye()}"
-        if plain_no(said):
+        if plain_no(said) or only_wrong(said):
             return self.not_right_yet(is_no=True)
+        if asked := self.hear_what_is_wrong():
+            return asked
         questions = {**self.topic_questions(), **self.questions_about_notes(), "answer": REPLY_QUESTION, "beside_yes": BESIDE_YES_QUESTION}
         answers = self.ask(questions)
         answer = answers["answer"]
         does = self.change_asked_for(answers)
+        put_right = self.put_right(answers)
+        if put_right is not None:
+            return put_right
         if answer["yes"] >= SURE and does not in ("changes", "removes") and not self.asks_what_is_wrong:
             found = self.topics_in(answers)
             # Better one question too many than something told and lost.
@@ -753,7 +769,7 @@ class Notes:
     @property
     def asks_what_is_wrong(self) -> bool:
         """A yes to "what shall I change?" is no yes to the list, so the list is read again before anything is saved."""
-        return self.call.draft["read_back"] in ways(self.call.draft["language"], "what_to_change")
+        return (self.call.draft or {}).get("asks_what", False)
 
     def is_refused(self, said: str) -> bool:
         """A clear "leave it" to what was read back. After "shall I keep it like this?" that can also be a yes."""
@@ -825,10 +841,10 @@ class Notes:
     def not_right_yet(self, is_no: bool) -> str:
         """Asked once what is wrong, and never again in the same words."""
         self.call.misses += 1
-        question = self.whole_list() if self.was_unclear and not is_no else self.once("what_to_change" if is_no else "say_yes")
+        question = self.ask_what_to_change() if is_no else self.whole_list() if self.was_unclear else self.once("say_yes")
         if self.call.misses >= MAX_MISSES or not question:
             return self.leave_to_a_person()
-        self.wait_for_the_yes(question)
+        self.wait_for_the_yes(question, asks_what=is_no)
         return question
 
     def is_all(self, answers: dict | None = None) -> bool:

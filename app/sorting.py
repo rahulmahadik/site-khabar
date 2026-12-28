@@ -2,10 +2,11 @@
 
 from textwrap import shorten
 
-from app import identity
+from app import identity, overtime
 from app import parts as parts_of
 from app.models import new_id
-from app.noting import LIKELY, SURE
+from app.noting import LIKELY, SURE, is_about_a_note
+from app.putting_right import only_wrong
 from app.site_words import (
     A_SENTENCE,
     is_about_me,
@@ -116,6 +117,8 @@ class Sorting:
     def hear_topics(self) -> str:
         if takes_back(self.turn.said) and self.has_wishes():
             return self.take_back()
+        if self.call.noted and only_wrong(self.turn.said):
+            return self.not_right_yet(is_no=True)
         if self.is_all():
             return self.sum_up()
         if only_a_filler(self.turn.said):
@@ -137,6 +140,9 @@ class Sorting:
         self.heard = answers
         if answers.get("not_me", 0) >= SURE and not self.turn.alerted:
             return self.is_someone_else()
+        put_right = self.put_right(answers)
+        if put_right is not None:
+            return put_right
         short = self.hear_short_answer(answers)
         if short:
             return short
@@ -287,6 +293,7 @@ class Sorting:
         if "wish" in found and "transport" not in found:
             # A vehicle for tomorrow is for the manager to send. There is no ride to write down yet.
             parts = [part.model_copy(update={"topic": "wish"}) if part.topic == "transport" else part for part in parts]
+        parts = self.without_the_overtime(parts)
         missing = parts_of.missing_from(parts, sure)
         if missing:
             # Better noted from the whole sentence than passed over in silence.
@@ -367,6 +374,8 @@ class Sorting:
         draft, tries = self.call.draft, self.call.misses
         if draft["topic"] == "leave_out":
             return self.hear_what_to_leave_out()
+        if draft.get("offers") and (text := self.hear_if_taken_out()):
+            return text
         only_a_sound, is_unclear = only_a_filler(self.turn.said), draft["topic"] == "message"
         if only_a_sound and (more := self.once("go_ahead") or self.once("not_heard")):
             return more
@@ -374,7 +383,7 @@ class Sorting:
             self.clear()
             return self.say("not_told")
         if only_a_sound or self.is_all():
-            if not is_unclear:
+            if not (is_unclear or is_about_a_note(self.call)):
                 self.note_words(draft["said"], draft["about"])
             self.clear()
             return self.sum_up()
@@ -392,9 +401,11 @@ class Sorting:
             return self.call.last_line
         if is_unclear:
             return self.hear_what_it_was(answers, kind)
+        if draft["topic"] not in ("cancel", "correction") and (put_right := self.put_right_beside(draft, answers, tries)) is not None:
+            return put_right
         # An answer to "what shall I cancel?" or "what was wrong?" names a topic without being about it.
         others = [] if draft["topic"] in ("cancel", "correction") else self.told_beside(answers, [draft["topic"]])
-        if answers["cancel"] >= SURE:
+        if answers["cancel"] >= SURE and not (draft["topic"] == "attendance" and overtime.last_told(self.turn.said) == overtime.NO_MORE):
             self.clear()
             self.refused = "dropped"
             if others:

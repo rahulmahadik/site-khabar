@@ -17,6 +17,8 @@ LOOK_AGAIN = 0.2
 STILL_SPEAKING = timedelta(seconds=20)
 # A single word is only the start of a sentence if the rest comes at once, before an answer to it can be heard.
 IN_ONE_BREATH = timedelta(seconds=3)
+# The list of all that is noted is read again after a change, and what was saved is saved.
+READ_AGAIN = ("all_right", "still_right", "saved ")
 STANDING = ("state", "draft", "waiting", "noted", "told", "danger", "roll_call", "asked_by_manager", "misses", "guest", "last_line")
 
 
@@ -55,7 +57,12 @@ def as_it_stood(call: Call, last: Turn | None, words: str) -> dict:
     before = call.before or {}
     goes_on = last is not None and before.get("turn") == last.id and utc_now() - last.started_at < STILL_SPEAKING and not has_just_saved(call)
     if goes_on and (has_grown(last.said, words) or is_the_rest_of(call, last, words)):
-        return {key: before.get(key, "" if key == "last_line" else None) for key in STANDING}
+        stood = {key: before.get(key, "" if key == "last_line" else None) for key in STANDING}
+        if utc_now() - last.started_at > IN_ONE_BREATH:
+            # They have heard the answer, so no question of it comes again in the same words.
+            asked = [line for line in call.told if line not in (stood["told"] or []) and not line.startswith(READ_AGAIN)]
+            stood["told"] = [*(stood["told"] or []), *asked]
+        return stood
     return {key: getattr(call, key) for key in STANDING}
 
 

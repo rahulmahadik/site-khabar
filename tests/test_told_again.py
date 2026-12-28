@@ -105,7 +105,7 @@ def test_overtime_can_still_be_taken_out(worked, tell, db):
 def test_a_change_that_names_no_detail_asks_what_and_not_for_the_day(worked, tell, db):
     worked()
     asked = tell("वो ठीक करो", NOT_SAID, topic="attendance", does=CHANGES)
-    assert asked["say"] == say(HI, "what_to_change") and noted(db)["attendance"]["overtime_minutes"] == 120
+    assert asked["say"] == "क्या बदलूँ, दिन या ओवरटाइम?" and noted(db)["attendance"]["overtime_minutes"] == 120
 
 
 def test_the_same_thing_again_never_gets_an_empty_answer(worked, tell, db):

@@ -125,7 +125,7 @@ def test_a_number_that_is_not_clear_is_asked_about(mark, call, db):
     assert waiting(db) == [(2, 120)] and register(db) == [(2, 0, 100)]
 
 
-@pytest.mark.parametrize("words", ["ढाई घंटे ओवरटाइम किया", "2 घंटे 30 मिनट ओवरटाइम किया", "2 घंटे नहीं, 3 घंटे ओवरटाइम किया"])
+@pytest.mark.parametrize("words", ["साढ़े तीन घंटे ओवरटाइम किया", "2 घंटे 30 मिनट ओवरटाइम किया", "2 घंटे नहीं, 3 घंटे ओवरटाइम किया"])
 def test_plain_code_does_not_guess_the_hours(words):
     assert hours_in(words) == 0
 
@@ -252,7 +252,7 @@ def test_a_no_at_the_end_saves_nothing(mark, call, db):
     phone = call()
     phone.speak("2 घंटे ओवरटाइम किया", overtime(2), topic="attendance")
     phone.that_is_all()
-    assert ways(HI, "what_to_change")[0] in phone.no()
+    assert "क्या बदलूँ, दिन या ओवरटाइम?" in phone.no()
     assert register(db) == [(2, 0, 100)] and rows(db, Review) == []
 
 

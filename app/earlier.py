@@ -4,7 +4,7 @@ import re
 from datetime import date
 from textwrap import shorten
 
-from app import overtime, records, rules
+from app import overtime, putting_right, records, rules
 from app import parts as parts_of
 from app.languages import say_date, say_overtime, say_time, with_day
 from app.models import Attendance, DayTimes, Report, Ride
@@ -119,6 +119,10 @@ class Earlier:
 
     def fill_cancel(self, shape) -> None:
         """Something from this call only leaves the notes. Something saved earlier today is cancelled with the last yes."""
+        said = self.call.draft["said"][-1]
+        if putting_right.lets_it_stay(putting_right.plain(said)) or (self.is_about_something_else() and putting_right.only_tells_of_it(self.turn.said)):
+            self.call.draft = None
+            return
         if shape.what in ("attendance", "not_said") and self.says_overtime_is_wrong():
             self.take_out_overtime()
             return

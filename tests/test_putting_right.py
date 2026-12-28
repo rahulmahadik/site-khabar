@@ -1,0 +1,235 @@
+"""Workers take one thing back, or only say that something is wrong. They mix their language with English words.
+The model in these tests always reads the wrong thing, so that plain code has to find out by itself."""
+
+import tomllib
+from pathlib import Path
+
+import pytest
+
+from app import putting_right
+from app.languages import LANGUAGES, say, ways
+from app.models import Call
+from app.overtime import NO_MORE, last_told
+from tests.test_plain_talk import speaks
+from tests.test_tools import rows
+
+SENTENCES = tomllib.loads((Path(__file__).parent / "putting_right.toml").read_text("utf-8"))
+HI = "hi-IN"
+NOTHING = {"day": "not_said", "part": "not_said", "overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0}
+TWO_HOURS = NOTHING | {"day": "today", "part": "full", "overtime_said": True, "overtime_hours": 2}
+NOTES = {
+    "day": ("attendance", {"day": "today", "part": "full", "overtime_said": True, "overtime_hours": 2}),
+    "half": ("attendance", {"day": "today", "part": "half", "overtime_said": True, "overtime_hours": 2}),
+    "advance": ("advance", {"amount_rupees": 2000}),
+    "leave": ("leave", {"first_day": "tomorrow", "last_day": "tomorrow"}),
+    "helmets": ("equipment", {"item": "Helmet", "count": 2, "summary": "2 helmets", "summary_en": "Two helmets are needed"}),
+}
+DAY = {"attendance": (2, 120)}
+NO_OVERTIME = {"attendance": (2, 0)}
+
+
+def noted(db):
+    found = {}
+    for note in rows(db, Call)[-1].noted:
+        fields = note["fields"]
+        found[note["topic"]] = (fields["half_days"], fields["overtime_minutes"]) if note["topic"] == "attendance" else fields.get("amount_rupees", True)
+    return found
+
+
+@pytest.fixture
+def hear(tool, tell, db):
+    """Notes what stands before the plus signs, and then hears the words."""
+    def use(before, words, *records, language=HI, at_end=False, **script):
+        speaks(db, language)
+        for name in before.split("+") if before else []:
+            tool(NOTES[name][0], **NOTES[name][1])
+        if at_end:
+            tool("request", finished=True)
+        return tell(words, *(records or [TWO_HOURS] * 4), **({"attendance": 0.95, "does": {"changes": 0.95}} | script))
+
+    return use
+
+
+def in_every_language(*kinds):
+    return pytest.mark.parametrize(("language", "words"), [(language, words) for kind in kinds for language, words in SENTENCES[kind].items()])
+
+
+def test_every_language_has_every_kind_of_sentence():
+    assert all(set(sentences) == set(LANGUAGES) for sentences in SENTENCES.values())
+
+
+@in_every_language("loan_first", "loan_last", "own")
+def test_the_overtime_goes_and_the_day_stays(hear, db, language, words):
+    reply = hear("day+advance", words, language=language)
+    assert noted(db) == NO_OVERTIME | {"advance": 2000}
+    assert reply["status"] == "done" and say(language, "full") in reply["say"]
+    assert not any(line in reply["say"] for line in ways(language, "bad_overtime"))
+
+
+@in_every_language("same_breath")
+def test_the_last_words_of_a_sentence_count(hear, db, language, words):
+    hear("", words, language=language)
+    assert noted(db) == NO_OVERTIME
+
+
+@in_every_language("other_hours")
+def test_the_last_number_counts(hear, db, language, words):
+    hear("", words, language=language)
+    assert noted(db) == {"attendance": (2, 180)}
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("at_end", [True, False])
+def test_only_wrong_is_asked_about_and_never_read_back(hear, tell, db, language, at_end):
+    """Each time in other words, and nothing is saved or lost."""
+    first, second = (SENTENCES[kind][language] for kind in ("wrong", "wrong2"))
+    asked = [hear("day", first, language=language, at_end=at_end)["say"]]
+    assert asked[0] == say(language, "which_to_change", things=say(language, "or").join([say(language, "the_day"), say(language, "the_overtime")]))
+    asked.append(tell(second)["say"])
+    assert len(set(asked)) == 2 and noted(db) == DAY
+
+
+@in_every_language("advance")
+def test_the_advance_goes_and_nothing_else(hear, db, language, words):
+    hear("day+advance", words, language=language)
+    assert noted(db) == DAY
+
+
+@in_every_language("leave")
+def test_a_leave_that_is_cancelled_is_no_day_that_is_cancelled(hear, db, language, words):
+    hear("day+leave", words, language=language, leave=0.95)
+    assert noted(db) == DAY
+
+
+@in_every_language("helmets")
+def test_the_helmets_go_and_nothing_else(hear, db, language, words):
+    hear("day+helmets", words, language=language)
+    assert noted(db) == DAY
+
+
+@in_every_language("keep")
+def test_do_not_cancel_takes_nothing_out(hear, db, language, words):
+    hear("day", words, NOTHING | {"overtime_said": True}, language=language, does={"removes": 0.95}, cancel=0.95)
+    assert noted(db) == DAY
+
+
+@in_every_language("whole_day")
+def test_the_whole_day_goes_and_the_advance_stays(hear, db, language, words):
+    hear("day+advance", words, language=language)
+    assert noted(db) == {"advance": 2000}
+
+
+# In the middle of a call
+
+def test_a_call_with_many_corrections(tool, tell, db):
+    """Two languages, and the overtime is told and taken back again and again."""
+    speaks(db, "mr-IN")
+    script = {"attendance": 0.95, "does": {"changes": 0.95}}
+    told = [
+        ("आज दिवसभर काम केलं, दोन तास ओव्हरटाइम", (2, 120)),
+        ("तो ओव्हरटाइम कॅन्सल कर ना", (2, 0)),
+        ("अरे थांब, ओव्हरटाइम दोन तास होता", (2, 120)),
+        ("डिलीट करा ओव्हर टाइम", (2, 0)),
+        ("आज फुल डे था, दो घंटे ओवर टाइम, अरे ना ना, ओवर टाइम नहीं था", (2, 0)),
+    ]
+    said = []
+    for words, day in told:
+        said.append(tell(words, *[TWO_HOURS] * 4, **script)["say"])
+        assert noted(db) == {"attendance": day}, words
+    said.append(tell("ये रॉन्ग है", *[TWO_HOURS] * 4, **script)["say"])
+    assert "बदल" in said[-1] and noted(db) == NO_OVERTIME
+    assert not any(line in reply for reply in said for line in [*ways("mr-IN", "bad_overtime"), *ways(HI, "bad_overtime")])
+
+
+@pytest.mark.parametrize(("words", "after"), [
+    ("ओवर टाइम कॅन्सल करो", NO_OVERTIME), ("Cancel karo overtime", NO_OVERTIME), ("overtime cancel करो", NO_OVERTIME),
+    ("ओवरटाइम गलत है, ओवरटाइम नहीं था", NO_OVERTIME), ("no overtime sir", NO_OVERTIME), ("Please delete over time", NO_OVERTIME),
+    ("वो जो दो घंटे ऊपर के लिखे हैं ना वो हटा दो", NO_OVERTIME), ("that two hours extra you have written, that please take out", NO_OVERTIME),
+    ("ओवरटाइम मत लिखो", NO_OVERTIME), ("ओवरटाइम दो नहीं, तीन घंटे", {"attendance": (2, 180)}),
+    ("not two hours, three hours overtime", {"attendance": (2, 180)}), ("ओवरटाइम दो घंटे नहीं, डेढ़ घंटा", {"attendance": (2, 90)}),
+    ("ଓଭରଟାଇମ ଦୁଇ ଘଣ୍ଟା ନୁହେଁ, ଦେଢ଼ ଘଣ୍ଟା ଲେଖ", {"attendance": (2, 90)}), ("Take out the two hours of overtime and make it three hours", {"attendance": (2, 180)}),
+])
+def test_mixed_words_about_the_overtime(hear, db, words, after):
+    hear("day", words)
+    assert noted(db) == after
+
+
+def test_a_half_day_stays_half_without_its_overtime(hear, db):
+    """The model reads a full day here, and nobody has said so."""
+    hear("half", "ओवरटाइम हटा दो, मैं तो दोपहर में ही घर चला गया")
+    assert noted(db) == {"attendance": (1, 0)}
+
+
+def test_everything_goes_at_once(hear, db):
+    hear("day+advance+leave", "सब कैंसिल करो")
+    assert noted(db) == {}
+
+
+def test_one_goes_and_the_other_is_named_to_stay(hear, db):
+    hear("day+advance+leave", "लीव कैंसिल, एडवांस रखो")
+    assert noted(db) == DAY | {"advance": 2000}
+
+
+# Nothing gets lost
+
+@pytest.mark.parametrize("words", [
+    "राशन कार्ड कैंसिल हो गया", "My train ticket was cancelled", "రేషన్ కార్డు క్యాన్సిల్ అయింది సార్, అందుకే అడ్వాన్స్ అడిగాను",
+    "अडवांस कैंसिल मत करो", "அட்வான்ஸ் கேன்சல் பண்ணாதீங்க, எனக்கு அது வேணும்", "Do not cancel the advance", "don't remove my overtime",
+])
+def test_what_nobody_took_out_stays(hear, db, words):
+    hear("day+advance", words, NOTHING, NOTHING, {"what": "advance"}, {"what": "advance"}, does={"removes": 0.95}, cancel=0.95, attendance=0, advance=0)
+    assert noted(db) == DAY | {"advance": 2000}
+
+
+@pytest.mark.parametrize("words", [
+    "पिछले महीने का ओवरटाइम नहीं मिला", "ओवरटाइम का पैसा नहीं मिला", "Yesterday there was no overtime", "ओवरटाइम किया और खाना नहीं मिला",
+    "तीसरी मंज़िल का तार हटा दो", "कोई ख़तरा नहीं है, सब ठीक है", "I did two hours of overtime, the food did not come",
+])
+def test_a_no_about_something_else_takes_out_no_overtime(words):
+    assert last_told(words) != NO_MORE and "overtime" not in putting_right.what_goes(words)[0]
+
+
+@pytest.mark.parametrize("words", ["कोई ख़तरा नहीं है", "रॉन्ग नंबर", "गलत सीमेंट आया है", "Wrong cement came", "नहीं, 3000", "ओवरटाइम गलत है"])
+def test_more_than_only_wrong(words):
+    assert not putting_right.only_wrong(words)
+
+
+# No question twice in the same words
+
+def ask_for_the_hours(tool, tell):
+    """Overtime without a number, two times. The model finds none either."""
+    unclear = TWO_HOURS | {"overtime_hours": 0}
+    said = [tell(words, *[unclear] * 4, attendance=0.95)["say"] for words in ("आज पूरा दिन काम किया, ओवरटाइम किया", "ओवरटाइम किया था")]
+    assert said == [say(HI, "bad_overtime"), "ओवरटाइम हटा दूँ, हाँ या नहीं?"]
+
+
+@pytest.mark.parametrize("words", ["हाँ", "हाँ जी, हटा दो", "कैंसिल", "नहीं था"])
+def test_the_offer_to_take_it_out_is_accepted(tool, tell, db, words):
+    ask_for_the_hours(tool, tell)
+    assert say(HI, "full") in tell(words, *[TWO_HOURS] * 4, attendance=0.95)["say"]
+    assert noted(db) == NO_OVERTIME
+
+
+@pytest.mark.parametrize("answer", ["yes", "no"])
+def test_the_offer_can_be_answered_with_the_confirm_tool(tool, tell, db, answer):
+    ask_for_the_hours(tool, tell)
+    said = tool("confirm", draft_id="", answer=answer)["say"]
+    if answer == "yes":
+        assert noted(db) == NO_OVERTIME
+    else:
+        assert said == ways(HI, "bad_overtime")[1] and noted(db) == {}
+        tell("तीन घंटे", TWO_HOURS | {"overtime_hours": 3}, attendance=0.95)
+        assert noted(db) == {"attendance": (2, 180)}
+
+
+def test_after_wrong_the_name_alone_leads_to_the_offer(hear, tell, tool, db):
+    hear("day", "अरे नहीं, रॉन्ग है", at_end=True)
+    assert tell("ओवरटाइम")["say"] == "ओवरटाइम हटा दूँ, हाँ या नहीं?" and noted(db) == DAY
+    tool("confirm", draft_id="", answer="yes")
+    assert noted(db) == NO_OVERTIME
+
+
+def test_a_yes_to_what_shall_i_change_saves_nothing(hear, tell, db):
+    hear("day", "अरे नहीं, रॉन्ग है", at_end=True)
+    again = tell("हाँ")
+    assert again["status"] == "confirm" and say(HI, "full") in again["say"] and noted(db) == DAY

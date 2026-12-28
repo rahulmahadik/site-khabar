@@ -8,6 +8,7 @@ from sqlmodel import select
 from app import hours, overtime, records, rules
 from app.models import Attendance, DayTimes, Review, Ride, Worker
 from app.own_records import in_check
+from app.putting_right import FULL, has, plain
 from app.site_words import is_only_a_number
 from app.topics import AttendanceShape
 
@@ -19,9 +20,14 @@ class DayReports:
     words_beside, to_come = "", False
     # Whether only the words of this turn are judged, as they change a day that is noted.
     only_new_words = False
+    # Whether the overtime was taken out by plain words, whatever a model reads.
+    no_more = False
 
     def fill_attendance(self, shape, is_settled: bool = False) -> None:
         day = self.day_of(shape.day)
+        if shape.part == "absent" and overtime.only_the_overtime(" , ".join(self.own_words())):
+            shape = shape.model_copy(update={"part": "not_said"})
+            self.call.draft = self.call.draft | {"read": self.call.draft["read"] | {"part": "not_said"}}
         if shape.part == "absent":
             self.fill_absence(shape, day)
             return
@@ -83,6 +89,8 @@ class DayReports:
 
     def settle_overtime(self, shape, marked: bool):
         """Overtime counts only once it was worked, and it is never passed over because a model did not see it."""
+        if self.no_more:
+            return self.with_overtime(shape, True, 0)
         said, answers = self.own_words(), self.call.state == "clarifying"
         if not shape.overtime_said:
             said = [words for words in said if not overtime.is_about_its_pay(words)] or [""]
@@ -91,6 +99,9 @@ class DayReports:
         named = any(map(overtime.is_named, said))
         if self.to_come or not (shape.overtime_said or shape.overtime_later or named or (marked and words)):
             return shape
+        last = overtime.last_told(self.whole_turn(words))
+        if last == overtime.NO_MORE and overtime.when(words) != overtime.LATER:
+            return self.with_overtime(shape, True, 0)
         when = (overtime.when(said[-1]) if answers else "") or overtime.when(words)
         none, minutes = overtime.says_none(words), shape.overtime_hours * 60 + shape.overtime_minutes if shape.overtime_said else 0
         if when == overtime.BOTH or (when == overtime.WORKED and shape.overtime_later and not answers):
@@ -100,6 +111,8 @@ class DayReports:
                 self.to_come = True
                 self.answers.append(self.say("overtime_later"))
             return self.with_overtime(shape, False, 0)
+        if last and last * 60 != minutes:
+            return self.with_overtime(shape, True, int(last * 60))
         if not named or minutes:
             return self.with_overtime(shape, shape.overtime_said, minutes)
         hours = overtime.hours_in(words)
@@ -107,6 +120,25 @@ class DayReports:
             # No number, or a number next to a no.
             raise rules.Missing("bad_overtime")
         return self.with_overtime(shape, True, int(hours * 60))
+
+    def whole_turn(self, words: str) -> str:
+        """What comes last in the whole sentence counts, also if only a part of it is read here."""
+        return self.turn.said if words.strip(" .।,") in self.turn.said else words
+
+    def with_last_words(self, new: dict) -> dict:
+        """A change of a day that is noted. In "two hours, no, no overtime" a model can take the two."""
+        last = overtime.NO_MORE if self.no_more else overtime.last_told(self.turn.said)
+        if new["part"] == "absent" and (self.no_more or overtime.only_the_overtime(self.turn.said)):
+            new = new | {"part": "not_said"}
+        if self.no_more and new["part"] == "full" and not has(plain(self.turn.said), FULL):
+            # "Take out the hours, I left at one" tells of no full day.
+            new = new | {"part": "not_said"}
+        if last == overtime.NO_MORE and (self.no_more or overtime.when(self.turn.said) != overtime.LATER):
+            return new | {"overtime_said": True, "overtime_hours": 0, "overtime_minutes": 0, "overtime_later": False}
+        if last and new["overtime_said"]:
+            hours, minutes = divmod(int(last * 60), 60)
+            return new | {"overtime_hours": hours, "overtime_minutes": minutes}
+        return new
 
     def with_overtime(self, shape, said: bool, minutes: int):
         hours, rest = divmod(minutes, 60)

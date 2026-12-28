@@ -848,7 +848,7 @@ def sum_up(session: Session, call: Call, now: datetime) -> dict:
         reply = conversation.not_right_yet(is_no=False) if call.draft["topic"] == "all" else conversation.leave_to_a_person()
     else:
         if call.state == "clarifying":
-            if call.draft["topic"] not in ("message", "leave_out"):
+            if call.draft["topic"] not in ("message", "leave_out") and not noting.is_about_a_note(call):
                 conversation.note_words(call.draft["said"], call.draft.get("about"))
             conversation.clear()
         reply = conversation.sum_up()
@@ -876,6 +876,12 @@ def settle(session: Session, sarvam: Sarvam, call: Call, body: ConfirmBody, now:
     if not call.danger and (call.draft or {}).get("topic") == "leave_out":
         # Neither a yes nor a no says which one, and nothing is left out yet.
         return answer("ask", call.draft["read_back"])
+    if body.answer and not call.danger and (call.draft or {}).get("offers"):
+        turn.said = SITE_WORDS[body.answer][call.language][0]
+        call.last_line, call.last_at = conversation.hear_missing_detail(), utc_now()
+        session.add(call)
+        session.commit()
+        return answer(conversation.outcome, call.last_line, waiting_for_yes(call))
     if body.draft_id != waiting and (late := late_answer(session, call, conversation, body, now)):
         return late
     if not waiting:

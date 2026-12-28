@@ -1,0 +1,211 @@
+"""A worker takes out one part of what is noted, or only says that something is wrong. The named part goes and the rest
+stays. In doubt the line asks, each time in other words."""
+
+from app import overtime
+from app.amounts import numbers
+from app.noting import is_about_a_note
+from app.putting_right import (
+    EXTRA_HOURS,
+    GEAR,
+    THINGS,
+    has,
+    only_names,
+    parts_of,
+    plain,
+    spelled,
+    takes_out,
+    takes_out_everything,
+    takes_out_something_else,
+    things_in,
+    what_goes,
+)
+from app.site_words import plain_no, plain_words, plain_yes, refuses, starts_with_no, starts_with_yes
+from app.sorting import as_waiting
+from app.topics import AttendanceShape
+
+# A shorter word in the name of a thing, such as an M in "8 mm", is in too many sentences.
+A_NAME = 4
+MOST_NAMED = 4
+# What is asked if the thing shall stay after all.
+DETAIL = {"overtime": "bad_overtime", "advance": "ask_amount", "leave": "ask_leave_start"}
+
+
+def tells_a_number(words: str) -> bool:
+    return any(overtime.is_number(word) for word in plain(words).split()) or bool(numbers(words))
+
+
+class TakingOut:
+    """The part of a conversation that takes one thing out by its name."""
+
+    def names_of(self, note: dict) -> list[str]:
+        """What a thing that was asked for is called, in any language or in the words of the worker."""
+        from app.missing import THINGS as GOODS
+
+        read, item = note.get("read") or {}, note["fields"].get("item", "")
+        said = " ".join(plain_words(f"{read.get('name_said', '')} {item}"))
+        gear = [word for name, words in GEAR.items() if name in item.lower() for word in words]
+        goods = [f" {spelled(start.rstrip('='))}" for start in GOODS.get(item, ())]
+        return [*(f" {word}" for word in plain(said).split() if len(word) >= A_NAME), *gear, *goods]
+
+    def names(self) -> dict[str, list[str]]:
+        """Beside a day with overtime, "those two extra hours" are the overtime."""
+        things = {note["id"]: self.names_of(note) for note in self.call.noted if note["topic"] in ("tools", "material")}
+        attendance = self.day_noted()
+        hours = EXTRA_HOURS if attendance and attendance["fields"]["overtime_minutes"] else []
+        return THINGS | things | {"overtime": [*THINGS["overtime"], *hours]}
+
+    def names_the_overtime(self) -> bool:
+        named = things_in(plain(self.turn.said), self.names())
+        return "overtime" in named and "attendance" not in named
+
+    def what_goes(self) -> tuple[list[dict], list[dict], bool]:
+        """The notes that go and those that shall stay, by their names, and whether the overtime goes."""
+        if takes_out_everything(self.turn.said) and not self.has_wishes():
+            # A danger that was told stays with the manager.
+            return [note for note in self.call.noted if note["topic"] != "safety"], [], False
+        gone, stays = what_goes(self.turn.said, self.names())
+        attendance, last = self.day_noted(), overtime.last_told(self.turn.said)
+        no_more = last == overtime.NO_MORE or ("overtime" in gone and not last)
+        go, stay = ([note for note in self.call.noted if {note["id"], note["topic"]} & things] for things in (gone, stays))
+        if "overtime" in stays and attendance and not (no_more or last or attendance in go):
+            stay.append(attendance)
+        return go, stay, no_more and bool(attendance) and attendance not in go
+
+    def is_about_something_else(self) -> bool:
+        return takes_out_something_else(self.turn.said, self.names())
+
+    def day_noted(self) -> dict | None:
+        return next((note for note in reversed(self.call.noted) if note["topic"] == "attendance"), None)
+
+    def put_right(self, answers: dict) -> str | None:
+        """What plain code is sure about. Nothing, if the words name nothing that is noted."""
+        if not self.call.noted or self.turn.alerted or self.call.danger:
+            return None
+        gone, stays, no_more = self.what_goes()
+        if not (gone or stays or no_more) or (not (gone or no_more) and tells_a_number(self.turn.said)):
+            return None
+        self.call.state, self.call.draft, self.call.misses = "listening", None, 0
+        noted = [note["topic"] for note in self.call.noted]
+        others = self.told_beside(answers, noted)
+        # A day that is taken out is no day off, and "I went home at six" is why there was no overtime.
+        named = things_in(plain(self.turn.said))
+        others = [topic for topic in others if topic not in ("leave", "times") or topic in named]
+        self.told_again = True
+        self.take_out(gone)
+        if no_more or not gone:
+            chosen = self.day_noted() if no_more else stays[-1]
+            self.no_more = no_more
+            if no_more and self.change(chosen, tells_more=True):
+                self.clear()
+            # What is noted now is said, also if it stays as it was.
+            self.changed = self.changed or (stays if not no_more else [self.day_noted() or chosen])
+        for note in self.changed_beside(gone):
+            self.change(note, tells_more=True)
+        if others:
+            self.take_new_things(others, answers, (*noted, "cancel"))
+        return self.go_through()
+
+    def changed_beside(self, gone: list[dict]) -> list[dict]:
+        """"No helmets, and twenty bags of cement, not ten": the goods that stay, named with a number of their own."""
+        names = {note["id"]: self.names_of(note) for note in self.call.noted if note["topic"] in ("tools", "material") and note not in gone}
+        told = [text for text in parts_of(self.turn.said) if tells_a_number(text) and not takes_out(text)]
+        return [note for note in self.call.noted if note["id"] in names and any(has(text, names[note["id"]]) for text in told)][:1]
+
+    def put_right_beside(self, draft: dict, answers: dict, tries: int) -> str | None:
+        """The same while a question about something else is open. That question comes again after it."""
+        is_noted, waiting = is_about_a_note(self.call), self.call.waiting
+        if not is_noted:
+            self.call.waiting = [*waiting, as_waiting(draft, tries)]
+        text = self.put_right(answers)
+        if text is None:
+            self.call.waiting = waiting
+        return text
+
+    def without_the_overtime(self, parts: list) -> list:
+        """"Two hours of overtime, no, no overtime" is one day of work, and nothing to cancel or to tell the manager."""
+        if overtime.last_told(self.turn.said) != overtime.NO_MORE or not (self.day_noted() or any(part.topic == "attendance" for part in parts)):
+            return parts
+        return [
+            part for part in parts
+            if part.topic in ("attendance", "safety") or overtime.last_told(part.words) != overtime.NO_MORE or things_in(plain(part.words)) != {"overtime"}
+        ]
+
+    # Only that something is wrong
+
+    def things_noted(self) -> list[str]:
+        """Short names of what could be wrong. Nothing, if there is no short name for one of them."""
+        names = []
+        for note in self.call.noted:
+            if note["topic"] == "attendance":
+                names += [self.say("the_day"), self.say("the_overtime")]
+            elif note["topic"] in ("advance", "leave"):
+                names.append(self.say(f"the_{note['topic']}"))
+            else:
+                return []
+        return list(dict.fromkeys(names))
+
+    def ask_what_to_change(self) -> str:
+        """The first time with the things to choose from."""
+        things = self.things_noted()
+        asked = self.once("which_to_change", things=self.say("or").join(things)) if 1 < len(things) <= MOST_NAMED else ""
+        return asked or self.once("what_to_change")
+
+    def hear_what_is_wrong(self) -> str:
+        """"The overtime", and nothing told about it. The line offers to take it out."""
+        thing = only_names(self.turn.said) if self.asks_what_is_wrong else ""
+        topic = "attendance" if thing == "overtime" else thing
+        note = next((note for note in reversed(self.call.noted) if note["topic"] == topic), None)
+        if note is None:
+            return ""
+        if thing == "attendance":
+            return self.ask_the_detail(note, "ask_part")
+        if thing == "overtime" and not note["fields"]["overtime_minutes"]:
+            return self.ask_the_detail(note, "bad_overtime")
+        return self.offer_to_take_out(thing, note)
+
+    def ask_the_detail(self, note: dict, key: str) -> str:
+        question = self.question(key)
+        self.call.draft = {key: note[key] for key in ("id", "of", "topic", "said", "danger", "about")} | {
+            "fields": {}, "source": note.get("source", self.source), "read_back": question,
+        }
+        self.call.state = "clarifying"
+        return question
+
+    def offer_to_take_out(self, thing: str, note: dict) -> str:
+        """The question that a yes or a no can answer, when the detail itself was not understood."""
+        question = self.once("take_out_it", thing=self.say(f"the_{thing}"))
+        if not question:
+            return self.ask_the_detail(note, DETAIL[thing])
+        self.call.draft = {key: value for key, value in note.items() if key not in ("fields", "shown")} | {"offers": thing, "fields": {}, "read_back": question}
+        self.call.state = "clarifying"
+        return question
+
+    def hear_if_taken_out(self) -> str:
+        """The answer to "shall I take it out?". Nothing, if it is neither a yes nor a no: then it is heard like any other detail."""
+        said, draft = self.turn.said, self.call.draft
+        thing = draft["offers"]
+        self.call.draft = {key: value for key, value in draft.items() if key != "offers"}
+        noted = next((note for note in self.call.noted if note["id"] == draft["id"]), None)
+        only_a_no = (plain_no(said) and not refuses(said)) or (starts_with_no(said) and len(said.split()) == 1)
+        there_was_none = overtime.says_none(said) and not only_a_no
+        no_more = thing == "overtime" and (overtime.last_told(said) == overtime.NO_MORE or there_was_none)
+        if plain_yes(said) or starts_with_yes(said) or refuses(said) or no_more:
+            self.told_again = True
+            if thing != "overtime":
+                self.clear()
+                self.take_out([noted] if noted else [])
+                return self.go_through()
+            self.take_out_overtime_of(draft, noted)
+            return self.go_through() if self.call.state == "listening" else self.call.draft["read_back"]
+        return self.ask_the_detail(draft, DETAIL[thing]) if only_a_no else ""
+
+    def take_out_overtime_of(self, draft: dict, noted: dict | None) -> None:
+        """The day of work stays, also if it was not noted yet because only its hours were open."""
+        self.no_more = True
+        read = {key: value for key, value in (draft.get("read") or {}).items() if key in AttendanceShape.model_fields}
+        told = {"day": "today", "part": "not_said"} | read | {"overtime_said": True, "overtime_hours": 0, "overtime_minutes": 0, "overtime_later": False}
+        asked = self.fill_shape("attendance", AttendanceShape(**told), draft["said"], draft["id"], draft["danger"], draft["about"])
+        if asked:
+            self.call.draft = self.call.draft | {"read_back": asked}
+        elif noted:
+            self.changed, self.new = [*self.changed, *(note for note in self.new if note not in self.changed)], []

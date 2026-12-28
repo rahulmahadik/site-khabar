@@ -43,7 +43,7 @@ def test_no_saves_nothing(call, db):
     phone = call()
     phone.speak("आधा दिन", HALF, topic="attendance")
     phone.that_is_all()
-    assert "क्या बदलना है" in phone.no()
+    assert "क्या बदलूँ, दिन या ओवरटाइम?" in phone.no()
     assert rows(db, Attendance) == []
 
 

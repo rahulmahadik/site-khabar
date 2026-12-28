@@ -25,6 +25,7 @@ from app.sarvam import Heard, Sarvam, SarvamUnavailable, in_time
 from app.site_words import language_in, plain_no, plain_yes
 from app.sorting import BESIDE_A_DAY, WENT_WRONG, Sorting, topic_questions
 from app.spoken_numbers import digit_runs
+from app.taking_out import TakingOut
 from app.topics import PAY
 from app.who_is_talking import WhoIsTalking, without_digits
 
@@ -167,7 +168,7 @@ def keep_only_the_danger(session: Session, call: Call, turn: Turn, said: str, no
     return turn
 
 
-class Conversation(Sorting, WhoIsTalking, Filling, DayReports, OwnQuestions, Earlier, Notes, DangerTalk, FromOutside):
+class Conversation(Sorting, TakingOut, WhoIsTalking, Filling, DayReports, OwnQuestions, Earlier, Notes, DangerTalk, FromOutside):
     """One turn. Each class it is made of holds one part of the talk."""
 
     def __init__(
