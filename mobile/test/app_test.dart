@@ -204,6 +204,32 @@ void main() {
     expect(sent.last.headers, containsPair('Cookie', 'site_khabar_visitor=copy1'));
   });
 
+  testWidgets('I am a worker opens the demo worker of the chosen language without a code', (tester) async {
+    final sent = <String>[];
+    final client = MockClient((request) async {
+      sent.add('${request.method} ${request.url.path} ${request.body}');
+      if (request.url.path == '/api/about') {
+        return json({
+          'demo': true,
+          'workers': [
+            {'id': 1, 'name': 'Asha', 'language': 'hi-IN', 'language_name': 'Hindi'},
+            {'id': 4, 'name': 'Bina', 'language': 'bn-IN', 'language_name': 'Bengali'},
+          ],
+        });
+      }
+      return json({'token': 'k'});
+    });
+    language = 'bn-IN';
+    await open(tester, FirstScreen(server: 'https://a.example', client: client));
+    await tester.tap(find.text(t('i_am_worker')));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(find.byType(WorkerHome), findsOneWidget);
+    expect(sent[1], allOf(startsWith('POST /api/worker-session'), contains('"worker_id":4')));
+    language = 'en-IN';
+  });
+
   test('a real site is not taken for the demo', () async {
     Api answering(http.Response answer) => Api('https://a.example', client: MockClient((_) async => answer));
     expect(await demoWorkers(answering(json({'demo': false, 'workers': <Object>[]}))), isNull);

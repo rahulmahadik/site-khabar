@@ -158,6 +158,19 @@ Future<List<Map<String, dynamic>>?> demoWorkers(Api api) async {
   }
 }
 
+/// The first page of the chosen worker of the demo, or of its manager if nobody is chosen.
+Future<Widget> demoHome(String server, Map<String, dynamic>? worker, {http.Client? client}) async {
+  final api = Api(server, client: client);
+  if (worker == null) {
+    await api.openDemo();
+    return ManagerHome(api: api);
+  }
+  final added = await api.post('/api/worker-session', {'worker_id': worker['id'], 'phone': phoneName});
+  api.token = added['token'] as String;
+  language = worker['language'] as String;
+  return WorkerHome(api: api, name: worker['name'] as String);
+}
+
 /// In the demo nobody signs in. One chooses who to be, and nothing of it is kept on the phone.
 class DemoScreen extends StatefulWidget {
   const DemoScreen({super.key, required this.server, required this.workers, this.client});
@@ -179,18 +192,8 @@ class _DemoScreenState extends State<DemoScreen> {
       busy = true;
       problem = '';
     });
-    final api = Api(widget.server, client: widget.client);
     try {
-      final Widget home;
-      if (worker == null) {
-        await api.openDemo();
-        home = ManagerHome(api: api);
-      } else {
-        final added = await api.post('/api/worker-session', {'worker_id': worker['id'], 'phone': phoneName});
-        api.token = added['token'] as String;
-        language = worker['language'] as String;
-        home = WorkerHome(api: api, name: worker['name'] as String);
-      }
+      final home = await demoHome(widget.server, worker, client: widget.client);
       if (mounted) Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => home), (_) => false);
       return;
     } on Refused catch (refused) {

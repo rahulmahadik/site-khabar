@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -11,15 +12,47 @@ import 'words.dart';
 import 'worker.dart';
 
 class FirstScreen extends StatefulWidget {
-  const FirstScreen({super.key, this.message = ''});
-  final String message;
+  const FirstScreen({super.key, this.message = '', this.server = setServer, this.client});
+  final String message, server;
+  final http.Client? client;
 
   @override
   State<FirstScreen> createState() => _FirstScreenState();
 }
 
 class _FirstScreenState extends State<FirstScreen> {
+  late String problem = widget.message;
+  bool busy = false;
+
   void open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+
+  /// The app that comes with the address of the demo opens a demo worker at once, one who speaks the chosen language if there is one.
+  /// Every other app reads the code of the manager.
+  Future<void> beWorker() async {
+    if (busy) return;
+    if (widget.server.isEmpty) return open(const ScanScreen());
+    setState(() {
+      busy = true;
+      problem = '';
+    });
+    try {
+      final workers = await demoWorkers(Api(widget.server, client: widget.client));
+      if (!mounted) return;
+      if (workers == null || workers.isEmpty) {
+        setState(() => busy = false);
+        return open(const ScanScreen());
+      }
+      final worker = workers.firstWhere((one) => one['language'] == language, orElse: () => workers.first);
+      final home = await demoHome(widget.server, worker, client: widget.client);
+      if (mounted) Navigator.pushAndRemoveUntil(context, MaterialPageRoute(builder: (_) => home), (_) => false);
+      return;
+    } on Refused catch (refused) {
+      problem = refused.reason;
+    } on NotReached {
+      problem = t('not_reached');
+    }
+    if (mounted) setState(() => busy = false);
+  }
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion(
@@ -50,13 +83,13 @@ class _FirstScreenState extends State<FirstScreen> {
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            if (widget.message.isNotEmpty) Message(widget.message),
+                            if (problem.isNotEmpty) Message(problem),
                             IntrinsicHeight(
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   Expanded(
-                                    child: _Who(label: t('i_am_worker'), color: amber, face: 1, back: brick, onTap: () => open(const ScanScreen())),
+                                    child: _Who(label: t('i_am_worker'), color: amber, face: 1, back: brick, onTap: beWorker),
                                   ),
                                   const SizedBox(width: 12),
                                   Expanded(
@@ -65,6 +98,12 @@ class _FirstScreenState extends State<FirstScreen> {
                                 ],
                               ),
                             ),
+                            if (busy) const Padding(padding: EdgeInsets.only(top: 12), child: Center(child: CircularProgressIndicator())),
+                            if (widget.server.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(top: 12),
+                                child: Center(child: RoundButton(icon: Icons.qr_code_scanner_rounded, label: t('scan'), onTap: () => open(const ScanScreen()))),
+                              ),
                             const SizedBox(height: 16),
                             Wrap(
                               spacing: 8,
