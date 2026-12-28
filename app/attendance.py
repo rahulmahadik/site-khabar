@@ -178,7 +178,7 @@ def mark(
         if row is None or (row.half_days, row.overtime_minutes) != worked:
             row = row or Attendance(worker_id=worker_id, day=day, half_days=half_days)
             row.half_days, row.overtime_minutes = worked
-            row.earned_paise = rules.day_pay(worker, *worked)
+            row.sqlmodel_update(rules.priced(worker, *worked))
         row.source, row.call_id, row.reported_by, row.updated_at = "console", None, None, now
         row.edited_by = who
         session.add(row)

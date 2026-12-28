@@ -396,6 +396,11 @@ rest = "rest remaining baki baaki bacha bache बचे बचा बाकी �
 starts = "rupee rupaye rupaiya rs price rate cost रुपय रुपए रु दाम भाव रेट किंमत টাকা দাম দর ଟଙ୍କା ଦାମ ରେଟ ரூபா விலை రూపాయ ధర రేటు ರೂಪಾಯ ಬೆಲೆ ದರ ਰੁਪ ਭਾਅ ਰੇਟ ਕੀਮਤ રૂપિય ભાવ કિંમત രൂപ വില"
 credit = "credit udhar udhaar उधार ধার ଉଧାର கடன் అప్పు ఉద్దెర ಸಾಲ ಉದ್ರಿ ਉਧਾਰ ઉધાર കടം"
 
+# The delivery and what it costs, such as "no delivery charge". A word counts from its beginning.
+[truck]
+starts = "deliver transport freight truck gaadi gadi bhada charge cost kharcha पहुँचा पहुंचा डिलीवरी डिलिवरी ट्रांसपोर्ट ट्रक गाड़ी भाड़ा किराया ख़र्च चार्ज पोहोचव पोचव गाडी भाडे भाडं পৌঁছ ডেলিভারি গাড়ি ভাড়া খরচ চার্জ ପହଞ୍ଚା ଡେଲିଭରି ଗାଡ଼ି ଭଡ଼ା ଖର୍ଚ୍ଚ ଚାର୍ଜ கொண்டு டெலிவரி வண்டி வாடகை கட்டண செலவு சார்ஜ் తీసుకురా డెలివరీ బండి ఖర్చు ఛార్జ్ చార్జ్ ತಲುಪಿಸ ಡೆಲಿವರಿ ಗಾಡಿ ಬಾಡಿಗೆ ಖರ್ಚು ಚಾರ್ಜ್ ਪਹੁੰਚਾ ਡਿਲੀਵਰੀ ਡਿਲਿਵਰੀ ਗੱਡੀ ਭਾੜਾ ਖ਼ਰਚ ਚਾਰਜ પહોંચાડ ડિલિવરી ગાડી ભાડું ખર્ચ ચાર્જ എത്തിക്ക ഡെലിവറി വണ്ടി വാടക ചെലവ ചാർജ"
+beside = "the is was are there for any extra separate at all we it its a of be will do dont don't का की के को कोई है हैं अलग से भी कुछ था थी आहे काही वेगळा वेगळे कोणताही আলাদা কোনো কোন ଅଲଗା କୌଣସି வர தனி எந்த எதுவும் వేరే ఏమీ ಬೇರೆ ಯಾವುದೇ ਦਾ ਦੀ ਕੋਈ ਹੈ ਵੱਖਰਾ કોઈ છે અલગ വേറെ ഒരു"
+
 # A tax beside the price. A word counts from its beginning, one in English letters as a whole.
 [tax]
 names = "gst tax taxes जीएसटी জিএসটি ଜିଏସଟି ஜிஎஸ்டி జీఎస్టీ జిఎస్టి ಜಿಎಸ್ಟಿ ಜಿಎಸ್‌ಟಿ ਜੀਐਸਟੀ જીએસટી ജിഎസ്ടി टैक्स टॅक्स ট্যাক্স ଟ୍ୟାକ୍ସ வரி టాక్స్ ట్యాక్స్ ತೆರಿಗೆ ಟ್ಯಾಕ್ಸ್ ਟੈਕਸ ટેક્સ ടാക്സ് നികുതി"

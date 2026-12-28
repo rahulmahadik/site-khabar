@@ -319,7 +319,12 @@ def test_no_charge_for_the_delivery_does_not_say_that_nothing_is_there(demo, pla
     assert play("हाँ", call_id=order.id).status == "ordered"
 
 
-@pytest.mark.parametrize("said", ["सीमेंट ख़त्म हो गया, पहुँचाने का ख़र्च नहीं था", "Out of stock now, delivery was free", "माल नहीं है, पहुँचाने का ख़र्च भी नहीं"])
+@pytest.mark.parametrize("said", [
+    "सीमेंट ख़त्म हो गया, पहुँचाने का ख़र्च नहीं था", "Out of stock now, delivery was free", "माल नहीं है, पहुँचाने का ख़र्च भी नहीं",
+    "We have none left, delivery was free", "We have none, no delivery charge", "I can't give it now, delivery was free",
+    "It is not available now, delivery was free", "नहीं, अब मेरे पास नहीं है, गाड़ी फ्री थी", "अभी नहीं है, गाड़ी फ्री है", "नहीं है, गाड़ी फ्री है",
+    "आता शिल्लक नाही, गाडी फ्री होती", "இப்போது இல்லை, டெலிவரி இலவசம்",
+])
 def test_none_left_beside_a_free_delivery_stays_a_no(play, said):
     play("है, 385 रुपये बोरी, कल, गाड़ी फ्री", **FULL_ANSWER, charge="free")
     assert play(said, has_it="no", right="no", charge="free").status == "no_stock"

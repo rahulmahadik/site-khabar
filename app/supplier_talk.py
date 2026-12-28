@@ -251,9 +251,9 @@ def without_a_guess(call: SupplierCall, shape: SupplierShape | None, said: str, 
     first = call.kind == "ask" and call.step != RIGHT
     # "Pay first, then I send the material" names the goods too. A second question there costs nothing.
     ended = has_run_out(said, call.what) or names_an_end(without_credit(said)) or (not first and may_have_run_out(said, call.what))
-    # Neither does "no delivery charge", once they have said that they have it. The "no" there belongs to the truck.
-    only_the_truck = shape.charge == "free" and call.step != STOCK and not may_have_run_out(said, call.what)
-    if shape.has_it == "no" and (only_the_truck or (shape.condition != "none" and not ended)):
+    # Neither does "no delivery charge", once they have said that they have it.
+    free_truck = shape.charge == "free" and call.step != STOCK and tells_only_of_the_truck(said)
+    if shape.has_it == "no" and (free_truck or (shape.condition != "none" and not ended)):
         left = {"has_it": "not_said"} | ({"right": "not_said"} if shape.right == "yes" else {})
     if first:
         counts = [one for at, word in enumerate(words) if not any(after.startswith(FEW["other"]) for after in words[at + 1 : at + 2]) for one in numbers(word)]
@@ -271,6 +271,21 @@ def without_credit(said: str) -> str:
     """"No credit" ends in some languages like "no stock"."""
     words = plain_words(said)
     return " ".join(word for at, word in enumerate(words) if not (word in TAX_WORDS["not"] and at and words[at - 1].startswith(CREDIT)))
+
+
+def tells_only_of_the_truck(said: str) -> bool:
+    """Every part of it is about the delivery and what it costs, or is a "no" alone. One other word, such as "now" in "not
+    now, delivery was free", and the no may be about the goods."""
+    from app.report_lines import as_starts, letters
+
+    truck, no = as_starts(WORDS["truck"]["starts"]), as_starts(" ".join(TAX_WORDS["not"]))
+    beside = {*no, *as_starts(WORDS["truck"]["beside"])}
+    parts = [words for part in re.split(r"[,;:।.!?\n]+", letters(said)) if (words := plain_words(part))]
+    about = [any(word.startswith(truck) for word in words) for words in parts]
+    return any(about) and all(
+        all(word.startswith(truck) or word in beside for word in words) if here else len(words) == 1 and words[0] in no
+        for here, words in zip(about, parts, strict=True)
+    )
 
 
 def without_a_percent(said: str) -> str:

@@ -232,6 +232,15 @@ def test_priced_overtime_stays(client, db, rate):
     assert earned(db, asha.id) == [10_000]
 
 
+def test_first_daily_wage_counts_also_after_a_new_overtime_rate(client, db):
+    client.post("/workers", data=NEW | {"daily_wage": "0", "overtime_hour": "100"})
+    asha = find(db, "Asha")
+    client.post(f"/attendance/{asha.id}", data={"half_days": "2", "overtime_minutes": "60"})
+    for wage, rate, paise in (("0", "120", 10_000), ("700", "120", 80_000), ("900", "150", 80_000), ("0", "150", 80_000), ("800", "150", 80_000)):
+        client.post(f"/workers/{asha.id}", data=NEW | {"phone": "", "daily_wage": wage, "overtime_hour": rate})
+        assert earned(db, asha.id) == [paise], (wage, rate)
+
+
 def test_overtime_part_stays_when_first_wage_comes_with_a_new_rate(client, db):
     client.post("/workers", data=NEW | {"daily_wage": "0", "overtime_hour": "100"})
     asha = find(db, "Asha")

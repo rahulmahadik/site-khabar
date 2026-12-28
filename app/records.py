@@ -96,7 +96,7 @@ def save_attendance(
     values = {
         "half_days": fields["half_days"],
         "overtime_minutes": fields["overtime_minutes"],
-        "earned_paise": rules.day_pay(worker, fields["half_days"], fields["overtime_minutes"]),
+        **rules.priced(worker, fields["half_days"], fields["overtime_minutes"]),
         "source": origin.source,
         "call_id": origin.call_id,
         "reported_by": origin.reporter_id,
@@ -107,7 +107,7 @@ def save_attendance(
     old = rules.find_attendance(session, worker.id, day)
     before, after = describe(old) if old else "", describe(Attendance(**values))
     if before == after:
-        values["earned_paise"] = old.earned_paise
+        values |= {"earned_paise": old.earned_paise, "only_overtime": old.only_overtime}
     session.exec(
         insert(Attendance)
         .values(worker_id=worker.id, day=day, **values)
