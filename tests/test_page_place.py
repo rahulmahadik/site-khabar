@@ -384,9 +384,12 @@ def test_without_storage_nothing_breaks(phone):
 
 def test_the_end_of_a_long_part_stays_when_the_language_changes(phone):
     phone.goto("/")
+    phone.evaluate("scrollTo(0, 300)")
+    phone.evaluate(LETTERS)
     phone.evaluate("scrollTo(0, document.querySelectorAll('main > section')[7].getBoundingClientRect().top + scrollY - innerHeight * 0.4 - 30)")
     phone.evaluate("document.querySelector(\"form[action='/language'] button\").click()")
     expect(phone.locator("header form button")).to_have_text("Read in English")
-    phone.wait_for_timeout(500)
+    phone.wait_for_load_state()
+    phone.evaluate(LETTERS)
     gap = phone.evaluate("document.querySelectorAll('main > section')[7].getBoundingClientRect().top - innerHeight * 0.4")
     assert -5 <= gap <= 70
