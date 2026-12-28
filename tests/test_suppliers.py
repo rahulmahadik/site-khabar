@@ -506,6 +506,81 @@ def test_a_real_no_beside_a_tax_stays_a_no(demo, play, db, said):
     assert play(said, call_id=order, has_it="no", right="no").status == "changed"
 
 
+@pytest.mark.parametrize(("said", "heard"), [
+    ("उधार नहीं देते, पैसा पहले", {"has_it": "no", "condition": "advance"}), ("Cash only, no credit", {"has_it": "no", "condition": "other"}),
+])
+def test_money_first_does_not_say_that_nothing_is_there(demo, play, db, said, heard):
+    call = play(said, **heard)
+    assert (call.step, "stock" in call.heard, call.heard["condition"]["said"]) == ("stock", False, said) and call.talk[-1]["text"].endswith("क्या यह आपके पास है?")
+    play("है, पूरे का 20000, कल, गाड़ी फ्री", **FULL)
+    assert play(said, **heard).status == "calling" and play("हाँ", right="yes").confirmed
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1].id
+    play(call_id=order, act="pick_up")
+    assert play(said, call_id=order, **heard).status == "calling" and play("हाँ", call_id=order).status == "ordered"
+
+
+@pytest.mark.parametrize("said", [
+    "पैसा पहले दो, फिर माल भेजूँगा", "उधार में माल नहीं देते, पैसा पहले", "आधी पैसे, मग माल", "கடன் இல்லை, முதல்ல பணம்", "No credit on cement, cash first",
+])
+def test_money_first_may_name_the_goods_and_is_asked_again(play, said):
+    call = play(said, has_it="no", condition="advance")
+    assert (call.status, call.step) == ("calling", "stock") and "stock" not in call.heard
+
+
+def test_half_the_money_is_no_half_of_the_material(play):
+    call = play("आधी पैसे द्या, मग माल देतो", has_it="some", condition="advance")
+    assert call.step == "stock" and "stock" not in call.heard
+
+
+def test_none_left_or_only_a_few_still_counts_beside_the_money(play):
+    assert play("30 बोरी है, पर पैसा पहले", has_it="some", condition="advance").heard["stock"]["is"] == "some"
+    assert play("सीमेंट ख़त्म है, अगली बार पैसा पहले", has_it="no", condition="advance").status == "no_stock"
+
+
+@pytest.mark.parametrize("said", [
+    "माल नहीं है, वैसे भी कैश ओनली", "सिमेंट नाही आहे, आणि उधार देत नाही", "சிமெண்ட் இல்லை, கடன் கிடையாது", "Out of stock, and cash only anyway",
+])
+def test_a_real_no_beside_the_money_stays_a_no(play, said):
+    assert play(said, has_it="no", condition="other").status == "no_stock"
+
+
+def test_the_same_wish_again_and_again_ends_the_question(play):
+    steps = [play("पहले एडवांस भेजो", condition="advance").step for _ in range(3)]
+    assert steps == ["stock", "stock", "price"]
+
+
+def test_nothing_is_ordered_beside_a_no_that_may_be_for_the_money(demo, play, db):
+    _, order = order_after(demo, play, db, ("है, 385 रुपये बोरी, कल, गाड़ी 500", FULL_ANSWER | TRUCK), ("हाँ", {}))
+    assert play("Yes, no credit", call_id=order, right="yes", has_it="no", condition="other").status == "calling"
+
+
+@pytest.mark.parametrize(("said", "reads"), [
+    ("हाँ, कल भेज दूँगा, पर 9 का पड़ेगा", {"right": "yes", "price_rupees": 9, "price_for": "one", "day": "tomorrow"}),
+    ("Okay, but I only have half of it now, and cash only", {"has_it": "some", "condition": "other"}),
+])
+def test_what_changes_in_the_order_call_orders_nothing(demo, play, db, said, reads):
+    _, order = order_after(demo, play, db, ("है, 385 रुपये बोरी, कल, गाड़ी 500", FULL_ANSWER | TRUCK), ("हाँ", {}))
+    assert play(said, call_id=order, **reads).status == "changed"
+
+
+def test_a_small_price_is_a_price(play):
+    assert play("है, 8 का एक, कल भेज दूँगा", has_it="yes", price_rupees=8, price_for="one", day="tomorrow").heard["price"]["paise"] == 800
+    assert play("आठच", price_rupees=8, price_for="one").heard["stock"]["is"] == "yes"
+
+
+def test_bags_for_two_days_are_no_price(play):
+    call = play("20 आज दे दूँगा, बाकी कल", has_it="some", price_rupees=20, price_for="one", day="today")
+    assert call.step == "price" and "price" not in call.heard and call.heard["stock"]["is"] == "some"
+    assert play("बीस आज, बाकी कल", has_it="yes", price_rupees=20, price_for="one").step == "price"
+    assert play("₹20, कल", price_rupees=20, price_for="one", day="tomorrow").heard["price"]["paise"] == 2000
+
+
+def test_two_lots_that_make_up_the_whole_are_no_price(play):
+    call = play("20 आज, 30 कल", has_it="yes", price_rupees=20, price_for="one", day="today")
+    assert (call.step, "price" in call.heard) == ("price", False)
+
+
 def test_a_tax_and_an_advance_both_stay(play):
     play("है, 385 रुपये बोरी, कल, गाड़ी 500, जीएसटी अलग", **FULL_ANSWER, **TRUCK)
     call = play("हाँ, पर पहले एडवांस", right="yes", condition="advance")
@@ -540,6 +615,7 @@ def test_who_has_only_a_part_never_gets_the_whole_order(demo, need, play, db):
 @pytest.mark.parametrize(("said", "few"), [
     ("मेरे पास सिर्फ़ 30 बोरी है", True), ("I have only 30", True), ("30 bags only", True), ("फक्त 30 गोणी आहेत", True), ("30 மூட்டை மட்டும்", True), ("केवल तीस बोरी", True),
     ("गाड़ी का सिर्फ़ 30 रुपये", False), ("only 2 days", False), ("50 bags only", False), ("बस हो गया", False), ("30 बोरी कल, बाकी परसों", False),
+    ("वीसच पोती आहेत", True), ("पाचच आहेत", True), ("पाच पोती", False), ("वीसच रुपये", False), ("दोनच गाड्या लागतील", False), ("तीनच वाजता येईल", False), ("முப்பது மூட்டை தான் இருக்கு", True),
 ])
 def test_only_a_few_is_heard_without_a_model(said, few):
     assert supplier_talk.only_a_few(said, 50) == few

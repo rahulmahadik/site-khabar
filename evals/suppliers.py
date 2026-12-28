@@ -21,7 +21,7 @@ WAIT, TRIES = 8, 4
 
 def reading(shape, said: str, step: str) -> dict:
     """Only what the call would take from it, with every question before this one answered."""
-    found, got = understood(shape, said, TODAY, step, dict.fromkeys(STEPS[: STEPS.index(step)] if step in STEPS else STEPS)), {}
+    found, got = understood(shape, said, TODAY, step, {one: {"said": ""} for one in (STEPS[: STEPS.index(step)] if step in STEPS else STEPS)}), {}
     if STOCK in found:
         got["stock"] = found[STOCK]["is"]
     if PRICE in found:

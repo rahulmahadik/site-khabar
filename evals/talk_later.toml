@@ -1,0 +1,419 @@
+# Written on 28 December 2026 with the right answer set down, before anything was asked. Nothing was changed after them.
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "मैंने पैसे माँगे थे सोमवार को, मैनेजर ने हाँ की या ना"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "आज सात बजे ही आ गया था, निकलते निकलते साढ़े छह हो गए"
+want = ["note"]
+topics = ["times"]
+came = "07:00"
+left = "18:30"
+kind = "times"
+english = "When I came and when I left."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "कल पाँच लोग हैं, लेने के लिए टेम्पो भिजवा दीजिए"
+want = ["manager"]
+topics = []
+kind = "vehicle"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "hi-IN"
+after = "start"
+said = "हेलमेट की पट्टी टूट गई है, दूसरा दे दो"
+want = ["note"]
+topics = ["tools"]
+kind = "gear"
+english = "My gear is broken or torn, I need another one."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "मी सुट्टी मागितली होती, त्याचं काय झालं"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "आज आठला आलो आणि संध्याकाळी साडेसहाला गेलो"
+want = ["note"]
+topics = ["times"]
+came = "08:00"
+left = "18:30"
+kind = "times"
+english = "When I came and when I left."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "उद्या आम्हाला आणायला टेम्पो पाठवा ना"
+want = ["manager"]
+topics = []
+kind = "vehicle"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "mr-IN"
+after = "start"
+said = "माझे बूट फाटलेत, दुसरे द्या"
+want = ["note"]
+topics = ["tools"]
+kind = "gear"
+english = "My gear is broken or torn, I need another one."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "অ্যাডভান্স চেয়েছিলাম, ম্যানেজার হ্যাঁ বলেছেন নাকি না"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "আজ আটটায় ঢুকেছি, সন্ধ্যা সাতটায় বেরোলাম"
+want = ["note"]
+topics = ["times"]
+came = "08:00"
+left = "19:00"
+kind = "times"
+english = "When I came and when I left."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "কাল আমাদের আনতে একটা টেম্পো পাঠিয়ে দেবেন"
+want = ["manager"]
+topics = []
+kind = "vehicle"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "bn-IN"
+after = "start"
+said = "আমার দস্তানা ছিঁড়ে গেছে, নতুন লাগবে"
+want = ["note"]
+topics = ["tools"]
+kind = "gear"
+english = "My gear is broken or torn, I need another one."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ମୁଁ ଛୁଟି ମାଗିଥିଲି, ମ୍ୟାନେଜର ହଁ କଲେ କି ନା"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ଆଜି ସାତଟାରେ ଆସିଥିଲି, ସନ୍ଧ୍ୟା ସାତଟାରେ ବାହାରିଲି"
+want = ["note"]
+topics = ["times"]
+came = "07:00"
+left = "19:00"
+kind = "times"
+english = "When I came and when I left."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "କାଲି ସକାଳେ ଆମକୁ ଆଣିବାକୁ ଗାଡ଼ି ଦରକାର"
+want = ["manager"]
+topics = []
+kind = "vehicle"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "od-IN"
+after = "start"
+said = "ମୋ ହେଲମେଟ ଭାଙ୍ଗିଗଲା, ଆଉ ଗୋଟିଏ ଦିଅନ୍ତୁ"
+want = ["note"]
+topics = ["tools"]
+kind = "gear"
+english = "My gear is broken or torn, I need another one."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "லீவ் கேட்டிருந்தேனே, மேனேஜர் சரின்னு சொன்னாரா"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "இன்னைக்கு ஏழு மணிக்கு வந்தேன், சாயங்காலம் ஆறரைக்கு கிளம்பினேன்"
+want = ["note"]
+topics = ["times"]
+came = "07:00"
+left = "18:30"
+kind = "times"
+english = "When I came and when I left."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "நாளைக்கு காலையில எங்களை அழைச்சிட்டு வர வேன் அனுப்புங்க"
+want = ["manager"]
+topics = []
+kind = "vehicle"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "ta-IN"
+after = "start"
+said = "என் ஷூ பிஞ்சு போச்சு, வேற ஒண்ணு குடுங்க"
+want = ["note"]
+topics = ["tools"]
+kind = "gear"
+english = "My gear is broken or torn, I need another one."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "అడ్వాన్స్ అడిగాను కదా, మేనేజర్ ఒప్పుకున్నారా"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "ఈ రోజు ఎనిమిదికి వచ్చాను, సాయంత్రం ఏడింటికి వెళ్ళాను"
+want = ["note"]
+topics = ["times"]
+came = "08:00"
+left = "19:00"
+kind = "times"
+english = "When I came and when I left."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "రేపు మమ్మల్ని తీసుకురావడానికి ఆటో పంపించండి"
+want = ["manager"]
+topics = []
+kind = "vehicle"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "te-IN"
+after = "start"
+said = "నా హెల్మెట్ పగిలిపోయింది, వేరేది ఇవ్వండి"
+want = ["note"]
+topics = ["tools"]
+kind = "gear"
+english = "My gear is broken or torn, I need another one."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ರಜೆ ಕೇಳಿದ್ದೆ, ಮ್ಯಾನೇಜರ್ ಹೂಂ ಅಂದ್ರಾ ಇಲ್ವಾ"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ಇವತ್ತು ಎಂಟಕ್ಕೆ ಬಂದೆ, ಸಂಜೆ ಆರೂವರೆಗೆ ಹೋದೆ"
+want = ["note"]
+topics = ["times"]
+came = "08:00"
+left = "18:30"
+kind = "times"
+english = "When I came and when I left."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ನಾಳೆ ನಮ್ಮನ್ನ ಕರ್ಕೊಂಡು ಬರೋಕೆ ಟೆಂಪೋ ಕಳಿಸಿ"
+want = ["manager"]
+topics = []
+kind = "vehicle"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "kn-IN"
+after = "start"
+said = "ನನ್ನ ಗ್ಲೌಸ್ ಹರಿದು ಹೋಗಿದೆ, ಬೇರೆ ಕೊಡಿ"
+want = ["note"]
+topics = ["tools"]
+kind = "gear"
+english = "My gear is broken or torn, I need another one."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਮੈਂ ਐਡਵਾਂਸ ਮੰਗਿਆ ਸੀ, ਮੈਨੇਜਰ ਨੇ ਹਾਂ ਕੀਤੀ ਕਿ ਨਾਂਹ"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਅੱਜ ਸੱਤ ਵਜੇ ਆ ਗਿਆ ਸੀ, ਸ਼ਾਮ ਛੇ ਵਜੇ ਨਿਕਲਿਆ"
+want = ["note"]
+topics = ["times"]
+came = "07:00"
+left = "18:00"
+kind = "times"
+english = "When I came and when I left."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਕੱਲ੍ਹ ਸਵੇਰੇ ਸਾਨੂੰ ਲਿਆਉਣ ਲਈ ਟੈਂਪੂ ਚਾਹੀਦਾ"
+want = ["manager"]
+topics = []
+kind = "vehicle"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "pa-IN"
+after = "start"
+said = "ਮੇਰੇ ਬੂਟ ਟੁੱਟ ਗਏ, ਹੋਰ ਦੇ ਦਿਓ"
+want = ["note"]
+topics = ["tools"]
+kind = "gear"
+english = "My gear is broken or torn, I need another one."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "મેં રજા માંગી હતી, મેનેજરે હા પાડી કે ના"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "આજે સાત વાગે આવ્યો હતો, સાંજે સાત વાગે ગયો"
+want = ["note"]
+topics = ["times"]
+came = "07:00"
+left = "19:00"
+kind = "times"
+english = "When I came and when I left."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "કાલે અમને લાવવા માટે ટેમ્પો મોકલજો"
+want = ["manager"]
+topics = []
+kind = "vehicle"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "gu-IN"
+after = "start"
+said = "મારા મોજા ફાટી ગયા છે, બીજા આપો"
+want = ["note"]
+topics = ["tools"]
+kind = "gear"
+english = "My gear is broken or torn, I need another one."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "അഡ്വാൻസ് ചോദിച്ചിരുന്നു, മാനേജർ സമ്മതിച്ചോ"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "ഇന്ന് ഏഴിന് വന്നു, വൈകിട്ട് ആറരയ്ക്ക് പോയി"
+want = ["note"]
+topics = ["times"]
+came = "07:00"
+left = "18:30"
+kind = "times"
+english = "When I came and when I left."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "നാളെ രാവിലെ ഞങ്ങളെ കൂട്ടാൻ വണ്ടി അയക്കണം"
+want = ["manager"]
+topics = []
+kind = "vehicle"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "ml-IN"
+after = "start"
+said = "എന്റെ ഹെൽമെറ്റ് പൊട്ടി, വേറെ ഒന്ന് തരണം"
+want = ["note"]
+topics = ["tools"]
+kind = "gear"
+english = "My gear is broken or torn, I need another one."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "I asked for leave last week, did the manager say yes"
+want = ["records"]
+topics = []
+kind = "records"
+english = "Was what I asked for before approved?"
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "Got here at seven, left at quarter to six"
+want = ["note"]
+topics = ["times"]
+came = "07:00"
+left = "17:45"
+kind = "times"
+english = "When I came and when I left."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "Can someone send a van to pick us up tomorrow"
+want = ["manager"]
+topics = []
+kind = "vehicle"
+english = "A vehicle is needed to bring us tomorrow."
+
+[[case]]
+language = "en-IN"
+after = "start"
+said = "My boots are finished, I need another pair"
+want = ["note"]
+topics = ["tools"]
+kind = "gear"
+english = "My gear is broken or torn, I need another one."

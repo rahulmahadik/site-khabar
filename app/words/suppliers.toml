@@ -386,8 +386,15 @@ picks_up = false
 
 # "I have only 30", said of the goods. Not "only 30 rupees" and not "only two days".
 [few]
-only = "only just सिर्फ़ सिर्फ केवल बस फक्त শুধু মাত্র କେବଳ ମାତ୍ର மட்டும் మాత్రమే ಮಾತ್ರ ਸਿਰਫ਼ ਸਿਰਫ ਕੇਵਲ ફક્ત માત્ર മാത്രം sirf keval bas"
-other = "truck trucks trip trips gaadi gadi ट्रक गाड़ी गाड़ि ट्रिप चक्कर फेर बात फ़ोन फोन गाडी rupee rupees rs percent day days hour hours minute minutes km rupaye rupaiya din रुपय रुपए रु परसेंट प्रतिशत टक्के दिन दिवस घंट तास मिनट मिनिट बजे टका টাকা দিন ঘণ্টা ଟଙ୍କା ଦିନ ଘଣ୍ଟା ரூபா நாள் நாட்கள் மணி రూపాయ రోజు గంట ರೂಪಾಯ ದಿನ ಗಂಟೆ ਰੁਪ ਦਿਨ ਘੰਟ રૂપિય દિવસ કલાક രൂപ ദിവസ മണിക്കൂർ"
+only = "only just सिर्फ़ सिर्फ केवल बस फक्त শুধু মাত্র କେବଳ ମାତ୍ର மட்டும் தான் మాత్రమే ಮಾತ್ರ ਸਿਰਫ਼ ਸਿਰਫ ਕੇਵਲ ફક્ત માત્ર മാത്രം sirf keval bas"
+other = "truck trucks trip trips gaadi gadi ट्रक गाड़ी गाड़ि ट्रिप चक्कर फेर बात फ़ोन फोन गाडी rupee rupees rs percent day days hour hours minute minutes km गाड्य वाज किलोमीटर किमी rupaye rupaiya din रुपय रुपए रु परसेंट प्रतिशत टक्के दिन दिवस घंट तास मिनट मिनिट बजे टका টাকা দিন ঘণ্টা ଟଙ୍କା ଦିନ ଘଣ୍ଟା ரூபா நாள் நாட்கள் மணி రూపాయ రోజు గంట ರೂಪಾಯ ದಿನ ಗಂಟೆ ਰੁਪ ਦਿਨ ਘੰਟ રૂપિય દિવસ કલાક രൂപ ദിവസ മണിക്കൂർ"
+# "20 today, the rest tomorrow."
+rest = "rest remaining baki baaki bacha bache बचे बचा बाकी बाक़ी उरलेल বাকি ବାକି மீதி மிச்ச మిగతా మిగిలిన ಉಳಿದ ಬಾಕಿ ਬਾਕੀ બાકી ബാക്കി"
+
+# A sum of money, and no number of bags.
+[money]
+starts = "rupee rupaye rupaiya rs price rate cost रुपय रुपए रु दाम भाव रेट किंमत টাকা দাম দর ଟଙ୍କା ଦାମ ରେଟ ரூபா விலை రూపాయ ధర రేటు ರೂಪಾಯ ಬೆಲೆ ದರ ਰੁਪ ਭਾਅ ਰੇਟ ਕੀਮਤ રૂપિય ભાવ કિંમત രൂപ വില"
+credit = "credit udhar udhaar उधार ধার ଉଧାର கடன் అప్పు ఉద్దెర ಸಾಲ ಉದ್ರಿ ਉਧਾਰ ઉધાર കടം"
 
 # A tax beside the price. A word counts from its beginning, one in English letters as a whole.
 [tax]

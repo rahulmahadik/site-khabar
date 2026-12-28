@@ -59,12 +59,13 @@ People do not speak in clean sentences. They begin with okay, wish for something
 | Turns understood right | Open part | Closed part | New part |
 | --- | --- | --- | --- |
 | When first asked | | **66 of 73** | **51 of 66** |
-| Today | 140 of 146 | 70 of 73 | 61 of 66 |
+| Today | 140 of 146 | 70 of 73 | 62 of 66 |
 
 - **Only the counts of these turns were kept**, not the raw answers.
 - One right answer of the closed part was changed after the first try: a vehicle for tomorrow is a request to the manager. This counts only in the row Today.
 - **The first row counts for sentences the app does not know.** The rules were changed after the closed part and the new part were first asked.
 - **The new part is harder on purpose.** It has six turns for each language about things that are hard to sort: a vehicle for tomorrow, whether an advance was approved, and when someone came and left.
+- **On 28 December I wrote 44 new ones of the hard kinds**, four in each language: **38 of 44** were right when first asked. In the other six the agent asks once more, and nothing wrong is saved.
 
 ## Nothing a caller says is lost
 
