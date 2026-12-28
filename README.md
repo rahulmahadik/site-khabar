@@ -213,6 +213,6 @@ My own test in 10 languages, computer voices and typed words, 25 and 26 December
 [MIT](LICENSE). Type: [Anek](https://github.com/EkType/Anek). Icons: [Lucide](https://lucide.dev). Their licenses are in `app/static` and `mobile/fonts`.
 
 [video]: https://sitekhabar.vitbhatti.com/watch
-[short]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@c1e24b7d89067e9d087d58d9318fdeb757d3dce9/docs/demo-video-short.mp4
+[short]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@86f15eaf7c7dd5fb279680948b238bad721402fc/docs/demo-video-short.mp4
 [apk]: https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk
 [demo]: https://sitekhabar.vitbhatti.com
