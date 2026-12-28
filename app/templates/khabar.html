@@ -12,11 +12,14 @@
   {% if words.original %}<p><span class="block text-xs text-muted">What it means</span><span class="mt-0.5 block text-base break-words" lang="{{ words.first_in }}">{{ words.first }}</span></p>{% endif %}
 </div>
 {% endmacro %}
+{% macro listen(style) %}<button type="button" data-read-news class="{{ style }}"><span class="contents">{{ icon("volume-2") }}<span>Listen to the news</span></span><span class="hidden">{{ icon("square") }}<span>Stop</span></span></button>{% endmacro %}
 {% block main %}
 {% if story is defined %}{% call told_story.head(story, "Your answer is in the news.", "", "p") %}
 <p class="w-full text-lg font-semibold text-amber" lang="{{ here }}" data-your-answer>{{ first_played.text }}</p>
 {% if your_request %}<p class="w-full" lang="{{ here }}" data-your-request>{{ your_request.text }}</p>
-<a href="{{ your_request.href }}" class="{{ told_story.next_button }}">{{ your_request.place }}</a>{% endif %}
+{% endif %}
+{% if not silent %}{{ listen(told_story.next_button) }}{% endif %}
+{% if your_request %}<a href="{{ your_request.href }}" class="{{ told_story.other_button if not silent else told_story.next_button }}">{{ your_request.place }}</a>{% endif %}
 <a href="#you" class="{{ told_story.other_button }}">See your answer</a>{% endcall %}{% endif %}
 {{ ui.header("The Khabar", "The news of your site, once a day in about a minute. Open a line to see whose words it comes from.") }}
 <div class="mb-4 flex gap-2 overflow-x-auto whitespace-nowrap pb-1">{% for other in days %}<a href="/khabar{% if not loop.first %}?day={{ other }}{% endif %}" {% if other == day %}aria-current="true"{% endif %} class="chip shrink-0">{{ "Today" if loop.first else "Yesterday" if loop.index == 2 else other.strftime("%d %b") }}</a>{% endfor %}</div>
@@ -24,7 +27,7 @@
   <p class="text-lg font-semibold">{{ sentence(news.opening) }}</p>
   {% if silent %}<p class="mt-2 text-sm text-muted">{{ silent }}</p>
   {% else %}<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-    <button type="button" data-read-news class="button min-h-12 px-6 text-base"><span class="contents">{{ icon("volume-2") }}<span>Listen to the news</span></span><span class="hidden">{{ icon("square") }}<span>Stop</span></span></button>
+    {% if story is not defined %}{{ listen("button min-h-12 px-6 text-base") }}{% endif %}
     <span class="text-sm text-muted">About {{ news.seconds }} seconds</span>
   </div>
   <p role="alert" hidden class="notice-bad mt-3" id="no-sound">The news could not be read aloud just now. Load the page again, or read it here.</p>{% endif %}

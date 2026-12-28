@@ -1095,7 +1095,7 @@ def test_the_answer_of_the_visitor_is_the_first_of_its_part(demo, said, part, ho
         monkeypatch.setattr("app.task_call.stored", lambda *_: Heard("half", why=True))
     # Whoever is stuck is asked once more, about material.
     end = play(demo, "Imran Ali", "1 0 0 3", said, *["नहीं"] * (part == "Stuck, and why"))
-    assert 'href="/khabar"' in end and "Hear the news of today" in end
+    assert 'href="/khabar"' in end and "See the news of today" in end
     page = demo.get("/khabar").text
     here = page[page.index(f"<span>{part}</span>") :]
     line = here[here.index("<li") : here.index("</details>")]

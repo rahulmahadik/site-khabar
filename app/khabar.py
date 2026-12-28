@@ -425,7 +425,11 @@ class Desk:
         # Somebody has opened it again after a look. Their own answer was clear.
         key = "opened_after" if state == task_call.TO_CHECK and call and call.state == task_call.DONE else state
         part, text = ANSWERED[state], self.say(key, name=worker.name, task=self.task_of(worker, task))
-        if state in WITH_THE_REASON and source.words and (words := self.understood(source.words)):
+        if state == task_call.HALF and call and (one := known(call.said)) and one["english"] == NO_CEMENT:
+            # The answer of the played day, as one sentence. The words themselves stand below the line.
+            small = self.task_of(worker, task)
+            text = self.say("half_no_cement", name=worker.name, task=small[:1].lower() + small[1:])
+        elif state in WITH_THE_REASON and source.words and (words := self.understood(source.words)):
             text = f"{text} {self.say('in_words', words=words)}"
         if first := self.put_off.get((worker.id, task.text), [None])[0]:
             text = f"{text} {self.waits('open_since', first.day)}"
@@ -672,6 +676,7 @@ ANSWERED = {
     task_call.DONE: FINISHED, task_call.HALF: GOING_ON, task_call.TO_CHECK: GOING_ON, task_call.NOT_STARTED: GOING_ON, task_call.STUCK: HELD_UP,
 }
 WITH_THE_REASON = (task_call.HALF, task_call.STUCK)
+NO_CEMENT = "Only half is done, the cement ran out."
 
 
 def how_called(call: TaskCall | None) -> str:

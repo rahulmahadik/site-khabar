@@ -42,9 +42,9 @@ Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-ha
 
 No sign-up and no microphone needed. [Try it live][demo]
 
-1. **Morning:** tap **See it work**, then **Say it** and **Yes, save it**.
+1. **Morning:** tap **See it work**, then **Say it** and **Yes, save it**. The supervisor speaks Hindi.
 2. **Day:** tap **Pick up**, then **Yes, it is me**, and tap how the work went. You answer as the worker. No phone rings.
-3. **Evening:** tap **Hear the news of today**. Your own answer is in it, read aloud by Sarvam Bulbul.
+3. **Evening:** tap **Go to the evening**, then **Listen to the news**. Your own answer is in it, read aloud by Sarvam Bulbul.
 
 - Work counts as done only when the worker says it. The same round is built for phone calls, which each site switches on for itself. [How the calls work](docs/work-round.md)
 - **The phone line is real:** I called it myself, as a worker, in Hindi and Marathi, and it understood attendance, overtime and a danger. [How I checked it](docs/proof.md)
@@ -210,7 +210,7 @@ My own test in 10 languages, computer voices and typed words, 25 and 26 December
 
 [MIT](LICENSE). Type: [Anek](https://github.com/EkType/Anek). Icons: [Lucide](https://lucide.dev). Their licenses are in `app/static` and `mobile/fonts`.
 
-[video]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@9087d6d906f876927750d742ddb3e4c5c4264487/docs/demo-video.mp4
+[video]: https://sitekhabar.vitbhatti.com/watch
 [short]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@9087d6d906f876927750d742ddb3e4c5c4264487/docs/demo-video-short.mp4
 [apk]: https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk
 [demo]: https://sitekhabar.vitbhatti.com

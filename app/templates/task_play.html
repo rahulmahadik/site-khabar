@@ -7,7 +7,7 @@
 {% macro act(name, label, style="rounded-full border border-white/25 px-4 min-h-11") %}<form method="post"><button name="act" value="{{ name }}" class="{{ style }} w-full cursor-pointer font-semibold">{{ label }}</button></form>{% endmacro %}
 <div class="mx-auto max-w-md">
   {% if story is defined and is_on %}{{ told.head(story, "Now you answer as " ~ worker.name ~ ".", "The agent calls and asks how the work went. Answer for them. No phone rings.") }}
-  {% elif story is defined %}{% call told.head(story, "The agent noted your answer.", "Nobody had to be chased. In the evening every answer is in the news of the site.") %}{% set last = call.talk[-1].text if call.talk else "" %}{% if last %}<p class="w-full" data-last-words><span class="block text-sm text-slate-300">The agent said:</span><span class="block text-lg font-semibold text-amber" lang="{{ request.state.reader.language | html_lang if meaning.get(last) else lang }}">{{ meaning.get(last) or last }}</span></p>{% endif %}<a href="{{ story.evening }}" class="{{ told.next_button }}">{{ icon("volume-2") }}<span>Hear the news of today</span></a><a href="{{ back }}" class="{{ told.other_button }}"><span>See the list</span></a>{% endcall %}
+  {% elif story is defined %}{% call told.head(story, "The agent noted your answer.", "Nobody had to be chased. In the evening every answer is in the news of the site.") %}{% set last = call.talk[-1].text if call.talk else "" %}{% if last %}<p class="w-full" data-last-words><span class="block text-sm text-slate-300">The agent said:</span><span class="block text-lg font-semibold text-amber" lang="{{ request.state.reader.language | html_lang if meaning.get(last) else lang }}">{{ meaning.get(last) or last }}</span></p>{% endif %}<a href="{{ story.evening }}" class="{{ told.next_button }}">{{ icon("chevron-right") }}<span>Go to the evening</span></a><a href="{{ back }}" class="{{ told.other_button }}"><span>See the list</span></a>{% endcall %}
   {% else %}<p class="notice-warn mb-4"><strong>This is a demo call.</strong> No phone rings. You answer as {{ worker.name }}, or as whoever picks up.</p>{% endif %}
   <section aria-label="Phone" data-as-worker class="flex flex-col overflow-hidden rounded-[2rem] bg-side text-white shadow-pop">
     <header class="flex flex-col items-center px-6 pt-7 pb-4 text-center">
@@ -39,7 +39,7 @@
   </section>
   {% if not ringing and story is not defined %}<p class="mt-4 text-center text-sm"><span class="tag {{ tone[status[1]] }}">{{ status[0] }}</span></p>{% endif %}
   {% if again %}<form method="post" action="/work-round/{{ line_id }}/call" class="mt-4"><button class="button-quiet w-full">Take the second call</button></form>{% endif %}
-  {% if not is_on and story is not defined %}<a href="/khabar" class="button mt-4 w-full">{{ icon("volume-2") }}<span>Hear the news of today</span></a>
+  {% if not is_on and story is not defined %}<a href="/khabar" class="button mt-4 w-full">{{ icon("chevron-right") }}<span>See the news of today</span></a>
   <a href="{{ back }}" class="button-quiet mt-4 w-full">See it on the work round</a>{% endif %}
 </div>
 {% endblock %}

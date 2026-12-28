@@ -17,7 +17,7 @@ from app.audit import Who
 from app.auth import not_for_guests, signed_in, staff_only
 from app.deps import Db, Now, Phones, Voice, follow_up
 from app.front import only_in_the_demo
-from app.languages import ENGLISH
+from app.languages import ENGLISH, HINDI
 from app.models import PlanLine, TaskCall, Worker
 from app.plan import lines_for
 from app.round_words import line, ready
@@ -38,6 +38,8 @@ from app.work_round import (
 )
 
 ADDRESS = "/work-round/story"
+# The sentence of the supervisor in Hindi, made once with Sarvam's voice.
+SOUND = "start/voice/supervisor.mp3"
 router = APIRouter(prefix=ADDRESS, dependencies=[Depends(signed_in), Depends(not_for_guests), Depends(only_in_the_demo)])
 
 STEPS = ("Morning", "Day", "Evening")
@@ -53,6 +55,16 @@ def at_step(number: int) -> dict:
 
 def sentence(language: str) -> str:
     return giving_work.EXAMPLES[language]
+
+
+def spoken_in(language: str) -> str:
+    """On the English page the supervisor speaks Hindi, and what it means stands below."""
+    return HINDI if language == ENGLISH else language
+
+
+def what_is_said(language: str) -> dict:
+    spoken = spoken_in(language)
+    return {"said": sentence(spoken), "language": spoken, "means": sentence(ENGLISH) if spoken != language else "", "sound": SOUND if spoken == HINDI else ""}
 
 
 def the_two(session: Session) -> set[int]:
@@ -84,19 +96,19 @@ def morning(request: Request, session: Db, sarvam: Voice, now: Now, said: bool =
     language = request.state.reader.language
     if said:
         return read_back(request, session, sarvam, now, language)
-    return templates.TemplateResponse(request, "story.html", at_step(1) | {"said": sentence(language), "language": language})
+    return templates.TemplateResponse(request, "story.html", at_step(1) | what_is_said(language))
 
 
 def read_back(request: Request, session: Session, sarvam: Voice, now: Now, language: str):
     """The sentence of the supervisor. As always, nothing is saved before the yes."""
-    two = the_two(session)
+    two, spoken = the_two(session), spoken_in(language)
     others = {worker: line for worker, line in lines_for(session, rules.site_day(now)).items() if worker not in two}
-    given = understood(session, sarvam, others, [sentence(language)], language)
+    given = understood(session, sarvam, others, [sentence(spoken)], spoken)
     if not given["pending"]:
         raise HTTPException(409, "This needs the workers of the sample site. Go back and choose Start fresh")
     own = {task["words"][ENGLISH]: task["words"] for task in WORK["task"]}
-    tasks = [{"worker": (worker := session.get(Worker, one.worker)), "task": one, "own": own.get(one.english, {}).get(worker.language, "")} for one in given["pending"]]
-    page = {"said": sentence(language), "language": language, "asked": line(language, "give_confirm"), "tasks": tasks, "kept": PENDING.dump_json(given["pending"]).decode()}
+    tasks = [{"worker": (worker := session.get(Worker, one.worker)), "task": one, "work": one.english if spoken != language else one.said, "own": own.get(one.english, {}).get(worker.language, "")} for one in given["pending"]]
+    page = what_is_said(language) | {"asked": line(language, "give_confirm"), "tasks": tasks, "kept": PENDING.dump_json(given["pending"]).decode()}
     return templates.TemplateResponse(request, "story.html", at_step(1) | page)
 
 

@@ -231,16 +231,31 @@ def test_the_agent_says_that_the_cement_waits_for_the_manager(demo):  # noqa: F8
     call = in_the_call(demo)
     answers(demo, call, "half")
     page = unescape(demo.get(call).text)
-    assert "आपकी माँग पहले से मैनेजर के पास है" in page and "Your request is already with the manager and waits for a yes: Cement." in page
+    assert "मैनेजर को पहले से पता है कि आपको यह चाहिए" in page and "The manager already knows that you need this: Cement." in page
     # It stands above the call, where it is seen on a phone too.
-    assert "waits for a yes: Cement." in page[page.index("data-last-words") : page.index("Hear the news of today")]
+    assert "you need this: Cement." in page[page.index("data-last-words") : page.index("Go to the evening")]
     news = unescape(demo.get("/khabar").text)
     top = news[news.index("data-your-answer") : news.index("See your answer")]
-    assert "Only half is done, the cement ran out." in top and "cement, 50 bags" in top and "for your yes" in top and 'href="/requests"' in top
+    assert "Ramesh Yadav, plaster the third floor: only half is done. The cement ran out." in top and "cement, 50 bags" in top and "for your yes" in top and 'href="/requests"' in top
     waiting = news[news.index("Still waiting") :]
     assert waiting.index("cement, 50 bags") < waiting.index("Venkat Reddy")
     with Session(demo.app.state.engine) as session:
         assert len(cement(session)) == 1
+
+
+def test_the_supervisor_speaks_hindi_and_the_english_stands_below(demo):  # noqa: F811
+    first, said = (unescape(demo.get(ADDRESS, params=params).text) for params in ({}, {"said": "true"}))
+    assert first.index(story.sentence(HINDI)) < first.index(story.sentence(ENGLISH)) and "<audio" not in first
+    assert story.sentence(HINDI) in said and "Plaster the third floor" in said and "supervisor.mp3" in said
+    demo.post("/language", data={"language": "hi"})
+    assert story.sentence(ENGLISH) not in demo.get(ADDRESS).text
+
+
+def test_the_news_can_be_heard_with_the_first_button_of_the_evening(demo, monkeypatch):  # noqa: F811
+    monkeypatch.setattr("app.khabar.why_silent", lambda *_: "")
+    answers(demo, in_the_call(demo), "half")
+    news = demo.get("/khabar").text
+    assert news.count("data-read-news") == 1 and news.index("data-your-request") < news.index("data-read-news") < news.index("Answer the request")
 
 
 def test_without_a_request_the_agent_offers_to_ask(demo):  # noqa: F811
@@ -255,7 +270,7 @@ def test_without_a_request_the_agent_offers_to_ask(demo):  # noqa: F811
     with Session(demo.app.state.engine) as session:
         assert [report.status for report in cement(session)] == ["refused", "open"]
     news = unescape(demo.get("/khabar").text)
-    assert "Only half is done" in re.search(r"data-your-answer>(.*?)</p>", news)[1] and "cement" in re.search(r"data-your-request>(.*?)</p>", news)[1]
+    assert "only half is done" in re.search(r"data-your-answer>(.*?)</p>", news)[1] and "cement" in re.search(r"data-your-request>(.*?)</p>", news)[1]
 
 
 def test_a_request_is_saved_again_when_the_story_is_played_again(demo):  # noqa: F811
