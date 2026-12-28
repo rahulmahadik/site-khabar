@@ -197,7 +197,7 @@ h1:lang(hi) { font-size: clamp(1.9rem, 3.4vw, 4rem); line-height: 1.25; letter-s
 .back a, .back button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; background: none; color: #fff; font: inherit; text-decoration: underline; text-underline-offset: .3em; cursor: pointer; }
 
 /* The parts below. Each has its own ground, lies with round corners over the part before and starts with a short line. */
-main > section:not(.first) { position: relative; overflow-x: clip; margin-top: -2rem; padding: clamp(2.4rem, 4.4vw, 4rem) max(1.15rem, 6vw) calc(clamp(2.4rem, 4.4vw, 4rem) + 2rem); border-radius: 2rem 2rem 0 0; }
+main > section:not(.first) { position: relative; overflow-x: clip; margin-top: -2rem; padding: clamp(1.7rem, 2.8vw, 2.6rem) max(1.15rem, 6vw) calc(clamp(1.5rem, 2.4vw, 2.2rem) + 2rem); border-radius: 2rem 2rem 0 0; }
 h2::before { content: ""; display: block; width: 4rem; height: .35rem; margin-bottom: 1.2rem; border-radius: 9rem; background: var(--line, var(--amber)); }
 .roles, .tongues, .how { --line: var(--ink); }
 .jobs { overflow: hidden; background: #3a3153; } .numbers { background: var(--night); }
@@ -205,7 +205,7 @@ h2::before { content: ""; display: block; width: 4rem; height: .35rem; margin-bo
 h2 { font-size: clamp(2.1rem, 4.8vw, 4.6rem); line-height: 1.04; font-weight: 800; letter-spacing: -.02em; text-wrap: balance; }
 .lead { margin-top: .9rem; font-size: clamp(1.15rem, 1.7vw, 1.6rem); line-height: 1.35; font-weight: 600; max-width: 44rem; }
 .small { font-size: 1.15rem; }
-.jobs > ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 1.6vw, 1.75rem); margin-top: clamp(2rem, 4vw, 3.5rem); }
+.jobs > ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1rem, 1.6vw, 1.75rem); margin-top: clamp(1rem, 1.6vw, 1.5rem); }
 .jobs > ul > li { display: grid; }
 .job { display: flex; flex-direction: column; border-radius: 2.2rem; overflow: hidden; background: var(--card); color: var(--ink); text-decoration: none; transition: transform .2s; }
 .job:hover { transform: translateY(-.4rem) rotate(-.6deg); }
@@ -229,12 +229,12 @@ h2 { font-size: clamp(2.1rem, 4.8vw, 4.6rem); line-height: 1.04; font-weight: 80
 .watch .also { margin-top: 1rem; font-size: 1.15rem; }
 
 /* One call of a worker beside its heading */
-.beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 2rem; align-items: center; margin-bottom: 3rem; }
+.beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 2rem; align-items: start; margin-bottom: 1.6rem; }
 .beside .lead { max-width: 30rem; } 
 
 /* The three people in one slim row, quieter than the button above */
 .roles { background: var(--cream); color: var(--ink); }
-main > .roles:not(.first) { padding-top: 1.5rem; padding-bottom: 4rem; } .roles h2 { font-size: clamp(1.5rem, 2.3vw, 2.2rem); } .roles h2::before { content: none; }
+main > .roles:not(.first) { padding-top: 1.5rem; padding-bottom: 3.6rem; } .roles h2 { font-size: clamp(1.5rem, 2.3vw, 2.2rem); } .roles h2::before { content: none; }
 .roles ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(.6rem, 1.4vw, 1.4rem); margin-top: 1.1rem; }
 .roles li { display: grid; min-width: 0; }
 .role { display: grid; grid-template-columns: min(7rem, 35%) minmax(0, 1fr); align-items: start; column-gap: 1.1rem; min-width: 0; border-radius: 1.5rem; overflow: hidden; background: #fff; text-decoration: none; transition: transform .2s; }
@@ -376,7 +376,7 @@ footer { padding: 1.5rem 0; font-size: 1.1rem; }
   .first .man { position: absolute; top: .5rem; right: -1.4rem; width: auto; height: 17rem; }
   .first .phone { width: min(17.6rem, 82%); height: auto; } .first .screen { height: auto; padding: 1.4rem .85rem 3.2rem; }
   .first .desk { width: min(17.5rem, 100%); height: auto; margin: -2.6rem 0 0 auto; border-radius: 1.8rem; padding: 1rem; } .first .desk .row { flex: none; padding: .5rem .7rem; }
-  .call { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 1rem; } .call .man { position: absolute; top: .5rem; right: -1.4rem; left: auto; width: auto; height: 17rem; }
+  .call { grid-template-columns: minmax(0, 1fr); gap: 0; height: auto; margin-top: 1rem; } .call .man { position: absolute; top: .5rem; right: -1.4rem; left: auto; width: auto; height: 17rem; }
   .call .phone { width: min(17.6rem, 82%); } .call .desk { width: min(17.5rem, 100%); margin: .5rem 0 0 auto; } .beside { margin-bottom: 1.5rem; }
   .press { left: auto; right: -1.7rem; bottom: auto; top: 21.5rem; width: 3.6rem; height: 3.6rem; font-size: 1.6rem; box-shadow: 0 .6rem 1.6rem #0009; }
 }

@@ -26,7 +26,7 @@
 | The greeting says the wrong time of day | Set `SITE_TIMEZONE` in `.env`, such as `Asia/Kolkata`, and restart |
 | The greeting never says good morning on the phone | The agent used its own default greeting. `find_caller` failed or did not save `greeting` |
 | "The app was not answering during this call" under To check | The words came from the call's transcript. Ask the worker, then fill it in |
-| Phone calls stay open in the call log | The [webhook](phone-agent.md#7-webhook) is not connected |
+| A phone call has no transcript, and is closed only after five minutes | The [webhook](phone-agent.md#7-webhook) is not connected |
 | A report does not show in attendance or requests | Look under **To check**. It came from another phone, or from a worker the manager has not approved yet |
 | A plan says "Not translated yet" | Save the plan again |
 | A delivery note could not be read | Take a sharper photo in good light, or add the material by hand |

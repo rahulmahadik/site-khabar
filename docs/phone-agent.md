@@ -73,6 +73,8 @@ Insert the variable `@greeting` and nothing else. The app fills it with a hello 
 
 ## 5. Instructions
 
+![The instructions of my agent in Sarvam Voice Agents](images/agent-instructions.webp)
+
 Paste them as they are.
 
 ```text
@@ -171,6 +173,8 @@ A worker may report for a coworker who has no phone. Set for_another_worker to t
 ```
 
 ## 6. Tools
+
+<img src="images/agent-tools.webp" alt="The tools of my agent in Sarvam Voice Agents, from Find Caller to Leave Message" width="484">
 
 There are 18. They all share these settings:
 
@@ -482,7 +486,7 @@ To try it, stop the app and call the number. You should hear the plain default g
 
 ## 7. Webhook
 
-It closes the call in the call log and adds the transcript. The agent works without it, but its calls then stay open in the log. Calls that came while the app was off are explained in [Setup](setup.md#calls-while-the-app-was-off).
+It closes the call in the call log at once and adds the transcript. The agent works without it. The app then closes a call by itself after five quiet minutes, without the transcript. Calls that came while the app was off are explained in [Setup](setup.md#calls-while-the-app-was-off).
 
 1. Under **Settings**, then **Webhooks**, add `<YOUR_ADDRESS>/hooks/call-end`.
 2. Add the header `Authorization` with the value `Bearer <AGENT_SECRET>`.

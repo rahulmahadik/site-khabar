@@ -2,7 +2,7 @@
 
 | Guide | For |
 | --- | --- |
-| [What it does](what-it-does.md) | Everything that works today, and what comes next |
+| [What it does](what-it-does.md) | Everything that works today |
 | [User guide](user-guide.md) | The manager, the supervisor and the worker, also in Hindi |
 | [Setup](setup.md) | Running it yourself, and changing the words |
 | [Phone agent](phone-agent.md) | Connecting your own Sarvam Voice Agent |

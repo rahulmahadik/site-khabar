@@ -106,7 +106,7 @@ def metrics(session: Session, today: date, workers: int) -> list[dict]:
             "Present today", "users", "/attendance", present, f"{present[-1]} of {workers}",
             so_far(str(present[-2]) if len(days) > 1 else None),
         ),
-        metric("Open issues", "triangle-alert", "/issues", open_issues, str(open_issues[-1]), **compared(open_issues)),
+        metric("Issues not closed", "triangle-alert", "/issues", open_issues, str(open_issues[-1]), **compared(open_issues)),
         metric("Waiting for an answer", "inbox", "/requests", waiting, str(waiting[-1]), **compared(waiting)),
         metric(
             "Overtime today", "clock", "/attendance", overtime, rules.hours_text(overtime[-1]),

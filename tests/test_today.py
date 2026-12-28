@@ -39,16 +39,16 @@ def test_open_issues_are_counted_as_they_stood_each_day(db):
     add_report(db, 4, created_at=ago[1], topic="advance", amount_paise=100)
     db.commit()
     found = by_label(db)
-    assert found["Open issues"]["values"] == [1, 2, 2, 1, 1, 1]
+    assert found["Issues not closed"]["values"] == [1, 2, 2, 1, 1, 1]
     assert found["Waiting for an answer"]["values"] == [0, 0, 0, 0, 1, 1]
-    assert (found["Open issues"]["note"], found["Open issues"]["tone"]) == ("Same as yesterday", "off")
+    assert (found["Issues not closed"]["note"], found["Issues not closed"]["tone"]) == ("Same as yesterday", "off")
 
 
 def test_more_open_issues_than_last_night_is_worse(db):
     add_report(db, 1, created_at=FRIDAY - timedelta(days=1))
     add_report(db, 2, created_at=FRIDAY)
     db.commit()
-    found = by_label(db)["Open issues"]
+    found = by_label(db)["Issues not closed"]
     assert (found["values"], found["note"], found["tone"]) == ([1, 2], "1 more than yesterday", "bad")
 
 
