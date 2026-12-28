@@ -110,7 +110,7 @@ def undo(request: Request, session: Db, who: Who):
         raise HTTPException(409, "It is too late to undo this")
     new = [key for key in done.after if key not in done.before]
     reports = [number for table, number in new if table is Report]
-    decided = [number for table, number in done.before if table is Report]
+    decided = [number for (table, number), row in done.after.items() if table is Report and row["status"] == "approved" != done.before.get((table, number), row)["status"]]
     # An order hangs on the yes that would be taken back.
     ordered = session.exec(select(SupplyAsk.id).where(SupplyAsk.report_id.in_(decided), SupplyAsk.state.in_(("ordering", "ordered", "delivered")))).first()
     joined = session.exec(select(Report.id).where(Report.same_as.in_(reports))).first()

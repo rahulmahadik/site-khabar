@@ -5,12 +5,27 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+from time import monotonic
 
 import pytest
+from sqlalchemy.exc import OperationalError
 from sqlmodel import select
 
 from app import stock
-from app.models import Answer, Attendance, GearIssue, Payment, PlanLine, Report, Review, SupplierCall, SupplyAsk
+from app.models import (
+    Answer,
+    Attendance,
+    GearIssue,
+    Payment,
+    PlanLine,
+    Report,
+    Review,
+    SupplierCall,
+    SupplyAsk,
+    Translation,
+    Visit,
+    Worker,
+)
 from tests.conftest import FRIDAY
 from tests.test_corrections import save
 from tests.test_stock import CEMENT, LINES, challan, left  # noqa: F401
@@ -201,3 +216,79 @@ def test_one_request_for_a_helmet_gives_one_helmet(client, db):
     form = {"worker_id": "1", "item": "Helmet", "count": "1", "report_id": "1"}
     assert [client.post("/gear", data=form, follow_redirects=False).status_code for _ in range(2)] == [303, 409]
     assert len(rows(db, GearIssue)) - before == 1
+
+
+def earned(db, who):
+    return [row.earned_paise for row in rows(db, Attendance) if row.worker_id == who]
+
+
+@pytest.mark.parametrize("rate", ["120", "0"])
+def test_priced_overtime_stays(client, db, rate):
+    client.post("/workers", data=NEW | {"daily_wage": "0", "overtime_hour": "100"})
+    asha = find(db, "Asha")
+    client.post(f"/attendance/{asha.id}", data={"half_days": "2", "overtime_minutes": "60"})
+    assert earned(db, asha.id) == [10_000]
+    client.post(f"/workers/{asha.id}", data=NEW | {"phone": "", "daily_wage": "0", "overtime_hour": rate})
+    assert earned(db, asha.id) == [10_000]
+
+
+def test_overtime_part_stays_when_first_wage_comes_with_a_new_rate(client, db):
+    client.post("/workers", data=NEW | {"daily_wage": "0", "overtime_hour": "100"})
+    asha = find(db, "Asha")
+    client.post(f"/attendance/{asha.id}", data={"half_days": "2", "overtime_minutes": "60"})
+    client.post(f"/workers/{asha.id}", data=NEW | {"phone": "", "daily_wage": "700", "overtime_hour": "200"})
+    assert earned(db, asha.id) == [80_000]
+
+
+@pytest.mark.parametrize("where", ["/stock/items/1", "/stock/items"])
+def test_lock_is_free_while_the_page_with_a_problem_is_translated(client, db, sarvam, monkeypatch, where):
+    client.post("/stock/items", data=CEMENT)
+    db.add(Visit(draft_id="v", site_id=1, name="Raju", name_en="Raju", about="delivery", said="ட்ரக் வந்தது", summary="ட்ரக் வந்தது", summary_en="", language="ta-IN", delivery_noted_at=FRIDAY, created_at=FRIDAY))
+    db.commit()
+    seen = []
+
+    def slow(*given):
+        start = monotonic()
+        try:
+            db.add(Worker(name="Other", phone="+910000000777", site_id=1))
+            db.commit()
+            seen.append("written")
+        except OperationalError as error:
+            db.rollback()
+            seen.append(f"{error.orig} after {monotonic() - start:.1f}s")
+        return "The truck came"
+
+    monkeypatch.setattr(sarvam, "retell", slow)
+    form = {"kind": "used", "quantity": "5"} if where.endswith("1") else CEMENT
+    try:
+        code = client.post(where, data=form).status_code
+    except OperationalError as error:
+        code = f"raised {error.orig}"
+    kept = [one.text for one in db.exec(select(Translation).where(Translation.said == "ட்ரக் வந்தது"))]
+    assert (code, seen, kept) == (422, ["written"], ["The truck came"])
+
+
+def test_undo_of_a_refusal_after_an_order(demo, need, play, order_call, db):  # noqa: F811
+    order = order_call()
+    assert play("हाँ", call_id=order).status == "ordered"
+    assert rows(db, Report)[0].status == "approved"
+    demo.post(f"/answers/report/{need.id}", data={"decision": "refused", "words": ""})
+    assert rows(db, Report)[0].status == "refused"
+    answer = demo.post("/undo")
+    assert (answer.status_code, rows(db, Report)[0].status) == (200, "approved")
+
+
+def test_supplier_hears_what_is_asked(demo, need, three, db, meanwhile):  # noqa: F811
+    def change():
+        report = db.get(Report, need.id)
+        report.quantity, report.spoken, report.draft_id = "90 bags", "सीमेंट, 90 बोरी", "new"
+        db.add(report)
+        db.commit()
+
+    done = meanwhile("translate", change)
+    demo.post(f"/suppliers/ask/{need.id}", data={"supplier": [one.id for one in three]})
+    if not rows(db, SupplyAsk):
+        return
+    [asked] = rows(db, SupplyAsk)
+    told = [call.what for call in rows(db, SupplierCall)]
+    assert done and all(asked.quantity.split()[0] in one for one in told), (asked.quantity, told)

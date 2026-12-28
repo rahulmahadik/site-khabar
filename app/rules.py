@@ -191,7 +191,8 @@ def price_unpriced_days(session: Session, worker: Worker, before: Worker) -> Non
         only_overtime = not before.daily_wage_paise and row.earned_paise == day_pay(before, row.half_days, row.overtime_minutes)
         if row.earned_paise and not only_overtime:
             continue
-        row.earned_paise = day_pay(worker, row.half_days, row.overtime_minutes)
+        overtime = 0 if row.earned_paise else row.overtime_minutes
+        row.earned_paise += day_pay(worker, row.half_days, overtime)
         session.add(row)
 
 

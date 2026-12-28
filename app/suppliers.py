@@ -365,9 +365,10 @@ def ask_suppliers(request: Request, session: Db, sarvam: Voice, now: Now, who: W
         return RedirectResponse(f"/suppliers/ask/{report.id}", 303)
     # Before anything is written, because a model may take a moment.
     named = {one.id: in_their_language(session, sarvam, report, one) for one in chosen}
+    wanted = report.item, report.quantity, report.needed_on
     write_alone(session)
     before = newest(session, report)
-    if report.status not in CAN_BE_ASKED or (before and before.state != "closed"):
+    if wanted != (report.item, report.quantity, report.needed_on) or report.status not in CAN_BE_ASKED or (before and before.state != "closed"):
         return RedirectResponse(f"/suppliers/ask/{report.id}", 303)
     ask = SupplyAsk(report_id=report.id, item=report.item, quantity=report.quantity, needed_on=report.needed_on, asked_by=who, created_at=now, moved_at=now)
     session.add(ask)

@@ -97,8 +97,9 @@ def voice_page(request: Request, session: Db, sarvam: Voice):
 
 
 def like_a_phone(request: Request, session: Db) -> None:
-    """The agent does not know the site of a caller before they say who they are."""
-    any_site(session, request.state.person.site_id if request.state.person else None)
+    """The agent does not know the site of a caller before they say who they are. The phone app has nobody of the console."""
+    person = getattr(request.state, "person", None)
+    any_site(session, person.site_id if person else None)
 
 
 def stay_on_their_sites(request: Request, session: Session, phone: str, worker_id: int | None = None) -> None:

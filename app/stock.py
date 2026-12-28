@@ -108,6 +108,7 @@ def add_item(request: Request, session: Db, who: Who, given: Given):
     if form and find_item(session, form.name):
         problems = {"name": "This material is already in the list."}
     if problems:
+        session.rollback()
         return show(request, session, 422, given=given, problems=problems)
     session.add(StockItem(name=form.name, unit=form.unit, low_at=form.low_at))
     note(session, who, f"Added {form.name} to stock")
@@ -126,6 +127,7 @@ def move(request: Request, session: Db, who: Who, item_id: int, given: Given):
     if form and form.kind == "used" and form.quantity > left:
         problems = {"quantity": "That is more than what is left."}
     if problems:
+        session.rollback()
         return show(request, session, 422, moving=item_id, move_problems=problems)
     change = form.quantity if form.kind == "received" else -form.quantity
     session.add(StockUpdate(item_id=item.id, change=change, source="console"))
@@ -270,6 +272,7 @@ def save_challan(request: Request, session: Db, now: Now, who: Who, challan: Fou
     if already_saved(session, supplier, number):
         problems["all"] = "This delivery note from this supplier is already in stock."
     if problems:
+        session.rollback()
         page = {"challan": challan, "names": [], "problems": problems, "given": given, "order": suppliers.on_challan(session, challan)}
         return templates.TemplateResponse(request, "challan.html", page, status_code=422)
 
