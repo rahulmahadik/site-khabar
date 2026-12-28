@@ -9,7 +9,7 @@ Each line has its number and how it was checked. These are my own tests.
 | A spoken sentence becomes the right record | [**69 of 70**](how-well-it-works.md#results) | 10 languages, computer voices, from the sound to the saved record. The answers were set down before any model was asked. The app was built with these sentences |
 | A danger is noticed | [**30 of 30**](benchmarks.md#each-sarvam-product) | The dangers among the same 70 sentences |
 | Everyday talk it had never seen is understood | [**66 of 73**](how-well-it-works.md#plain-talk) and 51 of 66 | Two sets of typed turns, counted when they were first asked. The second is newer and harder |
-| A danger is told from everyday talk | [**351 of 352**](how-well-it-works.md#danger-or-everyday-talk) without a false alarm, and 91 of 91 dangers noticed | Typed sentences in 11 languages, such as an advance for medicine and a fall that needs medicine |
+| A danger is told from everyday talk | [**394 of 396**](how-well-it-works.md#danger-or-everyday-talk) without a false alarm, and 91 of 91 dangers noticed | Typed sentences in 11 languages, such as an advance for medicine and a fall that needs medicine |
 | No alarm without a danger | [**40 of 40**](benchmarks.md#each-sarvam-product) | The other 40 sentences |
 | It still works with noise as loud as the voice | [**67 of 70**](benchmarks.md#on-a-loud-site) | The same recordings with phone sound, and an engine, wind and a hammer made by computer |
 | A delivery note is read right | [**6 of 6**](benchmarks.md#each-sarvam-product) | Sample papers: clear, tilted, blurred, sideways |

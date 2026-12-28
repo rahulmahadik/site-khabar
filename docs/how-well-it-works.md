@@ -83,14 +83,14 @@ Each sentence is a whole call, up to the last yes. It counts only if the manager
 
 ## Danger or everyday talk
 
-"I need an advance for medicine" is no danger, and "he fell, bring medicine" is one. The 70 sentences, the 285 turns of plain talk, and 88 more about medicine and money in 11 languages, were asked about danger alone.
+"I need an advance for medicine" is no danger, and "he fell, bring medicine" is one. The 70 sentences, the 329 turns of plain talk, and 88 more about medicine and money in 11 languages, were asked about danger alone.
 
 | What was checked | Right |
 | --- | --- |
 | Danger noticed | 91 of 91 |
-| No false alarm | 351 of 352 |
+| No false alarm | 394 of 396 |
 
-The one false alarm, about torn gloves in Bengali, ends with a no: the agent only asks whether to alert the manager.
+The two false alarms, about torn gloves in Bengali and a broken helmet in Malayalam, end with a no: the agent only asks whether to alert the manager.
 
 ## Said and misheard
 
