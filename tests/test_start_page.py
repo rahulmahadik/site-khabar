@@ -106,6 +106,41 @@ def test_the_first_screen_is_whole_at_once(chrome, address, size, language, calm
     context.close()
 
 
+@pytest.mark.parametrize("language", ["en", "hi"])
+def test_a_low_window_and_a_narrow_phone_hide_no_words(chrome, address, language):  # noqa: F811
+    context = chrome.new_context(base_url=address, service_workers="block", reduced_motion="reduce")
+    context.add_cookies([{"name": "site_khabar_language", "value": language, "url": address}])
+    page = context.new_page()
+    for width, height in ((1366, 657), (1366, 600), (1280, 593), (1440, 660)):
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto("/")
+        page.evaluate("document.fonts.ready.then(() => true)")
+        lowest = max(box["y"] + box["height"] for box in (page.locator(f".first {part}").bounding_box() for part in (".phone", ".desk")))
+        assert lowest <= page.locator(".built span").bounding_box()["y"], (width, height)
+    for width in (320, 360, 390):
+        page.set_viewport_size({"width": width, "height": 640})
+        page.goto("/")
+        page.evaluate("document.fonts.ready.then(() => true)")
+        assert page.evaluate("[...document.querySelectorAll('.short, .short small, .note.one')].every((one) => one.scrollWidth <= one.clientWidth)"), width
+    context.close()
+
+
+@pytest.mark.parametrize("width, height", [(1440, 800), (1100, 800), (390, 844), (320, 640)])
+def test_the_call_below_is_whole_from_the_first_moment(chrome, address, width, height):  # noqa: F811
+    """No empty phone that fills later, no words cut, and little empty space above it."""
+    context = chrome.new_context(viewport={"width": width, "height": height}, base_url=address, service_workers="block")
+    page = context.new_page()
+    page.goto("/")
+    page.locator(".call").scroll_into_view_if_needed()
+    page.wait_for_selector(".call.playing")
+    assert page.evaluate("[...document.querySelectorAll('.call :is([data-at], .word)')].every((one) => getComputedStyle(one).opacity === '1')")
+    assert page.evaluate("[...document.querySelectorAll('.call .screen, .call .desk')].every((one) => one.scrollHeight <= one.clientHeight + 1 && one.scrollWidth <= one.clientWidth + 1)")
+    if width > 820:
+        assert page.locator(".call").bounding_box()["y"] - page.locator(".jobs").bounding_box()["y"] < 90
+        assert page.locator(".call").bounding_box()["height"] < height
+    context.close()
+
+
 @pytest.mark.parametrize("language, press", [("en", "See it work"), ("hi", "चलाकर देखें")])
 def test_from_the_first_screen_into_the_story(chrome, address, language, press):  # noqa: F811
     context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block")

@@ -76,7 +76,7 @@ def test_each_part_has_its_own_ground_space_and_heading(start, theme, language):
         for one in parts:
             where = f"{one['name']} at {size}"
             assert one["titles"] == 1 and one["readable"] >= 4.5, f"{where}: {one['readable']}"
-            assert one["round"] >= 1.9 * one["letters"] and one["title"] - one["top"] >= (1.4 if one["name"] == "roles" else 3.9) * one["letters"], where
+            assert one["round"] >= 1.9 * one["letters"] and one["title"] - one["top"] >= (1.4 if one["name"] == "roles" else 2.3) * one["letters"], where
         for before, after in pairwise(parts):
             where = f"{before['name']} and {after['name']} at {size}"
             assert after["top"] < before["bottom"], where

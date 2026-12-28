@@ -3,9 +3,9 @@
   <h2 id="roles-title">Who are you on the site?</h2>
   <ul>
     {% for who, name, can, task, place in [
-      ("worker", "Worker", "Just call, from any phone", "Talk as a worker", "/try"),
+      ("worker", "Worker", "Just call, in 11 languages", "Talk as a worker", "/try"),
       ("supervisor", "Supervisor", "Say the day’s work once", "Give out work", "/work-round"),
-      ("manager", "Manager", "Hear the news, tap to approve", "Hear the news", "/khabar")] %}
+      ("manager", "Manager", "The whole site in a minute", "Hear the news", "/khabar")] %}
     <li><a class="role {{ who }}" href="{{ place }}" data-opening="Opening"><span class="who">{% include "_person.html" %}</span><b>{{ name }}</b><span class="can">{{ can }}</span><span class="press-it" data-label>{{ task }}</span></a></li>{% endfor %}
   </ul>
 </section>
