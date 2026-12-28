@@ -8,6 +8,7 @@ import re
 import secrets
 import time
 from base64 import b64decode, b64encode
+from collections import Counter
 from collections.abc import AsyncIterator
 from contextlib import suppress
 from html import unescape
@@ -26,8 +27,8 @@ EVERY = 1.1
 KEPT_SECONDS = 3 * 24 * 60 * 60
 # Rupees a day.
 FOR_THE_HOUSE = 15.0
-# Seconds until it looks again for a new day, and after something went wrong.
-LOOKS_EVERY, AGAIN_AFTER = 60, 600
+# Seconds until it looks again for a new day, and after something went wrong. That wait doubles each time.
+LOOKS_EVERY, AGAIN_AFTER, AT_MOST = 60, 660, 3600
 READY, PENDING = re.compile(r'type="hidden" name="words" value="([^"]+)"'), re.compile(r'name="pending" value="([^"]+)"')
 EARLIER = re.compile(r'href="(/khabar\?day=[^"]+)"')
 SOUND = re.compile(r'data-(?:sound|unheard)="([^"]+)"')
@@ -120,17 +121,20 @@ async def every_answer(visitor: httpx.AsyncClient, fresh: str) -> AsyncIterator[
             yield (await visitor.get(f"{call}/evening")).text
 
 
-async def speak_the_news(demo, every: float = EVERY) -> int:
+async def speak_the_news(demo, failed: Counter | None = None, every: float = EVERY) -> int:
     """Asks for every line that a visitor of the news or the guided day can hear. Returns how many there are. The first line
-    that stays silent ends it, so nothing more is paid while Bulbul does not answer."""
-    heard = set()
+    that stays silent ends it, so nothing more is paid while Bulbul does not answer. One that has failed twice is passed over."""
+    heard, failed = set(), Counter() if failed is None else failed
 
     async def hear(page: str) -> None:
         for address in SOUND.findall(page):
-            if address not in heard:
+            if address not in heard and failed[address] < 2:
                 heard.add(address)
                 paid = demo.purse.total
-                (await visitor.get(address)).raise_for_status()
+                answer = await visitor.get(address)
+                if answer.is_error:
+                    failed[address] += 1
+                    answer.raise_for_status()
                 if demo.purse.total != paid:
                     await asyncio.sleep(every)
 
@@ -151,16 +155,19 @@ async def speak_the_news(demo, every: float = EVERY) -> int:
 
 async def keep_the_news_ready(demo) -> None:
     """The sample weeks are made again every hour. What has a sound already costs nothing."""
-    spoken = None
+    spoken, day, failed, wait = None, None, Counter(), AGAIN_AFTER
     while demo.sarvam.ready:
         pause = LOOKS_EVERY
         try:
             await demo.renew_if_old()
             if spoken != (made_at := demo.made_at):
-                await speak_the_news(demo)
+                if day != demo.made_for:
+                    day = demo.made_for
+                    failed.clear()
+                await speak_the_news(demo, failed)
                 forget_old(demo.sounds.folder)
-                spoken = made_at
+                spoken, wait = made_at, AGAIN_AFTER
         except Exception as trouble:
             log.warning("The news could not be spoken ahead: %s", type(trouble).__name__)
-            pause = AGAIN_AFTER
+            pause, wait = wait, min(2 * wait, AT_MOST)
         await asyncio.sleep(pause)

@@ -5,6 +5,7 @@ import os
 import re
 import threading
 import time
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from uuid import uuid4
@@ -492,6 +493,23 @@ def test_a_silent_bulbul_ends_the_speaking_ahead_and_costs_one_line(site, servic
     assert 0 < site.purse.total < 1 and not site.copies and not site.sounds.folder.exists()
 
 
+def test_a_line_that_always_fails_does_not_silence_the_others(site, service, monkeypatch):  # noqa: F811
+    speaks, asked, failed = service.speak, [], Counter()
+
+    def refuses_the_fifth(*given):
+        asked.append(given)
+        if len(asked) > 4 and given == asked[4]:
+            raise SarvamUnavailable("text to speech")
+        return speaks(*given)
+
+    monkeypatch.setattr(service, "speak", refuses_the_fifth)
+    for _ in range(2):
+        with pytest.raises(httpx.HTTPStatusError):
+            by_itself(news_sound.speak_the_news(site, failed, every=0))
+    assert len(asked) == 6 and by_itself(news_sound.speak_the_news(site, failed, every=0)) > 50
+    assert asked.count(asked[4]) == 2 and len(set(asked)) == len(asked) - 1 > 50
+
+
 def test_the_app_speaks_only_for_a_few_rupees_a_day(site, service, monkeypatch):  # noqa: F811
     monkeypatch.setattr(site.purse, "_most", 1.0)
     with pytest.raises(httpx.HTTPStatusError):
@@ -502,7 +520,7 @@ def test_the_app_speaks_only_for_a_few_rupees_a_day(site, service, monkeypatch):
 def test_the_news_is_spoken_again_after_a_failure_and_for_new_weeks(site, monkeypatch):  # noqa: F811
     tries = []
 
-    async def speak(_):
+    async def speak(*_):
         tries.append(site.made_at)
         if len(tries) == 1:
             raise OSError
