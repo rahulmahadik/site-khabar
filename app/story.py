@@ -41,7 +41,7 @@ ADDRESS, OLD_ADDRESS = "/work-round/day", "/work-round/story"
 # The sentence of the supervisor in Hindi, made once with Sarvam's voice.
 SOUND = "start/voice/supervisor.mp3"
 router = APIRouter(prefix=ADDRESS, dependencies=[Depends(signed_in), Depends(not_for_guests), Depends(only_in_the_demo)])
-moved = APIRouter(prefix=OLD_ADDRESS)
+moved = APIRouter(prefix=OLD_ADDRESS, dependencies=[Depends(signed_in)])
 
 STEPS = ("Morning", "Day", "Evening")
 # How the story ends: the news of the day, and in it the answer of the visitor.
