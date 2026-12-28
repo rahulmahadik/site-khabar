@@ -12,7 +12,7 @@ The voice AI agent for construction sites. Any phone will do, a keypad phone too
 
 **[Try it live][demo]** · **[Watch the demo][video]** · [Android app](#phone-app) · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Guides](#documentation)
 
-<img src="app/static/start/any-phone.webp" width="100%" alt="On the left a worker with a keypad phone at the ear says in Hindi: I need an advance of 2,000 rupees. On the right the manager sees the same request in the app, with a button to approve it.">
+<picture><source media="(prefers-reduced-motion: reduce)" srcset="app/static/start/call-still.webp"><img src="app/static/start/call.webp" width="100%" alt="A worker presses the green key of a keypad phone, holds it to the ear and asks in Hindi for an advance of 2,000 rupees. The request appears in the manager’s app. The manager taps Approve, and the worker hears on the next call that it is approved."></picture>
 
 </div>
 
@@ -32,7 +32,7 @@ Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-ha
 
 ## How a day works
 
-<img src="docs/images/story.webp" width="100%" alt="Morning: the supervisor says in one Hindi sentence what Ramesh and Bikash do, and each is told in Hindi or Bengali. Day: Bikash says the work is done, Ramesh says half is done and the cement ran out. Evening: the news of today, with one done, one half done, one stuck and one without an answer.">
+<img src="docs/images/one-day.webp" width="100%" alt="Morning: the supervisor says in one Hindi sentence that Ramesh plasters and Bikash ties steel. Day: Ramesh answers on a keypad phone that half is done and the cement ran out. Evening: the manager reads the news of today. Bikash is done, Ramesh has no cement, Venkat did not answer.">
 
 | <img src="docs/images/morning.svg" width="40" alt=""><br>Morning | <img src="docs/images/day.svg" width="40" alt=""><br>Day | <img src="docs/images/evening.svg" width="40" alt=""><br>Evening |
 | :---: | :---: | :---: |
