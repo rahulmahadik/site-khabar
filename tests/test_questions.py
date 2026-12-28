@@ -35,7 +35,7 @@ def test_every_language_tells_what_the_line_can_do(tool, tell, db, code):
 def test_an_unknown_caller_hears_what_the_line_is_and_can_still_say_who_they_are(tool, tell, db):
     answer = tell("यह क्या है", phone=OTHER_PHONE, **HELP)
     assert answer["status"] == "ask"
-    assert answer["say"].startswith(say("hi-IN", "tour")) and say("hi-IN", "ask_identity") not in answer["say"]
+    assert answer["say"].startswith(say("hi-IN", "try_what")) and say("hi-IN", "ask_identity") not in answer["say"]
     known(tool)
     after = tell("तुम क्या कर सकते हो", phone=OTHER_PHONE, **HELP)
     assert say("hi-IN", "help_other") in after["say"] and "मज़दूरी" not in after["say"]
@@ -45,7 +45,7 @@ def test_an_unknown_caller_hears_what_the_line_is_and_can_still_say_who_they_are
 
 def test_an_unknown_caller_can_ask_on_the_browser_line_too(stranger, sarvam):
     reply = stranger.speak("यह क्या है", help=0.95)
-    assert say("hi-IN", "tour") in reply and "extract" not in sarvam.calls
+    assert say("hi-IN", "try_what") in reply and "extract" not in sarvam.calls
 
 
 def test_a_cry_for_help_is_a_danger_and_not_a_question(tell, tool, db):

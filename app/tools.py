@@ -40,7 +40,7 @@ from app.own_words import IN_ONE_BREATH, hear
 from app.phones import caller_phone, readings
 from app.sales import next_line
 from app.sarvam import Sarvam, SarvamUnavailable, within
-from app.site_words import A_SENTENCE, is_only_a_number, language_in, nothing_more
+from app.site_words import A_SENTENCE, is_only_a_number, language_in, names_a_try, nothing_more, wants_to_try
 from app.spoken_numbers import digit_runs
 from app.topics import LISTS, SHAPES, SITE_WORDS, DayWord, IdentityShape, PartOfDay
 
@@ -502,6 +502,9 @@ def danger_in(session: Session, sarvam: Sarvam, call: Call, body: CallBody, now:
         return ""
     turn = Turn(id=draft_id_for(call, "danger", {"said": words}), call_id=call.id, said=words)
     conversation = Conversation(session, sarvam, call, turn, now)
+    if conversation.practises and (getattr(body, "words", "") or getattr(body, "summary", "")):
+        # These words are heard as part of the practice, and it asks about a danger itself.
+        return ""
     with within(COMPARE_WITHIN):
         if conversation.was_told(turn.id) or conversation.told_before(words):
             session.commit()
@@ -596,6 +599,8 @@ def settle_identity(body: Annotated[IdentityBody, sent(IdentityBody)], session: 
             body.words = pins.not_repeated(body.words, conversation.worker)
         danger = danger_in(session, sarvam, call, body, now)
         return danger_first(call, danger, known_already(session, call, conversation, body.employee_id))
+    if body.name and wants_to_try(body.name)[0]:
+        body.words, body.name, body.name_en = body.words or body.name, "", ""
     if body.name:
         conversation.remember(name=body.name[:80], name_en=body.name_en[:80])
     words = body.words or (body.name if conversation.guest["is"] == "visitor" else "")
@@ -671,7 +676,7 @@ def take_message(session: Session, sarvam: Sarvam, call: Call, body: NoteBody, n
     if call.worker_id:
         return answer("not_saved", conversation.say("dropped"))
     said = body.summary or body.summary_en
-    if said and conversation.guest["tour"]:
+    if said and (conversation.guest["tour"] or names_a_try(said)):
         return on_tour(session, sarvam, call, now, "message", body, said)
     if nothing_more(said) or (not said and conversation.guest["saved"]):
         return sum_up(session, call, now)
@@ -762,6 +767,11 @@ def safety(body: Annotated[SafetyBody, sent(SafetyBody)], session: Db, sarvam: V
     if told and call.worker_id:
         return answer("saved", conversation.say("already_saved"))
     if call.worker_id is None and not held_back(session, call):
+        if conversation.practises and not told:
+            say = f"{say} {conversation.ask_if_real()}"
+            session.add(call)
+            session.commit()
+            return answer("confirm", say, waiting_for_yes(call))
         conversation.stop_tour()
         return who_after(session, call, say)
     return answer("done", say)
@@ -838,10 +848,11 @@ def sum_up(session: Session, call: Call, now: datetime) -> dict:
     if call.state == "ended":
         return answer("done", conversation.say("goodbye", who=""))
     if call.worker_id is None and not call.danger:
-        say = conversation.finish()
+        help_first = conversation.help_who_is_silent()
+        say = help_first or conversation.finish()
         session.add(call)
         session.commit()
-        return answer("done", say)
+        return answer(conversation.outcome if help_first else "done", say, waiting_for_yes(call))
     if call.danger:
         reply = conversation.no_clear_answer()
     elif waiting_for_yes(call):
@@ -923,7 +934,7 @@ def no_question_open(session: Session, call: Call, conversation: Conversation, g
         return answer("not_saved", conversation.say("dropped"))
     if given and conversation.guest["tour"]:
         practises = conversation.practises
-        reply = conversation.help_to_practise() if practises else conversation.say_yes_on_tour() if given == "yes" else conversation.say_no_on_tour()
+        reply = conversation.answer_in_practice(given) if practises else conversation.say_yes_on_tour() if given == "yes" else conversation.say_no_on_tour()
         session.add(call)
         session.commit()
         return answer(conversation.outcome, reply)

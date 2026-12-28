@@ -88,7 +88,7 @@ def test_a_call_whose_start_was_missed(tool, speaks):
 def test_an_unknown_caller_starts_in_hindi_and_gets_the_language_they_speak(tool, db):
     start = tool("caller", phone=OTHER_PHONE)
     assert start["first_language"] == "Hindi" and start["greeting"].startswith(hello("hi-IN", FRIDAY))
-    assert start["greeting"].endswith(say("hi-IN", "ask_visitor"))
+    assert start["greeting"].endswith(say("hi-IN", "greet_unknown"))
     signed_up = tool("identity", "Tamil", OTHER_PHONE, name="ஆஷா", name_en="Asha", site="நீம் டவர்")
     assert signed_up["say"] == say("ta-IN", "identity_saved", name="ஆஷா", site="நீம் டவர்")
     assert db.exec(select(Worker).order_by(Worker.id.desc())).first().language == "ta-IN"

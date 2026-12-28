@@ -66,10 +66,14 @@ def whole_answers(by_language: dict[str, list[str]]) -> set[str]:
 
 YES, NO, ALL, FILLER, TAKE_BACK = (whole_answers(SITE_WORDS[kind]) for kind in ("yes", "no", "all", "filler", "take_back"))
 IT_IS_ME, SURELY, GO_ON = (whole_answers(SITE_WORDS[kind]) for kind in ("it_is_me", "surely", "go_on"))
+JUST_TRY, WHAT_IS_THIS = ({code: whole_answers({code: lines}) for code, lines in SITE_WORDS[kind].items()} for kind in ("just_try", "what_is_this"))
+BESIDE_TRYING = {code: set(plain_words(words)) for code, words in SITE_WORDS["beside_trying"].items()}
+LONGEST_TRY = max(len(line.split()) for kind in (JUST_TRY, WHAT_IS_THIS) for lines in kind.values() for line in lines)
 NOT_WANTED, NO_NEED, EVERYTHING = (whole_answers(SITE_WORDS[kind]) for kind in ("not_wanted", "no_need", "everything"))
 BESIDE_BACK = {word for line in SITE_WORDS["beside_taking_back"].values() for word in line.split()}
 # In "okay, leave it" the okay can also mean that all is right. A "जी" is only polite.
 OKAY = YES - {"जी", "ji", "ਜੀ"}
+LONGEST_END = max(len(line.split()) for line in ALL | NO)
 LONGEST = max(len(line.split()) for line in TAKE_BACK | NOT_WANTED | EVERYTHING | OKAY)
 # What people say with a yes or a no to an alert, such as "yes, quick, send somebody".
 IN_AN_ANSWER = {word for line in (*YES, *NO, *TAKE_BACK) for word in line.split()}.union(
@@ -129,6 +133,33 @@ def made_of(words: str, *kinds: set[str]) -> list[bool]:
     return found
 
 
+def wants_to_try(words: str) -> tuple[str, str]:
+    """Such as "demo", "I just want to try it" or "what is this?", and nothing else beside it: try or what, and the
+    language to go on in. "Try" is English in every script."""
+    said, wish, languages = plain_words(words), "", set()
+    while said:
+        starts = [" ".join(said[:size]) for size in range(min(len(said), LONGEST_TRY), 0, -1)]
+        kinds = (("try", JUST_TRY), ("what", WHAT_IS_THIS))
+        found = next(((start, kind, code) for start in starts for kind, lines in kinds for code in lines if start in lines[code]), None)
+        if found:
+            wish, size = wish if wish == "what" else found[1], len(found[0].split())
+            languages.add(found[2])
+        elif beside := {code for code, small in BESIDE_TRYING.items() if said[0] in small}:
+            size = 1
+            languages |= beside if len(beside) == 1 else set()
+        else:
+            return "", ""
+        said = said[size:]
+    others = languages - {ENGLISH}
+    return (wish, others.pop() if len(others) == 1 else "" if others else ENGLISH) if wish else ("", "")
+
+
+def names_a_try(words: str) -> bool:
+    """One of these words among others, such as "The caller is a judge". What they want is then left to a model."""
+    said = f" {' '.join(plain_words(words))} "
+    return any(f" {line} " in said for lines in JUST_TRY.values() for line in lines)
+
+
 def takes_back(words: str) -> bool:
     """Such as "no, do not tell him" or "leave it", and nothing else beside it."""
     return made_of(words, TAKE_BACK)[0]
@@ -156,9 +187,18 @@ def only_a_filler(words: str) -> bool:
 
 
 def nothing_more(words: str) -> bool:
-    """Also after a no: "no, that is all"."""
-    first, _, rest = " ".join(plain_words(words)).partition(" ")
-    return is_one_of(words, ALL) or (first in NO and rest in ALL)
+    """Also after a no, and several of them in a row: "no thanks, that is all"."""
+    said = plain_words(words)
+    after_a_no = next((said[size:] for size in range(min(len(said), LONGEST_END), 0, -1) if " ".join(said[:size]) in NO), said)
+    return is_one_of(words, ALL) or only_says(after_a_no, ALL)
+
+
+def only_says(said: list[str], lines: set[str]) -> bool:
+    """Whether these words are nothing but some of these lines, one after the other."""
+    rest = said
+    while rest and (size := next((size for size in range(min(len(rest), LONGEST_END), 0, -1) if " ".join(rest[:size]) in lines), 0)):
+        rest = rest[size:]
+    return bool(said) and not rest
 
 
 def to_you(words: str) -> str:

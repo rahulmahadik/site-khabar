@@ -162,7 +162,7 @@ def test_a_call_always_starts_with_a_greeting(raw, body):
     start = raw("caller", body)
     known = isinstance(body, dict) and body.get("phone") == RAMESH
     assert (start["known"], start["draft_id"]) == (known, "")
-    name, *asked = ("Ramesh Yadav", "ask_topic") if known else ("", "not_registered", "ask_identity", "ask_visitor")
+    name, *asked = ("Ramesh Yadav", "ask_topic") if known else ("", "greet_unknown")
     assert start["greeting"] == " ".join([hello("hi-IN", FRIDAY, name), *(say("hi-IN", key) for key in asked)])
 
 

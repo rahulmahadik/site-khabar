@@ -68,8 +68,8 @@ def step(client, visit_id, name):
 
 
 def test_the_greeting_tells_a_visitor_what_to_do(tool):
-    assert tool("caller", phone=OTHER_PHONE)["greeting"].endswith(say("hi-IN", "ask_visitor"))
-    assert say("hi-IN", "ask_visitor") not in tool("caller", phone=RAMESH, interaction="2")["greeting"]
+    assert tool("caller", phone=OTHER_PHONE)["greeting"].endswith(say("hi-IN", "greet_unknown"))
+    assert say("hi-IN", "greet_unknown") not in tool("caller", phone=RAMESH, interaction="2")["greeting"]
 
 
 def test_a_delivery_is_read_back_and_saved_after_a_yes(tell, answer, client, db):

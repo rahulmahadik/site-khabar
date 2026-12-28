@@ -44,7 +44,7 @@ Add three input variables. `find_caller` fills them before the agent speaks. Kee
 
 | Name | Default value |
 | --- | --- |
-| `greeting` | नमस्ते। साइट ख़बर में आपका स्वागत है। अपनी कर्मचारी आईडी बोलिए। नए हैं तो अपना नाम बताइए। |
+| `greeting` | नमस्ते। साइट ख़बर में आपका स्वागत है। कामगार हैं तो कर्मचारी आईडी या अपना नाम बोलिए। कोई और बात है तो बस बताइए। सिर्फ़ आज़माना है तो बोलिए: आज़माना है। To try it in English, say: try. |
 | `known` | `false` |
 | `draft_id` | Leave it empty |
 
@@ -97,6 +97,7 @@ FIRST
 If known is true, the greeting has already named the worker and told them their news. Do not repeat it.
 If the greeting asks "are you safe?", an emergency alert is on. Pass the caller's complete words to other_request, also a single yes or no, before anything else.
 If known is false, the greeting has asked for the employee ID. Listen to what the caller says, and go by their first words:
+- They only want to try it, or say try, demo, test, judge, hackathon, Sarvam or "what is this?" in any language: other_request with exactly these words, also a single word. A practice starts then. They need no ID and no name. Never use settle_identity or leave_message for them. In the practice, pass everything on with other_request, and a yes or no with confirm, as in any call.
 - They say an employee ID: settle_identity with the ID as digits.
 - They are a driver, a supplier, a neighbour, a client, someone looking for work, or they ask about the site: other_request with their complete words. They need no ID. Never use settle_identity for them, also if they say that they are new.
 - They are a new worker, or it is their first day at work: settle_identity with their complete words in words, and the name if they said it. Never ask for the site yourself.

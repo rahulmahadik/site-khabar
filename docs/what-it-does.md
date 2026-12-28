@@ -25,7 +25,7 @@ All of this works in the browser, and the phone line uses the same app.
 - **Ask Site Khabar.** The manager or supervisor asks in their own words how the site is doing or how something works, by voice or typed. It answers in the same language and shows where it looked. It changes nothing. [How it works](helper.md)
 - **To check** holds what came from another phone or a new caller, and what was told a day late. It counts only after a person approves it. A danger from someone unknown waits at the top until a person confirms it.
 - **Visitors**, such as a driver, a supplier, a neighbour or a client, need no ID. They tell the agent what they came for, ask about the site and hear what the manager has written for them, or scan a poster and write it on a short page.
-- **Anyone who asks what this is** gets a short tour in their own language, and can try a practice talk that is not saved.
+- **Anyone can try it from any phone.** Whoever calls from an unknown number and says "try" starts a practice of about a minute, without an ID: tell a day, change it, ask for an advance, say yes, and hear how the evening news would tell it. Nothing of it is saved.
 - **Attendance, wages and payslips**, worked out by code from what was confirmed, with CSV downloads.
 - **Transport and times:** who is still waiting for the vehicle, who missed it, and who came late or left early. It never changes pay.
 - **Announcements** spoken once by the manager or supervisor, checked in every language, then heard by each worker on their next call. The page shows who has heard them. Managers and supervisors can have one spoken in their own voice, if they record their consent. It is off until then and can be deleted.

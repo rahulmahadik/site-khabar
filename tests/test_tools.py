@@ -47,7 +47,7 @@ def test_unknown_caller_keeps_the_agents_language(tool):
     assert tool("caller", phone="+910000099999", language_name="Odia")["language"] == "od-IN"
     other = tool("caller", phone="+910000099999", language_name="Assamese", interaction="2")
     assert (other["known"], other["language"]) == (False, "hi-IN")
-    assert say("hi-IN", "ask_identity") in other["greeting"]
+    assert say("hi-IN", "greet_unknown") in other["greeting"]
 
 
 def test_repeated_lookup_makes_one_call(tool, db):

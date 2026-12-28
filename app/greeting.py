@@ -43,10 +43,10 @@ def greet(session: Session, call: Call, worker: Worker | None, now: datetime) ->
     if held:
         return say(call.language, held)
     if worker is None:
-        outside = "" if identity.with_phone(session, call.phone) else f" {say(call.language, 'ask_visitor')}"
         # The greeting always starts with the ID, also if it is sent twice.
         call.told = [line for line in call.told if line not in ("ask_identity 0", "ask_id_shared 0")]
-        return f"{hello(call.language, now)} {ask_who(session, call)}{outside}"
+        asked = ask_who(session, call)
+        return f"{hello(call.language, now)} {asked if identity.with_phone(session, call.phone) else say(call.language, 'greet_unknown')}"
     if asked := ask_if_safe(session, call, worker):
         return asked
     today = now.date()

@@ -463,7 +463,7 @@ def test_a_question_instead_of_the_last_yes_is_kept(call, db):
 
 def test_unknown_number_is_asked_then_saved_as_unverified(call, db, sarvam):
     phone = call("unknown")
-    assert say("hi-IN", "ask_identity") in phone.greeting
+    assert say("hi-IN", "greet_unknown") in phone.greeting
     phone.speak("मैं", person())
     reply = phone.speak("আমি রতন, নিম টাওয়ার", person("রতন", "নিম টাওয়ার"), language="bn-IN")
     assert sarvam.language_sent == "unknown"

@@ -67,7 +67,7 @@ def test_the_instructions_name_every_tool_without_a_prefix():
 def test_the_agent_has_the_lines_for_an_app_that_does_not_answer():
     for line in (say("hi-IN", "app_down"), say("hi-IN", "danger_unsure")):
         assert line in INSTRUCTIONS and line in GUIDE.partition("## 6. Tools")[2]
-    plain = f"{say('hi-IN', 'hello', who='')} {say('hi-IN', 'welcome')} {say('hi-IN', 'ask_identity')}"
+    plain = f"{say('hi-IN', 'hello', who='')} {say('hi-IN', 'welcome')} {say('hi-IN', 'greet_unknown')}"
     assert f"| `greeting` | {plain} |" in GUIDE
 
 

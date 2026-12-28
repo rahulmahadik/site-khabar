@@ -54,6 +54,8 @@ NOBODY_YET = {
     "said": [], "name": "", "name_en": "", "is": "", "call_back": False, "saved": False,
     # What a yes means in the tour, its last lines and their language, and whether they have told why they call.
     "tour": "", "lines": [], "spoke": "", "why": False,
+    # What was told in the practice: for each kind its words, and how it is read back.
+    "parts": {},
 }
 MARK = "visit_ask_rating"
 SAME_NAME = 0.6
@@ -132,6 +134,8 @@ class FromOutside(Tour):
         said, visiting = self.turn.said, self.call.state == "visiting"
         if nothing_more(said):
             return self.finish()
+        if not visiting and (started := self.start_if_they_try()):
+            return started
         if tour and (plain_yes(said) or plain_no(said)):
             return self.say_yes_on_tour() if plain_yes(said) else self.say_no_on_tour()
         answers = self.sort(
@@ -162,7 +166,7 @@ class FromOutside(Tour):
         gives_an_id = any(len(run) > 2 for run in digit_runs(said))
         about_it = self.asks_about_it(answers, wants) and not (works or visiting or brings_something(said) or gives_an_id)
         if about_it and not (is_visitor and (self.guest["why"] or answers["tour"] < LIKELY)):
-            return self.give_tour()
+            return self.tell_and_start() if answers["tour"] >= LIKELY and not tour else self.give_tour()
         if answers["finished"] >= SURE and not (is_visitor or works or wants):
             return self.finish()
         if works:
@@ -339,7 +343,7 @@ class FromOutside(Tour):
 
     def save_visit(self) -> str:
         if self.practises:
-            return self.end_practice()
+            return self.danger_is_real() if self.call.draft.get("danger_told") else self.end_practice()
         if self.call.draft["topic"] == "question":
             return self.keep_question(True, self.say("call_back_yes"))
         visits.keep(self.session, self.call, self.call.draft, self.now)
@@ -353,7 +357,7 @@ class FromOutside(Tour):
 
     def drop_visit(self) -> str:
         if self.practises:
-            return self.practise_again()
+            return self.danger_was_practice() if self.call.draft.get("danger_told") else self.practise_again()
         if self.call.draft["topic"] == "question":
             text = self.keep_question(False, self.say("call_back_no"))
             self.settled = "done"
@@ -370,12 +374,15 @@ class FromOutside(Tour):
         if draft.get("fields") and draft["topic"] in ("visit", "question"):
             visits.keep(self.session, self.call, draft, self.now, follow_up=draft["topic"] == "visit")
             kept = self.say("noted")
+        elif draft.get("danger_told"):
+            # Without an answer it stays with the site.
+            kept = self.say("noted")
         elif draft.get("topic") == PRACTICE:
             kept = self.lines_of([self.new_line("try_done") or "try_done 1"])
         elif guest["said"] and (guest["is"] or guest["name"]):
             self.hold_message(guest["said"])
             kept = self.say("noted")
-        self.remember(said=[], saved=True, tour="")
+        self.remember(said=[], saved=True, tour="", parts={})
         self.call.state, self.call.draft, self.call.misses = "identity" if self.call.source == "phone" else "ended", None, 0
         self.settled = "done"
         return f"{kept} {self.say('goodbye', who='')}".strip()

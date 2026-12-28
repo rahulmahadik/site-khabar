@@ -1,16 +1,31 @@
 """What someone hears who is not registered and only wants to know what this is, or to try it.
 
-A short tour, a little more if they ask, and a practice talk. A practice is only spoken: it makes no record of any kind
-and no note for the manager. Only a danger in it is real."""
+A practice talk that starts at once, and a tour for whoever wants to hear more. A practice is only spoken: it makes no
+record of any kind and no note for the manager. A danger in it counts until they say that it is none."""
 
 from datetime import timedelta
 from textwrap import shorten
 
+from sqlmodel import select
+
 from app import rules, visitor_info
-from app.languages import NAMES, ways
+from app.alarms import TO_CONFIRM
+from app.languages import HINDI, NAMES, ways
+from app.models import Alert
 from app.noting import LIKELY, REPLY_QUESTION, SURE
+from app.overtime import NO_MORE, is_named, last_told, names_hours
+from app.putting_right import plain, takes_out, what_goes
 from app.sarvam import SarvamUnavailable
-from app.site_words import names_more_than_a_day, nothing_more, only_a_filler, plain_no, plain_yes
+from app.site_words import (
+    MARATHI,
+    names_more_than_a_day,
+    nothing_more,
+    numbers_in,
+    only_a_filler,
+    plain_no,
+    plain_yes,
+    wants_to_try,
+)
 from app.topics import LATER, SHAPES, TOPICS, instructions
 
 SAFETY_QUESTION = {"type": "noul", "instructions": f"Is this true of the caller: {TOPICS['safety']}?"}
@@ -58,6 +73,19 @@ ALSO_TOLD = 0.3
 PRACTICE = "practice"
 
 
+def no_overtime(words: list[str]) -> bool:
+    """The last words about it count."""
+    none = False
+    for said in words:
+        told = last_told(said)
+        none = told == NO_MORE or "overtime" in what_goes(said)[0] or (none and not told)
+    return none
+
+
+def names_overtime(words: list[str]) -> bool:
+    return any(is_named(said) or names_hours(said) for said in words)
+
+
 def likely(choice: dict) -> str:
     """The clear choice, or nothing."""
     best = max(choice, key=choice.get)
@@ -87,7 +115,7 @@ class Tour:
     def lines_of(self, told: list[str]) -> str:
         """Every line is marked with the wording that was used."""
         said = [line.rsplit(" ", 1) for line in told]
-        return " ".join(ways(self.call.language, key)[int(at)] for key, at in said)
+        return " ".join(ways(self.call.language, key)[int(at)] for key, at in said).replace("{about}", self.told_in_practice())
 
     def new_line(self, key: str) -> str:
         """The next wording of a line that was not used in this call yet, as "key 0"."""
@@ -187,56 +215,74 @@ class Tour:
         if self.practises:
             self.call.state, self.call.draft = "identity", None
         if self.guest["tour"]:
-            self.remember(tour="")
+            self.remember(tour="", parts={})
 
-    # The practice
+    # The practice: they tell their day, change it, ask for something, and one yes ends it, like in a real call.
 
-    def start_practice(self) -> str:
+    def start_if_they_try(self) -> str:
+        """Such as "try", "demo" or "I am a judge". It starts at once, without an ID, a name or a model."""
+        wish, language = wants_to_try(self.turn.said)
+        if not wish or self.guest["why"]:
+            return ""
+        if language and {language, self.call.language} != {HINDI, MARATHI} and language != self.call.language:
+            self.call.language, self.call.switched_language = language, True
+        return self.tell_and_start() if wish == "what" else self.start_practice()
+
+    def tell_and_start(self) -> str:
+        line = self.new_line("try_what")
+        return self.start_practice(*([line] if line else []))
+
+    def start_practice(self, *before: str) -> str:
         self.call.state, self.call.draft = "identity", None
-        line = self.new_line("try_start") or "try_start 1"
-        self.remember(tour=PRACTICE, said=[], lines=[line], spoke=self.call.language)
+        lines = [*before, self.new_line("try_start") or "try_start 1"]
+        self.remember(tour=PRACTICE, said=[], parts={}, lines=lines, spoke=self.call.language)
         self.settled = "ask"
-        return self.lines_of([line])
+        return self.lines_of(lines)
 
     def hear_practice(self, before: str = "") -> str:
-        said, draft = self.turn.said, self.call.draft or {}
+        said, draft, parts = self.turn.said, self.call.draft or {}, self.guest["parts"]
         asked = draft.get("read_back", "") if draft.get("topic") == PRACTICE else ""
         self.settled = "ask"
+        if draft.get("danger_told"):
+            return self.hear_if_real(asked)
         if nothing_more(said):
-            return self.finish()
+            return self.finish() if asked or not parts else self.read_practice_back()
         if asked and plain_yes(said):
             return self.end_practice()
         if plain_no(said):
-            return self.practise_again() if asked else self.leave_practice()
-        if not asked and (plain_yes(said) or only_a_filler(said)):
-            return self.help_to_practise()
-        questions = {"safety": SAFETY_QUESTION, "kind": PRACTICE_QUESTION, "language": LANGUAGE_QUESTION} | ({"answer": REPLY_QUESTION} if asked else {})
-        answers = self.sort(questions, asked)
+            return self.practise_again() if parts else self.leave_practice()
+        if not asked and (plain_yes(said) or only_a_filler(said) or wants_to_try(said)[0]):
+            return self.go_on_practising() if parts else self.help_to_practise()
+        questions = {"safety": SAFETY_QUESTION, "kind": PRACTICE_QUESTION, "language": LANGUAGE_QUESTION} | ({"answer": REPLY_QUESTION} if parts else {})
+        answers = self.sort(questions, asked or (self.lines_of(self.guest["lines"]) if parts else ""))
         if self.turn.alerted or self.call.danger:
-            self.stop_tour()
-            return self.ask_who_it_is()
+            return self.ask_if_real()
         if answers is None:
             return asked or self.help_to_practise()
-        if self.change_language(answers) and likely(answers["kind"]) not in (*READ, "other", "real", "stop"):
-            return self.read_practice_back(draft["tried"], draft["kinds"]) if asked else self.tell_again()
         kind, reply = likely(answers["kind"]), answers.get("answer", {"yes": 0, "no": 0})
-        if reply["yes"] >= SURE:
-            return self.end_practice()
+        if self.change_language(answers) and kind not in (*READ, "other", "real", "stop"):
+            return self.say_it_in_the_new_language(asked)
         if kind == "real":
             self.stop_tour()
             return self.find_worker()
+        kinds = [topic for topic in READ if answers["kind"][topic] >= ALSO_TOLD]
+        if gone := self.taken_out(said, kinds):
+            return self.without(gone)
+        if reply["yes"] >= SURE and (asked or kind in ("", "unclear")):
+            return self.end_practice() if asked else self.go_on_practising()
         if kind == "stop":
             return self.leave_practice()
-        kinds = [topic for topic in READ if answers["kind"][topic] >= ALSO_TOLD]
         if reply["no"] >= LIKELY and not kinds:
             return self.practise_again()
         if kind == "again":
-            return self.read_practice_back(draft["tried"], draft["kinds"]) if asked else self.tell_again()
+            return self.say_it_in_the_new_language(asked) if parts else self.tell_again()
         if kind == "unclear":
             return self.say("yes_or_no") if asked else self.help_to_practise()
-        words = [*draft["tried"], f"{LATER}{said}"] if asked else [said]
-        text = self.read_practice_back(words, kinds or (draft["kinds"] if asked else []))
-        return f"{before} {text}".strip()
+        if not kinds:
+            # What changes something that was told belongs to the last one of them.
+            kinds = [list(parts)[-1]] if parts and reply.get("change", 0) >= LIKELY else ["other"]
+        self.take_part(kinds, said)
+        return f"{before} {self.go_on_practising()}".strip()
 
     def help_to_practise(self) -> str:
         self.settled = "ask"
@@ -245,22 +291,112 @@ class Tour:
             return self.lines_of([line])
         return self.leave_practice()
 
-    def read_practice_back(self, words: list[str], kinds: list[str]) -> str:
-        told = [text for kind in kinds if (text := self.understood(kind, words))]
-        own = " / ".join(line.removeprefix(LATER).strip(" .।,") for line in words)
-        return self.ask_about_practice("; ".join(told) or shorten(own, 300, placeholder=""), words, kinds)
+    def answer_in_practice(self, given: str) -> str:
+        """A yes or a no from the phone agent while no question is open."""
+        if not self.guest["parts"]:
+            return self.help_to_practise()
+        return self.go_on_practising() if given == "yes" else self.practise_again()
 
-    def ask_about_practice(self, about: str, words: list[str], kinds: list[str]) -> str:
-        text = self.say("try_read", about=about)
+    def help_who_is_silent(self) -> str:
+        """One example that they can say, or what they have told so far. After that the call ends as always."""
+        if not self.practises or (self.call.draft or {}).get("topic") == PRACTICE:
+            return ""
+        if self.guest["parts"]:
+            return self.read_practice_back()
+        return "" if "try_help 0" in self.call.told else self.help_to_practise()
+
+    def take_part(self, kinds: list[str], said: str) -> None:
+        parts = dict(self.guest["parts"])
+        for kind in kinds:
+            before = parts[kind]["words"] if kind in parts else []
+            words = [*before, f"{LATER}{said}"] if before else [said]
+            parts[kind] = {"words": words} | self.read_part(kind, words)
+        self.remember(parts=parts)
+
+    def read_part(self, kind: str, words: list[str]) -> dict:
+        about = self.understood(kind, words) if kind in READ else ""
+        own = " / ".join(line.removeprefix(LATER).strip(" .।,") for line in words)
+        return {"about": about or shorten(own, 300, placeholder=""), "overtime": bool(about) and kind == "attendance" and not no_overtime(words) and names_overtime(words)}
+
+    def taken_out(self, said: str, kinds: list[str]) -> set[str]:
+        """What they take out by its name, of what they have told. Plain code knows that, like in a real call."""
+        parts, gone = self.guest["parts"], what_goes(said)[0]
+        gone |= {"overtime"} if last_told(said) == NO_MORE else set()
+        if not gone and takes_out(plain(said)) and not numbers_in(said):
+            # "Take out the advance" could also ask for one, but here one is noted already.
+            gone = set(kinds)
+        return gone & {*parts, *(["overtime"] if "attendance" in parts else [])}
+
+    def without(self, gone: set[str]) -> str:
+        parts = {kind: part for kind, part in self.guest["parts"].items() if kind not in gone}
+        self.remember(parts=parts)
+        if "overtime" in gone and "attendance" in parts:
+            self.take_part(["attendance"], self.turn.said)
+        return self.go_on_practising() if parts else self.practise_again()
+
+    def go_on_practising(self) -> str:
+        """After the day they may change it, and then ask for something. Whoever has told more hears all of it."""
+        parts, line = self.guest["parts"], ""
+        if list(parts) == ["attendance"]:
+            line = parts["attendance"]["overtime"] and self.new_line("try_correct")
+            line = line or self.new_line("try_advance")
+        if not line:
+            return self.read_practice_back()
+        self.call.state, self.call.draft = "identity", None
+        self.remember(tour=PRACTICE, lines=[line], spoke=self.call.language)
+        self.settled = "ask"
+        return self.lines_of([line])
+
+    def told_in_practice(self, *kinds: str) -> str:
+        return "; ".join(part["about"] for kind, part in self.guest["parts"].items() if kind in kinds or not kinds)
+
+    def say_it_in_the_new_language(self, asked: str) -> str:
+        self.remember(parts={kind: part | self.read_part(kind, part["words"]) for kind, part in self.guest["parts"].items()})
+        return self.read_practice_back() if asked else self.tell_again()
+
+    def read_practice_back(self) -> str:
+        return self.ask_in_practice(self.say("try_read", about=self.told_in_practice()))
+
+    def ask_in_practice(self, text: str, **more) -> str:
         before = (self.call.draft or {}).get("read_back")
         # Without words and fields, so that nothing of it can be kept when the call ends.
         self.start_draft(PRACTICE, [])
-        self.call.draft = {
-            **self.call.draft, "fields": {}, "shown": {}, "read_back": text, "language": self.call.language, "tried": words, "kinds": kinds,
-        }
+        self.call.draft = {**self.call.draft, "fields": {}, "shown": {}, "read_back": text, "language": self.call.language} | more
         self.call.state, self.settled = "confirming", ""
         self.remember(tour=PRACTICE)
         return self.say("yes_or_no") if text == before else text
+
+    # A danger in the practice
+
+    def ask_if_real(self) -> str:
+        """The site has it already, like any danger from a caller who is not known. Only a clear no takes it back."""
+        return self.ask_in_practice(self.say("try_danger"), danger_told=self.turn.id)
+
+    def hear_if_real(self, asked: str) -> str:
+        said = self.turn.said
+        if plain_yes(said):
+            return self.danger_is_real()
+        if plain_no(said) or wants_to_try(said)[0] == "try":
+            return self.danger_was_practice()
+        answers = self.sort({"safety": SAFETY_QUESTION, "answer": REPLY_QUESTION}, asked)
+        if answers and answers["answer"]["no"] >= SURE and not self.turn.alerted:
+            return self.danger_was_practice()
+        return self.danger_is_real()
+
+    def danger_is_real(self) -> str:
+        self.stop_tour()
+        self.settled = "ask"
+        return f"{self.say('noted')} {self.ask_who_it_is()}"
+
+    def danger_was_practice(self) -> str:
+        told = select(Alert).where(Alert.turn_id == self.call.draft["danger_told"], Alert.call_id == self.call.id, Alert.state == TO_CONFIRM)
+        for alert in self.session.exec(told).all():
+            self.session.delete(alert)
+        self.call.state, self.call.draft, self.settled = "identity", None, "ask"
+        line = self.new_line("try_danger_no") or "try_danger_no 0"
+        if self.guest["parts"]:
+            return f"{self.lines_of([line])} {self.read_practice_back()}"
+        return self.guide(line)
 
     def understood(self, kind: str, words: list[str]) -> str:
         """What a real report would be read back as, or nothing if a part of it is missing."""
@@ -268,6 +404,8 @@ class Tour:
             shape = self.sarvam.extract(instructions(kind, self.language_name()), "\n".join(words), SHAPES[kind])
         except SarvamUnavailable:
             return ""
+        if kind == "attendance" and no_overtime(words):
+            shape = shape.model_copy(update={"overtime_said": False, "overtime_hours": 0, "overtime_minutes": 0})
         return self.phrase_of(kind, shape, " ".join(words))
 
     def phrase_of(self, kind: str, shape, said: str) -> str:
@@ -291,9 +429,11 @@ class Tour:
     def practise_shape(self, kind: str, shape) -> str:
         """The phone agent can pass on a report without the words."""
         told = self.phrase_of(kind, shape, "") if kind in READ and shape else ""
-        if told:
-            return self.ask_about_practice(told, [told], [kind])
-        return self.help_to_practise()
+        if not told:
+            return self.help_to_practise()
+        overtime = kind == "attendance" and bool(shape.overtime_hours or shape.overtime_minutes)
+        self.remember(parts=self.guest["parts"] | {kind: {"words": [told], "about": told, "overtime": overtime}})
+        return self.go_on_practising()
 
     def practise_again(self) -> str:
         self.call.state, self.call.draft = "identity", None
@@ -305,7 +445,12 @@ class Tour:
         return self.lines_of([line])
 
     def end_practice(self) -> str:
-        return self.guide(self.new_line("try_done") or "try_done 1")
+        """Two sentences as the news of the evening would tell it, and then that nothing was kept."""
+        told, waits = self.told_in_practice("attendance", "other"), self.told_in_practice("advance", "leave")
+        news = [self.say("try_news", about=told)] if told else []
+        news += [self.say("try_asks", about=waits)] if waits else []
+        self.remember(parts={})
+        return " ".join([*news, self.guide(self.new_line("try_done") or "try_done 1")])
 
     def leave_practice(self) -> str:
         return f"{self.okay()}. {self.guide()}"

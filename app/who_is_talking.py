@@ -164,9 +164,11 @@ class WhoIsTalking:
         """The caller could not be made out, so the words are kept for a supervisor."""
         if nothing_more(self.turn.said):
             return self.finish()
+        if started := self.start_if_they_try():
+            return started
         answers = self.sort({"safety": SAFETY_QUESTION, "tour": TOUR_QUESTION}, self.say("ask_message"))
         if answers and answers["tour"] >= LIKELY and not self.turn.alerted and not self.guest["why"]:
-            return self.give_tour()
+            return self.tell_and_start()
         return self.keep_message(self.so_far() or [self.turn.said])
 
     def keep_message(self, said: list[str], english: str = "") -> str:
