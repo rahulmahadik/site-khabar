@@ -2,7 +2,7 @@
 
 A small app for the few people who want one. Most workers need none: they call Site Khabar or use the browser. The app holds no rules of its own. It shows what the server says.
 
-It is an Android app. The same app also runs on iPhone, in Apple's simulator.
+It is an Android app. The same app runs in Apple's iPhone simulator.
 
 ![Five screens of the app in front of a construction site at sunset](images/app-wide.webp)
 
@@ -27,7 +27,7 @@ The worker side speaks all ten Indian languages and English.
 | --- | --- | --- |
 | <img src="images/app-today.webp" alt="Today with a danger first" width="220"> | <img src="images/app-answer.webp" alt="One request with the worker's own words" width="220"> | <img src="images/app-roll-call.webp" alt="The answers of a roll-call, person by person" width="220"> |
 
-- Sign in with the address of your console and the manager's password. The [app to download](../README.md#features) has the address of my demo filled in. Type your own over it.
+- Sign in with the address of your console and the manager's password. The [app to download](../README.md#phone-app) has the address of my demo filled in. Type your own over it.
 - **Today** has the open dangers first, who is present, and the numbers of the day.
 - **Requests** shows one at a time. Approve, refuse or ask a question, or swipe right for yes and left for no. You have four seconds to undo it. Press the microphone to say a few words of your own, and read them before you send them.
 - **Call and tell the worker** is a button of its own after that. It works only if [calling back](call-back.md) is set up, and all its rules hold here too.
@@ -47,6 +47,10 @@ The buttons are in the language chosen on the first page. What the server writes
 ## The demo
 
 Choose **I am the manager**, leave the password empty and press **Sign in**. If you built the app yourself, type the address of a demo first. Then choose who to be: the manager or a sample worker. The app opens a private copy of the demo and keeps nothing of it on the phone.
+
+## Installing it on Android
+
+[Download the app](https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk), open the file and allow your browser to install it. Google Play Protect may ask too. The checksum is beside the file in the [release](https://github.com/rahulmahadik/site-khabar/releases/latest).
 
 ## Building it
 

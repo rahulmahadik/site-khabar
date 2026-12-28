@@ -51,7 +51,7 @@ def test_the_phone_line_and_the_talk_in_the_browser_are_told_apart(demo):  # noq
     demo.post("/language", data={"language": "hi"})
     how = demo.get("/").text.partition('id="how"')[2].partition("</section>")[0]
     assert "नंबर जजों के लिए हैकाथॉन की एंट्री में है" in how and re.findall(r"<dd>[^<]*[a-z]{3}[^<]*</dd>", how) == []
-    assert "The number of the phone line is in the hackathon entry, for the judges, and both use the same app." in Path("README.md").read_text("utf-8")
+    assert "The phone line runs the same app, and its number is in the hackathon entry, for the judges." in Path("README.md").read_text("utf-8")
 
 
 # Every place inside the app that the start page has ever led to, and the two of the story.

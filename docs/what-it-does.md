@@ -54,6 +54,22 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 
 *A new danger, on whichever page is open. From the demo, with sample data.*
 
+## Try it in the live demo
+
+All of it works in the live demo, in the browser.
+
+| Press | Look for |
+| --- | --- |
+| **Advance** on the start page, then **Nothing more** and **Yes** | The amount is read back, and only the yes saves it |
+| **See the manager's screen**, then **Requests** | The same advance waits there, with **Approve** and **Refuse** |
+| **Danger** on the start page, then **Yes** | The agent asks at once, and the manager gets the alert |
+| **Help** in the menu, then **Is there enough cement?** [How it works](helper.md) | The answer, and under it where it looked |
+| **Talk as a buyer** on the start page, then **Ask for a 2 BHK** and **Yes** | It is read back, and one yes puts the enquiry under **Sales** |
+
+On a phone, **Requests** and **Help** are under **More**.
+
+[<picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="images/opening-phone-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="images/opening-still.webp"><source media="(max-width: 600px)" srcset="images/opening-phone.webp"><img src="images/opening.webp" width="100%" alt="One call, and the day's small jobs are done. A worker says in Hindi that they worked the full day and need an advance. Both are noted, saved after one yes and shown on the manager's screen. The manager approves, the worker is told, and a danger is alerted at once."></picture>](../README.md#try-it-in-a-minute)
+
 ## How it was tested
 
 - **With real phone calls**, in Hindi and Marathi. I registered myself as a worker and called from my own phone. It knew me and greeted me in Marathi. It took a full day with 2 hours of overtime, and a loose railing on the third floor. It saved both after my yes, and the danger showed on the Today page with its English translation.

@@ -36,6 +36,11 @@ def test_every_limit_stands_only_once():
     assert [str(page) for page in pages if again.search(page.read_text("utf-8"))] == ["docs/how-well-it-works.md"]
 
 
+def test_the_readme_says_only_once_that_the_demo_site_is_made_up():
+    assert README.count("made up for the demo") == 1 and "made up for the demo" in part("Good to know")
+    assert not re.search(r"sample|building site", README, re.IGNORECASE)
+
+
 def test_the_badges_name_what_is_used():
     assert f"![Python {PROJECT['requires-python'].removeprefix('>=')}]" in README
     assert any(package.startswith("fastapi") for package in PROJECT["dependencies"])
@@ -52,9 +57,9 @@ def test_each_of_the_sarvam_products_has_its_row():
 
 def test_the_app_can_be_downloaded_and_the_checksum_is_beside_it():
     releases = "https://github.com/rahulmahadik/site-khabar/releases/latest"
-    phone = part("Features")
-    assert "[Download for Android][apk]" in phone and "sample data" in phone and "The checksum is beside it in the [release][release]" in phone
-    assert f"\n[apk]: {releases}/download/site-khabar.apk\n[release]: {releases}\n" in README
+    assert "[Download the app][apk]" in part("Phone app") and f"\n[apk]: {releases}/download/site-khabar.apk\n" in README
+    guide = Path("docs/mobile.md").read_text("utf-8")
+    assert f"({releases}/download/site-khabar.apk)" in guide and f"The checksum is beside the file in the [release]({releases})" in guide
     # The finished app is never in the repo itself.
     assert not list(Path("app").rglob("*.apk"))
 
