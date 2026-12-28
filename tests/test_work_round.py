@@ -1133,6 +1133,18 @@ def test_never_at_night(work, phones):
     assert len(phones.calls) == 1
 
 
+def test_late_in_the_evening_no_call_is_promised(work, phones, db):
+    db.add(Emergency(id="e", site_id=1, text="Fire", texts={}, state="calling", created_at=on_day(20)))
+    db.commit()
+    work.wait_until(on_day(20, 50))
+    assert "Call now" in on_the_page(work.page) and work.presses() == 303
+    assert "Will be called." in on_the_page(work.page)
+    work.wait_until(on_day(21, 30))
+    page = on_the_page(work.page)
+    assert "Not called any more today" in page and "Will be called" not in page and "Call now" not in page
+    assert work.presses() == 409 and ASHA not in work.rung
+
+
 def test_an_emergency_goes_first(work, phones, db):
     db.add(Emergency(id="e", site_id=1, text="Fire", texts={}, state="calling", created_at=on_day(16)))
     db.commit()

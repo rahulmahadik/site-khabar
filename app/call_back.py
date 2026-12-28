@@ -230,6 +230,11 @@ def is_night(now: datetime) -> bool:
     return not FIRST_HOUR <= now.astimezone(SITE_TIMEZONE).hour < LAST_HOUR
 
 
+def is_over(now: datetime) -> bool:
+    """No call goes out any more on this day."""
+    return now.astimezone(SITE_TIMEZONE).hour >= LAST_HOUR
+
+
 def can_be_pressed(session: Session, answer: Answer) -> bool:
     return answer.status in NOBODY_RANG and not was_heard(session, answer) and still_stands(session, answer)
 

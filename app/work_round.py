@@ -102,6 +102,9 @@ def reason_against(request: Request, session: Session, worker: Worker, outbound:
     return call_back.why_not(session, worker, outbound)
 
 
+OVER = "Not called any more today. The calls end at 9 in the evening."
+
+
 def next_call(task: PlanLine, call: TaskCall | None, reason: str, outbound: Outbound, now: datetime, is_away: bool, is_full: bool) -> str:
     """What happens next with a task of today, in one sentence."""
     if task.done_at or (call and task_call.is_on_the_line(call)) or not (task_call.may_ring(task, call) or call.status == "waiting"):
@@ -113,6 +116,8 @@ def next_call(task: PlanLine, call: TaskCall | None, reason: str, outbound: Outb
         return "On leave, so not called." if is_away and outbound.goes_round else ""
     if is_full:
         return "Not called, the limit for today is reached."
+    if is_pressed and call_back.is_over(now):
+        return OVER
     if is_pressed:
         return "Will be called after 7 in the morning." if call_back.is_night(now) else "Will be called."
     return "Will be asked in the afternoon." if not call_back.is_night(now) or not task_call.is_late(now, outbound.asks_at) else ""
@@ -122,7 +127,7 @@ def can_be_called(request: Request, task: PlanLine, call: TaskCall | None, reaso
     """Whether the button for a call stands beside this task."""
     if reason or task.day != rules.site_day(now) or not task_call.may_ring(task, call):
         return False
-    return request.app.state.demo or (outbound.goes_round and (not task_call.rests(call, now) or call.status == "not_sent"))
+    return request.app.state.demo or (outbound.goes_round and not call_back.is_over(now) and (not task_call.rests(call, now) or call.status == "not_sent"))
 
 
 def is_playing(call: TaskCall | None) -> bool:
@@ -294,6 +299,8 @@ def call_now(request: Request, session: Db, outbound: Phones, now: Now, who: Who
         raise HTTPException(409, REASONS[reason].rstrip("."))
     if not demo and not outbound.goes_round:
         raise HTTPException(409, NOT_SET_UP.rstrip("."))
+    if not demo and call_back.is_over(now):
+        raise HTTPException(409, OVER)
     task_call.press(session, task, now, who, "demo" if demo else "test" if outbound.test_numbers is not None else "")
     if demo:
         return RedirectResponse(f"/work-round/{task.id}/play", 303)
