@@ -12,6 +12,7 @@ from app.agent_input import understand
 from app.main import ROUTED
 from tests.conftest import BEARER, SECRET
 
+ELSEWHERE = ["/docs", "/redoc", "/swagger"]
 READS = {one["path"]: one for one in api_docs.ENDPOINTS}
 
 
@@ -84,14 +85,21 @@ def test_the_schema_has_no_console_page_and_no_secret(client):
     assert SECRET not in schema.text and "whsec" not in schema.text
 
 
-@pytest.mark.parametrize("path", ["/api-docs", "/api-docs/openapi.json"])
+@pytest.mark.parametrize("path", ["/api-docs", "/api-docs/openapi.json", *ELSEWHERE])
 def test_the_api_pages_need_a_login(visitor, path):
-    assert visitor.get(path, follow_redirects=False).status_code == 303
+    asked = visitor.get(path, follow_redirects=False)
+    assert asked.status_code == 303 and asked.headers["location"] == "/login"
 
 
-@pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json"])
-def test_the_built_in_pages_stay_off(client, path):
-    assert client.get(path).status_code == 404
+@pytest.mark.parametrize("path", ELSEWHERE)
+def test_who_looks_for_the_api_elsewhere_is_led_to_our_page(client, path):
+    asked = client.get(path)
+    assert asked.url.path == "/api-docs" and "openapi.json" in asked.text and "swagger" not in asked.text.lower()
+
+
+def test_the_built_in_pages_stay_off(client):
+    assert client.get("/openapi.json").status_code == 404
+    assert client.app.docs_url is None or client.app.openapi_url is None
 
 
 def test_only_the_check_can_be_tried_and_only_in_the_demo(client):

@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import get_args
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from app import hooks, tools, watch
@@ -117,8 +117,19 @@ def as_json(given: dict) -> str:
     return json.dumps(given, ensure_ascii=False, indent=2)
 
 
+# Where people who know other APIs look first.
+@router.get("/docs")
+@router.get("/redoc")
+@router.get("/swagger")
+def to_the_api_page() -> RedirectResponse:
+    return RedirectResponse("/api-docs", 303)
+
+
 @router.get("/api-docs")
 def api_page(request: Request):
+    if request.app.state.demo:
+        # Anybody can open it there, so it has no menu and shows nothing of a site.
+        del request.state.role
     page = {"groups": GROUPS, "words": WORDS, "as_json": as_json, "safe": SAFE_TO_TRY if request.app.state.demo else ""}
     return templates.TemplateResponse(request, "api.html", page)
 
@@ -131,7 +142,7 @@ def api_schema() -> JSONResponse:
 def guide() -> str:
     lines = ["# API", "", WORDS["about"], ""]
     lines += [
-        "This page is written by `uv run python -m app.api_docs`. A signed in console shows the same under `/api-docs`, and the schema for "
+        "This page is written by `uv run python -m app.api_docs`. The console shows the same under `/api-docs`, in the demo without a sign in, and the schema for "
         "other programs under `/api-docs/openapi.json`. [Connect a phone agent](phone-agent.md) shows how to set the tools up in Sarvam.", "",
     ]
     lines += [f"- {rule}" for rule in WORDS["rules"]]

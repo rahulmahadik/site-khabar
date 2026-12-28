@@ -192,7 +192,7 @@ My own test in 10 languages, computer voices and typed words, 25 and 26 December
 | --- | --- |
 | [User guide](docs/user-guide.md) | Managers, supervisors and workers, also in Hindi |
 | [Setup](docs/setup.md) and [Phone agent](docs/phone-agent.md) | Running it, and connecting a phone number |
-| [Architecture](docs/architecture.md) and [API](docs/api.md) | How a spoken sentence becomes a record |
+| [Architecture](docs/architecture.md) and [API](docs/api.md), also as a [live page][api] | How a spoken sentence becomes a record |
 | [Privacy and security](docs/privacy-and-security.md) | What is kept, and who sees it |
 | [All guides](docs/README.md) | The full list |
 
@@ -213,6 +213,7 @@ My own test in 10 languages, computer voices and typed words, 25 and 26 December
 [MIT](LICENSE). Type: [Anek](https://github.com/EkType/Anek). Icons: [Lucide](https://lucide.dev). Their licenses are in `app/static` and `mobile/fonts`.
 
 [video]: https://sitekhabar.vitbhatti.com/watch
+[api]: https://sitekhabar.vitbhatti.com/api-docs
 [morning]: https://sitekhabar.vitbhatti.com/watch?at=morning
 [day]: https://sitekhabar.vitbhatti.com/watch?at=day
 [evening]: https://sitekhabar.vitbhatti.com/watch?at=evening

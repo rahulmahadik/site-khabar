@@ -961,3 +961,16 @@ def test_no_phone_is_added_to_the_demo_with_a_code(site):
     client = stranger(site)
     assert "Add phone" not in client.get("/workers/1").text
     assert client.post("/workers/1/phones").status_code == 409
+
+
+@pytest.mark.parametrize("path", ["/api-docs", "/docs", "/redoc", "/swagger"])
+def test_anybody_can_read_the_api_page_and_it_shows_nothing_of_a_site(site, path):
+    client = TestClient(site)
+    page = client.get(path)
+    assert page.url.path == "/api-docs" and "openapi.json" in page.text and not site.copies
+    # The menu, the numbers beside it and the news come from the records.
+    for records_of_a_site in ('aria-label="Main"', "data-count", 'hx-get="/live"'):
+        assert records_of_a_site not in page.text
+    # Also when their copy of the demo is gone.
+    client.cookies.set(COOKIE, "gone")
+    assert client.get(path).url.path == "/api-docs" and client.get("/api-docs/openapi.json").json()["openapi"]

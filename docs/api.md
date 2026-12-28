@@ -2,7 +2,7 @@
 
 What a phone agent calls while a worker is speaking, the results that Sarvam sends back, and one check if the app is running. The pages of the console are not part of it.
 
-This page is written by `uv run python -m app.api_docs`. A signed in console shows the same under `/api-docs`, and the schema for other programs under `/api-docs/openapi.json`. [Connect a phone agent](phone-agent.md) shows how to set the tools up in Sarvam.
+This page is written by `uv run python -m app.api_docs`. The console shows the same under `/api-docs`, in the demo without a sign in, and the schema for other programs under `/api-docs/openapi.json`. [Connect a phone agent](phone-agent.md) shows how to set the tools up in Sarvam.
 
 - Every field may be missing, empty or sent as text, such as "true" or "2.0". An empty one counts as not said, and anything unclear is asked about again.
 - No day, sum, leave or material counts before the caller's yes. What has no yes, or comes from someone the agent does not know, waits for a person to check it.

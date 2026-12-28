@@ -77,6 +77,8 @@ A_FORM = 100 * KB
 SLOWEST_UPLOAD = 30
 # Choosing one of these gives a visitor their own copy. The others change no records.
 STARTS, AT_THE_DOOR = ("/today", "/try", "/khabar", "/work-round", "/work-round/day", "/work-round/story"), ("/language", "/logout", "/feedback/demo", "/reviews/demo")
+# These show nothing of a copy.
+FOR_EVERYBODY = ("/", "/watch", "/api-docs", "/api-docs/openapi.json", "/docs", "/redoc", "/swagger")
 # The app can ask for a new copy with these, also while it still has the name of an old one.
 APP_BEGINS = ("/api/about", "/api/worker-session")
 BUSY = "The demo is busy", "Many people are trying it, here or on your network. Please try again later. It can take up to an hour."
@@ -378,7 +380,7 @@ class PublicDemo:
         except TimeoutError:
             return await visit.refuse("That did not work", "The connection was too slow. Try again.", 408)
         # Somebody who comes back later gets a new copy without a word, wherever a visit can start.
-        if visit.is_gone and path not in ("/", "/watch", *APP_BEGINS) and not (path in STARTS and request.method == "GET"):
+        if visit.is_gone and path not in (*FOR_EVERYBODY, *APP_BEGINS) and not (path in STARTS and request.method == "GET"):
             return await visit.to_the_start()
         if visit.needs_a_copy:
             if path.startswith("/voice/calls/"):
