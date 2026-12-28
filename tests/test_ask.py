@@ -160,6 +160,46 @@ def test_numbers_are_compared_with_what_was_told(answer, wrong):
     assert ask.made_up(answer, told, "Do we need 50?") == wrong
 
 
+# An answer that comes twice
+
+BAGS = "नीम टावर साइट पर सीमेंट की 15 बैग बची हैं और यह कम है।"
+NOT_HERE = "9 स्वीकृत श्रमिकों की उपस्थिति अभी तक दर्ज नहीं हुई है। वे साइट पर हो सकते हैं या नहीं।"
+
+
+@pytest.mark.parametrize(
+    ("answer", "once"),
+    [
+        (f"{BAGS}\n\n/stock\n\nअब अनुवाद:\n\n{BAGS}\n\n/stock", f"{BAGS}\n/stock"),
+        (f"आज {NOT_HERE}\n\n/attendance\n\n{NOT_HERE}\n\n/attendance", f"आज {NOT_HERE}\n/attendance"),
+        (f"{BAGS}\n/stock\n**{BAGS.replace('15', '१५')}**", f"{BAGS}\n/stock"),
+        ("1. Open Workers.\n2. Press Add worker.\n1. Open Workers.\n2. Press Add worker.", "1. Open Workers.\n2. Press Add worker."),
+    ],
+)
+def test_what_is_said_twice_is_shown_once(answer, once):
+    assert ask.said_once(answer) == once
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        BAGS, "", f"{BAGS}\n/stock\nअब अनुवाद:\n{BAGS.replace('15', '16')}", f"{BAGS}\n/stock\n{BAGS}\n/requests", f"{BAGS}\n{BAGS.replace('कम', 'काफ़ी')}",
+        "Enough cement is left.\nNot enough cement is left.", "Not enough cement is left.\nEnough cement is left.", "सीमेंट काफ़ी है।\nसीमेंट काफ़ी नहीं है।", "यह कम है।\nयह काम है।",
+        "Sand: 1.5 tonnes\nSand: 15 tonnes", "It costs ₹1,500.\nIt costs ₹1,500 more.", "Open Workers.\nPress Save.\nOpen Stock.\nPress Save.",
+        f"15 bags are left, and that is low.\nअब अनुवाद:\n{BAGS}", "15 bags are left.\nCement:\n15 bags are left.", f"{NOT_HERE}\nआज {NOT_HERE}",
+    ],
+)
+def test_what_may_say_something_else_stays(answer):
+    assert ask.said_once(answer) == answer
+
+
+def test_a_wrong_number_in_the_second_part_is_still_found(question, sarvam):
+    looks = [("stock_and_suppliers", {})]
+    page = question("क्या सीमेंट काफ़ी है?", "यह कम है।\n/stock\nअब अनुवाद:\nयह कम है।\n/stock", looks=looks)
+    assert page.count("यह कम है।") == 1 and "अनुवाद" not in page and page.count('href="/stock"') == 2
+    question("क्या सीमेंट काफ़ी है?", "यह कम है।\nअब अनुवाद:\n777 बैग हैं।", "यह कम है।", looks=looks)
+    assert "777" in sarvam.asked[-1]
+
+
 # Danger
 
 

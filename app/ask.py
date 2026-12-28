@@ -44,6 +44,10 @@ PAGES = {path: name for _, pages in MENU for path, name, _ in pages if path != "
 MARATHI = set("आहे आहेत नाही नाहीत काय कोण किती कसा कशी कसे कुठे माझे माझ्यासाठी आला आले पुरेसे पुरेसा झाले करायचा करायचे".split())
 # Hindi typed in English letters, which is common on a phone. It is answered in Hindi.
 TYPED_HINDI = set("aaj kaun kya nahi nahin hai hain kaise kitna kitne kitni mera mere mujhe kab kahan aaya aaye chahiye karna karu karun".split())
+# For an answer that comes twice: a line that is only a page, the line in front of the second one, and words that may be missing there.
+A_PAGE, A_TRANSLATION = re.compile(r"\s*/\S*\s*"), re.compile(r"^\W*(\w+\s+){0,3}(अनुवाद|translation)\W*$", re.IGNORECASE)
+SIGNS = ".,:;!?।*_\"'()[]•"
+OPENINGS = ("आज", "अभी", "today", "now")
 AGAIN = "Your answer had a number that is in no tool result: {numbers}. Write the answer again, in the same language, only with numbers from the results."
 IN_WORDS = "That was the call of a tool, not an answer. Write the answer itself, in the same language, as plain sentences."
 SHORT = "Only the steps for what was asked, at most five short lines and 50 words. Leave out everything else that stands here."
@@ -95,10 +99,13 @@ class Looking:
 # The answer is checked before anyone sees it
 
 
+def in_our_digits(text: str) -> str:
+    return "".join(str(digit(letter)) if letter.isdecimal() else letter for letter in text)
+
+
 def numbers_in(text: str) -> set[float]:
     """Every number, in the digits of any language. 8,500 is one number, and 11:30 is two."""
-    plain = "".join(str(digit(letter)) if letter.isdecimal() else letter for letter in text)
-    return {float(found) for found in re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d{2,3}\b)", "", plain))}
+    return {float(found) for found in re.findall(r"\d+(?:\.\d+)?", re.sub(r"(?<=\d),(?=\d{2,3}\b)", "", in_our_digits(text)))}
 
 
 def asked_in(question: str, heard: str | None = None) -> str:
@@ -132,6 +139,24 @@ def in_danger(question: str, language: str = "") -> str:
 def is_emergency(answer: str, looked: list) -> bool:
     """The agent names 112 without looking anything up when something is happening now. The words shown for it are ours."""
     return float(AN_EMERGENCY) in numbers_in(answer) and not looked
+
+
+def says_the_same(line: str, again: str) -> bool:
+    """Word for word and with the same numbers. Only a "today" or "now" in front may be missing the second time."""
+    words, repeated = ([word for one in in_our_digits(part).lower().split() if (word := one.strip(SIGNS)) not in ("", "-")] for part in (line, again))
+    return numbers_in(line) == numbers_in(again) and repeated in (words, words[1:] if words[:1] and words[0] in OPENINGS else words)
+
+
+def said_once(answer: str) -> str:
+    """Now and then the agent gives its whole answer twice. The second one is only left out when it says nothing else."""
+    lines = [line for line in answer.splitlines() if re.search(r"\w", line)]
+    for cut in range(1, len(lines)):
+        first, again = lines[:cut], lines[cut + bool(A_TRANSLATION.search(lines[cut])):]
+        texts, repeated = ([line for line in part if not A_PAGE.fullmatch(line)] for part in (first, again))
+        no_new_page = {line.strip() for line in again} - set(repeated) <= {line.strip() for line in first}
+        if texts and len(texts) == len(repeated) and no_new_page and all(map(says_the_same, texts, repeated, strict=True)):
+            return "\n".join(first)
+    return answer
 
 
 def laid_out(answer: str, today: str, is_manager: bool) -> list[dict]:
@@ -194,7 +219,7 @@ def ask(
         return shown(request, question, language, problem="unsure", **page)
     if LOOKED_AT["today_on_site"] in looking.looked:
         page["not_marked"] = facts.not_marked(session, rules.site_day(now))
-    return shown(request, question, language, lines=laid_out(answer, today_at(request), request.state.is_manager), **page)
+    return shown(request, question, language, lines=laid_out(said_once(answer), today_at(request), request.state.is_manager), **page)
 
 
 def answered(sarvam, agent_id: str, question: str, language: str, looking: Looking, afterwards: Callable) -> str | None:
