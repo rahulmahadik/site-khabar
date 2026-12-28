@@ -12,14 +12,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlmodel import Session, or_, select, update
 
 from app import alarms, alerting, call_back, records, rules
-from app.amounts import amounts, has_a_half
+from app.amounts import amount_asked_for
 from app.attendance import on_leave
 from app.call_back import BY_AGENT, CALL_AGAIN_AFTER, LIKELY, MOST_TRIES, SURE
 from app.config import SITE_TIMEZONE
 from app.danger_talk import ANSWER_QUESTION as YES_OR_NO
 from app.danger_talk import DANGER_QUESTION, HURT_QUESTION, NOW_QUESTION, DangerTalk, is_danger, sounds_hurt
 from app.languages import ENGLISH, names_a_danger, say
-from app.languages import NAMES as NAMES_OF_LANGUAGES
 from app.missing import ANY, NAMES, as_said, has_come, is_for_others, missing_in, needs_more, says_go_ahead, says_no_calls, thing
 from app.models import Answer, PlanLine, Report, TaskCall, Turn, Worker
 from app.outbound import Outbound
@@ -570,7 +569,7 @@ def hear_material(session, sarvam, call, worker, said, heard, now) -> tuple[str,
         call.offer = []
         return over(session, call, last_words(call, "material_not_asked"))
     if more:
-        call.offer = with_the_amount(sarvam, call, more)
+        call.offer = with_the_amount(call.offer, more)
     text = last_words(call, "material_asked", what=what(call))
     origin = records.Origin("phone", None, worker.phone)
     in_english = call_back.for_the_worker(sarvam, more, call.language, ENGLISH) or more
@@ -584,25 +583,18 @@ def hear_material(session, sarvam, call, worker, said, heard, now) -> tuple[str,
     return over(session, call, text)
 
 
-def with_the_amount(sarvam: Sarvam, call: TaskCall, said: str) -> list[dict]:
-    """In "yes, fifty bags" the amount belongs to the one thing that was offered. It counts only if plain code hears one number,
-    the model names the same one, and its unit was said. A time or two numbers stay in their words alone."""
-    heard = amounts(said)
-    if len(call.offer) != 1 or call.offer[0]["quantity"] or len(heard) != 1 or has_a_half(said) or any(plain_no(word) for word in plain_words(said)):
-        return call.offer
-    (fields,) = call.offer
-    try:
-        items = sarvam.extract(instructions("material", NAMES_OF_LANGUAGES[call.language]), f"{fields['spoken']}: {said}", SHAPES["material"]).items
-    except SarvamUnavailable:
-        return call.offer
-    if len(items) != 1 or items[0].quantity not in heard:
-        return call.offer
-    number, unit, own = f"{items[0].quantity:.10g}", items[0].unit.strip()[:20], items[0].unit_said.strip()
-    if not unit or not own or not set(plain_words(own)) <= set(plain_words(said)):
-        return call.offer
+def with_the_amount(offer: list[dict], said: str) -> list[dict]:
+    """In "yes, fifty bags" the amount belongs to the one thing that was offered. What is not sure stays in their words alone."""
+    asked = amount_asked_for(said)
+    if len(offer) != 1 or offer[0]["quantity"] or not asked or any(plain_no(word) for word in plain_words(said)):
+        return offer
+    (fields,) = offer
+    named, offered = ({thing(letters(word)) for word in plain_words(words)} - {"", ANY} for words in (said, f"{fields['item']} {fields['spoken']}"))
+    if named - offered:
+        return offer
+    number, unit, own = asked
     amount = f"{number} {unit}"
-    spoken = rules.with_quantity(fields["spoken"], f"{number} {own}")
-    return [fields | {"quantity": amount, "spoken": spoken, "summary_en": f"{rules.with_quantity(fields['item'], amount)} needed"}]
+    return [fields | {"quantity": amount, "spoken": rules.with_quantity(fields["spoken"], f"{number} {own}"), "summary_en": f"{rules.with_quantity(fields['item'], amount)} needed"}]
 
 
 def says_yes(sarvam: Sarvam, said: str) -> bool:

@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
 from app import call_back, giving_work, round_words, task_call, work_round
+from app.amounts import amount_asked_for
 from app.config import SITE_TIMEZONE, Settings
 from app.demo import make_demo
 from app.deps import site_now
@@ -974,7 +975,6 @@ def test_the_amount_beside_a_yes_is_in_the_request(work, sarvam):
     work.is_asked()
     sarvam.records = [{"items": [CEMENT]}]
     work.says("सीमेंट ख़त्म हो गया", state={"stuck": 0.9}, material=0.9)
-    sarvam.records = [{"items": [CEMENT | {"quantity": 50, "unit": "bags", "unit_said": "बोरी"}]}]
     assert work.says("हाँ, पचास बोरी", answer={"yes": 0.95}) == ("done", last("material_asked", what="सीमेंट, 50 बोरी"))
     (report,) = requests_of(work)
     assert (report.item, report.quantity) == ("Cement", "50 bags") and report.summary_en.startswith("Cement, 50 bags needed")
@@ -982,24 +982,30 @@ def test_the_amount_beside_a_yes_is_in_the_request(work, sarvam):
     assert "पचास बोरी" in work.call().said
 
 
-@pytest.mark.parametrize("said, more", [
-    ("हाँ, पचास बोरी", {"quantity": 15, "unit": "bags", "unit_said": "बोरी"}),
-    ("हाँ, पचास बोरी", {"quantity": 50, "unit": "", "unit_said": ""}),
-    ("हाँ, पाँच बजे तक", {"quantity": 5, "unit": "bags", "unit_said": "बोरी"}),
-    ("हाँ, चालीस या पचास बोरी", {"quantity": 50, "unit": "bags", "unit_said": "बोरी"}),
-    ("हाँ, ढाई सौ बोरी", {"quantity": 100, "unit": "bags", "unit_said": "बोरी"}),
-    ("हाँ, पचास बोरी", None),
-])  # fmt: skip
-def test_an_amount_that_is_not_sure_stays_in_their_words(work, sarvam, monkeypatch, said, more):
+@pytest.mark.parametrize("said", ["हाँ, एक दो बोरी", "हाँ, और पचास बोरी रेत भी", "हाँ, चार सौ रुपये बोरी", "हाँ, पाँच बजे तक"])
+def test_an_amount_that_is_not_sure_stays_in_their_words(work, sarvam, said):
     work.is_asked()
     sarvam.records = [{"items": [CEMENT]}]
     work.says("सीमेंट ख़त्म हो गया", state={"stuck": 0.9}, material=0.9)
-    sarvam.records = [{"items": [CEMENT | (more or {})]}]
-    if more is None:
-        monkeypatch.setattr(sarvam, "extract", lambda *given, **also: (_ for _ in ()).throw(SarvamUnavailable("extract")))
     assert work.says(said, answer={"yes": 0.95}) == ("done", last("material_asked", what="सीमेंट"))
     (report,) = requests_of(work)
     assert not report.quantity and said.split(", ")[1] in report.summary
+
+
+@pytest.mark.parametrize("said, amount", [
+    ("yes, fifty bags", (50, "bags", "bags")), ("yes, a hundred and fifty bags please", (150, "bags", "bags")), ("yes, one hundred and fifty bags please", (150, "bags", "bags")),
+    ("हाँ, पचास बोरी", (50, "bags", "बोरी")), ("हाँ, 1,000 बोरी चाहिए", (1000, "bags", "बोरी")), ("हाँ, पचास बोरी मंगवा दो", (50, "bags", "बोरी")),
+    ("हाँ बोल दो, पचास बोरी चाहिए", (50, "bags", "बोरी")), ("दो बोरी मंगवा दो", (2, "bags", "बोरी")), ("हाँ, ५० किलो", (50, "kg", "किलो")),
+    ("हाँ, दो सौ बोरी भेज दो", (200, "bags", "बोरी")), ("हो, पन्नास गोणी", (50, "bags", "गोणी")), ("হ্যাঁ, পঞ্চাশ বস্তা", (50, "bags", "বস্তা")),
+    ("ହଁ, ପଚାଶ ବସ୍ତା", (50, "bags", "ବସ୍ତା")), ("ஆமா, ஐம்பது மூட்டை", (50, "bags", "மூட்டை")), ("అవును, యాభై బస్తాలు", (50, "bags", "బస్తాలు")),
+    ("ಹೌದು, ಐವತ್ತು ಚೀಲ", (50, "bags", "ಚೀಲ")), ("ਹਾਂ, ਪੰਜਾਹ ਬੋਰੀਆਂ", (50, "bags", "ਬੋਰੀਆਂ")), ("હા, પચાસ થેલી", (50, "bags", "થેલી")), ("അതെ, അമ്പത് ചാക്ക്", (50, "bags", "ചാക്ക്")),
+    ("yes, one or two bags", None), ("हाँ, एक-दो बोरी", None), ("हाँ, चालीस या पचास बोरी", None), ("हाँ, सौ-पचास बोरी", None), ("हाँ, 20-5 बोरी", None), ("हाँ, ढाई सौ बोरी", None),
+    ("हाँ, बोरी मंगवा दो", None), ("हाँ, मंगवा दो बोरी", None), ("हाँ, दे दो सौ बोरी", None), ("हाँ, पचास किलो की दो बोरी", None), ("हाँ, 10 बाई 10 फुट", None),
+    ("हाँ, चार सौ रुपये बोरी", None), ("हाँ, ₹400 बोरी", None), ("हाँ, पाँच बोरी ही बची है", None), ("पचास बोरी कल आई थी", None), ("yes, only five bags left", None),
+    ("हाँ, दो दिन में चाहिए", None), ("हाँ, पाँच बजे तक", None), ("हाँ, बारह एमएम वाला", None), ("हाँ, पचास किलोमीटर दूर", None), ("ಹೌದು, ಎರಡೂವರೆ ಸಾವಿರ ಚೀಲ", None), ("हाँ", None),
+])  # fmt: skip
+def test_an_amount_counts_only_right_before_its_unit(said, amount):
+    assert amount_asked_for(said) == amount
 
 
 def test_a_danger_that_only_the_model_knows_before_the_id(work, db):

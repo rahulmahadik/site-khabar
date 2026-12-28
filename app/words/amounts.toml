@@ -39,3 +39,23 @@ kn-IN = "ತಂದಿ"
 pa-IN = "ਲਿਆਇਆ ਲਿਆਂਦ ਲਿਆਈ ਲੈ"
 gu-IN = "લાવ્ય લઈને"
 ml-IN = "കൊണ്ടുവ കൊണ്ടു"
+
+# What goods are counted in. An amount beside a yes counts only if its number stands right before one of these.
+[units]
+bags = "bag bags sack sacks bori boriya katta katte बोरी बोरिय बोरे बोरा कट्ट थैल बैग बॅग गोणी गोण्य पोती বস্তা ব্যাগ ବସ୍ତା ବ୍ୟାଗ மூட்டை பேக் బస్తా సంచ బ్యాగ ಚೀಲ ಮೂಟೆ ಬ್ಯಾಗ ਬੋਰੀ ਬੋਰੇ ਥੈਲ ਗੱਟ ਬੈਗ થેલ બોરી ગુણી બેગ ചാക്ക ബാഗ"
+kg = "kg kgs kilo kilos kilogram kilograms किलो केजी কেজি কিলো କେଜି କିଲୋ கிலோ కిలో కేజీ ಕಿಲೋ ಕಿಲೊ ಕೆಜಿ ਕਿਲੋ કિલો കിലോ"
+tonnes = "ton tons tonne tonnes टन টন ଟନ டன் టన్ను టన్ ಟನ್ ਟਨ ટન ടൺ ടണ്ണ"
+trucks = "truck trucks lorry lorries ट्रक ট্রাক লরি ଟ୍ରକ லாரி டிரக் ట్రక్ లారీ ಟ್ರಕ್ ಲಾರಿ ਟਰੱਕ ટ્રક ട്രക്ക ലോറി"
+trolleys = "trolley trolleys ट्रॉली ट्राली ट्रोली ਟਰਾਲੀ ટ્રોલી"
+pieces = "piece pieces पीस नग পিস ପିସ பீஸ் పీస్ ಪೀಸ್ ਪੀਸ પીસ നഗ് പീസ്"
+bundles = "bundle bundles बंडल বান্ডিল ବଣ୍ଡଲ பண்டல் బండిల్ ಬಂಡಲ್ ਬੰਡਲ બંડલ ബണ്ടിൽ"
+litres = "litre litres liter liters लीटर लिटर লিটার ଲିଟର லிட்டர் లీటర్ ಲೀಟರ್ ਲੀਟਰ લિટર લીટર ലിറ്റർ"
+boxes = "box boxes डिब्ब पेटी বাক্স பெட்டி పెట్టె ಪೆಟ್ಟಿಗೆ ਡੱਬ ડબ્બ പെട്ടി"
+
+# With one of these it is a price, a half, or what came or is left, and not what they ask for.
+[not_asked_for]
+words = "rupee rupees rs lakh left remaining came arrived used रुपय रुपए रुपये लाख बची बचा बचे बाकी पड़ी पड़ा पड़े आई आयी आया आए आये थी था थे राहिल उरल आली आले आला होती होते টাকা লাখ বাকি আছে এসেছ ছিল ଟଙ୍କା ବାକି ଅଛି ଆସିଛି ଥିଲା ரூபா மீதி வந்த இருக்கு இருந்த ஒன்றரை இரண்டரை மூன்றரை அரை రూపాయ మిగిల వచ్చ ఉన్న ఒకటిన్నర రెండున్నర మూడున్నర అర ರೂಪಾಯ ಉಳಿದ ಬಂದ ಇದೆ ಇವೆ ಇತ್ತು ಒಂದೂವರೆ ಎರಡೂವರೆ ಮೂರೂವರೆ ਰੁਪ ਬਾਕੀ ਬਚੀ ਬਚੇ ਬਚਿਆ ਆਈ ਆਇਆ ਆਏ ਸੀ ਸਨ રૂપિયા બાકી બચી આવી હતી હતા രൂപ ബാക്കി വന്ന ഉണ്ട് ഉണ്ടായിരുന്ന ഒന്നര രണ്ടര മൂന്നര അര"
+
+# After these Hindi verbs "दो" means "give" and not two: "मंगवा दो".
+[give]
+words = "बोल भेज मंगा मँगा मंगवा मँगवा दे दिला दिलवा कह बता कर लिख डाल करवा पहुँचा पहुंचा"

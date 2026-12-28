@@ -17,6 +17,12 @@ NUMBERS = {word: int(digit) for word, digit in DIGITS.items()} | {
 NUMBERS = {normalize("NFC", word): number for word, number in NUMBERS.items()}
 HALVES = {normalize("NFC", word) for word in FOUND["halves"]["words"].split()}
 THINGS = {thing: tuple(words.split()) for thing, words in FOUND["things"].items()}
+UNITS = {unit: tuple(normalize("NFC", words).split()) for unit, words in FOUND["units"].items()}
+NOT_ASKED_FOR = tuple(normalize("NFC", FOUND["not_asked_for"]["words"]).split())
+GIVE = set(normalize("NFC", FOUND["give"]["words"]).split())
+RANGE = re.compile(r"\d\s*[-–]\s*\d")
+# "किलो" with an ending is still a kilo, and "किलोमीटर" is not.
+LONGEST_ENDING = 3
 BROUGHT = tuple(word for words in FOUND["brought"].values() for word in words.split())
 # From here on it is a phone number.
 TOO_LONG = 7
@@ -55,6 +61,47 @@ def amounts(words: str) -> set[int]:
 
 def has_a_half(words: str) -> bool:
     return any(word in HALVES for word in plain_words(normalize("NFC", words)))
+
+
+def begins(word: str, start: str) -> bool:
+    """English and very short words have to be the whole word."""
+    return word == start or not start.isascii() and len(start) > 2 and word.startswith(start) and len(word) - len(start) <= LONGEST_ENDING
+
+
+def unit_of(word: str) -> str:
+    return next((unit for unit, starts in UNITS.items() if any(begins(word, start) for start in starts)), "")
+
+
+def without_give(words: list[str]) -> list[str] | None:
+    """Takes the "दो" out of "मंगवा दो". In "दे दो सौ" nobody can tell."""
+    kept = []
+    for at, word in enumerate(words):
+        if word == "दो" and at and (words[at - 1] in GIVE or unit_of(words[at - 1])):
+            if NUMBERS.get("".join(words[at + 1 : at + 2])) in (100, 1000):
+                return None
+            continue
+        kept.append(word)
+    return kept
+
+
+def amount_asked_for(said: str) -> tuple[int, str, str] | None:
+    """In "yes, fifty bags" it is 50, "bags" and their own word for it. Only one number, right before the only unit, is sure enough."""
+    words = without_give(plain_words(AND.sub(r"\1 ", normalize("NFC", said))))
+    if not words or "₹" in said or RANGE.search(said) or has_a_half(said) or any(begins(word, one) for word in words for one in NOT_ASKED_FOR):
+        return None
+    units = [at for at, word in enumerate(words) if unit_of(word)]
+    if len(units) != 1:
+        return None
+    (at,) = units
+    first = at
+    while first and numbers(words[first - 1]):
+        first -= 1
+    found = numbers(" ".join(words))
+    # "सौ पचास" can also mean fifty to a hundred.
+    is_loose = at - first > 1 and NUMBERS.get(words[first]) == 100 and words[first] != "hundred"
+    if first == at or len(found) != 1 or found == [1] or is_loose:
+        return None
+    return found[0], unit_of(words[at]), words[at]
 
 
 def things(words: str) -> set[str]:
