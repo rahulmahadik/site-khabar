@@ -585,12 +585,13 @@ def hear_material(session, sarvam, call, worker, said, heard, now) -> tuple[str,
 
 def with_the_amount(offer: list[dict], said: str) -> list[dict]:
     """In "yes, fifty bags" the amount belongs to the one thing that was offered. What is not sure stays in their words alone."""
-    asked = amount_asked_for(said)
-    if len(offer) != 1 or offer[0]["quantity"] or not asked or any(plain_no(word) for word in plain_words(said)):
+    if len(offer) != 1 or offer[0]["quantity"]:
         return offer
     (fields,) = offer
-    named, offered = ({thing(letters(word)) for word in plain_words(words)} - {"", ANY} for words in (said, f"{fields['item']} {fields['spoken']}"))
-    if named - offered:
+    offered = {thing(letters(word)) for word in plain_words(f"{fields['item']} {fields['spoken']}")} - {"", ANY}
+    # Any other material is a word that is not known beside an amount.
+    asked = amount_asked_for(" ".join(word for word in said.split() if not {thing(letters(one)) for one in plain_words(word)} & offered))
+    if not asked:
         return offer
     number, unit, own = asked
     amount = f"{number} {unit}"

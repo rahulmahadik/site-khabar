@@ -18,9 +18,11 @@ NUMBERS = {normalize("NFC", word): number for word, number in NUMBERS.items()}
 HALVES = {normalize("NFC", word) for word in FOUND["halves"]["words"].split()}
 THINGS = {thing: tuple(words.split()) for thing, words in FOUND["things"].items()}
 UNITS = {unit: tuple(normalize("NFC", words).split()) for unit, words in FOUND["units"].items()}
-NOT_ASKED_FOR = tuple(normalize("NFC", FOUND["not_asked_for"]["words"]).split())
 GIVE = set(normalize("NFC", FOUND["give"]["words"]).split())
-RANGE = re.compile(r"\d\s*[-–]\s*\d")
+BESIDE = GIVE | {word for words in FOUND["beside"].values() for word in normalize("NFC", words).split()}
+IS = {tuple(normalize("NFC", words).split()) for words in FOUND["is"].values()}
+# "0.5", "50-60", "50 60" and "50,60", but not "1,000" and "1,50,000".
+UNCLEAR = re.compile(r"\d\s*[-–—.:/]\s*\d|\d,?\s+\d|\d,(?!\d{3}(?!\d)|\d{2},)\d")
 # "किलो" with an ending is still a kilo, and "किलोमीटर" is not.
 LONGEST_ENDING = 3
 BROUGHT = tuple(word for words in FOUND["brought"].values() for word in words.split())
@@ -85,21 +87,19 @@ def without_give(words: list[str]) -> list[str] | None:
 
 
 def amount_asked_for(said: str) -> tuple[int, str, str] | None:
-    """In "yes, fifty bags" it is 50, "bags" and their own word for it. Only one number, right before the only unit, is sure enough."""
+    """In "yes, fifty bags" it is 50, "bags" and their own word for it. It takes one number right before the one unit,
+    and every other word has to be known too."""
     words = without_give(plain_words(AND.sub(r"\1 ", normalize("NFC", said))))
-    if not words or "₹" in said or RANGE.search(said) or has_a_half(said) or any(begins(word, one) for word in words for one in NOT_ASKED_FOR):
+    if not words or "₹" in said or UNCLEAR.search(said):
         return None
-    units = [at for at, word in enumerate(words) if unit_of(word)]
-    if len(units) != 1:
+    words = [word for at, word in enumerate(words) if tuple(words[max(at - 1, 0) : at + 1]) not in IS]
+    is_number, units = [bool(numbers(word)) for word in words], [at for at, word in enumerate(words) if unit_of(word)]
+    if len(units) != 1 or any(not is_number[at] and at != units[0] and word not in BESIDE for at, word in enumerate(words)):
         return None
-    (at,) = units
-    first = at
-    while first and numbers(words[first - 1]):
-        first -= 1
-    found = numbers(" ".join(words))
+    (at,), found = units, numbers(" ".join(words))
+    first = is_number.index(True) if found else at
     # "सौ पचास" can also mean fifty to a hundred.
-    is_loose = at - first > 1 and NUMBERS.get(words[first]) == 100 and words[first] != "hundred"
-    if first == at or len(found) != 1 or found == [1] or is_loose:
+    if len(found) != 1 or found == [1] or not all(is_number[first:at]) or first >= at or any(is_number[at:]) or at - first > 1 and words[first] in ("सौ", "शंभर"):
         return None
     return found[0], unit_of(words[at]), words[at]
 
