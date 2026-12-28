@@ -43,8 +43,9 @@ def test_every_page_of_an_installation_has_a_way_home(client):
 def test_every_page_of_the_demo_has_a_way_home(demo, language):  # noqa: F811
     demo.post("/language", data={"language": language})
     seen, missing = without_home(demo, {IS_HOME, AT_THE_DOOR})
-    # The page with the video leads to the start page instead.
-    assert seen >= 30 and missing == ["/watch"] and '<a class="big" href="/">' in demo.get("/watch").text
+    # The page with the video and the guided day lead to the start page instead.
+    assert seen >= 30 and set(missing) == {"/watch", "/work-round/day", "/work-round/story"}
+    assert '<a class="big" href="/">' in demo.get("/watch").text and '<a class="leave" href="/"' in demo.get("/work-round/day").text
     for path in ("/feedback/demo", "/reviews/demo", "/nothing-here"):
         assert HOME.search(demo.get(path, headers=A_BROWSER).text), path
 

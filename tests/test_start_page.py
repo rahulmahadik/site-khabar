@@ -98,7 +98,7 @@ def test_the_first_screen_is_whole_at_once(chrome, address, size, language, calm
         outer, last = page.locator(f".first {screen}").bounding_box(), page.locator(f".first {screen} {words}").bounding_box()
         assert last["y"] + last["height"] <= outer["y"] + outer["height"], screen
     # Both sides begin at about the same height, and the row of the three people is in sight.
-    assert abs(page.locator("h1").bounding_box()["y"] - page.locator(".first .phone").bounding_box()["y"]) < 40
+    assert abs(page.locator(".later").bounding_box()["y"] - page.locator(".first .phone").bounding_box()["y"]) < 40
     title = page.locator("#roles-title").bounding_box()
     assert title["y"] + title["height"] <= height
     # The Sarvam products stand on one line.
@@ -150,7 +150,7 @@ def test_from_the_first_screen_into_the_story(chrome, address, language, press):
     page.get_by_role("link", name=press).first.click()
     page.wait_for_url("**/work-round/day")
     assert play(page, 1) <= 7
-    expect(page.locator("#you")).to_contain_text("Ramesh Yadav")
+    expect(page.locator("[data-your-answer]")).to_contain_text("Ramesh Yadav")
     context.close()
 
 
@@ -345,5 +345,5 @@ def test_a_language_is_heard_and_shown(chrome, address):  # noqa: F811
 
 def test_every_file_of_the_page_is_there():
     folder = STATIC / "start"
-    assert {one.suffix for one in folder.rglob("*") if one.is_file()} <= {".css", ".js", ".woff2", ".webp", ".jpg", ".mp4", ".mp3"}
+    assert {one.suffix for one in folder.rglob("*") if one.is_file()} <= {".css", ".js", ".woff2", ".webp", ".jpg", ".mp4", ".mp3", ".svg"}
     assert all(one.stat().st_size for one in folder.rglob("*") if one.is_file())

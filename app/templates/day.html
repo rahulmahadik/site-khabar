@@ -83,7 +83,7 @@
   <details class="inside">
     <summary>{{ icon("settings") }}<b>Inside Site Khabar</b><small>{% if behind.saved_on %}Saved run, {{ behind.saved_on }}{% else %}This run{% endif %}</small>{{ icon("chevron-right") }}</summary>
     <ol>{% for one in behind.lines %}<li style="--n: {{ loop.index0 }}"><b>{{ one.who }}</b> <span>{{ one.did }}</span>{% for words in one.words %}<q lang="{{ one.language | html_lang }}">{{ words }}</q>{% endfor %}</li>
-    {% else %}<li><span>Nothing yet. It fills in when the supervisor speaks.</span></li>{% endfor %}</ol>
+    {% else %}<li><span>It fills in when the supervisor speaks.</span></li>{% endfor %}</ol>
     {% if behind.saved_on and behind.lines %}<p>These sentences went through Sarvam’s products once for real. Your tap is a ready answer and needs no model.</p>{% endif %}
   </details>
 </main>

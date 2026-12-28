@@ -394,7 +394,7 @@ def test_the_strip_fills_with_the_saved_run_and_says_so(demo):  # noqa: F811
     def strip(page: str) -> str:
         return " ".join(unescape(re.sub("<[^>]+>", " ", re.search(r'<details class="inside">.*?</details>', page, re.S)[0])).split())
 
-    assert "Nothing yet." in strip(demo.get(ADDRESS).text)
+    assert "It fills in when the supervisor speaks." in strip(demo.get(ADDRESS).text)
     morning = strip(demo.get(ADDRESS, params={"said": "true"}).text)
     assert f"Saved run, {inside.DAY}" in morning and saved["heard"]["text"] in morning and "sounds like Vikas: Bikash Mondal" in morning
     call = in_the_call(demo)
