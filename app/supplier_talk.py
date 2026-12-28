@@ -251,7 +251,9 @@ def without_a_guess(call: SupplierCall, shape: SupplierShape | None, said: str, 
     first = call.kind == "ask" and call.step != RIGHT
     # "Pay first, then I send the material" names the goods too. A second question there costs nothing.
     ended = has_run_out(said, call.what) or names_an_end(without_credit(said)) or (not first and may_have_run_out(said, call.what))
-    if shape.condition != "none" and shape.has_it == "no" and not ended:
+    # Neither does "no delivery charge", once they have said that they have it. The "no" there belongs to the truck.
+    only_the_truck = shape.charge == "free" and call.step != STOCK and not may_have_run_out(said, call.what)
+    if shape.has_it == "no" and (only_the_truck or (shape.condition != "none" and not ended)):
         left = {"has_it": "not_said"} | ({"right": "not_said"} if shape.right == "yes" else {})
     if first:
         counts = [one for at, word in enumerate(words) if not any(after.startswith(FEW["other"]) for after in words[at + 1 : at + 2]) for one in numbers(word)]

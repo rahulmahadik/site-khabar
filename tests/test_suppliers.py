@@ -297,6 +297,34 @@ def test_a_no_with_a_correction_is_no_empty_stock(play):
     assert play("नहीं, माल ख़त्म हो गया", has_it="no", right="no").status == "no_stock"
 
 
+NO_CHARGE = ["पहुँचाने का कोई ख़र्च नहीं", "No delivery charge", "पोहोचवायचा खर्च नाही", "டெலிவரி சார்ஜ் இல்லை"]
+
+
+@pytest.mark.parametrize("right", ["yes", "no", "not_said"])
+@pytest.mark.parametrize("said", NO_CHARGE)
+def test_no_charge_for_the_delivery_does_not_say_that_nothing_is_there(demo, play, db, said, right):
+    play("है, 385 रुपये बोरी, कल, गाड़ी फ्री", **FULL_ANSWER, charge="free")
+    call = play(said, has_it="no", right=right, charge="free")
+    assert (call.status, call.step, call.heard["stock"]["is"], call.heard["charge"]["paise"]) == ("calling", "right", "yes", 0)
+    call = play("हाँ")
+    assert call.confirmed
+    demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})
+    order = rows(db, SupplierCall)[-1]
+    play(act="pick_up", call_id=order.id)
+    # A plain "no" to the order is still a no to the order.
+    if right == "no":
+        assert play(said, call_id=order.id, has_it="no", right=right, charge="free").status == "changed"
+        return
+    assert play(said, call_id=order.id, has_it="no", right=right, charge="free").status == "calling"
+    assert play("हाँ", call_id=order.id).status == "ordered"
+
+
+@pytest.mark.parametrize("said", ["सीमेंट ख़त्म हो गया, पहुँचाने का ख़र्च नहीं था", "Out of stock now, delivery was free", "माल नहीं है, पहुँचाने का ख़र्च भी नहीं"])
+def test_none_left_beside_a_free_delivery_stays_a_no(play, said):
+    play("है, 385 रुपये बोरी, कल, गाड़ी फ्री", **FULL_ANSWER, charge="free")
+    assert play(said, has_it="no", right="no", charge="free").status == "no_stock"
+
+
 @pytest.mark.parametrize(("said", "more"), [
     ("नहीं, आज माल ख़त्म हो गया", {"day": "today"}), ("नहीं, कल माल नहीं है", {"day": "tomorrow"}), ("नहीं, 385 वाला माल ख़त्म हो गया", {"price_rupees": 385, "price_for": "one"}),
 ])
