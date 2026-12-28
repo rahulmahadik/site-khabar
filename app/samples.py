@@ -89,12 +89,18 @@ def to_say(call: Call) -> list[tuple[str, str]]:
     return [(SAYINGS[key]["label"], SAYINGS[key]["words"].get(language, SAYINGS[key]["words"][DEFAULT])) for key in keys]
 
 
+def asks_full_or_half(language: str, question: str) -> bool:
+    """Also for a day that is not today, where the date stands in the question."""
+    before, after = ways(language, "ask_part_on")[0].split("{day}")
+    return question in ways(language, "ask_part") or (question.startswith(before) and question.endswith(after))
+
+
 def choices_in(call: Call) -> list[tuple[str, str]]:
     """The answers to a question that is not one for a yes or a no."""
     draft, keys = call.draft or {}, []
     if call.state == "confirming" and draft.get("asks_what"):
         keys = short_names(call.noted)
-    elif call.state == "clarifying" and draft.get("read_back") in ways(call.language, "ask_part"):
+    elif call.state == "clarifying" and asks_full_or_half(call.language, draft.get("read_back") or ""):
         keys = ["full", "half"]
     return [(say(ENGLISH, key).capitalize(), say(call.language, key)) for key in keys]
 

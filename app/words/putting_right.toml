@@ -208,6 +208,33 @@ gu-IN = [" ગઈકાલ", " ગઈ કાલ", " કાલે ", " પરમ"
 ml-IN = [" നാളെ", " ഇന്നലെ", " മിനിഞ്ഞാന്ന്", " കഴിഞ്ഞ ആഴ്ച", " കഴിഞ്ഞ മാസ", " മാസ", " ആഴ്ച"]
 en-IN = [" yesterday", " tomorrow", " sunday", " last ", " month", " week"]
 
+# To see whether one sentence tells of two days.
+[today]
+hi-IN = [" आज "]
+mr-IN = [" आज ", " आजच"]
+bn-IN = [" আজ"]
+od-IN = [" ଆଜି"]
+ta-IN = [" இன்று", " இன்னை", " இன்னிக்கு"]
+te-IN = [" ఈరోజు", " ఈ రోజు", " ఇవాళ", " నేడు"]
+kn-IN = [" ಇಂದು", " ಇವತ್ತು", " ಇವತ್ತ"]
+pa-IN = [" ਅੱਜ"]
+gu-IN = [" આજ"]
+ml-IN = [" ഇന്ന്"]
+en-IN = [" today", " aaj "]
+
+[yesterday]
+hi-IN = [" कल "]
+mr-IN = [" काल ", " कालच"]
+bn-IN = [" গতকাল", " কাল ", " কালকে"]
+od-IN = [" ଗତକାଲି", " କାଲି"]
+ta-IN = [" நேற்று", " நேத்து", " நேத்தி"]
+te-IN = [" నిన్న"]
+kn-IN = [" ನಿನ್ನೆ"]
+pa-IN = [" ਕੱਲ੍ਹ", " ਕੱਲ "]
+gu-IN = [" ગઈકાલ", " ગઈ કાલ", " કાલે "]
+ml-IN = [" ഇന്നലെ"]
+en-IN = [" yesterday", " kal "]
+
 # The hours beside the day, without the word overtime: "those two extra hours, take them out".
 [extra]
 hi-IN = [" ऊपर के ", " एक्स्ट्रा", " ज़्यादा", " ज्यादा", " फ़ालतू", " फालतू"]

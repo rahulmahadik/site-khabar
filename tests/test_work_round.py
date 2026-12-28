@@ -333,11 +333,11 @@ def test_a_correction_is_read_with_the_words_before_it(work, sarvam):
 @pytest.mark.parametrize(
     ("said", "task", "question"),
     [
-        ("तीसरी मंज़िल पर प्लास्टर करना है", ("", "", "", "तीसरी मंज़िल पर प्लास्टर", "Plaster, third floor"), ("give_nobody", "")),
+        ("तीसरी मंज़िल पर प्लास्टर करना है", ("", "", "", "तीसरी मंज़िल पर प्लास्टर", "Plaster, third floor"), ("give_who", "तीसरी मंज़िल पर प्लास्टर")),
         ("कमला पुट्टी लगाएगी", ("कमला", "Kamla", "", "पुट्टी लगाना", "Putty"), ("give_which", "कमला")),
         ("सुरेश पुट्टी लगाएगा", ("सुरेश", "Suresh", "", "पुट्टी लगाना", "Putty"), ("give_unknown", "सुरेश")),
         # The model made the name up.
-        ("पुट्टी लगानी है", ("रमेश", "Ramesh", "", "पुट्टी लगाना", "Putty"), ("give_nobody", "")),
+        ("पुट्टी लगानी है", ("रमेश", "Ramesh", "", "पुट्टी लगाना", "Putty"), ("give_who", "पुट्टी लगाना")),
         # Nobody said twelve.
         ("रमेश पुट्टी लगाएगा", ("रमेश", "Ramesh", "", "12 दीवारों पर पुट्टी", "Putty on 12 walls"), ("give_number", "")),
         # The name and the ID are two people.
@@ -347,7 +347,7 @@ def test_a_correction_is_read_with_the_words_before_it(work, sarvam):
 def test_what_is_not_clear_is_asked(work, said, task, question):
     key, name = question
     page = work.gives(said, task)
-    assert round_words.line("hi-IN", key, name=name) in page
+    assert round_words.line("hi-IN", key, name=name, task=name) in page
     assert kept(page)["pending"] == "" and work.line(1) is None
 
 
@@ -392,7 +392,8 @@ def test_what_is_read_back_and_what_is_saved_have_the_same_numbers(work):
     swapped = work.gives(said, ("रमेश", "Ramesh", "", "20 बोरी लाना", "Bring 30 bags"), ("सुनीता", "Sunita", "", "30 बोरी लाना", "Bring 30 bags"))
     left_out = work.gives("रमेश 20 बोरी लाएगा", ("रमेश", "Ramesh", "", "20 बोरी लाना", "Bring bags"))
     for page in (swapped, left_out):
-        assert round_words.line("hi-IN", "give_number") in page and kept(page)["pending"] == ""
+        assert round_words.line("hi-IN", "give_number") in page
+    assert [one["english"] for one in json.loads(kept(swapped)["pending"])] == ["Bring 30 bags"] and kept(left_out)["pending"] == ""
     right = work.gives(said, ("रमेश", "Ramesh", "", "20 बोरी लाना", "Bring 20 bags"), ("सुनीता", "Sunita", "", "30 बोरी लाना", "Bring 30 bags"))
     assert len(json.loads(kept(right)["pending"])) == 2
 
@@ -418,7 +419,7 @@ def test_a_name_is_found_as_another_language_says_it(work):
 
 def test_the_number_of_a_room_is_no_worker(work):
     page = work.gives("कमरा 1002 में पुट्टी लगानी है", ("", "", "1002", "कमरा 1002 में पुट्टी", "Putty, room 1002"))
-    assert round_words.line("hi-IN", "give_nobody") in page and kept(page)["pending"] == ""
+    assert round_words.line("hi-IN", "give_who", task="कमरा 1002 में पुट्टी") in page and kept(page)["pending"] == ""
     page = work.gives("1002 पुट्टी लगाएगी", ("", "", "1002", "पुट्टी लगाना", "Putty"))
     assert json.loads(kept(page)["pending"])[0]["worker"] == 2
 

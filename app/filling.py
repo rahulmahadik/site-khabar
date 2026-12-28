@@ -4,7 +4,7 @@ from datetime import date
 
 from sqlmodel import select
 
-from app import overtime, records, rules
+from app import overtime, records, rules, two_days
 from app import parts as parts_of
 from app.amounts import amounts, has_a_half, numbers
 from app.earlier import in_place_of
@@ -88,7 +88,7 @@ def sum_after_a_no(said: str, noted: bool = False) -> int:
 class Filling:
     """The part of a conversation that fills in requests and reports. A method fill_<topic> does it for its topic."""
 
-    def fill(self, topic: str, said: list[str], draft_id: str, danger: bool, about: int | None, shape=None) -> str:
+    def fill(self, topic: str, said: list[str], draft_id: str, danger: bool, about: int | None, shape=None, day: str = "") -> str:
         """Notes or answers one thing. Returns a question if something is missing."""
         if isinstance(shape, SarvamUnavailable):
             raise shape
@@ -112,26 +112,24 @@ class Filling:
             said_so_far = f"Reported earlier: {earlier}\nNow they put it right: {in_order(said)}"
             shape = self.sarvam.extract(instructions(topic, self.language_name()), said_so_far, SHAPES[topic])
         elif topic in SHAPES and shape is None:
-            shape = self.sarvam.extract(
-                instructions(topic, self.language_name()), in_order(said), SHAPES[topic]
-            )
+            shape = two_days.of_day(self.sarvam.extract(instructions(topic, self.language_name()) + two_days.only(day, in_order(said)), in_order(said), SHAPES[topic]), day)
         if topic == "wish" and not self.trouble and not shape.summary_en.strip() and ((self.heard or {}).get("wish", 0) < LIKELY or self.asked_what_it_was):
             # Only one of two models took it for a wish, or anything sounds like one after "shall I tell the manager?".
             # A sure one goes on in their own words.
             self.clear()
             self.call.waiting = [*self.call.waiting, {"topic": parts_of.NOT_CLEAR, "said": " / ".join(said), "danger": False, "about": None}]
             return ""
-        return self.fill_shape(topic, shape, said, draft_id, danger, about)
+        return self.fill_shape(topic, shape, said, draft_id, danger, about, day=day)
 
     def fill_shape(
-        self, topic: str, shape, said: list[str], draft_id: str, danger: bool, about: int | None = None, question: str = ""
+        self, topic: str, shape, said: list[str], draft_id: str, danger: bool, about: int | None = None, question: str = "", day: str = ""
     ) -> str:
         """Works out the record and notes it, or asks for what is missing."""
         asked = self.call.draft or {}
         source = one_source(self.source, asked.get("source") if asked.get("id") == draft_id else None)
         self.call.draft = {
             "id": draft_id, "of": draft_id, "topic": topic, "said": said, "danger": danger, "about": about, "fields": {}, "source": source,
-        }
+        } | ({key: asked[key] for key in ("day", "part_open") if key in asked} if asked.get("id") == draft_id else {}) | ({"day": day} if day else {})
         if topic in CHANGES and topic not in LISTS and shape is not None:
             self.call.draft["read"] = {key: getattr(shape, key) for key in SHAPES[topic].model_fields}
         try:
@@ -156,7 +154,7 @@ class Filling:
             self.call.state = "clarifying"
             if missing.question == "bad_overtime" and "bad_overtime 0" in self.call.told and "take_out_it 0" not in self.call.told:
                 return self.offer_to_take_out("overtime", self.call.draft)
-            return self.ask_in_words(self.question(missing.question))
+            return self.ask_in_words(self.question(missing.question, **missing.values))
         except rules.NotAllowed as refused:
             self.refused = refused.reason
             self.answers.append(refused.words or self.say(refused.reason))

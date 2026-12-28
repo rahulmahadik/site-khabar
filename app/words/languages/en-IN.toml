@@ -86,6 +86,7 @@ left_out = "You also said: {said}. I did not understand that. Please tell me aga
 say_again = ["Sorry, I did not hear that well. Please tell me once more.", "Please say it in other words."]
 ask_day = "Is this about today or yesterday?"
 ask_part = "Did you work a full day or half a day today?"
+ask_part_on = "Did you work a full day or half a day on {day}?"
 too_old = "Only today's and yesterday's attendance can be saved here. For an earlier day, speak to your supervisor."
 bad_overtime = ["How many hours of overtime was it? Please tell me again.", "How many hours shall I write? Just tell me the number."]
 overtime_later = "I have not written down overtime that is still to come. Please tell me when that work is done."

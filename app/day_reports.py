@@ -1,16 +1,35 @@
 """What is told about one day: attendance, the times of coming and leaving, and the ride."""
 
+from contextlib import suppress
 from datetime import date, timedelta
 from types import SimpleNamespace
 
 from sqlmodel import select
 
 from app import hours, overtime, records, rules
+from app.clock_words import HOUR_QUESTION, JUST_NOW_QUESTION, ROUGHLY_QUESTION, SURELY_NOW, WHEN, surely_said, was_said
+from app.languages import LANGUAGES, say, say_date
 from app.models import Attendance, DayTimes, Review, Ride, Worker
+from app.noting import LIKELY
 from app.own_records import in_check
 from app.putting_right import FULL, has, plain
-from app.site_words import is_only_a_number
+from app.sarvam import SarvamUnavailable
+from app.site_words import A_SENTENCE, is_only_a_number, plain_words
 from app.topics import AttendanceShape
+
+# As the button and the question say it, in every language.
+HALF = {plain(say(language, "half")) for language in LANGUAGES}
+FULL_QUESTION = {
+    "type": "noul",
+    "instructions": "Does the worker say that they worked the whole day, in any words, such as all day, the full day, eight hours, or from the morning until "
+    "the evening? It is false if they only say that they worked or came, that they came late or left early, or that they worked until noon.",
+}
+HALF_QUESTION = {
+    "type": "noul",
+    "instructions": "Does the worker say that they worked half a day, in any words, such as half the day, only in the morning, only until noon, or only after noon "
+    "as all of their work? It is false if they only tell when they came or left, such as came after noon, came at half past one, came late or left early.",
+}
+NOT_ALL_DAY_QUESTION = {"type": "noul", "instructions": "Does the worker say that they came late or left early?"}
 
 
 class DayReports:
@@ -22,6 +41,8 @@ class DayReports:
     only_new_words = False
     # Whether the overtime was taken out by plain words, whatever a model reads.
     no_more = False
+    # For what the phone agent filled in, a model is only asked whether the words say it.
+    checks_with = None
 
     def fill_attendance(self, shape, is_settled: bool = False) -> None:
         day = self.day_of(shape.day)
@@ -39,7 +60,7 @@ class DayReports:
             return
         if existing and not noted and shape.part == "not_said" and not shape.overtime_said:
             # Nothing was told about the work, so the day on the register is no answer.
-            raise rules.Missing("ask_part" if day == self.today else "say_again")
+            raise self.full_or_half(day)
         known = noted or existing
         if not noted and existing and shape.part == "half" and existing.half_days == 2:
             # A full day on the register that is now told as half. Its overtime was not told in this call.
@@ -47,6 +68,9 @@ class DayReports:
         if noted and existing and shape.part == "full" and (noted.half_days, noted.overtime_minutes, existing.half_days) == (1, 0, 2):
             # Only the half day was wrong, so the day stays as it was on the register.
             known = existing
+        if not known and (shape.part == "not_said" or self.was_not_said(shape.part, day)):
+            self.call.draft = self.call.draft | {"part_open": True}
+            raise self.full_or_half(day)
         half_days, minutes = rules.work_out_attendance(shape, known)
         self.take_out_day(day, "leave")
         if noted:
@@ -68,6 +92,35 @@ class DayReports:
             self.set_fields(fields | {"taken_back": True}, shown)
             return
         self.read_attendance(day, half_days, minutes)
+
+    def full_or_half(self, day: date) -> rules.Missing:
+        """After midnight "today" is still the day of the shift."""
+        return rules.Missing("ask_part") if day in (self.today, self.shift_day) else rules.Missing("ask_part_on", day=say_date(self.call.language, day))
+
+    def was_not_said(self, part: str, day: date) -> bool:
+        """Whoever came late or left early was there too, but nobody has told how much of the day it was. That changes pay, so it has to be said."""
+        words = " / ".join(self.own_words())
+        if has(plain(words), FULL if part == "full" else HALF):
+            return False
+        if (self.heard or {}).get("times", 0) >= LIKELY or self.noted_day(day, "times") or self.call.draft.get("part_open", False):
+            answers = self.asked_of(words, {part: FULL_QUESTION if part == "full" else HALF_QUESTION})
+            return answers.get(part, float(part == "half")) < LIKELY
+        if part == "half" or self.sarvam or not self.is_a_sentence(self.words_beside):
+            return False
+        answers = self.asked_of(words, {"full": FULL_QUESTION, "not_all_day": NOT_ALL_DAY_QUESTION})
+        return answers.get("not_all_day", 0) >= LIKELY > answers["full"]
+
+    def asked_of(self, words: str, questions: dict) -> dict:
+        """What the words say, one question at a time. Nothing without a model."""
+        model = self.sarvam or self.checks_with
+        with suppress(SarvamUnavailable):
+            return model.decide({"worker_said": words}, questions) if model else {}
+        return {}
+
+    @staticmethod
+    def is_a_sentence(words: str) -> bool:
+        """An answer such as "yes, in the morning" tells nothing of what was said before it."""
+        return len(plain_words(words)) >= A_SENTENCE
 
     def nothing_new(self, shape, existing: Attendance, waiting: SimpleNamespace | None) -> Exception:
         """The day is as it was. Hours that were named and found no place are asked about."""
@@ -249,6 +302,8 @@ class DayReports:
     def fill_times(self, shape) -> None:
         if shape.day == "earlier_day":
             raise rules.NotAllowed("too_old")
+        unsaid = self.not_said({key: getattr(shape, key) for key in ("came", "left") if getattr(shape, key)}, "times")
+        shape = shape.model_copy(update=dict.fromkeys(unsaid, ""))
         if not (shape.came or shape.left):
             raise rules.Missing("ask_times")
         day, old = self.day_of(shape.day), self.told_times(self.day_of(shape.day))
@@ -272,6 +327,26 @@ class DayReports:
         if old and all(new in (None, saved) for new, saved in ((came, old.came), (left, old.left))):
             raise self.already_saved(old)
         self.read_times(day, came, left)
+
+    def not_said(self, times: dict[str, str], topic: str) -> list[str]:
+        """The times that nobody said. "After noon" and "late" are no clock times, and nobody guesses one."""
+        words = [one for one in self.call.draft["said"] if one != topic]
+        said = " / ".join(words)
+        if not said:
+            # From the phone agent, which has asked for the time itself. Its last words can be only a yes.
+            rough = self.is_a_sentence(self.words_beside) and self.asked_of(self.words_beside, {"roughly": ROUGHLY_QUESTION}).get("roughly", 0) >= SURELY_NOW
+            return [key for key, time in times.items() if rough and not surely_said(time, self.words_beside)]
+        questions = {}
+        for key, time in times.items():
+            if time.strip().lower() == "now":
+                questions[key] = JUST_NOW_QUESTION
+            elif not surely_said(time, said) and not (is_only_a_number(words[-1]) and was_said(time, words[-1])):
+                questions[key] = {"type": "noul", "instructions": HOUR_QUESTION.format(when=WHEN[key])}
+        if not questions:
+            return []
+        without_a_model = {key: float(was_said(times[key], said)) for key in questions}
+        answers = without_a_model | self.asked_of(said, questions)
+        return [key for key in questions if answers[key] < (SURELY_NOW if questions[key] is JUST_NOW_QUESTION else LIKELY)]
 
     def told_times(self, day: date) -> DayTimes | None:
         """What is already saved is not told to another phone."""
@@ -297,12 +372,10 @@ class DayReports:
         day, usual = self.shift_day, hours.site_hours(self.site)
         way = shape.way
         if way == "not_said":
-            if usual is None:
-                raise rules.Missing("ask_way")
-            now = hours.minutes_into(day, self.now)
-            way = "to_site" if abs(now - usual[0]) <= abs(now - usual[1]) else "from_site"
+            # The hour of the call does not tell it: the ride of the morning is often told in the evening.
+            raise rules.Missing("ask_way")
         said_at = None
-        if shape.at not in ("", "now"):
+        if shape.at not in ("", "now") and not self.not_said({"at": shape.at}, "transport"):
             near = usual and usual[0 if way == "to_site" else 1]
             said_at = hours.work_out_time(shape.at, shape.at_part, day, self.now, near)
         ride = Ride(way=way, status=shape.status, said_at=said_at)

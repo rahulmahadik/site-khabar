@@ -27,6 +27,7 @@ from app.sorting import BESIDE_A_DAY, WENT_WRONG, Sorting, topic_questions
 from app.spoken_numbers import digit_runs
 from app.taking_out import TakingOut
 from app.topics import PAY
+from app.typed import in_own_letters
 from app.who_is_talking import WhoIsTalking, without_digits
 
 # What the rest of the app and the checks take from here.
@@ -103,7 +104,7 @@ def take_turn(
             raise CallEnded
         known = call.language if call.worker_id else "unknown"
         if typed:
-            heard = Heard(typed, language_of(typed, call.language))
+            heard = Heard(typed, language_of(typed, call.language)) if samples.is_ready(typed) or call.state == "pin" else in_own_letters(sarvam, typed, call.language)
         for audio, mime in parts:
             more = sarvam.transcribe(audio, mime, known)
             heard = heard.then(more) if heard else more

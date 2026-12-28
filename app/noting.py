@@ -9,7 +9,7 @@ from uuid import NAMESPACE_URL, uuid5
 
 from sqlmodel import Session, and_, or_, select
 
-from app import alarms, records, rules, visits
+from app import alarms, records, rules, two_days, visits
 from app import parts as parts_of
 from app.languages import ENGLISH, say_date, say_overtime, ways
 from app.models import Call, Report, Review, Turn, Worker, utc_now
@@ -267,9 +267,9 @@ class Notes:
         self.call.told = [*self.call.told, f"okay {len(used)}"]
         return said[len(used) % len(said)]
 
-    def question(self, key: str) -> str:
+    def question(self, key: str, **values) -> str:
         """One short question. It comes a second time only in other words."""
-        return self.once(key) or self.once("say_again") or self.say("tell_that_part")
+        return self.once(key, **values) or self.once("say_again") or self.say("tell_that_part")
 
     def noted_line(self) -> str:
         """What was just noted, changed or taken out, in one breath."""
@@ -565,7 +565,7 @@ class Notes:
 
         def read(item: dict):
             try:
-                return self.sarvam.extract(instructions(item["topic"], language), in_order([item["said"]]), SHAPES[item["topic"]])
+                return two_days.of_day(self.sarvam.extract(instructions(item["topic"], language) + two_days.only(item.get("day", ""), item["said"]), in_order([item["said"]]), SHAPES[item["topic"]]), item.get("day", ""))
             except SarvamUnavailable as error:
                 return error
 

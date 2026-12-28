@@ -22,7 +22,7 @@
 {# Who told of a danger, and how sure that is. #}
 {% macro told_by(alert, worker, claimed, about=None) %}{% if worker %}<span>{{ names_of(worker, about or worker) }}</span>{% elif claimed %}<span>{{ names_of(claimed, about or claimed) }}</span>, <strong class="font-semibold">from another phone, please confirm</strong>{% else %}<strong class="font-semibold">Unknown caller, please confirm</strong>, {{ alert.phone | mask }}{% endif %}{% endmacro %}
 
-{% macro danger_words(alert, workers, first="font-semibold", original="text-sm text-muted") %}{% set teller = workers.get(alert.worker_id) or workers.get(alert.claimed_by) %}{{ words(request.state.reader.read(alert.said, spoken=teller.language if teller else ""), first, original) }}{% endmacro %}
+{% macro danger_words(alert, workers, first="font-semibold", original="text-sm text-muted") %}{% set teller = workers.get(alert.worker_id) or workers.get(alert.claimed_by) %}{{ words(request.state.reader.danger(alert, teller.language if teller else ""), first, original) }}{% endmacro %}
 
 {# Everyone who told of one danger. #}
 {% macro danger_from(group, workers) %}{% for alert in group %}{% set worker, claimed = workers.get(alert.worker_id), workers.get(alert.claimed_by) %}{% if alert.decided_by and not worker and not claimed %}<span>Unknown caller</span>{% else %}{{ told_by(alert, worker, claimed, workers.get(alert.about_id)) }}{% endif %}{% if alert.decided_by %}, <span>confirmed by {{ alert.decided_by }}</span>{% endif %}{{ "; " if not loop.last }}{% endfor %}{% if group | length > 1 %}. <strong class="font-semibold">{{ group | length }} people said it</strong>{% endif %}{% endmacro %}

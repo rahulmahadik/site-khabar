@@ -2,7 +2,7 @@
 
 from textwrap import shorten
 
-from app import identity, overtime
+from app import identity, overtime, two_days
 from app import parts as parts_of
 from app.models import new_id
 from app.noting import LIKELY, SURE, is_about_a_note
@@ -47,12 +47,26 @@ WRONGED_QUESTION = {
     "instructions": "Does the worker say that somebody did something to them against their will or behind their back, such as keeping "
     "back their papers or belongings, taking their name off a list, sending them away, or cheating them?",
 }
+UNPAID_QUESTION = {
+    "type": "noul",
+    "instructions": "Is there anything in these words, also in only a part of them, that says that pay, wages or overtime money they have "
+    "worked for has not come, is late or is less than it should be? It is false if they only ask how much it is or when it comes, or ask for an advance.",
+}
 FOR_OTHER_QUESTION = {
     "type": "noul",
     "instructions": "Is the caller reporting for another worker by name or ID, such as marking that "
     "worker's attendance, and not about themselves?",
 }
 
+WHICH_DANGER = {"type": "choice", "instructions": "A worker told a phone line several things, and one of them is a danger to somebody. Which one is it?"}
+# These can be the danger itself. A day of work or an advance is a report of its own.
+CAN_BE_THE_DANGER = ("tools", "material", "work_update", "message")
+WHICH_UNPAID = {"type": "choice", "instructions": "A worker told a phone line several things. Which one says that pay or overtime money has not come?"}
+NEEDS_QUESTION = {
+    "type": "noul",
+    "instructions": "Does the worker need something for themselves here, such as a new helmet, gloves, a tool or material? It is false if they only "
+    "tell that a part of the building, a machine or a crane is loose, broken or open.",
+}
 MORE_QUESTION = {
     "type": "noul",
     "instructions": "The line has just said what it can do and offered to tell more. Does the caller want to hear more?",
@@ -66,12 +80,12 @@ def topic_questions() -> dict:
         topic: {"type": "noul", "instructions": f"Is this true of the worker: {meaning}?"}
         for topic, meaning in TOPICS.items()
     }
-    return questions | {"for_other": FOR_OTHER_QUESTION, "asks": ASKS_QUESTION, "trouble": TROUBLE_QUESTION, "wronged": WRONGED_QUESTION}
+    return questions | {"for_other": FOR_OTHER_QUESTION, "asks": ASKS_QUESTION, "trouble": TROUBLE_QUESTION, "wronged": WRONGED_QUESTION, "unpaid": UNPAID_QUESTION}
 
 
 def as_waiting(draft: dict, tries: int = 0) -> dict:
     words = "\n".join(draft["said"])
-    return {"topic": draft["topic"], "said": words, "danger": draft["danger"], "about": draft["about"], "tries": tries}
+    return {"topic": draft["topic"], "said": words, "danger": draft["danger"], "about": draft["about"], "tries": tries} | ({"day": draft["day"]} if draft.get("day") else {})
 
 
 class Sorting:
@@ -293,13 +307,20 @@ class Sorting:
         if "wish" in found and "transport" not in found:
             # A vehicle for tomorrow is for the manager to send. There is no ride to write down yet.
             parts = [part.model_copy(update={"topic": "wish"}) if part.topic == "transport" else part for part in parts]
+        if self.is_unpaid:
+            parts = self.with_the_missing_pay(parts, "wages" in sure)
         parts = self.without_the_overtime(parts)
+        if "times" in sure and "attendance" not in found and not any(part.topic == "times" for part in parts):
+            # "I came late today" tells no day of work, only that there is a time to ask for.
+            parts = [part.model_copy(update={"topic": "times"}) if part.topic == "attendance" else part for part in parts]
         missing = parts_of.missing_from(parts, sure)
         if missing:
             # Better noted from the whole sentence than passed over in silence.
             parts = [part for part in parts if part.topic != parts_of.NOT_CLEAR]
             parts += [parts_of.PartShape(words=self.turn.said, topic=topic, for_other=False) for topic in missing]
         parts = parts_of.joined(parts)
+        if self.turn.alerted and not self.no_danger and not any(part.topic == "safety" for part in parts):
+            parts = self.with_the_danger(parts)
         heard = [part.topic for part in parts]
         if asked:
             answered = [part.words for part in parts if self.is_answered(part, asked)]
@@ -312,6 +333,8 @@ class Sorting:
         stories = [{"topic": no_danger, "said": words, "danger": False, "about": None} for words in dangers if self.no_danger]
         if dangers and not stories:
             self.alert_about(dangers)
+            if self.taken_for_danger and self.call.danger:
+                self.call.danger = self.call.danger | {"else": self.taken_for_danger}
         if self.heard and self.heard.get("for_other", 0) < UNLIKELY:
             # "My child is ill" is about somebody else, but the leave is their own.
             parts = [part.model_copy(update={"for_other": part.for_other and bool(digit_runs(part.words))}) for part in parts]
@@ -333,10 +356,66 @@ class Sorting:
                 is_theirs = part.for_other or (for_other and not (one_is_theirs and is_about_me(part.words)))
                 item["about"] = self.whose(part.words, is_theirs)
         # A new list each time, because the database does not see a change inside the old one.
-        self.call.waiting = [*self.call.waiting, *new, *stories]
+        self.call.waiting = [*self.call.waiting, *self.one_for_each_day(new), *stories]
         if any(item["about"] == "ask" for item in new) and not self.call.speaks_for:
             self.is_told_whose([self.turn.said])
         return heard
+
+    def one_for_each_day(self, items: list[dict]) -> list[dict]:
+        """"Yesterday I did not come, today half a day" is two reports, also if a model made one of it."""
+        found = []
+        for item in items:
+            days = two_days.by_day(item["said"]) if item["topic"] == "attendance" else {}
+            days = days if days and self.asked_of(item["said"], {"two_days": two_days.TWO_DAYS_QUESTION}).get("two_days", 0) >= LIKELY else {}
+            found += [item | {"said": said, "day": day} for day, said in days.items()] or [item]
+        return found
+
+    @property
+    def is_unpaid(self) -> bool:
+        return (self.heard or {}).get("unpaid", 0) >= LIKELY
+
+    def with_the_missing_pay(self, parts: list, asks_too: bool) -> list:
+        """Pay that did not come is for the manager. An answer with the sum does not settle it, and neither does an advance."""
+        if any(part.topic in ("wish", "message") for part in parts):
+            return self.with_pay_beside_a_wish(parts, asks_too)
+        about = [part for part in parts if part.topic == "wages"]
+        left_out = [part for part in parts if part.topic == parts_of.NOT_CLEAR]
+        if not about and len(left_out) == 1:
+            # The model that splits did not know what to do with it.
+            return [part.model_copy(update={"topic": "wish"}) if part is left_out[0] else part for part in parts]
+        told = [part.model_copy(update={"topic": "wish"}) for part in about] or [parts_of.PartShape(words=self.turn.said, topic="wish", for_other=False)]
+        return [*(part for part in parts if asks_too or part not in about), *told]
+
+    def with_pay_beside_a_wish(self, parts: list, asks_too: bool) -> list:
+        """The wish can be the pay itself, or something else that they want to tell the manager."""
+        if not any(part.topic == "wages" for part in parts):
+            return parts
+        chosen = self.which_part(parts, WHICH_UNPAID)
+        if chosen is None or chosen.topic != "wages":
+            return parts
+        told = chosen.model_copy(update={"topic": "wish"})
+        return [*parts, told] if asks_too else [told if part is chosen else part for part in parts]
+
+    def which_part(self, parts: list, question: dict):
+        """The part that the question is about. None if it is no single one."""
+        told = {str(at): part.words for at, part in enumerate(parts, 1)}
+        chosen = self.asked_of(self.turn.said, {"which": question | {"criteria": told | {"none": "None of them alone"}}}).get("which", {})
+        best = max(chosen, key=chosen.get, default="none")
+        return None if best == "none" or chosen[best] < LIKELY else parts[int(best) - 1]
+
+    def with_the_danger(self, parts: list) -> list:
+        """A danger was heard, and the model that splits took it for something else, such as a tool or work that stands still."""
+        is_all = len(parts) == 1 and parts_of.is_within(self.turn.said, parts[0].words)
+        danger = parts[0] if is_all else self.which_part(parts, WHICH_DANGER) if parts else None
+        if danger is None:
+            # The alert keeps the whole sentence.
+            return parts
+        needs = danger.topic in ("tools", "material") and self.asked_of(danger.words, {"needs": NEEDS_QUESTION}).get("needs", 1) >= LIKELY
+        others = [part for part in parts if part is not danger or needs or part.topic not in CAN_BE_THE_DANGER]
+        if len(others) < len(parts) and danger.topic in TOPICS:
+            # If they say that it is no danger, it is still what it was before.
+            self.taken_for_danger = {"topic": danger.topic, "said": danger.words, "danger": False, "about": None}
+        return [danger.model_copy(update={"topic": "safety"}), *others]
 
     def is_answered(self, part, asked: dict) -> bool:
         """The words with a yes or a no can repeat what was just read back, or only give another number for it."""
@@ -360,7 +439,7 @@ class Sorting:
             if first["about"] == "ask":
                 return self.ask_whose([first["said"]])
             self.call.waiting = [item for item in self.call.waiting if item is not first]
-            asked = self.fill(first["topic"], [first["said"]], new_id(), first["danger"], first["about"], shapes.get(id(first)))
+            asked = self.fill(first["topic"], [first["said"]], new_id(), first["danger"], first["about"], shapes.get(id(first)), first.get("day", ""))
             if asked:
                 return self.tell(asked)
         told = [note["topic"] for note in (*self.new, *self.changed, *self.same)]
@@ -424,7 +503,7 @@ class Sorting:
             return self.go_through()
         if others:
             self.take_new_things([draft["topic"], *others], answers, (draft["topic"],), draft | {"read_back": ""})
-        asked = self.fill(draft["topic"], [*draft["said"], self.turn.said], draft["id"], draft["danger"], draft["about"])
+        asked = self.fill(draft["topic"], [*draft["said"], self.turn.said], draft["id"], draft["danger"], draft["about"], day=draft.get("day", ""))
         return self.tell(asked) if asked else self.go_through()
 
     def hear_what_it_was(self, answers: dict, kind: str) -> str:

@@ -178,7 +178,7 @@ def test_the_time_they_left_does_not_take_the_place_of_when_they_came(day_shift,
     clock(at(23))
     phone = call()
     parts = [("times", "सवेरे साढ़े आठ पहुँचा था"), ("times", "शाम को सात बजे छूटा")]
-    phone.speak("सवेरे साढ़े आठ पहुँचा था, शाम को सात बजे छूटा", told("8:30", came_part="morning"), told("7", "7", left_part="evening"), topic="times", parts=parts)
+    phone.speak("सवेरे साढ़े आठ पहुँचा था, शाम को सात बजे छूटा", told("8:30", came_part="morning"), told("7", "7", left_part="evening"), topic="times", came=0.95, parts=parts)
     phone.yes()
     [row] = rows(db, DayTimes)
     assert (row.came, row.left) == (510, 1140)
@@ -197,11 +197,11 @@ def test_times_never_change_pay(day_shift, call, db):
 def test_coming_and_leaving_can_be_told_in_two_calls(day_shift, call, db, clock):
     clock(at(8, 10))
     first = call()
-    first.speak("मैं पहुँच गया", told("now"), topic="times")
+    first.speak("मैं पहुँच गया", told("now"), topic="times", came=0.9)
     first.yes()
     clock(at(17, 5))
     second = call()
-    second.speak("अब निकल रहा हूँ", told(left="now"), topic="times")
+    second.speak("अब निकल रहा हूँ", told(left="now"), topic="times", left=0.9)
     second.yes()
     [row] = rows(db, DayTimes)
     assert (row.came, row.left) == (490, 1025)
@@ -308,14 +308,14 @@ def test_a_night_shift_told_after_midnight(tool, clock, db, client, yes):
 
 def test_a_missed_ride_shows_on_today_until_there_is_news(day_shift, call, client, db):
     phone = call()
-    reply = phone.speak("गाड़ी नहीं आई", ride("missed", at="7:20"), topic="transport")
+    reply = phone.speak("सात बीस की गाड़ी नहीं आई", ride("missed", at="7:20"), topic="transport", at=0.95)
     assert "लिख लिया: साइट आने की गाड़ी, नहीं मिली, सुबह 7:20।" in reply
     assert "Pick-up and drop" not in client.get("/").text
     phone.yes()
     page = client.get("/").text
     assert "Pick-up and drop" in page and "To the site, missed at 07:20" in page
-    assert "पहले से दर्ज है" in phone.speak("गाड़ी नहीं आई", ride("missed", at="7:20"), topic="transport")
-    phone.speak("अब मिल गई", ride("picked_up", at="7:50"), topic="transport")
+    assert "पहले से दर्ज है" in phone.speak("सात बीस की गाड़ी नहीं आई", ride("missed", at="7:20"), topic="transport", at=0.95)
+    phone.speak("सात पचास पर मिल गई", ride("picked_up", at="7:50"), topic="transport", at=0.95)
     phone.yes()
     assert "Pick-up and drop" not in client.get("/").text
     assert [row.status for row in rows(db, Ride)] == ["missed", "picked_up"]
@@ -338,13 +338,12 @@ def test_waiting_ends_once_the_worker_has_come(day_shift, call, client):
     assert "Still waiting" not in client.get("/").text
 
 
-def test_the_way_comes_from_the_hour_or_is_asked(call, clock, db):
+def test_the_way_is_asked_and_never_comes_from_the_hour(call, db):
     phone = call()
     assert "घर जाने की" in phone.speak("गाड़ी नहीं आई", ride("missed", way="not_said"), topic="transport")
     assert "साइट आने की गाड़ी" in phone.speak("साइट वाली", ride("missed"))
     set_hours(db)
-    reply = call().speak("गाड़ी नहीं आई", ride("missed", way="not_said"), topic="transport")
-    assert "घर जाने की गाड़ी, नहीं मिली" in reply
+    assert "साइट आने की गाड़ी या घर जाने की?" in call().speak("गाड़ी नहीं आई", ride("missed", way="not_said"), topic="transport")
     assert "मिल गई, इंतज़ार" in call().speak("गाड़ी", ride("not_said"), topic="transport")
 
 

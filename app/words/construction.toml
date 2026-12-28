@@ -28,7 +28,7 @@ label = "Attendance"
 goes_to = "supervisor"
 
 [topics.times]
-means = "tells at what time they reached the site or left it, or that they have reached or are leaving just now"
+means = "tells when they themselves reached the site or left it, or that they themselves came late or left early, also if they name no hour, or that they have reached or are leaving just now, and not only that they came to work today, not only that a vehicle or material was late, not only which part of a day they worked, and nothing about a day to come"
 label = "Times"
 goes_to = "supervisor"
 
@@ -72,7 +72,7 @@ label = "Tools and gear"
 goes_to = "supervisor"
 
 [topics.work_update]
-means = "tells how much of a task is finished, what was built, or what is blocking the work, not only that they came or worked"
+means = "tells how much of a task is finished, what was built, or what is blocking the work, not only that they came or worked, or which part of a day they worked"
 label = "Work"
 goes_to = "supervisor"
 

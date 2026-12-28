@@ -111,6 +111,10 @@ class FakeSarvam:
             raise SarvamUnavailable("chat")
         return shape(things=len(parts), parts=[dict(zip(("topic", "words", "for_other"), (*part, False), strict=False)) for part in parts])
 
+    def in_letters(self, typed):
+        self._step("letters")
+        return self.script.get("letters") or Heard(typed, "en-IN")
+
     def translate(self, text, source, target):
         self._step("translate")
         return f"[{target}] {text}"

@@ -551,7 +551,7 @@ def note(
         return who_is_it(session, call, conversation, words)
     call_back.ask_next_time(session, call)
     about = None
-    conversation.words_beside = getattr(body, "words", "")
+    conversation.words_beside, conversation.checks_with = getattr(body, "words", ""), sarvam
     if isinstance(body, TopicBody) and (body.for_another_worker or body.for_employee_id):
         other = identity.coworker(session, conversation.worker, body.for_employee_id)
         if other is None:

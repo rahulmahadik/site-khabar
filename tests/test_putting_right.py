@@ -172,6 +172,39 @@ def test_a_call_with_many_corrections(tool, tell, db):
     assert not any(line in reply for reply in said for line in [*ways("mr-IN", "bad_overtime"), *ways(HI, "bad_overtime")])
 
 
+# Told, taken out in two ways, told again and taken back in the same breath, and then only that something is wrong.
+TAKEN_BACK = {
+    "mr-IN": ("आज पूर्ण दिवस काम केलंय. दोन तास ओव्हरटाईम.", "नाही, कॅन्सल ओव्हरटाईम.", "कॅन्सल करा ओव्हरटाईम.", "आज पूरा दिन काम किया। दो घंटा ओवर टाइम। नहीं, ओवर टाइम नहीं।", "नहीं, रॉन्ग।"),
+    "hi-IN": ("आज पूरा दिन काम किया। दो घंटे ओवरटाइम।", "नहीं, कैंसल ओवरटाइम।", "कैंसल करो ओवर टाइम।", "आज पूरा दिन काम किया, दो घंटे ओवरटाइम, नहीं, ओवरटाइम नहीं।", "नहीं, गलत।"),
+    "en-IN": ("I worked the full day today. Two hours of overtime.", "No, cancel overtime.", "Cancel the overtime.", "I worked the full day today. Two hours overtime. No, no overtime.", "No, wrong."),
+    "ta-IN": ("இன்னைக்கு முழு நாள் வேலை செஞ்சேன். ரெண்டு மணி நேரம் ஓவர்டைம்.", "இல்ல, கேன்சல் ஓவர்டைம்.", "கேன்சல் பண்ணுங்க ஓவர்டைம்.", "இன்னைக்கு முழு நாள் வேலை செஞ்சேன். ரெண்டு மணி நேரம் ஓவர்டைம். இல்ல, ஓவர்டைம் இல்ல.", "இல்ல, தப்பு."),
+    "bn-IN": ("আজ পুরো দিন কাজ করেছি। দুই ঘণ্টা ওভারটাইম।", "না, ক্যান্সেল ওভারটাইম।", "ক্যান্সেল করুন ওভারটাইম।", "আজ পুরো দিন কাজ করেছি। দুই ঘণ্টা ওভারটাইম। না, ওভারটাইম না।", "না, ভুল।"),
+    "te-IN": ("ఈ రోజు పూర్తి రోజు పని చేశాను. రెండు గంటలు ఓవర్‌టైమ్.", "లేదు, క్యాన్సిల్ ఓవర్‌టైమ్.", "క్యాన్సిల్ చేయండి ఓవర్‌టైమ్.", "ఈ రోజు పూర్తి రోజు పని చేశాను. రెండు గంటలు ఓవర్‌టైమ్. లేదు, ఓవర్‌టైమ్ లేదు.", "లేదు, తప్పు."),
+}
+
+
+@pytest.mark.parametrize("language", TAKEN_BACK)
+@pytest.mark.parametrize("before", ["", "half", "saved"])
+def test_overtime_taken_back_in_one_call_after_the_other_words(tool, tell, yes, db, language, before):
+    """As the phone agent sends it: the first words as a day of work with all details, and the others as they were said."""
+    first, cancels, once_more, same_breath, wrong = TAKEN_BACK[language]
+    speaks(db, language)
+    if before:
+        tool(NOTES["half"][0], **NOTES["half"][1])
+    if before == "saved":
+        yes()
+    script = {"attendance": 0.95, "does": {"changes": 0.95}}
+    told = [tool("attendance", words=first, for_another_worker=False, for_employee_id="", **NOTES["day"][1])["say"]]
+    assert noted(db) == DAY
+    for words in (cancels, once_more, same_breath):
+        told.append(tell(words, *[TWO_HOURS] * 4, **script)["say"])
+        assert noted(db) == NO_OVERTIME, words
+        assert any(say(one, "full") in told[-1] for one in (language, HI)), told[-1]
+    told.append(tell(wrong, *[TWO_HOURS] * 4, **script)["say"])
+    assert "?" in told[-1] and noted(db) == NO_OVERTIME
+    assert not any(line in reply for reply in told for one in (language, HI) for line in ways(one, "bad_overtime"))
+
+
 @pytest.mark.parametrize(("words", "after"), [
     ("ओवर टाइम कॅन्सल करो", NO_OVERTIME), ("Cancel karo overtime", NO_OVERTIME), ("overtime cancel करो", NO_OVERTIME),
     ("ओवरटाइम गलत है, ओवरटाइम नहीं था", NO_OVERTIME), ("no overtime sir", NO_OVERTIME), ("Please delete over time", NO_OVERTIME),

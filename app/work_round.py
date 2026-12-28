@@ -24,7 +24,7 @@ from app.deps import Db, Now, Phones, Voice, follow_up
 from app.forms import read_parts
 from app.giving_work import MAX_WORK, Task
 from app.hours import clock
-from app.languages import ENGLISH, HINDI, language_of, supported
+from app.languages import ENGLISH, HINDI, supported
 from app.missing import needed_for
 from app.models import PlanLine, Report, TaskCall, Worker
 from app.outbound import Outbound
@@ -33,11 +33,12 @@ from app.plan import in_their_language, lines_for, note_change, write_line
 from app.round_words import CEMENT, english_of, hindi_of, line, ready
 from app.same_line import in_other_words
 from app.samples import SAYINGS
-from app.sarvam import Heard, Sarvam, SarvamUnavailable, hear_parts
+from app.sarvam import Sarvam, SarvamUnavailable, hear_parts
 from app.site_words import plain_no, plain_yes
 from app.task_call import DONE, HALF, NOT_STARTED, STUCK, TO_CHECK, material_word
 from app.templating import templates
 from app.topics import in_order
+from app.typed import in_own_letters
 from app.voice import speak, speak_on_the_line
 
 router = APIRouter(prefix="/work-round", dependencies=[Depends(signed_in), Depends(not_for_guests)])
@@ -239,7 +240,7 @@ def hear(
     typed, before, waiting = " ".join(words.split()), [one[:2000] for one in said][-6:], read_pending(pending)
     page = {"before": before, "pending": waiting, "language": supported(language or ENGLISH), "day": day, "clips": [], "spoken": "", "saved": False}
     try:
-        heard = Heard(typed, language_of(typed)) if typed else hear_parts(sarvam.dictate, read_parts(audio))
+        heard = in_own_letters(sarvam, typed, language) if typed else hear_parts(sarvam.dictate, read_parts(audio))
         if not heard.text:
             return show(request, session, page | {"silent": True})
         answer = yes_or_no(sarvam, heard.text) if waiting else ""
@@ -269,8 +270,6 @@ def show(request: Request, session: Session, page: dict):
 def understood(session: Session, sarvam: Sarvam, lines: dict[int, PlanLine], said: list[str], language: str) -> dict:
     words = in_order(said)
     given = giving_work.understand(session, giving_work.read(sarvam, words, language), words, language, lines)
-    if given.question:
-        return {"pending": [], "spoken": given.question}
     return {"pending": [as_pending(task, lines) for task in given.tasks], "spoken": giving_work.read_back(session, given, language)}
 
 

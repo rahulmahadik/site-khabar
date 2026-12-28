@@ -754,5 +754,5 @@ def test_just_after_midnight_the_app_shows_the_day_that_the_voice_means(ramesh, 
     client.app.dependency_overrides[site_now], client.app.state.demo = lambda: FRIDAY.replace(hour=0, minute=20), demo
     ramesh.begin()
     leaving = {"day": "today", "came": "", "came_part": "not_said", "left": "now", "left_part": "not_said"}
-    [day, times] = ramesh.say("आज पूरा दिन, अभी निकल रहा हूँ", FULL_DAY, leaving, attendance=0.95, times=0.95)["noted"]
+    [day, times] = ramesh.say("आज पूरा दिन, अभी निकल रहा हूँ", FULL_DAY, leaving, attendance=0.95, times=0.95, left=0.95)["noted"]
     assert day["text"] == ("आज पूरा दिन" if demo else "24 दिसंबर: पूरा दिन") and "दिसंबर" not in times["text"]

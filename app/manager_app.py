@@ -173,7 +173,7 @@ def dangers(request: Request, session: Db) -> dict:
         people = [told_by(session, one) for one in group]
         found.append({
             "id": alert.id, "state": alert.state, "hurt": alert.hurt, "at": alert.created_at, "moved_at": alert.moved_at or alert.created_at,
-            "words": as_told(request.state.reader.read(alert.said, spoken=teller.language if teller else "")),
+            "words": as_told(request.state.reader.danger(alert, teller.language if teller else "")),
             "told_by": list(dict.fromkeys(shown(request, one.label if one else "Unknown caller") for one in people)),
             # Shown only while somebody has to ring and ask, as on the console.
             "phone": alert.phone if request.state.can_edit and alert.state != alarms.LIVE and alert.phone.startswith("+") else "",

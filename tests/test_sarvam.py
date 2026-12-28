@@ -113,6 +113,21 @@ def test_empty_key_makes_no_request():
         Sarvam("").speak("नमस्ते", "hi-IN")
 
 
+def test_typed_words_in_the_letters_of_their_language():
+    answer = {"request_id": "1", "language_code": "mr-IN", "script_code": "Latn", "transliterated_text": " उद्या सुट्टी पाहिजे ", "source_language_code": "mr-IN"}
+    sarvam, seen = connect(answer)
+    heard = sarvam.in_letters("udya sutti pahije")
+    assert (heard.text, heard.language) == ("उद्या सुट्टी पाहिजे", "mr-IN")
+    assert [str(request.url) for request in seen] == ["https://api.sarvam.ai/text-lid", "https://api.sarvam.ai/transliterate"]
+    body = json.loads(seen[1].content)
+    assert (body["input"], body["source_language_code"], body["target_language_code"]) == ("udya sutti pahije", "mr-IN", "mr-IN")
+
+
+def test_english_words_keep_their_letters():
+    sarvam, seen = connect({"request_id": "1", "language_code": "en-IN", "script_code": "Latn"})
+    assert sarvam.in_letters("two helmets").text == "two helmets" and len(seen) == 1
+
+
 def test_translate():
     answer = {"request_id": "1", "translated_text": "बाहर आओ", "source_language_code": "en-IN"}
     sarvam, seen = connect(answer)

@@ -92,6 +92,8 @@ class DangerTalk:
 
     # The words of the danger that was just answered.
     asked_about = ""
+    # A report that was taken for the danger, such as a broken drill.
+    taken_for_danger = None
 
     def danger_heard(self) -> str:
         """What is said right after a danger: the question, or advice for a caller who is not an approved worker."""
@@ -201,6 +203,8 @@ class DangerTalk:
 
     def take_alert_back(self) -> str:
         alarms.take_back(self.session, self.asked_alert, self.now)
+        if other := self.call.danger.get("else"):
+            self.call.waiting = [*self.call.waiting, other]
         return self.after_danger("danger_taken_back")
 
     def no_clear_answer(self) -> str:

@@ -254,7 +254,8 @@ SUMMARY = (
 )
 
 CLOCK = (
-    "A time is written as they said it on a 12 hour clock, such as 8:30, and is an empty string if not said. "
+    "A time is written as they said it on a 12 hour clock, such as 8:30, and is an empty string if not said. Only an hour that they name is "
+    "a time: दोपहर के बाद, after lunch, in the evening, early or late name none, and leave it empty. "
     "साढ़े means half past, सवा a quarter past and पौने a quarter before the hour they name: साढ़े नौ is 9:30, "
     "सवा नौ is 9:15, पौने नौ is 8:45 and पौने आठ is 7:45, and the same in other languages. In Tamil, Telugu, Kannada and Malayalam "
     "the half is the end of the hour's own word: எட்டரை, ఎనిమిదిన్నర, ಎಂಟೂವರೆ and എട്ടര are all 8:30. Its part is the part "
@@ -292,15 +293,18 @@ HINTS = {
     "coworker": "The caller is speaking for another worker. name, name_en and employee_id are that other "
     "worker's, never the caller's. employee_id is digits only, such as 1001. Use an empty string for "
     "anything not said, and always for site.",
-    "attendance": "part is full if they say they came, are present or worked without saying half. "
-    "part is absent if they say they did not come or did not work on that day. part is not_said if they only mention overtime. overtime_said is true if they mention overtime, "
+    "attendance": "part is full if they say a full day, or that they came, are present or worked and nothing that makes it less. "
+    "part is half if they say half a day, or that they worked only in the morning, only until noon or only after noon. "
+    "part is absent if they say they did not come or did not work on that day. part is not_said if they only mention overtime, or tell only "
+    "at what time or how late they came or left. overtime_said is true if they mention overtime, "
     "including saying there was none. day is today if no day is said. day is yesterday for कल, काल, "
     "গতকাল, ગઈકાલે, ನಿನ್ನೆ, ଗତକାଲି, நேற்று, నిన్న, ਕੱਲ੍ਹ or ഇന്നലെ. Any day before that, such as परसों, is earlier_day. Half an hour is 30 overtime_minutes. Use 0 for numbers not said. "
     "overtime_later is true only if the overtime is still to come or not finished, such as करूँगा, करणार आहे or I will do, and false if it was worked.",
-    "times": CLOCK + "came is when they reached the site and left is when they left it. Use the word now if they say "
+    "times": CLOCK + "came is when they reached the site and left is when they left it or went home. An hour alone "
+    "belongs to what they told before it: after 'I left early' or 'I went home early' it is left, and after 'I came late' it is came. The other one stays empty. Use the word now if they say "
     "they have just come or are leaving now. day is today if no day is said, and yesterday for a word such as कल.",
-    "transport": CLOCK + "way is to_site for the ride to work and from_site for the ride home, or not_said if that "
-    "is not clear. status is picked_up if the vehicle has taken them, waiting if they are still waiting for it, "
+    "transport": CLOCK + "way is to_site if they say that it is the ride to work, or that they came late or not at all because of it, and "
+    "from_site if they say that it is the ride home. Else it is not_said: never guess it from the hour or from the word bus. status is picked_up if the vehicle has taken them, waiting if they are still waiting for it, "
     "missed if they missed it or it did not come, late if they say the vehicle is late, and dropped if it has "
     "let them off. at is the time they give for that.",
     "advance": "wants_money_now is true only if they clearly ask to be given money now or soon. It is false if they only "

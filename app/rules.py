@@ -34,8 +34,8 @@ SOURCES = {
 class Missing(Exception):
     """Carries the message key of the question to ask next."""
 
-    def __init__(self, question: str):
-        self.question = question
+    def __init__(self, question: str, **values):
+        self.question, self.values = question, values
 
 
 class NotAllowed(Exception):

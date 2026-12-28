@@ -18,6 +18,8 @@ HEARING, DECIDING, FILLING, READING_A_PHOTO = 0.25, 0.01, 0.05, 2.5
 # One question to the managed agent, with what it looks up.
 ASKING = 0.5
 FOR_A_LETTER = 0.002
+# Finding the language of typed words, and writing them in its own letters.
+FOR_A_LETTER_WRITTEN = 0.00235
 KEPT_REPLIES = 300
 
 
@@ -171,6 +173,10 @@ class Metered:
     def translate(self, text: str, source: str, target: str) -> str:
         self._pay(len(text) * FOR_A_LETTER)
         return self._sarvam.translate(text, source, target)
+
+    def in_letters(self, typed: str):
+        self._pay(len(typed) * FOR_A_LETTER_WRITTEN)
+        return self._sarvam.in_letters(typed)
 
     def retell(self, *given) -> str:
         self._pay(FILLING)

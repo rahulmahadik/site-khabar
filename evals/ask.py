@@ -43,6 +43,7 @@ AT_ONCE = 2
 # Rupees, from Sarvam's price list: a minute of speech, and a million characters or tokens.
 A_MINUTE, DICTATED, A_PAGE = 0.49, 0.50, 1
 SPOKEN, TRANSLATED, SORTED = 2000, 2000, 4
+FOUND, LETTERS = 350, 2000
 WRITTEN = {"sarvam-105b": (10, 25), "gemma4": (35, 90)}
 
 
@@ -106,6 +107,8 @@ class Watched(Sarvam):
             return len(arguments["text"]) * SPOKEN / 1e6
         if name == "translate":
             return len(arguments["input"]) * TRANSLATED / 1e6
+        if name in ("language", "letters"):
+            return len(arguments["input"]) * (FOUND if name == "language" else LETTERS) / 1e6
         if name == "decisions":
             return answer.usage.input_tokens * SORTED / 1e6
         if name == "dictate":

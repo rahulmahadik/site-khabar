@@ -15,7 +15,7 @@ from sarvamai import SarvamAI
 from sarvamai.core.api_error import ApiError
 
 from app.health import AGENT, BACKUP, OWN_VOICE, Health
-from app.languages import NAMES, VOICES, from_dictate, language_of
+from app.languages import ENGLISH, NAMES, VOICES, from_dictate, language_of
 from app.topics import WORDS
 
 log = logging.getLogger(__name__)
@@ -369,6 +369,20 @@ class Sarvam:
             model="mayura:v1",
         )
         return response.translated_text
+
+    def in_letters(self, typed: str) -> Heard:
+        """Words typed in English letters, in the letters of the language they are in."""
+        language = self._call("language", self._client.text.identify_language, input=typed).language_code
+        if language not in NAMES or language == ENGLISH:
+            return Heard(typed, ENGLISH)
+        written = self._call(
+            "letters",
+            self._client.text.transliterate,
+            input=typed,
+            source_language_code=language,
+            target_language_code=language,
+        )
+        return Heard(written.transliterated_text.strip(), language)
 
     def retell(self, said: str, source: str, target: str) -> str:
         """Translates a worker's own words. 105B keeps to what was said, and Mayura steps in if it cannot."""

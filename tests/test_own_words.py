@@ -52,7 +52,7 @@ STUCK = {
     ],
 )
 def test_every_kind_of_report_is_noted_and_saved_with_the_last_yes(tell, tool, yes, db, topic, record, heard, table):
-    noted = tell("मेरी बात", record, topic=topic)
+    noted = tell("साढ़े आठ बजे आया" if topic == "times" else "मेरी बात", record, topic=topic)
     assert (noted["status"], noted["draft_id"]) == ("done", "") and heard in noted["say"]
     end = tool("request", finished=True)
     assert end["status"] == "confirm" and heard in end["say"] and end["draft_id"]

@@ -14,7 +14,8 @@ from sqlmodel import Session, delete
 
 from app.hindi import PHRASES, phrase
 from app.languages import ENGLISH, LANGUAGES, language_of
-from app.models import Report, Translation, Worker
+from app.models import Alert, Report, Translation, Turn, Worker
+from app.parts import is_within
 from app.sarvam import Sarvam, SarvamUnavailable
 
 # The most the translation model takes at once.
@@ -68,6 +69,18 @@ class Reader:
         if english and english != said:
             return Words(english, "en", said, html(said_in), awaited)
         return Words(said, html(said_in), awaited=awaited)
+
+    def danger(self, alert: Alert, spoken: str = "") -> Words:
+        """Only the words about the danger, and below them all that was said in that breath."""
+        words = self.read(alert.said, spoken=spoken)
+        if self.session.info.get("no_money"):
+            # A guest reads nothing of what else was told, such as an advance.
+            return words
+        turn = self.session.get(Turn, alert.turn_id)
+        whole = turn.said.strip() if turn else ""
+        if len(whole) <= len(alert.said) or not is_within(alert.said, whole):
+            return words
+        return words._replace(original=whole, original_in=html(language_of(whole, spoken)))
 
     def report(self, report: Report, worker: Worker) -> Words:
         return self.read(report.summary, report.summary_en, worker.language)
