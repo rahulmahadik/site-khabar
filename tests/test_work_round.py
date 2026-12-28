@@ -1143,6 +1143,9 @@ def test_late_in_the_evening_no_call_is_promised(work, phones, db):
     page = on_the_page(work.page)
     assert "Not called any more today" in page and "Will be called" not in page and "Call now" not in page
     assert work.presses() == 409 and ASHA not in work.rung
+    assert "is asked by phone from" not in page
+    task = work.client.post(f"/work-round/{work.line().id}/call", headers={"accept": "text/html"})
+    assert "at 9 in the evening." in task.text and "evening.." not in task.text
 
 
 def test_an_emergency_goes_first(work, phones, db):

@@ -159,7 +159,7 @@ def the_round(request: Request, session: Session, outbound: Outbound, now: datet
         "rows": rows, "states": STATES, "totals": [(STATES[state][0], counts[state]) for state in COUNTED],
         "ticked": counts[TICKED], "others": counts[TO_CHECK] + counts[OPEN], "is_today": day == today, "ended": task_call.STATUS, "day": day, "demo": demo,
         "day_zone": SITE_TIMEZONE, "days": [(today - timedelta(days=1), "Yesterday"), (today, "Today"), (today + timedelta(days=1), "Tomorrow")],
-        "can_give": request.state.can_edit and day >= today, "is_on": demo or outbound.goes_round,
+        "over": OVER if call_back.is_over(now) else "", "can_give": request.state.can_edit and day >= today, "is_on": demo or outbound.goes_round,
         "asks_at": clock(outbound.asks_at) if outbound.goes_round else "", "test_numbers": None if demo else outbound.test_numbers,
     }
 
@@ -300,7 +300,7 @@ def call_now(request: Request, session: Db, outbound: Phones, now: Now, who: Who
     if not demo and not outbound.goes_round:
         raise HTTPException(409, NOT_SET_UP.rstrip("."))
     if not demo and call_back.is_over(now):
-        raise HTTPException(409, OVER)
+        raise HTTPException(409, OVER.rstrip("."))
     task_call.press(session, task, now, who, "demo" if demo else "test" if outbound.test_numbers is not None else "")
     if demo:
         return RedirectResponse(f"/work-round/{task.id}/play", 303)

@@ -24,7 +24,7 @@ class _FirstScreenState extends State<FirstScreen> {
   late String problem = widget.message;
   bool busy = false;
 
-  void open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+  void open(Widget screen) => busy ? null : Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
 
   /// The app that comes with the address of the demo opens a demo worker at once, one who speaks the chosen language if there is one.
   /// Every other app reads the code of the manager.
@@ -48,7 +48,7 @@ class _FirstScreenState extends State<FirstScreen> {
       return;
     } on Refused catch (refused) {
       problem = refused.reason;
-    } on NotReached {
+    } catch (_) {
       problem = t('not_reached');
     }
     if (mounted) setState(() => busy = false);

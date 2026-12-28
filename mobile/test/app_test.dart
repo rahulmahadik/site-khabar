@@ -226,6 +226,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     }
     expect(find.byType(WorkerHome), findsOneWidget);
+    expect(find.text(t('demo')), findsOneWidget);
     expect(sent[1], allOf(startsWith('POST /api/worker-session'), contains('"worker_id":4')));
     language = 'en-IN';
   });
@@ -235,6 +236,7 @@ void main() {
     expect(await demoWorkers(answering(json({'demo': false, 'workers': <Object>[]}))), isNull);
     expect(await demoWorkers(answering(json({'detail': 'Not Found'}, 404))), isNull);
     expect(await demoWorkers(answering(json({'demo': true, 'workers': <Object>[]}))), isEmpty);
+    expect(demoWorkers(answering(json({'detail': 'Too many'}, 429))), throwsA(isA<Refused>()));
   });
 
   testWidgets('a worker types, hears what was noted and says one yes', (tester) async {
@@ -253,6 +255,7 @@ void main() {
       }),
     );
     await open(tester, WorkerHome(api: api, name: 'Asha'));
+    expect(find.text('Demo'), findsNothing);
     await tester.tap(find.text('Speak'));
     await tester.pumpAndSettle();
     expect(find.text('Yes'), findsNothing);

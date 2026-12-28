@@ -153,7 +153,9 @@ Future<List<Map<String, dynamic>>?> demoWorkers(Api api) async {
   try {
     final about = await api.get('/api/about');
     return about['demo'] == true ? List<Map<String, dynamic>>.from(about['workers'] as List) : null;
-  } on Refused {
+  } on Refused catch (refused) {
+    // A busy server is not a real site.
+    if (refused.status == 429 || refused.status >= 500) rethrow;
     return null;
   }
 }
@@ -168,7 +170,7 @@ Future<Widget> demoHome(String server, Map<String, dynamic>? worker, {http.Clien
   final added = await api.post('/api/worker-session', {'worker_id': worker['id'], 'phone': phoneName});
   api.token = added['token'] as String;
   language = worker['language'] as String;
-  return WorkerHome(api: api, name: worker['name'] as String);
+  return WorkerHome(api: api, name: worker['name'] as String, demo: true);
 }
 
 /// In the demo nobody signs in. One chooses who to be, and nothing of it is kept on the phone.

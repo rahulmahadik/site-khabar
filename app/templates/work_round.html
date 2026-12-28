@@ -11,6 +11,7 @@
 {% if first and request.state.can_edit %}<form method="post" action="/work-round/{{ first.task.id }}/call" data-busy="One moment"><button class="button-quiet">{{ icon("phone") }}<span>Play</span> <span>{{ first.worker.name }}</span></button></form>{% endif %}</div>
 {% elif not is_on %}<p class="notice-warn mb-4">Calls for the work round are switched off. The list shows what the plan and the workers' own calls say.</p>
 {% elif test_numbers is not none %}<p class="notice-warn mb-4">Test mode: only the numbers on the test list are called.</p>
+{% elif over %}<p class="mb-4 text-sm text-muted">{{ over }}</p>
 {% else %}<p class="mb-4 text-sm text-muted">Everyone with an open task is asked by phone from {{ asks_at }} on.</p>{% endif %}
 {% if can_give %}
 <section class="panel mb-5 overflow-hidden" aria-labelledby="give">

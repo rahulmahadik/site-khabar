@@ -20,9 +20,12 @@ Future<void> leave(BuildContext context, String message) async {
 }
 
 class WorkerHome extends StatefulWidget {
-  const WorkerHome({super.key, required this.api, this.name = ''});
+  const WorkerHome({super.key, required this.api, this.name = '', this.demo = false});
   final Api api;
   final String name;
+
+  /// Then a small mark says so, because nobody hears a danger that is told here.
+  final bool demo;
 
   @override
   State<WorkerHome> createState() => _WorkerHomeState();
@@ -75,6 +78,29 @@ class _WorkerHomeState extends State<WorkerHome> {
     if (mounted) await leave(context, '');
   }
 
+  Widget _corner() {
+    final button = RoundButton(icon: Icons.person_rounded, label: t('sign_out'), onTap: remove);
+    if (!widget.demo) return button;
+    return Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.bottomCenter,
+      children: [
+        button,
+        Positioned(
+          bottom: -7,
+          child: IgnorePointer(
+            child: Container(
+              // The signs above the letters need the room at the top.
+              padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+              decoration: BoxDecoration(color: amber, borderRadius: BorderRadius.circular(10)),
+              child: Text(t('demo'), style: heavy(14, ink)),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
@@ -91,7 +117,7 @@ class _WorkerHomeState extends State<WorkerHome> {
                   key: const ValueKey(0),
                   talk: talk,
                   name: widget.name,
-                  corner: RoundButton(icon: Icons.person_rounded, label: t('sign_out'), onTap: remove),
+                  corner: _corner(),
                 ),
               },
             ),
