@@ -1025,7 +1025,8 @@ def test_the_money_limit_of_the_demo(site, service):  # noqa: F811
     assert "data-read-news" in second.get("/khabar").text
     second.post("/language", data={"language": "hi"})
     page = second.get("/khabar").text
-    assert "data-read-news" not in page and "मुफ़्त कोशिशें पूरी हो गई हैं" in page
+    # What nobody has heard yet stays silent, and the page says so only if somebody asks for it.
+    assert "data-read-news" in page and "मुफ़्त" not in page and "मुफ़्त" in second.get("/today").text
     assert second.get(sounds(page)[1]).status_code == 429 and service.calls.count("speak") == spoken
 
 

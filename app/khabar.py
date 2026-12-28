@@ -755,14 +755,8 @@ def to_be_heard(desk: Desk, parts: list[Part], room: int) -> list[Line]:
     return heard
 
 
-def why_silent(request: Request, news: News, language: str) -> str:
-    """Why nothing can be read aloud, or nothing. What was spoken before costs nothing more."""
-    state = request.app.state
-    if not state.sarvam.ready:
-        return "It cannot be read aloud here right now. Everything stands on this page."
-    if not (state.visitor and state.visitor.used_up) or all(state.news_sound.get((line.text, language)) for line in news.spoken):
-        return ""
-    return "The free tries are used up, so it is not read aloud right now. Everything stands on this page."
+def why_silent(request: Request) -> str:
+    return "" if request.app.state.sarvam.ready else "It cannot be read aloud here right now. Everything stands on this page."
 
 
 def news_page(request: Request, session: Session, outbound: Phones, now: datetime, day: date) -> dict:
@@ -778,7 +772,7 @@ def news_page(request: Request, session: Session, outbound: Phones, now: datetim
     # Their answer about the work, before anything else they have told or asked for.
     first_played = min((line for line in news.lines if line.played), key=lambda line: (not line.is_answer, line.part == WAITING), default=None)
     return {
-        "news": news, "heard": {line.name for line in news.spoken}, "day": day, "language": reader.language, "silent": why_silent(request, news, reader.language),
+        "news": news, "heard": {line.name for line in news.spoken}, "day": day, "language": reader.language, "silent": why_silent(request),
         "first_played": first_played,
         # What the worker needs waits for the manager, and the visitor can answer that now.
         "your_request": next((line for line in news.lines if line.is_yours and line != first_played and (line.played or line.is_theirs)), None),

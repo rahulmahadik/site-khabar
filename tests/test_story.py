@@ -1,6 +1,9 @@
 """The played story of the start page: somebody who was never here gets through it by taps alone, at every size and in both languages."""
 
+import asyncio
+import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from uuid import uuid4
 
@@ -10,7 +13,8 @@ from playwright.sync_api import expect
 from sqlalchemy.exc import InvalidRequestError
 from sqlmodel import Session, select
 
-from app import inside, round_words, story, task_call
+from app import inside, news_sound, round_words, story, task_call
+from app.budget import FOR_A_DAY
 from app.languages import ENGLISH, HINDI, LANGUAGES, ways
 from app.models import PlanLine, Report, TaskCall, Worker
 from app.public_demo import COOKIE
@@ -21,7 +25,7 @@ from tests.test_demo import demo  # noqa: F401
 from tests.test_first_page import address, chrome  # noqa: F401
 from tests.test_phone_screens import CUT, SMALL
 from tests.test_phone_talk import LOW, UPRIGHT, WIDE, talk  # noqa: F401
-from tests.test_public_demo import clock, service, site  # noqa: F401
+from tests.test_public_demo import clock, service, site, stranger  # noqa: F401
 
 ADDRESS = "/work-round/day"
 # With the start button it is one more.
@@ -421,6 +425,57 @@ def test_the_app_decides_the_same_from_the_saved_run(sarvam, state):
     sarvam.decide = lambda *_: {name: 0.0 for name in task_call.QUESTIONS} | {"now": {"now": 0.0}} | answers
     heard = task_call.understand(sarvam, one["heard"], HINDI)
     assert (heard.state, heard.danger, heard.material) == (state, False, one["material"] >= 80)
+
+
+def by_itself(work):
+    """In a thread of its own, because the browser of other tests keeps a loop in this one."""
+    with ThreadPoolExecutor(1) as pool:
+        return pool.submit(asyncio.run, work).result()
+
+
+def test_the_call_speaks_without_paying_even_when_the_tries_are_used_up(site, service):  # noqa: F811
+    """After new words for this call: uv run python -m evals.voices"""
+    site.purse.used_up("", "")
+    site.purse._spent["everyone"] = FOR_A_DAY
+
+    async def calls() -> list[str]:
+        async with news_sound.visitor_of(site) as visitor:
+            return [page async for page in news_sound.guided_days(visitor) if "data-as-worker" in page]
+
+    pages = by_itself(calls())
+    assert len(pages) > 12 and all("data:audio/mpeg;base64," in page for page in pages) and "speak" not in service.calls
+
+
+def test_the_app_speaks_the_news_ahead_and_visitors_hear_it_without_paying(site, service):  # noqa: F811
+    lines = by_itself(news_sound.speak_the_news(site, every=0))
+    spoken, files = service.calls.count("speak"), list(site.sounds.folder.glob("*.mp3"))
+    assert 20 < lines and spoken == len(files) == service.calls.count("speak") == len(service.calls) and site.budget._spent.get("everyone", 0) == 0 and 0 < site.purse._spent["everyone"] < 10
+    assert not site.copies
+    # As after a restart, when only the files are left, and with nothing left for this day.
+    site.sounds._kept.clear()
+    site.budget.used_up("", "")
+    site.budget._spent["everyone"] = FOR_A_DAY
+    for kind in ("done", "half", "stuck"):
+        visitor = stranger(site)
+        evening = answers(visitor, in_the_call(visitor), kind)
+        news = visitor.get("/khabar").text
+        assert "data-read-news" in evening and "data-read-news" in news and "tries" not in evening + news
+        for sound in news_sound.SOUND.findall(evening + news):
+            assert visitor.get(sound).status_code == 200, sound
+    assert service.calls.count("speak") == spoken
+    news_sound.forget_old(site.sounds.folder)
+    assert len(list(site.sounds.folder.glob("*.mp3"))) == len(files)
+    for file in files:
+        os.utime(file, (0, 0))
+    news_sound.forget_old(site.sounds.folder)
+    assert not list(site.sounds.folder.iterdir())
+
+
+def test_the_same_words_are_paid_only_once(site, service):  # noqa: F811
+    one, two = (site.copies[visitor.cookies[COOKIE]].app.state.visitor for visitor in (stranger(site), stranger(site, "203.0.113.2")))
+    one.speak("नमस्ते", HINDI)
+    paid = site.budget._spent["everyone"]
+    assert two.speak("नमस्ते", HINDI) and service.calls.count("speak") == 1 and site.budget._spent["everyone"] == paid
 
 
 def test_the_evening_waits_for_an_answer(demo):  # noqa: F811

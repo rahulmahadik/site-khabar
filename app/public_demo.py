@@ -29,7 +29,7 @@ from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, R
 from starlette.routing import Match
 
 from app import ask
-from app.budget import Budget, Metered, Replies
+from app.budget import Budget, Metered, Replies, made_before
 from app.call_log import CallLog
 from app.config import Settings
 from app.db import make_engine
@@ -38,6 +38,7 @@ from app.deps import follow_up, get_sarvam, site_now
 from app.health import Health
 from app.limits import Counts
 from app.main import ROUTED, create_app
+from app.news_sound import HOUSE, HouseSounds, NewsSounds, keep_the_news_ready
 from app.outbound import Outbound
 from app.samples import WithSamples
 from app.sarvam import Sarvam
@@ -225,10 +226,13 @@ class PublicDemo:
         key = given.sarvam_api_key.get_secret_value()
         self.settings.cowork_agent_id = given.cowork_agent_id
         self.sarvam = sarvam or Sarvam(key, health=self.health)
-        self.budget, self.replies = Budget(spent), Replies()
+        self.budget, self.replies = Budget(spent), Replies(made_before())
+        # What the app speaks by itself is paid from here, so visitors keep all of theirs.
+        self.purse, self.sounds = Budget(spent.with_name("house.json")), NewsSounds(spent.with_name("news"))
         self.site = create_app(self.settings, demo=True)
         self.site.middleware_stack = self.site.build_middleware_stack()
         self.salt = secrets.token_bytes(16)
+        self.house = self.mark(HOUSE)
         self.copies: dict[str, Copy] = {}
         self.making = asyncio.Lock()
         self.talks, self.uploads = asyncio.Semaphore(TALKS_AT_ONCE), asyncio.Semaphore(UPLOADS_AT_ONCE)
@@ -265,7 +269,8 @@ class PublicDemo:
         engine.dialect, engine._compiled_cache = first.dialect, first._compiled_cache
         # The pages are the same for everyone. Only what they work with belongs to the visitor.
         app = copy.copy(self.site)
-        meter = Metered(self.sarvam, self.budget, self.replies, visitor, address)
+        is_house = address == self.house
+        meter = Metered(self.sarvam, self.purse if is_house else self.budget, self.replies, visitor, address)
         app.state = State(
             {
                 "settings": self.settings,
@@ -285,7 +290,7 @@ class PublicDemo:
                 "asked_today": Counts(24 * 3600, ask.IN_A_DAY),
                 "feedback_from": self.site.state.feedback_from,
                 # The same line of the news is spoken once for everybody.
-                "news_sound": self.site.state.news_sound,
+                "news_sound": HouseSounds(self.sounds) if is_house else self.sounds,
             }
         )
         return Copy(app, file, address, self.clock())
@@ -296,11 +301,18 @@ class PublicDemo:
         with suppress(ValueError):
             if ip_address(given).version == 6:
                 given = str(ip_network(f"{given}/64", strict=False))
-        return hashlib.sha256(self.salt + given.encode()).hexdigest()
+        return self.mark(given)
+
+    def mark(self, address: str) -> str:
+        return hashlib.sha256(self.salt + address.encode()).hexdigest()
 
     def clean(self, idle: float = IDLE_SECONDS) -> None:
         now = self.clock()
         for visitor in [visitor for visitor, theirs in self.copies.items() if now - theirs.used_at > idle]:
+            self.copies.pop(visitor).remove()
+
+    def leave(self, address: str) -> None:
+        for visitor in [visitor for visitor, theirs in self.copies.items() if theirs.address == address]:
             self.copies.pop(visitor).remove()
 
     def has_room(self, address: str) -> bool:
@@ -394,10 +406,11 @@ class PublicDemo:
     async def live(self, receive, send) -> None:
         await receive()
         to_thread.current_default_thread_limiter().total_tokens = THREADS
-        cleaning = asyncio.create_task(self.keep_clean())
+        cleaning, speaking = asyncio.create_task(self.keep_clean()), asyncio.create_task(keep_the_news_ready(self))
         await send({"type": "lifespan.startup.complete"})
         await receive()
         cleaning.cancel()
+        speaking.cancel()
         self.clean(idle=-1)
         self.door.remove()
         self.pristine.unlink()

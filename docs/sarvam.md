@@ -19,7 +19,7 @@ Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.
 
 ## See it while it happens
 
-Each step of the guided day has a strip, **Inside Site Khabar**. It shows what a product heard, wrote or spoke, how sure Prism was and how long it took. The visitor taps ready answers, so these values come from one saved run with its date. [`evals/inside.py`](../evals/inside.py) makes it, and the values are in [`inside.toml`](../app/words/inside.toml).
+Each step of the guided day has a strip, **Inside Site Khabar**. It shows what a product heard, wrote or spoke, how sure Prism was and how long it took. The visitor taps ready answers, so these values come from one saved run with its date. [`evals/inside.py`](../evals/inside.py) makes it, and the values are in [`inside.toml`](../app/words/inside.toml). What the agent says there was spoken once by Bulbul with [`evals/voices.py`](../evals/voices.py), so it never costs a try.
 
 ## Languages
 

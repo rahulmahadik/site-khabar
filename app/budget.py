@@ -1,6 +1,8 @@
 """Counts what a public demo spends on Sarvam and stops before it is too much. The amounts are estimates in rupees."""
 
 import json
+import tomllib
+from base64 import b64encode
 from collections import OrderedDict
 from pathlib import Path
 from threading import Lock
@@ -16,7 +18,7 @@ HEARING, DECIDING, FILLING, READING_A_PHOTO = 0.25, 0.01, 0.05, 2.5
 # One question to the managed agent, with what it looks up.
 ASKING = 0.5
 FOR_A_LETTER = 0.002
-KEPT_REPLIES = 100
+KEPT_REPLIES = 300
 
 
 class LimitReached(SarvamUnavailable):
@@ -90,14 +92,24 @@ class Budget:
                 self._spent[key] = self._spent.get(key, 0) + cost
 
 
-class Replies:
-    """Spoken replies kept in memory for a while. They are heard when Bulbul fails or a limit is reached."""
+def made_before() -> dict[tuple[str, str], list[str]]:
+    """What the agent says in the call of the guided day, spoken once by Bulbul. evals/voices.py makes these files."""
+    here = Path(__file__).parent
+    lines = tomllib.loads((here / "words" / "voices.toml").read_text("utf-8"))["line"]
+    return {(one["text"], one["language"]): [b64encode((here / "static/start/voice" / one["file"]).read_bytes()).decode()] for one in lines}
 
-    def __init__(self):
+
+class Replies:
+    """Spoken replies kept in memory for a while, so that the same words are paid only once. They are also heard when Bulbul fails or a limit is reached."""
+
+    def __init__(self, ready: dict | None = None):
+        self._ready = ready or {}
         self._kept: OrderedDict = OrderedDict()
         self._lock = Lock()
 
     def get(self, key):
+        if ready := self._ready.get(key[:2]):
+            return ready
         with self._lock:
             if key in self._kept:
                 self._kept.move_to_end(key)
@@ -172,12 +184,9 @@ class Metered:
 
     def speak(self, text: str, language: str, codec: str = "wav") -> list[str]:
         key = text, language, codec
-        try:
-            self._pay(len(text) * FOR_A_LETTER)
-            clips = self._sarvam.speak(text, language, codec)
-        except SarvamUnavailable:
-            if kept := self._replies.get(key):
-                return kept
-            raise
+        if kept := self._replies.get(key):
+            return kept
+        self._pay(len(text) * FOR_A_LETTER)
+        clips = self._sarvam.speak(text, language, codec)
         self._replies.keep(key, clips)
         return clips

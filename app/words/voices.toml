@@ -1,0 +1,41 @@
+# What the agent says in the call of the guided day, and the sound of it. Written by evals/voices.py, not by hand.
+
+[[line]]
+file = "agent-1.mp3"
+language = "hi-IN"
+text = "नमस्ते, मैं Neem Tower की वॉइस एआई एजेंट बोल रही हूँ। क्या मेरी बात Ramesh Yadav से हो रही है?"
+
+[[line]]
+file = "agent-2.mp3"
+language = "hi-IN"
+text = "आज आपका काम यह है: तीसरी मंज़िल पर प्लास्टर। काम कहाँ तक पहुँचा है?"
+
+[[line]]
+file = "agent-3.mp3"
+language = "hi-IN"
+text = "मैं मैनेजर से यह सामान माँग सकती हूँ: रेत। माँग लूँ?"
+
+[[line]]
+file = "agent-4.mp3"
+language = "hi-IN"
+text = "ठीक है, सामान की माँग नहीं भेजी। धन्यवाद। नमस्ते।"
+
+[[line]]
+file = "agent-5.mp3"
+language = "hi-IN"
+text = "मैनेजर को माँग भेज दी है: रेत। धन्यवाद। नमस्ते।"
+
+[[line]]
+file = "agent-6.mp3"
+language = "hi-IN"
+text = "मैनेजर को पहले से पता है कि आपको यह चाहिए: सीमेंट। धन्यवाद। नमस्ते।"
+
+[[line]]
+file = "agent-7.mp3"
+language = "hi-IN"
+text = "अच्छा, मैंने लिख लिया: काम पूरा हो गया। धन्यवाद। नमस्ते।"
+
+[[line]]
+file = "agent-8.mp3"
+language = "hi-IN"
+text = "मैनेजर को पहले से पता है कि आपको यह चाहिए: रेत। धन्यवाद। नमस्ते।"

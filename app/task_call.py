@@ -41,7 +41,7 @@ LONGEST_TALK = timedelta(minutes=10)
 PERHAPS = 0.35
 # The ready answers that hold nothing to note, as a whole or only one half of them.
 POLITE = {as_words(part) for key in ("thanks", "yes", "no") for words in SAYINGS[key]["words"].values() for part in (words, *words.split(","))} | {"thanks"}
-READY_YES = {as_words(words) for words in SAYINGS["yes"]["words"].values()}
+READY_YES, READY_NO = ({as_words(words) for words in SAYINGS[key]["words"].values()} for key in ("yes", "no"))
 STATUS = call_back.STATUS | {
     "told": ("Heard the task", "good"), "hung_up": ("Hung up", "bad"), "changed": ("The task changed during the call", "off"),
 }
@@ -601,8 +601,8 @@ def with_the_amount(offer: list[dict], said: str) -> list[dict]:
 def says_yes(sarvam: Sarvam, said: str) -> bool:
     if plain_yes(said) or plain_no(said) or not said:
         return plain_yes(said)
-    if as_words(said) in READY_YES:
-        return True
+    if as_words(said) in READY_YES | READY_NO:
+        return as_words(said) in READY_YES
     question = YES_OR_NO | {"instructions": "The phone line asked the worker if it shall ask the manager for material. What did the worker answer?"}
     try:
         return sarvam.decide({"worker_said": said}, {"answer": question})["answer"]["yes"] >= SURE

@@ -39,7 +39,7 @@ A task that moved to another day keeps its first date. It goes away when it is d
 
 Tap **Listen to the news**. Only then is it spoken, in the language of the page, English or Hindi. At most 12 lines and 130 words are read. If there is more, the last sentence says how many more lines stand on the page. Dangers that did not fit are counted in a sentence of their own, and so are the urgent things of the daily report. A line that cannot be heard any more, because the news has changed, is left out. A danger is never left out like this: if its sound fails, the page says so beside it and in the sound, and the news goes on.
 
-Each line is its own sound and is kept in memory, so a line that did not change is not paid for again until the app starts again. Without a Sarvam key, or when the free tries of the demo are used up, the page says that it cannot be read aloud. Everything can still be read.
+Each line is its own sound and is kept in memory, so the same words are paid for only once until the app starts again. Without a Sarvam key it stays silent, and everything can be read on the page. In the public demo the app speaks the news of the sample site once a day by itself and keeps it in files, so everybody hears it, also when the free tries of the day are used up ([`news_sound.py`](../app/news_sound.py)).
 
 ## In the demo
 

@@ -92,7 +92,7 @@
   .stage > .card { align-self: stretch; gap: .7rem; margin: 0 0 .7rem; padding: 1.1rem; border-radius: 1.6rem; } .says, .agent { max-width: 100%; padding: .6rem 1rem; } .about { font-size: 1.02rem; line-height: 1.35; }
   .next { min-height: 3.6rem; padding: .4rem .8rem; font-size: 1.2rem; } .after { min-height: 3.2rem; font-size: 1.15rem; } .answer { padding: .45rem 1rem; } .answer b { font-size: 1.15rem; }
   .given .face { width: 3.2rem; height: 3.2rem; } .given li { padding: .5rem .8rem .5rem .5rem; } .calls { padding: .6rem .9rem; } .calls i { width: 2.8rem; height: 2.8rem; }
-  .people { grid-template-columns: repeat(auto-fit, minmax(min(8.4rem, 100%), 1fr)); gap: .45rem; } .people li { padding: .35rem .6rem .35rem .35rem; gap: .5rem; } .people .face { width: 2.5rem; height: 2.5rem; } .people b { font-size: 1rem; }
+  .people { grid-template-columns: repeat(auto-fit, minmax(min(8.4rem, 100%), 1fr)); gap: .45rem; } .people li { padding: .35rem .6rem .35rem .35rem; gap: .5rem; } .people .face { width: 2.5rem; height: 2.5rem; } .people b { font-size: 1rem; } .people .you { padding: 0 .5rem; font-size: .85rem; }
   .inside { align-self: stretch; margin: auto 0 0; }
 }
 @media (max-width: 380px) { .stage { padding-inline: .7rem; } .stage .name { min-width: 2.5rem; } .steps i { width: 1.4rem; height: 1.4rem; font-size: .9rem; } .inside summary { gap: .1rem .4rem; padding: .6rem .8rem; } .inside summary b { font-size: 1rem; } .card { padding: .9rem; } }
