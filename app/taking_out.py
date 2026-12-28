@@ -101,7 +101,7 @@ class TakingOut:
             self.changed = self.changed or (stays if not no_more else [self.day_noted() or chosen])
         for note in self.changed_beside(gone):
             self.change(note, tells_more=True)
-        if others:
+        if others or self.trouble:
             self.take_new_things(others, answers, (*noted, "cancel"))
         return self.go_through()
 

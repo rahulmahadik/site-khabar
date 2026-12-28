@@ -31,6 +31,8 @@ LATER, WORKED, BOTH, NO_MORE = "later", "worked", "both", "none"
 OVERTIME, HOURS, STILL_TO_COME, IS_DONE, NONE = (
     listed(SITE_WORDS[kind]) for kind in ("overtime", "hours", "still_to_come", "is_done", "no_overtime")
 )
+# What takes something out is judged with the words around it.
+NONE = [word for word in NONE if not has(f"{word} ", TAKE_OUT) and not any(taking.startswith(word) for taking in TAKE_OUT)]
 MINUTES = [plain(language["say"]["minutes"].replace("{n}", "")).strip() for language in LANGUAGES.values()]
 # One word for one and a half, two and a half and so on.
 AND_A_HALF = {
@@ -82,7 +84,7 @@ def says_none(words: str) -> bool:
 
 
 # In many of the languages the no hangs on to the end of a verb, and those are left to the sentence.
-WHOLE_NO = {word.strip() for word in NONE if word.startswith(" ") and word not in TAKE_OUT} | {spelled(word) for word in NO if " " not in word}
+WHOLE_NO = {word.strip() for word in NONE if word.startswith(" ")} | {spelled(word) for word in NO if " " not in word}
 A_NO = "|".join(re.escape(word) for word in sorted(WHOLE_NO, key=len, reverse=True))
 ANY_NUMBER = rf"(?:\d+(?:\.\d+)?|{'|'.join(map(re.escape, NUMBERS))})"
 AN_HOUR = rf"(?: ?(?:{'|'.join(re.escape(word.strip()) for word in HOURS)})[^ ]*)?"
@@ -116,6 +118,12 @@ def none_beside(text: str) -> bool:
 
 
 OVER_ALONE = {word.split()[0] for word in OVERTIME if " " in word.strip()}
+
+
+def behind_the_no(text: str) -> str:
+    """"Two hours, oh, not two, three": what comes after the number that was taken back."""
+    denied = list(DENIED.finditer(text))
+    return text[denied[-1].end() :] if denied else ""
 
 
 def number_left(text: str) -> float | str:
@@ -154,12 +162,12 @@ def last_told(words: str) -> float | str:
             said = NO_MORE
         elif named and takes_out(part) and not others:
             said = number_left(part)
-        elif rest != part and not hours_in(rest):
+        elif rest != part and not (hours_in(rest) or hours_in(behind_the_no(part))):
             # "Not two hours" alone takes back that number. Another one that was told stays.
             denied = hours_in(part) or 0
             said = said if isinstance(said, float) and said != denied else NO_MORE if none_beside(rest) else ""
-        elif hours_in(rest) and not none_beside(part):
-            said = float(hours_in(rest))
+        elif (hours_in(rest) or hours_in(behind_the_no(part))) and not none_beside(part):
+            said = float(hours_in(rest) or hours_in(behind_the_no(part)))
         elif named and none_beside(part):
             said = NO_MORE
         elif numbers or has_a_half(without_known_halves(part)) or has(part, MINUTES):
@@ -197,7 +205,7 @@ def hours_in(words: str) -> float:
         return float(number) if number[0].isdigit() else NUMBERS.get(number, 0)
     if has_a_half(without_known_halves(text)) or any(word in text for word in MINUTES):
         return 0
-    if any(is_number(word) for spot in IN_FRONT.finditer(text) for word in text[: spot.start()].split()[-2:]):
+    if any(is_number(word) and word != spot.group(1) for spot in IN_FRONT.finditer(text) for word in text[: spot.start()].split()[-2:]):
         # Two to three hours, or two three hours.
         return 0
     found = {float(number) if number[0].isdigit() else NUMBERS[number] for number in IN_FRONT.findall(text)}

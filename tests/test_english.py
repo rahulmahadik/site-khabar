@@ -31,7 +31,7 @@ def test_attendance_and_the_one_yes_in_english(phone, db):
     assert f"I have noted full day today, overtime 2 hours 30 minutes. {ways('en-IN', 'more')[0]}" in noted
     asked = unescape(phone.speak("That is all"))
     assert "Is everything right?" in asked
-    assert "What shall I change?" in phone.no() and rows(db, Attendance) == []
+    assert "What shall I change, the day or the overtime?" in phone.no() and rows(db, Attendance) == []
     # After a no, a yes hears the list once more before anything is saved.
     again = unescape(phone.yes())
     assert "full day today, overtime 2 hours 30 minutes. Is that okay?" in again and rows(db, Attendance) == []

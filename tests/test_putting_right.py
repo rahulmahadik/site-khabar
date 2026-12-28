@@ -160,14 +160,38 @@ def test_a_half_day_stays_half_without_its_overtime(hear, db):
     assert noted(db) == {"attendance": (1, 0)}
 
 
-def test_everything_goes_at_once(hear, db):
-    hear("day+advance+leave", "सब कैंसिल करो")
+@pytest.mark.parametrize("words", [
+    "सब कैंसिल करो", "सगळं चुकलं, सगळं काढून टाका", "সব ভুল হয়েছে, সব বাদ দিন", "ସବୁ ଭୁଲ ହେଲା, ସବୁ ଡିଲିଟ କର", "எல்லாம் தப்பு, எல்லாத்தையும் கேன்சல் பண்ணுங்க, எல்லாம் நீக்குங்க",
+    "అంతా తప్పు, అన్నీ తీసేయండి", "ಎಲ್ಲಾ ತಪ್ಪು, ಎಲ್ಲಾ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಿ", "ਸਾਰਾ ਗਲਤ ਹੋ ਗਿਆ, ਸਾਰਾ ਕੁਝ ਹਟਾ ਦਿਓ", "બધું ખોટું છે, બધું કાઢી નાખો", "എല്ലാം തെറ്റി, എല്ലാം ഡിലീറ്റ് ചെയ്തോ",
+    "All wrong, please cancel everything",
+])
+def test_everything_goes_at_once(hear, db, words):
+    hear("day+advance+leave", words)
     assert noted(db) == {}
 
 
 def test_one_goes_and_the_other_is_named_to_stay(hear, db):
     hear("day+advance+leave", "लीव कैंसिल, एडवांस रखो")
     assert noted(db) == DAY | {"advance": 2000}
+
+
+@pytest.mark.parametrize("words", ["ते हेल्मेट काढून टाका, हेल्मेट नको, आता एडव्हान्स राहू द्या", "ക്യാൻസൽ ചെയ്തോ ആ ഹെൽമെറ്റ് ഇപ്പോ വേണ്ട അഡ്വാൻസ് മതി", "helmets cancel, advance I need"])
+def test_the_name_after_it_begins_something_new(hear, db, words):
+    hear("advance+helmets", words, attendance=0)
+    assert noted(db) == {"advance": 2000}
+
+
+@pytest.mark.parametrize("words", ["ओवरटाइम कैंसिल, अरे नहीं नहीं, कैंसिल मत करो", "ಓವರ್ ಟೈಮ್ ಕ್ಯಾನ್ಸಲ್ ಅಯ್ಯೋ ಬೇಡ ಬೇಡ ಕ್ಯಾನ್ಸಲ್ ಮಾಡಬೇಡಿ"])
+def test_a_cancel_that_is_taken_back(hear, db, words):
+    hear("day", words)
+    assert noted(db) == DAY
+
+
+@pytest.mark.parametrize("words", [
+    "सारा माल हटा दो", "हमने सब रेत निकाल दी", "सब ठीक है, लिफ्ट कैंसिल", "remove all the sand from the gate", "सब लोग को हटाओ, यहाँ आग लगी है", "बारिश से सब काम कैंसिल हो गया",
+])
+def test_all_of_something_else(words):
+    assert not putting_right.takes_out_everything(words)
 
 
 # Nothing gets lost
@@ -187,6 +211,16 @@ def test_what_nobody_took_out_stays(hear, db, words):
 ])
 def test_a_no_about_something_else_takes_out_no_overtime(words):
     assert last_told(words) != NO_MORE and "overtime" not in putting_right.what_goes(words)[0]
+
+
+@pytest.mark.parametrize("words", [
+    "आज रेत निकाली और दो घंटे ओवरटाइम किया", "ओवरटाइम में शटरिंग हटाई दो घंटे", "ओवरटाइम करके माल निकाल दिया", "ओव्हरटाइममध्ये प्लास्टर काढलं",
+    "ওভারটাইমে বালি সরিয়ে দিয়েছি দুই ঘণ্টা", "ଓଭରଟାଇମରେ ମାଟି କାଢ଼ିଲି", "ஓவர்டைம்ல ஷட்டரிங் எடுத்துட்டோம்", "ఓవర్‌టైమ్‌లో షట్టరింగ్ తీసేశాం",
+    "ಓವರ್‌ಟೈಮ್‌ನಲ್ಲಿ ಶಟರಿಂಗ್ ತೆಗೆದುಹಾಕಿದೆವು", "ਓਵਰਟਾਈਮ ਵਿੱਚ ਮਿੱਟੀ ਕੱਢੀ", "ઓવરટાઇમમાં માટી કાઢી", "ഓവർടൈമിൽ മണ്ണ് നീക്കി",
+    "Today we removed the old plaster and did two hours overtime", "We removed shuttering in overtime, two hours",
+])
+def test_to_remove_something_is_work_too(words):
+    assert last_told(words) in ("", 2.0) and not putting_right.what_goes(words)[0]
 
 
 @pytest.mark.parametrize("words", ["कोई ख़तरा नहीं है", "रॉन्ग नंबर", "गलत सीमेंट आया है", "Wrong cement came", "नहीं, 3000", "ओवरटाइम गलत है"])
