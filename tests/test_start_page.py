@@ -55,7 +55,7 @@ def test_the_phone_line_and_the_talk_in_the_browser_are_told_apart(demo):  # noq
 
 
 # Every place inside the app that the start page has ever led to, and the two of the story.
-LINKS = {"/try", "/today", "/reports/new", "/help#ask", "/ask-suppliers", "/sales", "/attendance", "/wages", "/issues", "/visitors", "/help", "/work-round", "/work-round/story", "/khabar", "/watch",
+LINKS = {"/try", "/today", "/reports/new", "/help#ask", "/ask-suppliers", "/sales", "/attendance", "/wages", "/issues", "/visitors", "/help", "/work-round", "/work-round/day", "/khabar", "/watch",
          *(f"/try?say={key}" for key in ON_THE_CARDS)}
 
 
@@ -75,7 +75,7 @@ def test_the_first_screen_says_what_it_does_and_why_it_helps(chrome, address):  
         box = page.get_by_text(words).first.bounding_box()
         assert box["y"] >= 0 and box["y"] + box["height"] <= 844, words
     # One main button, and the demo video as a quiet second one.
-    assert [link.get_attribute("href") for link in page.locator(".first .go a").all()] == ["/work-round/story", "/watch"]
+    assert [link.get_attribute("href") for link in page.locator(".first .go a").all()] == ["/work-round/day", "/watch"]
     context.close()
 
 
@@ -113,7 +113,7 @@ def test_from_the_first_screen_into_the_story(chrome, address, language, press):
     page = context.new_page()
     page.goto("/")
     page.get_by_role("link", name=press).first.click()
-    page.wait_for_url("**/work-round/story")
+    page.wait_for_url("**/work-round/day")
     assert play(page, 1) <= 7
     expect(page.locator("#you")).to_contain_text("Ramesh Yadav")
     context.close()

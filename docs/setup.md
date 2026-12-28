@@ -17,7 +17,7 @@ Open http://localhost:8010 and choose the worker's side or the manager's screen.
 - **Ask Site Khabar** needs the key and one more command, see [Switch it on](helper.md#switch-it-on).
 - **If the port is taken:** the command says so and prints itself with a free one, such as `uv run python -m app.demo 8011`.
 
-The demo has two sample sites and six weeks of records that end today, with an example of every state in the app. Its calls were played through the real agent, so the answers in the call log are the ones the app gives.
+The demo has two sample sites and six weeks of records that end today, with an example of every state in the app. Its calls went through the real agent, so the answers in the call log are the ones the app gives.
 
 ## A demo for strangers
 

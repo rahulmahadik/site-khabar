@@ -37,10 +37,11 @@ from app.work_round import (
     understood,
 )
 
-ADDRESS = "/work-round/story"
+ADDRESS, OLD_ADDRESS = "/work-round/day", "/work-round/story"
 # The sentence of the supervisor in Hindi, made once with Sarvam's voice.
 SOUND = "start/voice/supervisor.mp3"
 router = APIRouter(prefix=ADDRESS, dependencies=[Depends(signed_in), Depends(not_for_guests), Depends(only_in_the_demo)])
+moved = APIRouter(prefix=OLD_ADDRESS)
 
 STEPS = ("Morning", "Day", "Evening")
 # How the story ends: the news of the day, and in it the answer of the visitor.
@@ -161,3 +162,9 @@ def the_list(request: Request, session: Db, outbound: Phones, now: Now, line_id:
     page = the_round(request, session, outbound, now, task.day)
     page["rows"].sort(key=lambda row: row["task"].id != line_id)
     return templates.TemplateResponse(request, "story.html", page | at_step(2) | {"you": line_id})
+
+
+@moved.get("")
+@moved.get("/{rest:path}")
+def the_old_address(rest: str = ""):
+    return RedirectResponse(ADDRESS, 303)

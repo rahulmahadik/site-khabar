@@ -35,9 +35,9 @@
     <h1>Say it once.
 The site reports back.</h1>
     <p class="slogan" lang="hi">एक बार बोल दो।<br>शाम को साइट की पूरी ख़बर।</p>
-    <p class="short">The voice AI agent for construction sites.</p>
+    <p class="short">The voice AI agent for construction sites.<small>Works from a keypad phone. No app, no internet.</small></p>
     <div class="go">
-      <a class="big" href="/work-round/story" data-opening="Opening">{{ icon("chevron-right") }}<span data-label>See it work</span></a><a class="ghost" href="/watch">Watch the demo</a>
+      <a class="big" href="/work-round/day" data-opening="Opening">{{ icon("chevron-right") }}<span data-label>See it work</span></a><a class="ghost" href="/watch">Watch the demo</a>
     </div>
     {% if request.app.state.last_page %}<div class="back"><a href="{{ request.app.state.last_page }}" data-opening="Opening"><span data-label>Continue where you were</span></a>{% if request.app.state.visitor %}<form method="post" action="/logout"><button>Start fresh</button></form>{% endif %}</div>
     {% elif request.query_params.get("cookies") == "off" %}<p class="note" role="status">Your copy was not found. Choose again to start a new one. If this comes back, allow cookies.</p>

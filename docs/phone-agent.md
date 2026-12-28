@@ -52,7 +52,7 @@ No output variables are needed.
 
 ## 3. Greeting
 
-Insert the variable `@greeting` and nothing else. The app fills it with a hello for the time of day at the site, such as सुप्रभात in the morning, and a short welcome. The default value above cannot know the time, so it stays a plain hello. It is heard only when the app does not answer. For a known worker it can also hold the manager's answers, closed problems and announcements, so let it play to the end.
+Insert the variable `@greeting` and nothing else. The app fills it with a hello for the time of day at the site, such as सुप्रभात in the morning, and a short welcome. The default value above cannot know the time, so it stays a plain hello. It is heard only when the app does not answer. For a known worker it can also hold the manager's answers, closed problems and announcements, so let it speak to the end.
 
 ## 4. Voice and call settings
 

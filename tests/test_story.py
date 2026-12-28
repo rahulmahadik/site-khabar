@@ -23,7 +23,7 @@ from tests.test_phone_screens import CUT, SMALL
 from tests.test_phone_talk import LOW, UPRIGHT, WIDE, talk  # noqa: F401
 from tests.test_public_demo import clock, service, site  # noqa: F401
 
-ADDRESS = "/work-round/story"
+ADDRESS = "/work-round/day"
 # With the start button it is one more.
 MOST_TAPS = 7
 

@@ -75,7 +75,7 @@ MAX_RECORDS = 10 * MB
 A_FORM = 100 * KB
 SLOWEST_UPLOAD = 30
 # Choosing one of these gives a visitor their own copy. The others change no records.
-STARTS, AT_THE_DOOR = ("/today", "/try", "/khabar", "/work-round", "/work-round/story"), ("/language", "/logout", "/feedback/demo", "/reviews/demo")
+STARTS, AT_THE_DOOR = ("/today", "/try", "/khabar", "/work-round", "/work-round/day", "/work-round/story"), ("/language", "/logout", "/feedback/demo", "/reviews/demo")
 # The app can ask for a new copy with these, also while it still has the name of an old one.
 APP_BEGINS = ("/api/about", "/api/worker-session")
 BUSY = "The demo is busy", "Many people are trying it, here or on your network. Please try again later. It can take up to an hour."

@@ -271,6 +271,7 @@ def create_app(
     for module in ROUTED:
         app.include_router(module.router)
     app.include_router(manager_app.opening)
+    app.include_router(story.moved)
     app.include_router(logins.own)
     app.include_router(feedback.public)
     app.include_router(sales.public)

@@ -80,7 +80,7 @@ def test_it_works_by_key_and_closes_by_itself(talk):  # noqa: F811
 def test_it_stands_beside_no_microphone_no_played_call_and_no_field_in_use(talk):  # noqa: F811
     page = talk(path="/try")
     people = page.locator("[data-people]")
-    for path in ("/try", "/reports/new", "/help", "/work-round/story"):
+    for path in ("/try", "/reports/new", "/help", "/work-round/day"):
         page.goto(path)
         if path == "/help" and not page.locator("[data-mic], [data-record], [data-send]").count():
             continue

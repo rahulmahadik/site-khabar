@@ -1762,7 +1762,7 @@ Dec = "दिस"
 "Test mode: this number is not on the test list, so it is not called." = "जाँच मोड: यह नंबर जाँच सूची में नहीं है, इसलिए कॉल नहीं होती।"
 "Calling back is not set up." = "वापस कॉल करना चालू नहीं है।"
 
-# The played story of the start page
+# The day on site, from the start page
 "Morning, day, evening" = "सुबह, दिन, शाम"
 "Morning" = "सुबह"
 "The supervisor says the work once." = "सुपरवाइज़र काम एक ही बार बोलता है।"
@@ -1828,7 +1828,7 @@ Dec = "दिस"
 "“Done” counts only when the worker says so." = "“पूरा” तभी गिना जाता है जब मज़दूर ख़ुद कहे।"
 "The manager hears it in the evening." = "शाम को मैनेजर ख़बर सुनते हैं।"
 "Tap a card and hear the answer." = "कार्ड पर टैप करें और जवाब सुनें।"
-"A keypad phone too. No app, no internet." = "कीपैड वाला भी। न ऐप, न इंटरनेट।"
+"Works from a keypad phone. No app, no internet." = "कीपैड वाले फ़ोन से भी चलता है। न ऐप, न इंटरनेट।"
 "10 Indian languages and English." = "10 भारतीय भाषाएँ और अंग्रेज़ी।"
 "Attendance, leave, an advance, material, a danger." = "हाज़िरी, छुट्टी, एडवांस, सामान, ख़तरा।"
 "The same by voice, plus pictures and lists." = "यही सब बोलकर, साथ में तस्वीरें और सूचियाँ।"

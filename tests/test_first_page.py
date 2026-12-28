@@ -186,7 +186,7 @@ def test_the_first_press_opens_the_story(chrome, address, size, font):  # noqa: 
     assert link.bounding_box() == pytest.approx(before, abs=0.1)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.mouse.click(before["x"] + before["width"] / 2, before["y"] + before["height"] / 2)
-    page.wait_for_url(re.compile("/work-round/story$"))
+    page.wait_for_url(re.compile("/work-round/day$"))
     context.close()
 
 
