@@ -86,6 +86,8 @@ def test_the_start_page_stays_at_its_part_when_the_language_changes(phone, part)
     before = phone.evaluate(READING)
     phone.evaluate("document.querySelector(\"form[action='/language'] button\").click()")
     expect(phone.locator("header form button")).to_have_text("Read in English")
+    # Until the Hindi letters are there a heading can take one line more. Then the page puts itself right.
+    phone.evaluate(LETTERS)
     after = phone.evaluate(READING)
     assert before[0] == after[0] == part
     assert abs(before[1] - after[1]) < 10
