@@ -10,24 +10,24 @@ A worker asks for an advance, leave, material or a tool, or corrects something. 
 - It says that it is the site's voice AI agent and for whom it calls. Nothing yet about money or leave.
 - The worker has to say their employee ID, and their PIN if the site uses PINs. The agent does not say the ID first.
 - Then it tells the answer in one or two sentences, in the worker's language. The manager's own words are translated by Sarvam.
-- A question is asked, and the worker's answer goes back to the request in their own words, with a reading in the manager's language. Nothing is decided from it.
+- A question is asked, and the worker's answer goes back to the request in their own words, with a reading in the manager's language. The manager decides.
 - If someone else picks up, or the ID is wrong twice, it only says "please ask them to call the site line".
 - A danger that is said in such a call waits on **Today** for a person to confirm it.
 
-## When it does not call
+## Whom it calls, and when
 
-- Between 9 at night and 7 in the morning. A press at night waits for the morning.
-- If the worker has not agreed to calls, has left, or has a sample number.
-- If a test list is set and the number is not on it.
-- When the limit for the day is reached. It counts every try.
-- While an emergency alert is calling.
-- When the answer has changed, or the worker has already heard it in a call of their own.
+- From 7 in the morning to 9 at night. A press at night waits for the morning.
+- Workers who agreed to calls, work here now and have a real number.
+- With a test list, the numbers on it and no other.
+- Up to the limit for the day. Every try counts.
+- An emergency alert always goes first. The call waits until it is over.
+- As long as the worker has not heard the answer. If they heard it in a call of their own, or it has changed, no call is made.
 
 There are at most two tries, ten minutes apart, and the second only if nobody was reached. Whoever hangs up is not called again. After that the worker hears it once, the next time they call.
 
 The request shows how it went: heard, answered, no answer, busy, hung up, or someone else picked up. Every step is in the change log. Sarvam has no result of its own for hanging up, so the app takes a connected call in which the answer was never told as hung up.
 
-A supervisor and a guest cannot use it.
+The button is for the manager.
 
 ## Setting it up
 

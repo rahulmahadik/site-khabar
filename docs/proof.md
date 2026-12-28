@@ -36,4 +36,4 @@ Each line has its number and how it was checked. These are my own tests.
 - **Ask the models again:** the commands are under [Run it again](how-well-it-works.md#run-it-again). This spends Sarvam credits.
 - **Run the tests:** `uv run pytest`. They use stand-ins, cost nothing and also check that the numbers on this page stand in the linked guide.
 
-[Good to know](limits.md) has the rest.
+Before you use it on a site: [Good to know](limits.md)

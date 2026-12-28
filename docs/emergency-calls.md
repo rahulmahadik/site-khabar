@@ -87,7 +87,7 @@ In `.env`:
 | `EMERGENCY_CALLS_LIMIT` | The most calls for one alert, second calls included. 100 if left out |
 | `MANAGER_PHONE` | Optional. Rung when a danger comes in |
 
-Sarvam's docs do not say where the dashboard shows the connection id. Ask their support if you cannot find it.
+If the dashboard does not show the connection id, ask Sarvam's support.
 
 Sarvam does not sign the results of single calls. The app gives each call a random key instead and accepts only a result that brings it back.
 

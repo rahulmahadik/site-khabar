@@ -27,13 +27,13 @@ Most rows use the [70 sentences in 10 languages](how-well-it-works.md), or the 5
 
 <!-- products: end -->
 
-- **Bulbul and voice cloning** are judged by what Saaras hears in their sound. That says that the words are clear, not that the voice is pleasant or like the person.
+- **Bulbul and voice cloning** are judged by what Saaras hears in their sound. That measures how clear the words are.
 - **Document AI** read six sample delivery notes: clear, in Hindi, tilted, blurred, sideways and in a font like handwriting. Its time includes waiting, and the app looks once a second.
 - **Voice Agents:** in 6 real test calls there were 20 exchanges, with typically 11 seconds from one answer to the next. That includes the agent reading the answer aloud and the person talking.
 
 ### On a loud site
 
-The same 70 recordings, made worse: only the pitches a phone line carries, 8,000 samples a second, and the noise of an engine, wind and a hammer.
+The same 70 recordings, made worse: only the pitches a phone line carries, 8,000 samples a second, and the noise of an engine, wind and a hammer, made by computer.
 
 <!-- noise: written by evals/benchmarks.py -->
 
@@ -45,8 +45,6 @@ The same 70 recordings, made worse: only the pitches a phone line carries, 8,000
 | Phone line, noise as loud as the voice | 67 of 70 | 30 of 30 | 40 of 40 |
 
 <!-- noise: end -->
-
-The noise is made by computer too.
 
 ## Site Khabar itself
 
@@ -88,7 +86,7 @@ From the first word to the saved record, in the browser, on one laptop. The repl
 
 <!-- itself: end -->
 
-## What went wrong
+## Every miss
 
 The misses in the newer cases. Those of the 70 sentences are in [How well it works](how-well-it-works.md).
 

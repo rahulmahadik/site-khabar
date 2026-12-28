@@ -1,6 +1,6 @@
 # The phone app
 
-A small app for the few people who want one. Most workers need none: they call Site Khabar or use the browser. The app holds no rules of its own. It shows what the server says.
+Site Khabar in one app, for the worker and for the manager. It is a choice: a call or the browser does the same for a worker. The rules stay on the server, and the app shows what it says.
 
 It is an Android app. The same app runs in Apple's iPhone simulator.
 

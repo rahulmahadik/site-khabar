@@ -24,7 +24,7 @@ The single steps were last asked on 2026-12-25, the whole path on 2026-12-26. Th
 | Speech to the right saved record | All of them together | 50 of 50 | 19 of 20 |
 | Danger raised on the whole path | All of them together | 20 of 20 | 10 of 10 |
 
-### What went wrong
+### The misses
 
 One example of each kind of miss.
 
@@ -91,9 +91,9 @@ Each sentence is a whole call, up to the last yes. It counts only if the manager
 
 The one false alarm, about torn gloves in Bengali, ends with a no: the agent only asks whether to alert the manager.
 
-## What it still gets wrong
+## Said and misheard
 
-The agent reads everything back before the yes, so the worker can say no.
+The agent reads everything back before the yes, so the worker can say no. These are the kinds of sentences to listen for.
 
 - **Times:** "half past seven" in Kannada is written down as seven, and "I came at eight and left at six" in Odia puts six in the place of eight.
 - **Two things in one sentence:** in Marathi, "six bags of cement and a ladder" was saved as cement twice. In English, "put half day for me today, and tell them the room has no light" is noted as a half day and also as a leave.
@@ -119,10 +119,11 @@ The [raw answers](../evals/answers) to the 70 sentences and the danger check are
 
 ## How it was checked
 
-This is my own test, not an independent one.
+This is my own test.
 
 - **The voices** are made by computer, clear and without noise. Real voices on a site can give other results. The [noise test](benchmarks.md#on-a-loud-site) adds an engine, wind and a hammer to the same recordings.
 - **The words** are mine. No native speaker has checked them. The set is small, so one miss moves a number a lot, and the same sentence can get another answer on another day.
+- **Calls out**, for the emergency alert, for calling back and for the work round, were tested without real calls. Your trial call is the first real one.
 - **Plain talk** is typed, so mishearing is only in it where it was written in.
 - **Main set:** 50 sentences, five for each language: a day with overtime, a danger, an advance, helmets, and two things in one sentence. Also 20 answers to a record that was read back.
 - **Separate set:** 20 other sentences and 10 unclear answers.

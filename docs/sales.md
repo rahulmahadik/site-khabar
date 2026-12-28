@@ -13,12 +13,12 @@ Open **Sales** and press **Fill it in**. The manager writes the name and the pla
 3. Ask back at any time: the price, the flats, the possession date, the RERA number, the place.
 4. The agent reads everything back. It is saved after a yes. After a no, nothing is kept.
 
-## What the agent does not do
+## What stays with your team
 
-- It never promises a price, a discount or a date. It says "starts from" and "planned", and that the sales person decides.
-- It does not know what is not on the facts sheet. It says so, and the question stands with the enquiry as **Please answer when you call**.
-- It does not book the site visit. The sales person calls, agrees the time and books it.
-- It does not listen for a danger on the site. Use the workers' line for that.
+- **Prices, discounts, dates and bookings** are decided by your sales team. The agent promises none of them. It answers from the facts sheet, and says "starts from" and "planned".
+- **A question that the facts sheet does not answer** stands with the enquiry as **Please answer when you call**, and the agent tells the buyer so.
+- **The site visit:** the sales person calls, agrees the time and books it.
+- **A danger on the site** belongs on the workers' line. This talk is about flats and raises no alarm.
 
 ## Answer an enquiry
 

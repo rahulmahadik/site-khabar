@@ -21,13 +21,13 @@ Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.
 
 The agent speaks 10 Indian languages and English, on the phone, in the browser and in the app. Bulbul has a voice for each of them.
 
-## When Sarvam cannot be reached
+## Always an answer
 
-Attendance and danger by phone need no call from the app to a Sarvam model. Other reports by phone do, because the app sorts the caller's own words.
+A caller always gets an answer. Attendance and danger by phone need no call from the app to a model. The other reports do, because the app sorts the caller's own words. If Sarvam 105B is down, an open model on Token Factory steps in.
 
-A request gets one more try, and only after a quick failure, never after a slow one. Three failures in a row give that service a rest of 30 seconds, so nobody waits for it. The console then shows one message until things work again.
+A request that fails quickly is tried once more. After three failures in a row that service rests for 30 seconds, so nobody waits for it. The console shows one calm message until all is back.
 
-| If this fails | What happens |
+| If this is down | What still works |
 | --- | --- |
 | Speech to text | The browser sends the same recording once more by itself after a quick failure. If that fails too, the worker hears a ready-made line that it may not have arrived, and can send it again. Each step waits 8 seconds at most |
 | Sorting the words | The same, and a danger word in them still goes on the console |

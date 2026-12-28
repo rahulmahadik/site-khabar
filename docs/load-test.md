@@ -1,6 +1,6 @@
 # Load test
 
-How many calls and open consoles one copy of the app can take. The app and the callers ran on **one laptop**, so this shows where the app itself gets slow.
+How many calls and open consoles one copy of the app can take. The app and the callers ran on **one laptop**, so this shows what the app itself can carry.
 
 - **A stand-in answers for Sarvam** and waits as long as the real models took in the [Benchmarks](benchmarks.md). How many calls your phone line takes depends on your Sarvam plan, see [Good to know](limits.md).
 - **One call** is what a phone agent sends: who is calling, a day with overtime, some helmets, "that is all", and the yes. The yes is always sent twice at the same moment. Between them the caller listens and speaks for 6 to 12 seconds. In the morning rush nobody pauses.

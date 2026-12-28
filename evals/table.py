@@ -129,7 +129,7 @@ def tables() -> str:
     lines += ["| What was checked | Model | Main set | Separate set |", "| --- | --- | --- | --- |"]
     for label, model, step in ROWS:
         lines.append(f"| {label} | {model} | {' | '.join(count(judged[name].get(step, [])) for name in SENTENCES)} |")
-    lines += ["", "### What went wrong", "", "One example of each kind of miss.", "", "| Step | Misses | Example |", "| --- | --- | --- |"]
+    lines += ["", "### The misses", "", "One example of each kind of miss.", "", "| Step | Misses | Example |", "| --- | --- | --- |"]
     for label, model, step in ROWS:
         misses = [(name, about, wrong) for name in SENTENCES for about, wrong in judged[name].get(step, []) if wrong]
         if misses:

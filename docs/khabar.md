@@ -14,11 +14,13 @@ Each heading says how many there are. A part with more than three lines begins w
 
 Plain code puts the lines together from the records: the [work round](work-round.md), the plan, the reports, the daily report, the stock and the attendance. No model writes or changes a line.
 
-Tap a line to see its source: the words of the person in their own language, the meaning beside them, the time, and how it was told. A line without words says so, for example "Counted from the records. Nobody said this." Work is called done by the worker only if the worker said it. A tick by the supervisor is shown as that, and work that was opened again says so. Silent people are named, but nobody who is on leave or has left. What somebody told from another phone says that it needs a check.
+Tap a line to see its source: the words of the person in their own language, the meaning beside them, the time, and how it was told. A line without words says so, for example "Counted from the records. Nobody said this." Work is called done by the worker only if the worker said it, and the supervisor can check it on the site. A tick by the supervisor is shown as that, and work that was opened again says so. Silent people are named, but nobody who is on leave or has left. What somebody told from another phone says that it needs a check.
 
 Phone numbers and PINs are covered with dots in every line and every source, on the page and in the sound. A PIN is any number of four digits or more in the same sentence as a word for PIN, in all eleven languages. An amount in such a sentence is covered too.
 
-A yes is not given here. The line leads to the page where it is given.
+Words without a translation are shown as they were said, and the line says so.
+
+The page shows the records as they are now. A danger of last week that was closed today stands there as settled. To approve something, follow the line to its own page.
 
 ## Still waiting
 
@@ -41,10 +43,4 @@ Each line is its own sound and is kept in memory, so a line that did not change 
 
 ## In the demo
 
-The answers are samples and are marked. Tap **Play a worker**, answer, and then **Hear the news of today**: your own answer stands first in its part, marked with "You, as" and the name.
-
-## Limits
-
-- What a worker says is their own word. Nobody has looked at the work.
-- Words that have no translation yet are shown as they were said, and the line says so.
-- The page always shows the records as they are now. A danger of last week that was closed today is no longer called open there.
+Tap **Play a worker**, answer, and then **Hear the news of today**: your own answer stands first in its part, marked with "You, as" and the name.

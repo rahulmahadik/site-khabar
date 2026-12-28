@@ -30,7 +30,7 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 - **Transport and times:** who is still waiting for the vehicle, who missed it, and who came late or left early. It never changes pay.
 - **Announcements** spoken once by the manager or supervisor, checked in every language, then heard by each worker on their next call. The page shows who has heard them. Managers and supervisors can have one spoken in their own voice, if they record their consent. It is off until then and can be deleted.
 - **Requests, issues, stock, safety gear and plans.** Repeat reports of one problem become one issue. A photo of a delivery note fills the stock list.
-- **Asking suppliers, in the demo.** For material on Requests, the manager ticks one to three saved suppliers. A demo call asks each for stock, price, day and delivery charge. The answers stand side by side, with the cheapest and the fastest named and any condition, such as an advance first, on its own line. A tax that comes on top is named beside the offer. The manager picks and confirms, a second demo call asks for a clear yes, and only then it is ordered. The agent never bargains, agrees a price, orders or pays by itself. Every supplier is sample data and no phone rings.
+- **Asking suppliers, in the demo.** For material on Requests, the manager ticks one to three saved suppliers. A demo call asks each for stock, price, day and delivery charge. The answers stand side by side, with the cheapest and the fastest named and any condition, such as an advance first, on its own line. A tax that comes on top is named beside the offer. The manager picks and confirms, a second demo call asks for a clear yes, and only then it is ordered. The agent never bargains, agrees a price, orders or pays by itself. No phone rings.
 - **Enquiries about flats.** Buyers talk in their own language, the agent answers only from the facts sheet, and one yes puts the enquiry on the Sales page. After the site visit they can say how it was, and the manager decides which review is shown to everyone.
 - **Site visits and bookings.** The sales team books the day and time of a site visit, sees who is coming today, and marks who came and who booked a flat.
 - **Partners.** They register a buyer by talking, and hear at once if the buyer was registered before. The app works out the commission and pays nothing.
@@ -38,8 +38,8 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 - **Daily report** from half a minute of the supervisor's speech, and a **morning summary** where code counts every number.
 - **Weekly and incident reports** to print.
 - **Emergency alert**, written once, checked in every language, then called out to approved workers, those on site first. Each one is asked "are you safe?", and only a clear yes counts. A test list can limit who is ever called. [Set it up](emergency-calls.md) and try it with your own phones first.
-- **Calling the worker back.** The manager adds a reason or a question to an answer and can press a button that lets the voice agent call the worker with it. It checks who picks up first. Off by default. [Set it up](call-back.md) and try it with your own phone first.
-- **The work round.** The supervisor says once who does what, in any of the eleven languages, and the agent reads it back before it saves. It can then tell each worker their task by phone, and call once more to ask how far it is. A task is done only if the worker says so. The calls are off by default. [Set it up](work-round.md) and try it with your own phone first.
+- **Calling the worker back.** The manager adds a reason or a question to an answer and can press a button that lets the voice agent call the worker with it. It checks who picks up first. You switch it on yourself. [Set it up](call-back.md).
+- **The work round.** The supervisor says once who does what, in any of the eleven languages, and the agent reads it back before it saves. It can then tell each worker their task by phone, and call once more to ask how far it is. A task is done only if the worker says so. You switch the calls on yourself. [Set it up](work-round.md).
 - **The Khabar.** The news of the site for one day, on one page and read aloud in about a minute: dangers first, then what is still waiting, since when and for whom, what is done, half done or stuck, who needs something and who did not answer. Every line opens the words it comes from. Code puts it together, no model. [How it works](khabar.md).
 - **Workers who leave** are no longer counted or called, and their personal details can be removed.
 - **A login for each supervisor**, added, limited to a site or turned off by the manager. Every change shows who made it.
@@ -52,7 +52,7 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 
 ![A red alert with a new danger report over the attendance page](images/danger-alert.webp)
 
-*A new danger, on whichever page is open. From the demo, with sample data.*
+*A new danger, on whichever page is open. From the demo.*
 
 ## Try it in the live demo
 
@@ -76,8 +76,3 @@ On a phone, **Requests** and **Help** are under **More**.
 - **More than 6,000 automated tests** run with every change.
 - **The browser line in 10 Indian languages** against the real Sarvam service, with computer-made speech. [How well it works](how-well-it-works.md) has the counts.
 - **The browser pages** at phone and tablet screen sizes.
-
-## What comes next
-
-- [ ] A first site where workers use it every day
-- [ ] Worker PINs on the phone line

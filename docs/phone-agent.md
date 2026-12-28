@@ -5,7 +5,7 @@ Workers can phone in through a [Sarvam Voice Agent](https://docs.sarvam.ai/voice
 `<YOUR_ADDRESS>` stands for the HTTPS address of your app. Keep that address, your phone number and every secret out of public places.
 
 - [Before you start](#before-you-start)
-- [Good to know first](#good-to-know-first)
+- [Prepare the agent](#prepare-the-agent)
 - [1. Secret](#1-secret)
 - [2. Variables](#2-variables)
 - [3. Greeting](#3-greeting)
@@ -26,14 +26,13 @@ Workers can phone in through a [Sarvam Voice Agent](https://docs.sarvam.ai/voice
 
 **Or one tool for each kind of report.** The other ten tools below do the same with fields that the agent fills. They need no model on the app's side, so they are a little quicker and also work when Sarvam's models are down. You can use both.
 
-## Good to know first
+## Prepare the agent
 
-- **The fields the agent fills arrive as text**, such as `"true"` or `"2"`. What it does not know may be missing. The app understands both and asks again when something is unclear.
-- **A starting variable carries the worker's language.** `find_caller` returns it by name in `first_language`, such as `Marathi`. Save it into **First language** and the call starts in that language.
-- **The greeting is kept once for each language.** After changing it, generate its translations again, and check that each one still holds the variable.
-- **Write tool names as they are**, such as `confirm`, without a prefix such as `tool:`.
-- **A caller from abroad may arrive with extra digits in front**, such as +91 or 0 before their own country code. Save the worker's real number with its country code. The app still finds them if exactly one worker fits, and asks for an ID if two do. Someone who registers by calling is saved without the extra +91 when no Indian number looks like that. When both are possible, their page warns you before you check them.
-- **The agent can mishear or word something differently.** It says what it noted, and tells everything once more before it is saved.
+1. **Save the language.** `find_caller` returns it by name in `first_language`, such as `Marathi`. Save it into **First language**, and the call starts in the worker's language.
+2. **Translate the greeting again after each change.** It is kept once for each language. Check that each one still holds the variable.
+3. **Write tool names as they are**, such as `confirm`, without a prefix such as `tool:`.
+4. **Leave the fields as text**, such as `"true"` or `"2"`. The app understands them, and asks again when something is unclear or missing.
+5. **Save each worker's number with its country code.** A caller from abroad may arrive with extra digits in front, such as +91 or 0 before their own country code. The app finds them if exactly one worker fits, and asks for the ID if two do. Someone who registers by calling is saved without the extra +91 when no Indian number looks like that. When both are possible, their page says so before you check them.
 
 ## 1. Secret
 
@@ -109,13 +108,13 @@ If known is false, the greeting has asked for the employee ID. Listen to what th
 
 CHOOSING A TOOL
 - Danger: record_safety
-- Only their own work today or yesterday, full day, half day or overtime: record_attendance
+- Only their own work today or yesterday, full day, half day, or overtime that is already done: record_attendance
 - Everything else, any question, any change, and more than one thing in one sentence: other_request, with their complete words
 Wait until the caller has finished the sentence. Then call one tool once, with everything in it. Pass on the words exactly as they were said, in their language. Do not shorten, translate or correct them. Never answer a question about pay, leave, records or this line yourself.
 A worker may report for a coworker. Use other_request with their words, and the coworker's ID in them if they said it.
 
 CHANGES
-"No, 3000", "not cement, sand", "remove that": call other_request with exactly these words, at any time in the call, also for something from earlier and also when a question is open. The tool changes the right thing and says only the new value.
+"No, 3000", "not cement, sand", "remove that", "take out the overtime": call other_request with exactly these words, at any time in the call, also for something from earlier and also when a question is open. The tool changes the right thing and says only the new value.
 
 STATUS
 - done: it is noted. Speak say and listen. If the caller answers "anything else?" with only a yes, let them go on.
@@ -157,7 +156,7 @@ If you connect the other tools as well, put these lines before the third one und
 ```text
 - What time they came or left, or that they are coming or leaving now: record_times
 - The vehicle to or from the site, picked up, waiting, missed, late or dropped: record_transport
-- Wants to take back something they reported in an earlier call today: cancel_report
+- Wants to take back a whole report from an earlier call today, not only the overtime: cancel_report
 - Money owed, pay day: ask_wages
 - Wants money early: request_advance
 - Wants leave or will not come: request_leave
@@ -476,7 +475,7 @@ The number belongs to a sample worker and is not a valid phone number. The answe
 
 ### When the app does not answer
 
-**If it fails** is what the agent says when the app gives no answer in time. It is the only help a caller has then, so fill it in for every tool. The same two lines are in every language in `app/words/languages`, as `app_down` and `danger_unsure`. If Sarvam offers to generate translations for the text, use those.
+**If it fails** is what the agent says when the app gives no answer in time. Fill it in for every tool, so a caller always hears what to do. The same two lines are in every language in `app/words/languages`, as `app_down` and `danger_unsure`. If Sarvam offers to generate translations for the text, use those.
 
 To try it, stop the app and call the number. You should hear the plain default greeting, and then that the site system is not answering.
 
@@ -508,5 +507,5 @@ If something is different, see [Troubleshooting](troubleshooting.md).
 
 - The Sarvam docs give the limit for the whole account, not for one phone number. On pay as you go it is 4 calls at once and 20 new calls a minute, and on the Pro plan 10 and 50. Larger plans allow more. Every call counts, incoming and outgoing. See [Sarvam's plans](https://docs.sarvam.ai/voice-agents/pricing) and [call limits](https://docs.sarvam.ai/voice-agents/deploy/campaigns/dialing-rate), read on 25 December 2026.
 - A call over the limit is rejected. The phone company can have a lower limit of its own.
-- The app cannot see a rejected call, so it cannot list or answer it. It does not call people back.
+- A rejected call never reaches the app, so the caller has to call again.
 - What helps: short calls, telling everything in one call, and a supervisor's phone with the browser line open. The browser line does not use up phone calls.

@@ -29,11 +29,18 @@ def test_there_are_as_many_tests_as_the_badge_says():
 def test_every_limit_stands_only_once():
     """The other pages say what works, and link to Good to know."""
     lines = [line for line in Path("docs/limits.md").read_text("utf-8").splitlines() if line.startswith("- ")]
-    assert len(lines) <= 9
+    assert len(lines) <= 8
     again = re.compile(r"native speaker|not (been )?tried|not tried|do worse|only on an emulator|there is no iphone", re.IGNORECASE)
     pages = [Path("README.md"), Path("mobile/README.md"), Path("app/templates/_start_more.html"), *Path("docs").glob("*.md")]
     # The whole method of the checks stands in one guide.
     assert [str(page) for page in pages if again.search(page.read_text("utf-8"))] == ["docs/how-well-it-works.md"]
+
+
+def test_the_guides_tell_how_it_works_and_keep_no_list_of_what_is_missing():
+    heading = re.compile(r"^#+ .*\b(limits?|cannot|does not|do not|not yet|wrong|missing|comes next)\b", re.IGNORECASE | re.MULTILINE)
+    # That one is a step of the setup.
+    pages = [Path("README.md"), *Path("docs").glob("*.md")]
+    assert [match.string[match.start():].split("\n")[0] for page in pages for match in heading.finditer(page.read_text("utf-8"))] == ["### When the app does not answer"]
 
 
 def test_the_readme_says_only_once_that_the_demo_site_is_made_up():
