@@ -94,9 +94,9 @@ No sign-up and no microphone needed. [Try it live][demo]
 
 ## Demo
 
-[<img src="docs/images/demo-video.webp" width="100%" alt="Demo video, 2 minutes 25 seconds. Say it once, the site reports back. Morning: the work, day: the answers, evening: the news">][video]
+[<img src="docs/images/demo-video.webp" width="100%" alt="Demo video, 2 minutes 39 seconds. Say it once, the site reports back. The day begins with: I will tell you later. In the evening everyone has answered">][video]
 
-**[Watch the demo][video]**, 2 min 25 s. In a hurry? [The same in 15 seconds][short]
+**[Watch the demo][video]**, 2 min 39 s. In a hurry? [The same in 15 seconds][short]
 
 **Workers can talk to it too**
 
