@@ -1,6 +1,6 @@
 # How well it works
 
-What Site Khabar gets right in ten languages. My own test: 69 of 70 spoken sentences became the right record, and all 30 dangers were noticed. [How it was checked](#how-it-was-checked) is at the end.
+What Site Khabar gets right in 10 languages. My own test: 69 of 70 spoken sentences became the right record, and all 30 dangers were noticed. [How it was checked](#how-it-was-checked) is at the end.
 
 ## Results
 
@@ -54,7 +54,7 @@ Seconds for one request, from this computer. Slow means that 19 of 20 were faste
 
 ## Plain talk
 
-People do not speak in clean sentences. They begin with okay, wish for something in a roundabout way, change their mind or only say no. So I had 285 such turns written in ten Indian languages and English, with the right answer set down before anything was asked.
+People do not speak in clean sentences. They begin with okay, wish for something in a roundabout way, change their mind or only say no. So I had 285 such turns written in 10 Indian languages and English, with the right answer set down before anything was asked.
 
 | Turns understood right | Open part | Closed part | New part |
 | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ People do not speak in clean sentences. They begin with okay, wish for something
 
 ## Nothing a caller says is lost
 
-A complaint often comes in half a sentence, in the middle of something else. So I wrote 100 short, messy sentences in the ten languages, in English and in Hindi mixed with English: abuse, wages that did not come, theft, a sick child, no water, noise, two things at once. The right outcome was set down before anything was asked.
+A complaint often comes in half a sentence, in the middle of something else. So I wrote 100 short, messy sentences in the 10 languages, in English and in Hindi mixed with English: abuse, wages that did not come, theft, a sick child, no water, noise, two things at once. The right outcome was set down before anything was asked.
 
 Each sentence is a whole call, up to the last yes. It counts only if the manager gets all of it, or the agent asks again, and if nothing is noted that nobody said.
 

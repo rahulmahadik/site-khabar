@@ -19,7 +19,7 @@ It is an Android app. The same app runs in Apple's iPhone simulator.
 - **My pay** shows what was earned this month and what is still to pay, the days worked, overtime and advances. If the site uses PINs, it asks for the PIN first.
 - Without internet the app says that it was **not** sent, and keeps it as long as the app is open, also several things in the order you said them. Each tap on **Send again** sends one, so send them before closing the app. In danger, move away and tell the supervisor yourself.
 
-The worker side speaks all ten Indian languages and English.
+The worker side speaks all 10 Indian languages and English.
 
 ## The manager
 

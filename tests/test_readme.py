@@ -41,6 +41,16 @@ def test_the_readme_says_only_once_that_the_demo_site_is_made_up():
     assert not re.search(r"sample|building site", README, re.IGNORECASE)
 
 
+def test_the_badges_stand_only_under_the_name():
+    top, _, rest = README.partition("## एक बार बोल दो।")
+    assert top.count("![") == 10 and "img.shields.io" not in rest
+
+
+def test_indian_languages_are_counted_with_a_number():
+    pages = [Path("README.md"), Path("mobile/README.md"), *Path("docs").glob("*.md")]
+    assert [str(page) for page in pages if re.search(r"\bten( Indian)? languages", page.read_text("utf-8"), re.IGNORECASE)] == []
+
+
 def test_the_badges_name_what_is_used():
     assert f"![Python {PROJECT['requires-python'].removeprefix('>=')}]" in README
     assert any(package.startswith("fastapi") for package in PROJECT["dependencies"])

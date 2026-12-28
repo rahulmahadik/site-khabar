@@ -30,7 +30,7 @@ All of this works in the browser. By phone, attendance with overtime and danger 
 - **Transport and times:** who is still waiting for the vehicle, who missed it, and who came late or left early. It never changes pay.
 - **Announcements** spoken once by the manager or supervisor, checked in every language, then heard by each worker on their next call. The page shows who has heard them. Managers and supervisors can have one spoken in their own voice, if they record their consent. It is off until then and can be deleted.
 - **Requests, issues, stock, safety gear and plans.** Repeat reports of one problem become one issue. A photo of a delivery note fills the stock list.
-- **Asking suppliers, in the demo.** For material on Requests, the manager ticks one to three saved suppliers. A demo call asks each for stock, price, day and delivery charge. The answers stand side by side, with the cheapest and the fastest named and any condition, such as an advance first, on its own line. The manager picks and confirms, a second demo call asks for a clear yes, and only then it is ordered. The agent never bargains, agrees a price, orders or pays by itself. Every supplier is sample data and no phone rings.
+- **Asking suppliers, in the demo.** For material on Requests, the manager ticks one to three saved suppliers. A demo call asks each for stock, price, day and delivery charge. The answers stand side by side, with the cheapest and the fastest named and any condition, such as an advance first, on its own line. A tax that comes on top is named beside the offer. The manager picks and confirms, a second demo call asks for a clear yes, and only then it is ordered. The agent never bargains, agrees a price, orders or pays by itself. Every supplier is sample data and no phone rings.
 - **Enquiries about flats.** Buyers talk in their own language, the agent answers only from the facts sheet, and one yes puts the enquiry on the Sales page. After the site visit they can say how it was, and the manager decides which review is shown to everyone.
 - **Site visits and bookings.** The sales team books the day and time of a site visit, sees who is coming today, and marks who came and who booked a flat.
 - **Partners.** They register a buyer by talking, and hear at once if the buyer was registered before. The app works out the commission and pays nothing.
@@ -74,7 +74,7 @@ On a phone, **Requests** and **Help** are under **More**.
 
 - **With real phone calls**, in Hindi and Marathi. I registered myself as a worker and called from my own phone. It knew me and greeted me in Marathi. It took a full day with 2 hours of overtime, and a loose railing on the third floor. It saved both after my yes, and the danger showed on the Today page with its English translation.
 - **More than 6,000 automated tests** run with every change.
-- **The browser line in ten Indian languages** against the real Sarvam service, with computer-made speech. [How well it works](how-well-it-works.md) has the counts.
+- **The browser line in 10 Indian languages** against the real Sarvam service, with computer-made speech. [How well it works](how-well-it-works.md) has the counts.
 - **The browser pages** at phone and tablet screen sizes.
 
 ## What comes next

@@ -48,7 +48,7 @@ def test_both_results_on_new_sentences_stand_everywhere_and_the_guide_says_what_
     results = re.findall(r"\d+ of \d+", first_asked)
     assert len(results) == 2 and "Only the counts of these turns were kept" in plain_talk
     start_page = re.sub(r"<[^>]+>", "", Path("app/templates/_start_more.html").read_text("utf-8"))
-    for text in (start_page, Path("README.md").read_text("utf-8")):
+    for text in (start_page, Path("README.md").read_text("utf-8").replace("&nbsp;", " ")):
         assert all(result in text for result in results) and "how-well-it-works.md#how-it-was-checked" in Path("README.md").read_text("utf-8")
 
 

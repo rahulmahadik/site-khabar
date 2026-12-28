@@ -25,5 +25,5 @@
 | [Why it matters](why-it-matters.md) | The problem on site, with sources |
 | [Good to know](limits.md) | Safety, records, size, the demo and the tests |
 | [Every number](proof.md) | Each number, and how it was checked |
-| [How well it works](how-well-it-works.md) | The results in ten languages, and how they were checked |
+| [How well it works](how-well-it-works.md) | The results in 10 languages, and how they were checked |
 | [Where else it could work](where-else.md) | Ideas for other fields |

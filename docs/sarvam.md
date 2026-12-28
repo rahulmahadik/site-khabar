@@ -19,7 +19,7 @@ Every call from the app to a Sarvam model is in [`app/sarvam.py`](../app/sarvam.
 
 ## Languages
 
-The agent speaks ten Indian languages and English, on the phone, in the browser and in the app. Bulbul has a voice for each of them.
+The agent speaks 10 Indian languages and English, on the phone, in the browser and in the app. Bulbul has a voice for each of them.
 
 ## When Sarvam cannot be reached
 

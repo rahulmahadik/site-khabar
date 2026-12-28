@@ -1,5 +1,7 @@
 # The Khabar
 
+The supervisor does not put off asking, the worker does not put off telling, and the office does not put off writing it down.
+
 Khabar means news. The page **The Khabar** is the news of one site for one day, on one page and in about a minute when it is read aloud. It is for the manager and the supervisor. Today comes first, and the days before are one tap away.
 
 ## What it says

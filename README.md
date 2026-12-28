@@ -2,15 +2,15 @@
 
 # <img src="app/static/logo.svg" height="36" align="absmiddle" alt=""> Site Khabar
 
-# एक बार बोल दो।<br>शाम को साइट की पूरी ख़बर।
+[![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) ![6,000+ tests](https://img.shields.io/badge/Test%20cases-6%2C000%2B-1c7a45) ![Coverage 97%](https://img.shields.io/badge/Coverage-97%25-1c7a45) [![MIT license](https://img.shields.io/badge/License-MIT-586679)](LICENSE)<br>[![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Sarvam-11%20products-f5a300)](#built-with-sarvam) ![11 languages](https://img.shields.io/badge/Languages-11-f5a300) ![Python 3.15](https://img.shields.io/badge/Python-3.15-1d2a45) ![FastAPI](https://img.shields.io/badge/FastAPI-1d2a45) ![SQLite](https://img.shields.io/badge/SQLite-1d2a45) ![Flutter](https://img.shields.io/badge/Flutter-1d2a45)
 
-### Say it once. The site reports back.
+## एक बार बोल दो।<br>शाम को साइट की पूरी ख़बर।
 
-The voice AI agent for construction sites, in ten Indian languages and English.
+**Say it once. The site reports back.**
 
-[![Live demo](https://img.shields.io/badge/Live%20demo-f5a300?style=for-the-badge)][demo] [![Demo video](https://img.shields.io/badge/Demo%20video-34507a?style=for-the-badge)][video] [![Android app](https://img.shields.io/badge/Android%20app-1c7a45?style=for-the-badge)](#phone-app)
+The voice AI agent for construction sites. Workers, supervisors, managers and suppliers just talk, in 10 Indian languages and English, on the phone, in the browser and in the app.
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) ![6,000+ tests](https://img.shields.io/badge/Test%20cases-6%2C000%2B-1c7a45) [![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Sarvam-11%20products-f5a300)](#built-with-sarvam) ![11 languages](https://img.shields.io/badge/Languages-11-f5a300) [![MIT license](https://img.shields.io/badge/License-MIT-586679)](LICENSE)
+**[Live demo][demo]** · **[Demo video][video]** · [Android app](#phone-app) · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Guides](#documentation)
 
 <img src="docs/images/story.webp" width="100%" alt="Morning: the supervisor says in one Hindi sentence what Ramesh and Bikash do, and each is told in Hindi or Bengali. Day: Bikash says the work is done, Ramesh says half is done and the cement ran out. Evening: the news of today, with one done, one half done, one stuck and one without an answer.">
 
@@ -18,7 +18,7 @@ The voice AI agent for construction sites, in ten Indian languages and English.
 
 ## Why
 
-On a construction site work is not refused, it is **put off**: I will tell you tomorrow, I will write it down later, I will call them in the evening. Site Khabar asks today, so nobody has to remember, write or chase.
+On a construction site work is not refused, it is **put off**: "I will tell you tomorrow", "I will write it down later", "I will call them in the evening". Site Khabar asks today, so nobody has to remember, write or chase.
 
 Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track.
 
@@ -26,7 +26,7 @@ Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-ha
 
 | <img src="docs/images/morning.svg" width="40" alt=""><br>Morning | <img src="docs/images/day.svg" width="40" alt=""><br>Day | <img src="docs/images/evening.svg" width="40" alt=""><br>Evening |
 | :---: | :---: | :---: |
-| The supervisor says once who does what | The agent asks each worker how far it is | The news of the site is read aloud |
+| The supervisor says once who does what | The agent asks each worker how far the work is | The news of the site is read aloud |
 
 ### Try it in a minute
 
@@ -36,26 +36,81 @@ No sign-up and no microphone needed. [Open the live demo][demo]
 2. **Day:** tap **Pick up**, show the ID, and tap how the work went. You play the worker. No phone rings.
 3. **Evening:** tap **Hear the news of today**. Your own answer is in it, read aloud by Sarvam Bulbul.
 
-Work counts as done only when the worker says it. The same round is built for phone calls, which each site switches on for itself. [How the calls work](docs/work-round.md)
-
-**The phone line is real:** I called it myself, as a worker, in Hindi and Marathi, and it understood attendance, overtime and a danger. [How I checked it](docs/proof.md)
+- Work counts as done only when the worker says it. The same round is built for phone calls, which each site switches on for itself. [How the calls work](docs/work-round.md)
+- **The phone line is real:** I called it myself, as a worker, in Hindi and Marathi, and it understood attendance, overtime and a danger. [How I checked it](docs/proof.md)
 
 ## Features
 
-| Who | What they say | What happens |
-| --- | --- | --- |
-| **Worker** | "Full day, two hours of overtime, and the railing is loose" | The danger comes first: a yes alerts the manager. Another yes saves the day |
-| **Supervisor** | "Ramesh plasters the third floor, Bikash ties the steel" | Each is told in their own language, and asked in the afternoon |
-| **Manager** | "Is there enough cement?" | The answer comes with where it looked |
-| **Supplier**, in the demo | "390 rupees a bag, GST extra" | The offers stand side by side, and the manager picks |
-| **Visitor** | "Nobody was at the gate" | The message reaches the manager |
-| **Buyer** | "I am looking for a 2 BHK" | One yes sends the enquiry to the sales team |
+### Every day
 
-There is more: leave, advances, pay, material, daily reports, delivery notes and announcements. [Everything it does](docs/what-it-does.md) · [Five more things to try](docs/what-it-does.md#try-it-in-the-live-demo) · [Sales](docs/sales.md)
+- **Work round:** "Ramesh plasters the third floor, Bikash ties the steel." Each is told in their own language, and asked how far the work is.
+- **The Khabar:** the news of the site in about a minute: dangers first, then what is still waiting, since when and for whom. Tap a line to see whose words it comes from.
+
+### Workers
+
+- **Attendance and overtime:** "Full day, two hours of overtime." One yes saves it.
+- **Requests:** ask for leave, an advance, material or a tool, and hear the answer on the next call.
+- **Danger:** "The railing is loose." It is handled before anything else, and after a yes the manager gets the alert.
+- **Pay:** ask about the wages by voice, or see them in the app.
+
+### Supervisors
+
+- **Daily report:** speak it, and it is written down for you.
+- **Plan and checks:** set the work of the day, and check what was not certain.
+
+### Managers
+
+- **Decisions:** approve, refuse or ask a question, and the worker hears it on the next call.
+- **Attendance and wages:** counted from what was confirmed, with payslips and downloads.
+- **Announcements:** say it once, and each worker hears it in their own language.
+- **Ask Site Khabar:** "Is there enough cement?" The answer comes with where it looked.
+- **Emergency call:** each worker who agreed to be called is asked "are you safe?", and whoever needs help is shown first. Each site switches it on for itself.
+
+### Suppliers and visitors
+
+- **Price round:** in the demo, the agent asks up to three suppliers for stock, price and day. "390 rupees a bag, GST extra." The manager picks.
+- **Delivery note:** a photo of it fills the stock list, after you check each row.
+- **Visitors:** leave a message or feedback by phone, or with the code at the gate.
+
+### Buyers and partners
+
+- **Enquiries:** "I am looking for a 2 BHK." One yes sends it to the sales team.
+- **Site visits and reviews:** the team books the visit, and afterwards the buyer says how it was.
+- **Documents:** PAN, Aadhaar or address proof is read after the buyer agrees. It is not verified.
+- **Advertisements:** written from the facts sheet and read aloud, a draft until the manager approves.
+- **Partners:** register a buyer by talking, and hear at once if the buyer was registered before.
+
+[Everything it does](docs/what-it-does.md) · [What it does for sales](docs/sales.md)
+
+## Demo
+
+[<img src="docs/images/demo-video.webp" width="100%" alt="Demo video, 2 minutes 25 seconds. Say it once, the site reports back. Morning: the work, day: the answers, evening: the news">][video]
+
+**[Watch the demo video][video]**, 2 min 25 s. In a hurry? [The same in 15 seconds][short]
+
+**Workers can talk to it too**
+
+[<picture><source media="(prefers-reduced-motion: reduce) and (max-width: 600px)" srcset="docs/images/opening-phone-still.webp"><source media="(prefers-reduced-motion: reduce)" srcset="docs/images/opening-still.webp"><source media="(max-width: 600px)" srcset="docs/images/opening-phone.webp"><img src="docs/images/opening.webp" width="100%" alt="One call, and the day's small jobs are done. A worker says in Hindi that they worked the full day and need an advance. Both are noted, saved after one yes and shown on the manager's screen. The manager approves, the worker is told, and a danger is alerted at once."></picture>][demo]
+
+All voices are Sarvam Bulbul.
+
+### More to try
+
+All of it works in the live demo, in the browser. On your own computer only the row with **Help** needs a key and [its agent](docs/helper.md#switch-it-on).
+
+| Press | Look for |
+| --- | --- |
+| **Advance** on the start page, then **Nothing more** and **Yes** | The amount is read back, and only the yes saves it |
+| **See the manager's screen**, then **Requests** | The same advance waits there, with **Approve** and **Refuse** |
+| **Danger** on the start page, then **Yes** | The agent asks at once, and the manager gets the alert |
+| **Help** in the menu, then **Is there enough cement?** | The answer, and under it where it looked |
+| **Talk as a buyer** on the start page, then **Ask for a 2 BHK** and **Yes** | It is read back, and one yes puts the enquiry under **Sales** |
+
+On a phone, **Requests** and **Help** are under **More**.
 
 ## Phone app
 
-For the worker and the manager. [What it does](docs/mobile.md)
+Workers talk and see their requests and pay. The manager sees the day and answers. If the internet drops in a talk, what you say waits while the app is open. [What it does](docs/mobile.md)
 
 | A worker talks | The manager answers | The start, iPhone simulator |
 | --- | --- | --- |
@@ -65,15 +120,9 @@ For the worker and the manager. [What it does](docs/mobile.md)
 
 1. [Download the app][apk].
 2. Open the file and allow the install.
-3. Choose **I am the manager** and press **Sign in**. No password is needed for the demo. Then choose who to be: the manager or a worker.
+3. Choose **I am the manager** and press **Sign in**, no password needed. Then pick who you want to be: worker or manager.
 
 **On iPhone:** the same app runs in Apple's iPhone simulator.
-
-## Demo video
-
-[<img src="docs/images/demo-video.webp" width="100%" alt="Demo video, 2 minutes 25 seconds. Say it once, the site reports back. Morning: the work, day: the answers, evening: the news">][video]
-
-2 min 25 s. In a hurry? [The same in 15 seconds][short]
 
 ## Built with Sarvam
 
@@ -116,13 +165,14 @@ uv run python -m app.demo
 
 ## Results
 
-| **69 of 70** | **30 of 30** |
+| Test | Result |
 | --- | --- |
-| spoken sentences, the ones I built it with, became the right record | dangers were noticed |
-| **66 of 73** | **51 of 66** |
-| everyday sentences, new to the app, were understood | harder sentences, also new to it, were understood |
+| Spoken sentences, the ones I built it with, became the right record | **69&nbsp;of&nbsp;70** |
+| Dangers were noticed | **30&nbsp;of&nbsp;30** |
+| Everyday sentences, new to the app, were understood | **66&nbsp;of&nbsp;73** |
+| Harder sentences, also new to it, were understood | **51&nbsp;of&nbsp;66** |
 
-My own test in ten languages, computer voices and typed words, 25 and 26 December 2026. [How it was checked](docs/how-well-it-works.md#how-it-was-checked) · [Every number](docs/proof.md)
+My own test in 10 languages, computer voices and typed words, 25 and 26 December 2026. [How it was checked](docs/how-well-it-works.md#how-it-was-checked) · [Every number](docs/proof.md)
 
 ## Documentation
 
@@ -135,8 +185,6 @@ My own test in ten languages, computer voices and typed words, 25 and 26 Decembe
 | [All guides](docs/README.md) | The full list |
 
 **Tech stack:** Python, FastAPI, SQLite, HTMX, Tailwind CSS, Flutter and Sarvam AI.
-
-![Python 3.15](https://img.shields.io/badge/Python-3.15-1d2a45) ![Coverage 97%](https://img.shields.io/badge/Coverage-97%25-1c7a45)
 
 **Folders:** `app` the server and its pages · `mobile` the phone app · `docs` the guides · `evals` the checks of the models · `tests` the tests
 

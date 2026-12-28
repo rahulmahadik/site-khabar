@@ -39,7 +39,7 @@ def test_records_are_right_only_with_every_topic_and_detail():
 
 
 def test_the_four_numbers_in_the_readme_match_the_guide():
-    readme = Path("README.md").read_text("utf-8").partition("## Results")[2].partition("\n## ")[0]
+    readme = Path("README.md").read_text("utf-8").partition("## Results")[2].partition("\n## ")[0].replace("&nbsp;", " ")
 
     def both_sets(label: str) -> str:
         row = next(line for line in tables().splitlines() if line.startswith(f"| {label} |"))
@@ -47,13 +47,13 @@ def test_the_four_numbers_in_the_readme_match_the_guide():
         return " of ".join(str(sum(int(count[place]) for count in counts)) for place in (0, 1))
 
     records, dangers = both_sets("Speech to the right saved record"), both_sets("Danger raised on the whole path")
-    # Two rows of two, so that a phone shows all four.
-    assert f"| **{records}** | **{dangers}** |\n" in readme and "\n| **66 of 73** | **51 of 66** |\n" in readme
+    for test, result in (("became the right record", records), ("Dangers were noticed", dangers), ("Everyday sentences, new to the app, were understood", "66 of 73"), ("Harder sentences, also new to it, were understood", "51 of 66")):
+        assert f"{test} | **{result}** |\n" in readme, test
     assert "| When first asked | | **66 of 73** | **51 of 66** |" in GUIDE.read_text("utf-8")
 
 
 def test_the_limits_of_the_numbers_stand_beside_them():
-    assert "| spoken sentences, the ones I built it with, became the right record |" in Path("README.md").read_text("utf-8")
+    assert "| Spoken sentences, the ones I built it with, became the right record |" in Path("README.md").read_text("utf-8")
     guide = GUIDE.read_text("utf-8")
     assert "In the first run 63 of 70 became the right record." in guide.partition("## How it was checked")[2]
     assert "changed after the first try" in guide.partition("## Plain talk")[2].partition("\n## ")[0]

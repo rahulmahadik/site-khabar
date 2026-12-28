@@ -13,7 +13,7 @@
 
 **Languages**
 
-- It speaks ten Indian languages and English, on the phone, in the browser and in the app. No others.
+- It speaks 10 Indian languages and English, on the phone, in the browser and in the app. No others.
 
 **Size**
 
@@ -25,4 +25,4 @@
 
 **Tests**
 
-- They are my own, with computer voices in ten languages and real calls in Hindi and Marathi. [How it was checked](how-well-it-works.md#how-it-was-checked)
+- They are my own, with computer voices in 10 languages and real calls in Hindi and Marathi. [How it was checked](how-well-it-works.md#how-it-was-checked)

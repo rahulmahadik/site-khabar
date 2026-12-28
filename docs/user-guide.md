@@ -112,7 +112,7 @@ Open **Workers** and choose **Add worker**. Type the name, the phone number, the
 
 Workers can also register by calling. A worker who registered by voice is **Waiting for approval**. Until the manager chooses **Approve**, everything they tell goes to **To check** and counts nowhere. **Refuse** takes them off the list.
 
-**Phone numbers can be from any country.** Type +, then the country code, then the number. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the agent knows who is calling, and the language you choose is the one it speaks with them. The phone line speaks the ten Indian languages and English.
+**Phone numbers can be from any country.** Type +, then the country code, then the number. Spaces, dashes and brackets are fine, and so is 00 in place of +. A 10 digit number without a country code is taken as Indian. The number is how the agent knows who is calling, and the language you choose is the one it speaks with them. The phone line speaks the 10 Indian languages and English.
 
 Each worker gets a 4 digit employee ID that is unique on the site. It is printed on the payslip. Tell them the number, because the agent asks for it when they call from another phone.
 
@@ -190,7 +190,7 @@ A delivery driver, a supplier, a neighbour or a client can use the same line wit
 
 **Someone new on their first day** only says so and gives their name. With one site they are not asked for it. The agent tells them that they are waiting for approval and that the supervisor will tell them where to work, and **Today** shows that a new worker is waiting.
 
-**A poster for the gate.** Under **Settings**, type the number of your phone line if you have one, choose a third language and press **Make the poster**. The square code opens a short feedback page in the phone's browser, in ten Indian languages and English, without a sign in. What is sent there also lands under **Visitors**. Open the console with its public address before you print, because the code holds that address. **Close the feedback page** makes printed posters stop working, and the next poster gets a new code.
+**A poster for the gate.** Under **Settings**, type the number of your phone line if you have one, choose a third language and press **Make the poster**. The square code opens a short feedback page in the phone's browser, in 10 Indian languages and English, without a sign in. What is sent there also lands under **Visitors**. Open the console with its public address before you print, because the code holds that address. **Close the feedback page** makes printed posters stop working, and the next poster gets a new code.
 
 ### Attendance
 
@@ -218,7 +218,7 @@ Choose **Speak a report** and talk for up to 2 minutes: what was done, where, ho
 
 ### Announce something
 
-Open **Announcements**, then **New announcement**. Speak for up to 2 minutes in English or any of the ten Indian languages, or type it.
+Open **Announcements**, then **New announcement**. Speak for up to 2 minutes in English or any of the 10 Indian languages, or type it.
 
 1. Read your words and each translation. Correct any line. If you change the message itself, it is translated again for you to check.
 2. Choose the whole site or some workers, and the last day it should play.
