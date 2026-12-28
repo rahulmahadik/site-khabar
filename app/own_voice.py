@@ -23,6 +23,7 @@ from sqlmodel import Session, delete, select
 
 from app.audit import Who, note
 from app.auth import COOKIE, signed_in, staff_only
+from app.budget import LimitReached
 from app.deps import Db, Now, Voice
 from app.forms import read_recording
 from app.models import Notice, OwnVoice, utc_now
@@ -126,7 +127,12 @@ def make(request: Request, session: Db, sarvam: Voice, now: Now, who: Who, notic
     if not SHORTEST <= seconds_in(sample) <= LONGEST:
         return show(request, notice, "Read the whole sentence. It takes between 4 and 15 seconds.", 422)
     language = request.state.reader.language
-    said = sarvam.transcribe(sample, "audio/wav", language).text
+    try:
+        said = sarvam.transcribe(sample, "audio/wav", language).text
+    except LimitReached:
+        raise
+    except SarvamUnavailable:
+        return show(request, notice, "Your voice could not be heard just now. Try again in a moment.", 503)
     codes = [code_for(request, notice, ago) for ago in (0, 1)]
     if not agrees(said, CONSENT[language], codes):
         return show(request, notice, "I could not hear the whole sentence with the code. Read it once more.", 422)

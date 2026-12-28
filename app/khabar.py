@@ -23,7 +23,7 @@ from sqlalchemy.orm import aliased
 from sqlmodel import Session, select
 
 from app import alarms, alerting, call_back, callers, morning, review, rules, task_call, work_round
-from app.attendance import Day, on_leave
+from app.attendance import FIRST_YEAR, Day, on_leave
 from app.auth import not_for_guests, signed_in
 from app.config import SITE_TIMEZONE
 from app.covered import covered
@@ -794,7 +794,7 @@ def khabar_page(request: Request, session: Db, outbound: Phones, now: Now, day: 
 def listen(request: Request, session: Db, sarvam: Voice, now: Now, day: date, language: str, key: str):
     """The sound of one line. Only what stands in the news of this day is ever spoken, and the same words only once. A line
     that a newer one has pushed out of the minute can still be heard, because the page was read before."""
-    if language not in TEXTS or day > now.date():
+    if language not in TEXTS or not FIRST_YEAR <= day.year or day > now.date():
         raise HTTPException(404, "No such news")
     news = read(session, Reader(session, language, ready=False), day, now, request.app.state.demo, request.state.is_manager)
     text = next((line.text for line in [*news.spoken, *news.lines, news.unheard] if line.key == key), None)

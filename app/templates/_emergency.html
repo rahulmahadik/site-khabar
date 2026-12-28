@@ -66,7 +66,7 @@
     <li class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-3 text-sm">
       <div class="min-w-0 max-w-xl flex-1 basis-60">
         <p class="font-semibold">{{ row.worker.label }} <span class="ml-1 font-normal text-muted">{{ row.worker.language | language }}, {{ row.worker.phone | mask }}</span></p>
-        {% if row.call.said %}<p class="mt-1 text-soft">{% if row.call.floor %}<span class="tag tag-bad mr-1">{{ row.call.floor }}</span>{% endif %}{{ ui.words(request.state.reader.read(row.call.said, spoken=row.worker.language)) }}</p>{% endif %}
+        {% if row.call.said %}<p class="mt-1 text-soft">{% if row.call.floor %}<span class="tag tag-bad mr-1">{{ row.call.floor }}</span>{% endif %}{% if can_edit %}{{ ui.words(request.state.reader.read(row.call.said, spoken=row.worker.language)) }}{% endif %}</p>{% endif %}
       </div>
       <span class="flex flex-wrap items-center gap-2 max-sm:order-first max-sm:w-full max-sm:flex-row-reverse max-sm:justify-end">
         {% if demo and row.key in ("no_answer", "waiting", "calling", "unclear") and emergency.state == "calling" %}<a href="/try?language={{ row.worker.language }}" class="-my-3 inline-flex min-h-11 items-center max-sm:order-last max-sm:my-0 max-sm:basis-full max-sm:justify-start underline underline-offset-4 hover:text-accent">Answer as {{ row.worker.name }}</a>{% endif %}

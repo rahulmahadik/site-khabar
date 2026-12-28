@@ -59,8 +59,10 @@ def hide_money(session: Session) -> None:
     session.info["no_money"] = True
 
 
-def any_site(session: Session) -> None:
+def any_site(session: Session, kept_to: int | None = None) -> None:
+    """For a call. A supervisor who is kept to one site finds nobody of another one by their ID."""
     session.info.pop("site", None)
+    session.info["kept_to"] = kept_to
 
 
 def this_site(session: Session) -> Site:

@@ -2,7 +2,7 @@ import asyncio
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.exception_handlers import http_exception_handler, request_validation_exception_handler
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -170,13 +170,14 @@ async def error_page(request: Request, page: dict, status: int):
 def add_error_pages(app: FastAPI) -> None:
     @app.exception_handler(403)
     @app.exception_handler(404)
+    @app.exception_handler(405)
     @app.exception_handler(409)
     @app.exception_handler(422)
     async def refused(request: Request, error: HTTPException):
         if "text/html" not in request.headers.get("accept", ""):
             return await http_exception_handler(request, error)
         page = {"title": "That did not work", "advice": f"{error.detail}."}
-        if error.status_code == 404:
+        if error.status_code in (404, 405):
             page = {"title": "Page not found", "advice": "The link may be old or mistyped."}
         if error.status_code == 403:
             page = {"title": "Not allowed", "advice": f"{error.detail}. Sign in with the right password."}
@@ -185,9 +186,15 @@ def add_error_pages(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def misread(request: Request, error: RequestValidationError):
         if "text/html" not in request.headers.get("accept", ""):
-            return await request_validation_exception_handler(request, error)
+            # Without what was sent: it can hold a number or a letter that no answer can repeat.
+            return JSONResponse({"detail": [{key: one[key] for key in ("type", "loc", "msg")} for one in error.errors()]}, 422)
         page = {"title": "That did not work", "advice": "Something in the link or the form is not right."}
         return await error_page(request, page, 422)
+
+    @app.exception_handler(UnicodeEncodeError)
+    async def no_letter(request: Request, _error: UnicodeEncodeError):
+        """Half of a letter, which nothing can store."""
+        return await refused(request, HTTPException(422, "Something in the text cannot be read"))
 
     @app.exception_handler(OverflowError)
     async def out_of_range(request: Request, _error: OverflowError):
@@ -219,7 +226,10 @@ def add_error_pages(app: FastAPI) -> None:
         return templates.TemplateResponse(request, "error.html", {"title": "That did not work", "advice": ONLY_SAMPLES}, 422)
 
     @app.exception_handler(SarvamUnavailable)
-    def sarvam_unavailable(_request: Request, _error: SarvamUnavailable):
+    def sarvam_unavailable(request: Request, _error: SarvamUnavailable):
+        if "text/html" in request.headers.get("accept", "") and "HX-Request" not in request.headers:
+            page = {"title": "The voice service did not answer", "advice": "Try again in a moment."}
+            return templates.TemplateResponse(request, "error.html", page, status_code=503)
         return PlainTextResponse("The voice service did not answer", status_code=503)
 
 

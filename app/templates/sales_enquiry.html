@@ -28,7 +28,7 @@
   {% if it.status == "visited" and request.state.is_manager %}<form method="post" action="/sales/enquiries/{{ it.id }}/booked" class="panel grid gap-3 p-5" data-busy="Saving"><h2 class="font-semibold">Did they book the flat?</h2>
     {% if price_problem %}<p role="alert" class="notice-bad">{{ price_problem }}</p>{% endif %}
     <label class="block text-sm font-medium text-soft">Agreed price in rupees<input name="price" required inputmode="numeric" maxlength="20" class="field"></label><button class="button">Flat booked</button></form>{% endif %}
-  {% if not it.commission_paid %}<form method="post" class="panel grid gap-3 p-5" data-busy="Saving"><h2 class="font-semibold">What happened</h2>
+  {% if not it.commission_paid and (it.status != "booked" or request.state.is_manager) %}<form method="post" class="panel grid gap-3 p-5" data-busy="Saving"><h2 class="font-semibold">What happened</h2>
     <div class="grid gap-2">{% for key, (label, colour) in statuses.items() %}<label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-line px-3 has-checked:border-primary has-checked:bg-fill"><input type="radio" name="status" value="{{ key }}" class="size-5 accent-full" {% if it.status == key %}checked{% endif %}>{{ label }}</label>{% endfor %}</div>
     <button class="button-quiet">Save</button></form>{% endif %}
   </div>

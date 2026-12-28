@@ -391,15 +391,18 @@ def show_enquiry(request: Request, session: Session, enquiry: Enquiry, now: date
 
 
 @router.post("/enquiries/{enquiry_id:int}")
-def move_enquiry(session: Db, who: Who, enquiry: FoundEnquiry, status: Annotated[Literal["new", "called", "visited", "closed"], Form()]):
+def move_enquiry(request: Request, session: Db, who: Who, enquiry: FoundEnquiry, status: Annotated[Literal["new", "called", "visited", "closed"], Form()]):
     if enquiry.status != status:
         if enquiry.commission_paid:
             raise HTTPException(409, "The commission for this flat is already paid")
+        was_booked = enquiry.status == "booked"
+        if was_booked and not request.state.is_manager:
+            raise HTTPException(403, "Only the manager can take back a booked flat")
         enquiry.status = status
         enquiry.came = status == "visited" or (enquiry.came and status == "closed")
         enquiry.price_paise = enquiry.commission_paise = None
         session.add(enquiry)
-        note(session, who, f"Moved the enquiry of {enquiry.name or 'a buyer'} to {STATUS[status][0].lower()}")
+        note(session, who, f"Moved the enquiry of {enquiry.name or 'a buyer'} to {STATUS[status][0].lower()}{", and took back the booked flat" if was_booked else ""}")
         session.commit()
     return RedirectResponse(f"/sales/enquiries/{enquiry.id}", 303)
 
@@ -411,6 +414,8 @@ def book_visit(
     """The sales person has agreed the time with the buyer. Two buyers can come at the same time."""
     if datetime.combine(day, at, now.tzinfo) < now:
         return show_enquiry(request, session, enquiry, now, 422, "This time is over. Choose a later one.")
+    if enquiry.commission_paid or enquiry.status in ("booked", "closed"):
+        raise HTTPException(409, "This enquiry is finished")
     enquiry.status, enquiry.visit_on, enquiry.visit_at = "visit", day, at.hour * 60 + at.minute
     session.add(enquiry)
     note(session, who, f"Booked the visit of {enquiry.name or 'a buyer'} for {moment(day, enquiry.visit_at)}")

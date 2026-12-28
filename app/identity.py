@@ -40,6 +40,8 @@ def with_number(session: Session, spoken: str, site: str = "") -> list[Worker]:
     if not digits or len(digits) > 9:
         return []
     found = list(session.exec(select(Worker).where(Worker.number == int(digits))))
+    if kept_to := session.info.get("kept_to"):
+        found = [worker for worker in found if worker.site_id in (None, kept_to)]
     if len(found) > 1 and site:
         named = {row.id for row in session.exec(select(Site)) if plain(row.name) == plain(site)}
         found = [worker for worker in found if worker.site_id in named] or found

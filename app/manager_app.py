@@ -78,6 +78,8 @@ class AboutRequest(BaseModel):
     decision: Literal["approved", "refused", "question", "paid"]
     # A reason, or the question itself.
     words: str = Field(default="", max_length=call_back.MOST_WORDS)
+    # The mark of the request as it stood on the screen.
+    shown: str = ""
 
 
 class DayWorked(BaseModel):
@@ -244,7 +246,7 @@ def asked_for(request: Request, session: Db, now: Now) -> dict:
                 "what": shown(request, rules.describe_request(report)), "worker": shown(request, worker.label), "at": report.created_at,
                 "words": as_told(request.state.reader.report(report, worker)) if report.summary or report.summary_en else None,
                 "worker_id": worker.id, "name": worker.name, "language": worker.language, "trade": worker.trade,
-                "question": open_question(session, report),
+                "question": open_question(session, report), "shown": report.draft_id,
             } | facts(report)
             for report, worker in pairs
         ]
@@ -265,14 +267,14 @@ def settle_request(request: Request, session: Db, sarvam: Voice, now: Now, who: 
         if given.decision == "paid":
             raise HTTPException(422, "A payment takes no words")
         record = answers.find(session, "report", report_id)
-        return done(answers.give(request, session, sarvam, now, who, record, given.decision, given.words))
+        return done(answers.give(request, session, sarvam, now, who, record, given.decision, given.words, given.shown))
     if given.decision != "paid":
-        return done(requests.decide(request, session, now, who, report_id, given.decision))
+        return done(requests.decide(request, session, now, who, report_id, given.decision, given.shown))
     report = session.get(Report, report_id)
     if report is None:
         raise HTTPException(404, "No such request")
     was_open = report.paid_at is None and report.status == "approved" and report.topic == "advance"
-    requests.pay(session, now, who, report_id)
+    requests.pay(session, now, who, report_id, given.shown)
     return {"ok": True, "changed": was_open}
 
 
@@ -325,7 +327,7 @@ def roll_call(request: Request, session: Db, outbound: Phones, now: Now) -> dict
     return {
         "alert": {"text": last.text, "on": last.state == "calling", "at": last.started_at},
         "people": [
-            {"id": row["worker"].id, "name": row["worker"].name, "status": row["key"], "said": row["call"].said, "floor": row["call"].floor}
+            {"id": row["worker"].id, "name": row["worker"].name, "status": row["key"], "said": row["call"].said if request.state.can_edit else "", "floor": row["call"].floor}
             for row in rows
         ],
     }

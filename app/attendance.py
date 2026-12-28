@@ -20,6 +20,8 @@ router = APIRouter(prefix="/attendance", dependencies=[Depends(signed_in)])
 
 Show = Literal["all", "present", "not_marked"]
 MAX_EXPORT_DAYS = 366
+# No site has a record from before.
+FIRST_YEAR = 2000
 
 
 class MarkForm(ConsoleForm):
@@ -34,6 +36,8 @@ class TimesForm(ConsoleForm):
 
 def chosen_day(now: Now, day: date | None = None) -> date:
     today = now.date()
+    if day and day.year < FIRST_YEAR:
+        raise HTTPException(404, "No such day")
     return min(day or today, today)
 
 

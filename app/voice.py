@@ -6,7 +6,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from sqlmodel import Session, select
+from sqlmodel import Session, or_, select
 
 from app.auth import signed_in, staff_only
 from app.calls import saved_records
@@ -96,15 +96,15 @@ def voice_page(request: Request, session: Db, sarvam: Voice):
     )
 
 
-def like_a_phone(session: Db) -> None:
+def like_a_phone(request: Request, session: Db) -> None:
     """The agent does not know the site of a caller before they say who they are."""
-    any_site(session)
+    any_site(session, request.state.person.site_id if request.state.person else None)
 
 
-def stay_on_their_sites(request: Request, session: Session, phone: str) -> None:
+def stay_on_their_sites(request: Request, session: Session, phone: str, worker_id: int | None = None) -> None:
     """A supervisor kept to one site cannot call as someone who works on another."""
     allowed = {None, *(site.id for site in request.state.sites)}
-    if not set(session.exec(select(Worker.site_id).where(Worker.phone == phone))) <= allowed:
+    if not set(session.exec(select(Worker.site_id).where(or_(Worker.phone == phone, Worker.id == worker_id)))) <= allowed:
         raise HTTPException(404, "No such worker")
 
 
@@ -150,7 +150,7 @@ def add_turn(
     # A call of the phone line or of the app goes on only where it began.
     if call is None or call.source != "browser":
         raise HTTPException(404, "No such call")
-    stay_on_their_sites(request, session, call.phone)
+    stay_on_their_sites(request, session, call.phone, call.worker_id)
     recording = [] if typed else read_parts(audio)
     try:
         with noticed() as answered, in_time_for(typed):
