@@ -148,7 +148,6 @@ class Visit:
         self.visitor = asked_for if asked_for in demo.copies else ""
         self.is_gone, self.opened = bool(asked_for) and not self.visitor, ""
         self.first = self.request.cookies.get(FIRST, "")
-        scope["state"] = {"copy_is_gone": self.is_gone}
         self.scope = scope | {"method": "GET"} if scope["method"] == "HEAD" else scope
 
     @property
@@ -365,7 +364,8 @@ class PublicDemo:
             return await visit.refuse("That is too big", "The demo takes a recording of up to 2 minutes or a photo of up to 3 MB.", 413)
         except TimeoutError:
             return await visit.refuse("That did not work", "The connection was too slow. Try again.", 408)
-        if visit.is_gone and path not in ("/", "/watch", *APP_BEGINS):
+        # Somebody who comes back later gets a new copy without a word, wherever a visit can start.
+        if visit.is_gone and path not in ("/", "/watch", *APP_BEGINS) and not (path in STARTS and request.method == "GET"):
             return await visit.to_the_start()
         if visit.needs_a_copy:
             if path.startswith("/voice/calls/"):

@@ -182,14 +182,23 @@ def test_a_copy_that_is_gone_leads_back_to_the_first_page(site):
     assert client.post(path, headers=HTMX).headers["hx-redirect"] == "/"
     assert "voice AI agent for construction sites" in client.post(path).text
     client.cookies.set(COOKIE, "gone", domain="testserver.local")
-    for path in ("/wages", "/today", "/try", "/workers/999", "/print/week"):
+    for path in ("/wages", "/workers/999", "/print/week"):
         assert "voice AI agent for construction sites" in client.get(path).text, path
         client.cookies.set(COOKIE, "gone", domain="testserver.local")
     assert client.get("/live", headers=HTMX).headers["hx-redirect"] == "/"
     page = client.get("/").text
-    assert "Your earlier copy is gone" in page
+    assert "No sign-up, no microphone, under a minute." in page and 'role="status"' not in page
     assert "Continue where you were" not in page and "Start fresh" not in page
     assert COOKIE not in client.cookies and not site.copies
+
+
+@pytest.mark.parametrize("path", ["/work-round/day", "/today", "/khabar"])
+def test_who_comes_back_later_gets_a_new_copy_without_a_word(site, path):
+    client = TestClient(site)
+    client.cookies.set(COOKIE, "gone", domain="testserver.local")
+    opened = client.get(path)
+    assert opened.status_code == 200 and "Neem Tower" in opened.text and not opened.history
+    assert len(site.copies) == 1
 
 
 def test_a_browser_without_cookies_is_told_why_it_is_on_the_first_page(site):
