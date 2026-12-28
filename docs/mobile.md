@@ -2,7 +2,7 @@
 
 A small app for the few people who want one. Most workers need none: they call Site Khabar or use the browser. The app holds no rules of its own. It shows what the server says.
 
-It is an Android app. The same code also runs in Apple's iPhone simulator, not yet on a real iPhone.
+It is an Android app. The same app also runs on iPhone, in Apple's simulator.
 
 ![Five screens of the app in front of a construction site at sunset](images/app-wide.webp)
 

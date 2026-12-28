@@ -2,7 +2,7 @@
 
 The supervisor says once who does what. The voice agent tells each worker by phone, and calls once more in the afternoon to ask how far it is. The page **Work round** shows the answers of the day: done, half done, stuck, not started, no answer.
 
-**Built, and tested without real calls. Try it with your own phone first.** The calls are off until you switch them on. The list and giving work by speaking need no calls.
+**Calls are off by default. Make one trial call to your own phone, then switch them on.** The list and giving work by speaking need no calls.
 
 ## Giving work
 

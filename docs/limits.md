@@ -4,7 +4,7 @@
 
 - This is not an emergency service. In an emergency call 112.
 - A danger can be missed, so tell the people nearby too.
-- [Emergency calls](emergency-calls.md), [calls back](call-back.md) and the calls of the [work round](work-round.md) to phones are switched off until you have tried them on your own site.
+- [Emergency calls](emergency-calls.md), [calls back](call-back.md) and the calls of the [work round](work-round.md) to phones are tested without real calls, and switched off until you have tried them on your own site.
 
 **Records**
 
@@ -21,7 +21,7 @@
 
 **Demo**
 
-- Suppliers and Sales use sample data.
+- Suppliers and Sales use sample data. The iPhone app has run in Apple's simulator only, not on a real iPhone.
 
 **Tests**
 

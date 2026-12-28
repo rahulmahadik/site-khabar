@@ -36,7 +36,7 @@ open -a Simulator
 flutter run
 ```
 
-The name, the icon and the texts for the microphone and the camera are set. A server on the same Mac is reached at `http://localhost:8000`. So far it has run only in the simulator. A real iPhone also needs signing with your own Apple developer account.
+The name, the icon and the texts for the microphone and the camera are set. A server on the same Mac is reached at `http://localhost:8000`. It runs in the simulator. A real iPhone also needs signing with your own Apple developer account.
 
 ## Test it
 

@@ -19,15 +19,21 @@
 
 # Site Khabar
 
+# एक बार बोल दो।<br>शाम को साइट की पूरी ख़बर।
+
 **Say it once. The site reports back.**
 
-The voice AI agent for a building site: it gives out the work, asks every worker in their own language, and in the evening tells you the news of your site.
+The voice AI agent for construction sites. It gives out the work, asks every worker how it went, with ten Indian languages and English right there, and in the evening tells you the news of your site.
 
 Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track
 
 On a site, work is not refused, it is put off: I will tell you tomorrow, I will write it down later, I will call them in the evening. **The agent asks today, so nobody has to remember, write or chase.** The supervisor does not put off asking, the worker does not put off telling, the office does not put off writing it down.
 
-In the demo you play the worker. Phone calls to workers are built in, and off until the owner of a site switches them on. [How the calls work](docs/work-round.md)
+In the live demo you answer as the worker, in the browser. The same round is built for phone calls, which each site switches on for itself. [How the calls work](docs/work-round.md)
+
+**10 Indian languages and English · Phone, browser and app · 11 Sarvam products**
+
+I called the real phone line in Hindi and Marathi, and it understood attendance, overtime and a danger. [How it was checked](docs/proof.md). In [my own test](#results), 30 of 30 dangers were noticed, and 69 of the 70 sentences I built it with became the right record.
 
 [Live demo][demo] · [Demo video][video] · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Guides](#documentation)
 
@@ -40,10 +46,10 @@ In the demo you play the worker. Phone calls to workers are built in, and off un
 No sign-up and no microphone needed. [Open the live demo][demo]
 
 1. **Morning:** tap **Play the story**, then **Say it** and **Yes, save it**. The supervisor has given out the work.
-2. **Day:** tap **Pick up**, show the ID, and tap how the work went. You play the worker. No real calls are made.
-3. **Evening:** tap **Hear the news of today**. Your own answer is in it, and so is what is still waiting. If you run it on your own computer, the sound needs a key.
+2. **Day:** tap **Pick up**, show the ID, and tap how the work went. You play the worker. No phone rings.
+3. **Evening:** tap **Hear the news of today**. Your own answer is in it, read aloud by Sarvam Bulbul, and so is what is still waiting.
 
-Work is called done only because the worker said so. The other answers are samples.
+Work counts as done only when the worker says it. The other workers are sample data.
 
 ## Features
 
@@ -53,8 +59,8 @@ Work is called done only because the worker said so. The other answers are sampl
 
 **Phone app**, for the worker and the manager. [What it does](docs/mobile.md)
 - **Android:** talk and see your requests and pay, or answer requests as the manager.
-- **[Download for Android][apk]:** open the file and allow your browser to install it. Play Protect may ask too. The checksum is beside it in the [release][release]. To see the demo, all sample data, choose **I am the manager** and press **Sign in** without a password.
-- **iPhone:** the same app, in Apple's simulator so far.
+- **[Download for Android][apk]:** open the file and allow your browser to install it. Android may ask you to confirm the install. The checksum is beside it in the [release][release]. To see the demo, all sample data, choose **I am the manager** and press **Sign in** without a password.
+- **iPhone:** the same app also runs on iPhone, in Apple's simulator.
 - **If the internet drops in a talk,** what you say waits while the app is open, and a tap sends it.
 
 | A worker talks, Android | The manager answers, Android | The start, iPhone simulator |
@@ -78,15 +84,18 @@ Work is called done only because the worker said so. The other answers are sampl
 - **Suppliers:** in the demo, the agent asks for stock, price and day, and the manager picks.
 - **Visitors:** leave a message or feedback by phone, or with the code at the gate.
 
-**Buyers and partners:** a buyer enquires about a flat in their own language, and a partner registers a buyer by talking. [What it does for sales](docs/sales.md)
+**Buyers and partners**
+- **Buyers:** enquire about a flat in your own language, and one yes sends it to the sales team, who book the site visit.
+- **Papers and advertisements:** a photo of a paper is read after the buyer agrees, and an advertisement is written and read aloud for the manager to approve.
+- **Partners:** register a buyer by talking. [What it does for sales](docs/sales.md)
 
 [Everything it does](docs/what-it-does.md)
 
 ## Demo
 
-**Demo video (2 min)**
+**Demo video (2 min 25 s)**
 
-[<img src="docs/images/demo-video.webp" width="100%" alt="Demo video, 2 minutes. Say it once, the site reports back. Morning: the work, day: the answers, evening: the news">][video]
+[<img src="docs/images/demo-video.webp" width="100%" alt="Demo video, 2 minutes 25 seconds. Say it once, the site reports back. Morning: the work, day: the answers, evening: the news">][video]
 
 In a hurry? [The same in 15 seconds][short]
 
@@ -98,14 +107,14 @@ Sample data. All voices are Sarvam Bulbul.
 
 ### More to try
 
-All of it works in the live demo. On your own computer only the row with **Help** needs a key. In the demo you talk in the browser. The number of the phone line is in the hackathon entry, for the judges, and both use the same app.
+All of it works in the live demo, in the browser. The number of the phone line is in the hackathon entry, for the judges, and both use the same app.
 
 | Press | Look for |
 | --- | --- |
 | **Advance** on the start page, then **Nothing more** and **Yes** | The amount is read back, and only the yes saves it |
 | **See the manager's screen**, then **Requests** | The same advance waits there, with **Approve** and **Refuse** |
 | **Danger** on the start page, then **Yes** | The agent asks at once, and the manager gets the alert |
-| **Help** in the menu, then **Is there enough cement?** Live demo, or a key and [its agent](docs/helper.md#switch-it-on) | The answer, and under it where it looked |
+| **Help** in the menu, then **Is there enough cement?** [How it works](docs/helper.md) | The answer, and under it where it looked |
 | **Talk as a buyer** on the start page, then **Ask for a 2 BHK** and **Yes** | It is read back, and one yes puts the enquiry under **Sales** |
 
 On a phone, **Requests** and **Help** are under **More**.
@@ -122,7 +131,7 @@ On a phone, **Requests** and **Help** are under **More**.
 | Mayura | Translates plans, announcements and alerts |
 | Dictate | Writes down the daily report |
 | Document AI | Reads the photo of a delivery note |
-| Content Studio | Speaks in the manager's own voice, beta |
+| Content Studio | Speaks in the manager's own voice |
 | Token Factory | Steps in when Sarvam 105B fails |
 | Cowork (Managed Agents) | Answers the manager's questions about the site and the app |
 
@@ -157,7 +166,7 @@ uv run python -m app.demo
 | **66 of 73** | **51 of 66** |
 | everyday sentences, new to the app, were understood | harder sentences, also new to it, were understood |
 
-My own test in ten languages, computer voices and typed words, 25 and 26 December 2026. For 66 of 73 and 51 of 66 only the counts were kept, not the raw answers. [How it was checked](docs/how-well-it-works.md#how-it-was-checked) · [Every number](docs/proof.md)
+My own test in ten languages, computer voices and typed words, 25 and 26 December 2026. [How it was checked](docs/how-well-it-works.md#how-it-was-checked) · [Every number](docs/proof.md)
 
 ## Documentation
 

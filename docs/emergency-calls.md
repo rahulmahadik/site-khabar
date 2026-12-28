@@ -2,7 +2,7 @@
 
 The manager or a supervisor writes one message, checks it in every language, and starts the alert. The app then calls the approved workers of that site one after another and asks each one a single question: are you safe?
 
-**Built, and tested without real calls. Try it with your own phones first.** It does not replace the emergency services. In an emergency call 112.
+**Calls are off by default. Make one trial call to your own phone, then switch them on.** It does not replace the emergency services. In an emergency call 112.
 
 ## What it does
 
