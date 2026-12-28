@@ -114,6 +114,8 @@ class Line:
     is_answer: bool = False
     # What this worker has said is missing, and what was asked for already.
     is_theirs: bool = False
+    # The request that it is about.
+    report: int = 0
     # How many tasks, people or things it is about.
     counts: int = 1
     # Stays the same when the words change, so that a translation that comes later finds its line.
@@ -543,7 +545,7 @@ class Desk:
                 is_yours = self.manager and not asked
                 place = "Answer the request" if is_yours else "Requests"
                 text = f"{self.asked(report)} {waits}"
-                found.append((since, Line(WAITING, text, sources, "/requests", place, self.played(sources), is_yours, is_yours, is_theirs=self.is_what_is_missing(report))))
+                found.append((since, Line(WAITING, text, sources, "/requests", place, self.played(sources), is_yours, is_yours, is_theirs=self.is_what_is_missing(report), report=report.id)))
         return found
 
     def is_what_is_missing(self, report: Report) -> bool:

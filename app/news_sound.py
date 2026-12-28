@@ -31,6 +31,7 @@ FOR_THE_HOUSE = 15.0
 LOOKS_EVERY, AGAIN_AFTER, AT_MOST = 60, 660, 3600
 READY, PENDING = re.compile(r'type="hidden" name="words" value="([^"]+)"'), re.compile(r'name="pending" value="([^"]+)"')
 EARLIER = re.compile(r'href="(/khabar\?day=[^"]+)"')
+TO_APPROVE = re.compile(r'name="report" value="([^"]+)"')
 SOUND = re.compile(r'data-(?:sound|unheard)="([^"]+)"')
 
 
@@ -93,14 +94,17 @@ async def start_fresh(visitor: httpx.AsyncClient, language: str) -> None:
 
 
 async def guided_days(visitor: httpx.AsyncClient, language: str = "en") -> AsyncIterator[str]:
-    """Taps through the guided day with every ready answer, each time as somebody new, and then twice as somebody who comes
-    back. Gives the last page of each call so far, and each evening."""
-    for fresh in (language, "", ""):
-        async for page in every_answer(visitor, fresh):
+    """Taps through the guided day with every ready answer, each time as somebody new, and then as somebody who comes back:
+    twice without the yes in the evening, and twice with it. Gives the last page of each call so far, and each evening."""
+    async for page in every_answer(visitor, language, approves=True):
+        yield page
+    await start_fresh(visitor, language)
+    for approves in (False, False, True, True):
+        async for page in every_answer(visitor, "", approves):
             yield page
 
 
-async def every_answer(visitor: httpx.AsyncClient, fresh: str) -> AsyncIterator[str]:
+async def every_answer(visitor: httpx.AsyncClient, fresh: str, approves: bool) -> AsyncIterator[str]:
     waiting = [()]
     while waiting:
         taps = waiting.pop()
@@ -118,7 +122,11 @@ async def every_answer(visitor: httpx.AsyncClient, fresh: str) -> AsyncIterator[
         if answers := READY.findall(page.text):
             waiting += [(*taps, unescape(words)) for words in answers]
         else:
-            yield (await visitor.get(f"{call}/evening")).text
+            evening = (await visitor.get(f"{call}/evening")).text
+            yield evening
+            if approves and (report := TO_APPROVE.search(evening)):
+                yield (await visitor.post(f"{call}/approve", data={"report": report[1]})).text
+                yield (await visitor.get("/khabar")).text
 
 
 async def speak_the_news(demo, failed: Counter | None = None, every: float = EVERY) -> int:

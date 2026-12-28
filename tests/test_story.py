@@ -18,7 +18,7 @@ from playwright.sync_api import expect
 from sqlalchemy.exc import InvalidRequestError
 from sqlmodel import Session, select
 
-from app import inside, news_sound, public_demo, round_words, story, task_call
+from app import inside, news_sound, public_demo, round_words, rules, story, task_call
 from app.budget import FOR_A_DAY
 from app.languages import ENGLISH, HINDI, LANGUAGES, ways
 from app.models import PlanLine, Report, TaskCall, Worker
@@ -107,6 +107,10 @@ def test_a_new_visitor_gets_through_by_taps(talk, language, answer, state):  # n
     expect(page.locator(".people li")).to_have_count(4)
     # Until here there was no menu, and one button opens everything.
     assert page.locator("nav, aside, [href='/emergency']").count() == 0
+    if state != "done":
+        # What waits for a yes comes first.
+        page.locator("main form[action$='/approve'] button").click()
+        expect(page.locator("main .approved")).to_be_in_viewport()
     page.locator('main a[href="/today"]').click()
     expect(page.locator('nav a[href="/attendance"]').first).to_be_attached()
     assert page.locator("[data-mic], [type=password]").count() == 0 and page.problems == []
@@ -228,9 +232,9 @@ def test_the_agent_says_that_the_cement_waits_for_the_manager(demo):  # noqa: F8
     call = in_the_call(demo)
     answers(demo, call, "half")
     page = unescape(demo.get(call).text)
-    assert "मैनेजर को पहले से पता है कि आपको यह चाहिए" in page and "The manager already knows that you need this: Cement." in page
+    assert "आपकी माँग मैनेजर के पास है: सीमेंट। आज की ख़बर में उन्हें याद दिलाऊँगी।" in page and "Your request is with the manager: Cement. I will remind them in today's news." in page
     # It stands above the call, where it is seen on a phone too.
-    assert "you need this: Cement." in page[page.index("data-last-words") : page.index("Go to the evening")]
+    assert "with the manager: Cement." in page[page.index("data-last-words") : page.index("Go to the evening")]
     top = unescape(demo.get(f"{call}/evening").text)
     assert "Ramesh Yadav, plaster the third floor: only half is done. The cement ran out." in top and "cement, 50 bags" in top and "for your yes" in top
     news = unescape(demo.get("/khabar").text)
@@ -251,7 +255,7 @@ def test_the_supervisor_speaks_hindi_and_the_english_stands_below(demo):  # noqa
 def test_the_news_can_be_heard_with_the_first_button_of_the_evening(demo, monkeypatch):  # noqa: F811
     monkeypatch.setattr("app.khabar.why_silent", lambda *_: "")
     news = answers(demo, in_the_call(demo), "half")
-    assert news.count("data-read-news") == 1 and news.index("data-your-request") < news.index("data-read-news") < news.index("Look around the whole app")
+    assert news.count("data-read-news") == 1 and news.index("data-your-request") < news.index("data-read-news") < news.index("Yes, approve the cement") and "Look around the whole app" not in news
     sounds = re.findall(r'data-sound="([^"]+)"', news)
     assert sounds == re.findall(r'data-sound="([^"]+)"', demo.get("/khabar").text) and demo.get(sounds[0]).status_code in (200, 503)
 
@@ -306,6 +310,25 @@ def test_the_answer_stands_on_top_also_after_a_danger(demo):  # noqa: F811
         session.commit()
     news = unescape(answers(demo, in_the_call(demo), "done"))
     assert "lying open on the fourth floor" in demo.get("/khabar").text and "Plaster the third floor" in re.search(r"data-your-answer>(.*?)</p>", news)[1]
+
+
+def test_the_day_ends_with_the_yes_of_the_manager(demo):  # noqa: F811
+    call = in_the_call(demo)
+    answers(demo, call, "half")
+    page = demo.get(f"{call}/evening").text
+    report = news_sound.TO_APPROVE.search(page)[1]
+    page = unescape(demo.post(f"{call}/approve", data={"report": report}).text)
+    assert "Approved. Ramesh hears it on his next call." in page and "Yes, approve" not in page and "for your yes" not in page and "Look around the whole app" in page
+    with Session(demo.app.state.engine) as session:
+        asked = session.get(Report, int(report))
+        assert asked.status == "approved" and asked.decided_by and "50 bags" in rules.describe_request(asked)
+        # It really waits for the next call.
+        assert asked in rules.new_decisions(session, asked.worker_id, "the next call")
+        other = session.exec(select(Report.id).where(Report.worker_id != asked.worker_id, Report.status == "open")).first()
+    assert demo.post(f"{call}/approve", data={"report": other}).status_code == demo.post(f"{call}/approve", data={"report": 99999}).status_code == 404
+    assert "Approved. Ramesh hears it" in demo.post(f"{call}/approve", data={"report": report}).text
+    demo.post("/language", data={"language": "hi"})
+    assert "मंज़ूर। Ramesh अगली कॉल पर सुनेंगे।" in unescape(demo.get(f"{call}/evening").text)
 
 
 def test_a_finished_task_does_not_speak_of_the_cement(demo):  # noqa: F811

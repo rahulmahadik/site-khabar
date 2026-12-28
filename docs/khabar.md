@@ -43,4 +43,4 @@ Each line is its own sound and is kept in memory, so the same words are paid for
 
 ## In the demo
 
-Tap **Answer as a worker**, answer, and then **See the news of today**: your own answer stands first in its part, marked with "You, as" and the name.
+Tap **See it work** and go through the day: the evening is this news, with your own answer in it. Or tap **Answer as a worker**, answer, and then **See the news of today**: your own answer stands first in its part, marked with "You, as" and the name.

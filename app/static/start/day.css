@@ -45,6 +45,7 @@
 .calls i { display: grid; place-items: center; flex: none; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--good); font-size: 1.6rem; animation: ringing-out 1.6s infinite; }
 @keyframes ringing-out { from { box-shadow: 0 0 0 0 #3fae7099; } to { box-shadow: 0 0 0 1.3rem #3fae7000; } }
 
+.approved { display: flex; align-items: center; gap: .7rem; padding: .7rem 1.1rem; border-radius: 1.3rem; background: var(--good); font-size: 1.2rem; font-weight: 800; line-height: 1.3; } .approved .icon { flex: none; font-size: 1.6rem; }
 .also-said { color: var(--cream); font-size: 1.1rem; }
 .people { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13.5rem, 100%), 1fr)); gap: .6rem; }
 .people li { display: flex; align-items: center; gap: .7rem; padding: .5rem .8rem .5rem .5rem; border-radius: 1.3rem; background: var(--on); color: var(--ink); line-height: 1.2; }

@@ -9,17 +9,17 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.exc import IntegrityError, InvalidRequestError
 from sqlalchemy.orm.exc import StaleDataError
-from sqlmodel import Session, delete
+from sqlmodel import Session, delete, select
 
-from app import giving_work, inside, rules, task_call
+from app import giving_work, inside, requests, rules, task_call
 from app.answers import REASONS
 from app.audit import Who
-from app.auth import not_for_guests, signed_in, staff_only
+from app.auth import manager_only, not_for_guests, signed_in, staff_only
 from app.deps import Db, Now, Phones, Voice, follow_up
 from app.front import only_in_the_demo
 from app.khabar import news_page
 from app.languages import ENGLISH, HINDI
-from app.models import PlanLine, TaskCall, Worker
+from app.models import PlanLine, Report, TaskCall, Worker
 from app.plan import lines_for
 from app.round_words import line, ready
 from app.samples import WORK
@@ -181,8 +181,29 @@ def evening(request: Request, session: Db, outbound: Phones, now: Now, line_id: 
     if page["first_played"] is None:
         # Nothing has been answered yet.
         return RedirectResponse(f"{ADDRESS}/{line_id}", 303)
-    news = page["news"]
-    return show(request, 3, page | {"people": four_people(the_round(request, session, outbound, now, task.day)["rows"], line_id), "states": STATES}, inside.evening(len(news.spoken), not page["silent"]))
+    news, yours = page["news"], page["your_request"]
+    if yours:
+        page["to_approve"] = session.get(Report, yours.report)
+    elif is_approved(session, task):
+        page["approved_for"] = session.get(Worker, task.worker_id).name.split()[0]
+    return show(request, 3, page | {"line_id": line_id, "people": four_people(the_round(request, session, outbound, now, task.day)["rows"], line_id), "states": STATES}, inside.evening(len(news.spoken), not page["silent"]))
+
+
+def is_approved(session: Session, task: PlanLine) -> bool:
+    """The visitor has said yes to what this worker needs, after the call about this task."""
+    since = session.exec(select(TaskCall.said_at).where(TaskCall.worker_id == task.worker_id, TaskCall.day == task.day)).first()
+    approved = select(Report.id).where(Report.worker_id == task.worker_id, Report.status == "approved", Report.decided_at >= since)
+    return since is not None and session.exec(approved).first() is not None
+
+
+@router.post("/{line_id:int}/approve", dependencies=[Depends(manager_only)])
+def approve(request: Request, session: Db, now: Now, who: Who, line_id: int, report: Annotated[int, Form()]):
+    """The yes of the manager, the same one as under Requests."""
+    asked = session.get(Report, report)
+    if asked is None or asked.worker_id != find(session, line_id).worker_id:
+        raise HTTPException(404, "No such request")
+    requests.decide(request, session, now, who, report, "approved")
+    return RedirectResponse(f"{ADDRESS}/{line_id}/evening", 303)
 
 
 def four_people(rows: list[dict], line_id: int) -> list[dict]:

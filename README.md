@@ -44,7 +44,7 @@ No sign-up and no microphone needed. [Try it live][demo]
 
 1. **Morning:** tap **See it work**, then **Say it** and **Yes, save it**. The supervisor speaks Hindi.
 2. **Day:** tap **Pick up**, then **Yes, it is me**, and tap how the work went. You answer as the worker. No phone rings.
-3. **Evening:** tap **Go to the evening**, then **Listen to the news**. Your own answer is in it, read aloud by Sarvam Bulbul.
+3. **Evening:** tap **Go to the evening**, then **Listen to the news**. Your own answer is in it, read aloud by Sarvam Bulbul. If something waits for the manager, one tap says yes.
 
 - Work counts as done only when the worker says it. The same round is built for phone calls, which each site switches on for itself. [How the calls work](docs/work-round.md)
 - **The phone line is real:** I called it myself, as a worker, in Hindi and Marathi, and it understood attendance, overtime and a danger. [How I checked it](docs/proof.md)
