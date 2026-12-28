@@ -30,7 +30,7 @@ What a worker said shows in the language you read, with their own words below it
 - **Put it on the home screen.** Open the browser's menu and choose **Install** or **Add to Home Screen**. It needs an HTTPS address.
 - **Without internet** the page says so. Nothing is kept on the phone to be sent later, so send it again when the internet is back.
 
-**The menu** folds down to icons with the button at its top, and stays that way until you open it. The numbers on **To check**, **Requests** and **Issues** are what is waiting.
+**The menu** folds down to icons with the button at its top, and stays that way until you open it. The numbers in it, such as those on **To check**, **Requests** and **Issues**, are what is waiting.
 
 ## Site manager
 
@@ -100,7 +100,7 @@ Each line under **Sales** is an enquiry: the buyer, the flat, the budget and the
 
 ![The wage sheet for one month](images/wages.webp)
 
-Wages come from the attendance register, at the wage each day was worked at. **Payslip** opens one worker's month, ready to print. **Download CSV** gives the whole sheet. There is no tax, provident fund or other deduction, so a payslip here is a record and not a legal document.
+Wages come from the attendance register, at the wage of that day. A raise does not change days that are already marked. Only a day you correct after a raise gets the new wage. **Payslip** opens one worker's month, ready to print. **Download CSV** gives the whole sheet. There is no tax, provident fund or other deduction, so a payslip here is a record and not a legal document.
 
 ![A payslip](images/payslip.webp)
 

@@ -56,7 +56,10 @@ def is_taken(port: int) -> bool:
 
 
 def main() -> None:
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else PORT
+    given = sys.argv[1] if len(sys.argv) > 1 else str(PORT)
+    if not given.isdecimal() or not 0 < int(given) < 65536:
+        sys.exit("Give a port as a number, such as 8011: uv run python -m app.demo 8011")
+    port = int(given)
     if is_taken(port):
         free = next(other for other in range(port + 1, port + 100) if not is_taken(other))
         sys.exit(f"Port {port} is taken by another program. Start the demo with another one: uv run python -m app.demo {free}")

@@ -54,6 +54,10 @@ def test_every_example_of_a_tool_is_understood(client, path, sarvam):
     assert set(response.json()) == set(READS[path]["gives"])
     if "status" in response.json():
         assert response.json()["status"] in api_docs.WORDS["statuses"]
+    if path in ("/tools/identity", "/tools/message"):
+        # The guide shows what the app really answers.
+        gives = READS[path]["gives"]
+        assert response.json()["status"] == gives["status"] and response.json()["say"].startswith(gives["say"])
 
 
 def tools_shape(path, given):

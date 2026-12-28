@@ -87,6 +87,7 @@ In `.env`:
 | `OUTBOUND_AT_ONCE` | Calls at the same time, 3 if left out. Sarvam's smallest plan allows 4, and people who call in count too |
 | `EMERGENCY_CALLS_LIMIT` | The most calls for one alert, second calls included. 100 if left out |
 | `MANAGER_PHONE` | Optional. Rung when a danger comes in |
+| `MANAGER_LANGUAGE` | The language of that call, Hindi if left out. A code such as `ta-IN` |
 
 If the dashboard does not show the connection id, ask Sarvam's support.
 

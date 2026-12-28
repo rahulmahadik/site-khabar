@@ -108,7 +108,7 @@ group = "A call begins"
 name = "Find out who is calling"
 does = "For a phone that is not known. Takes an employee ID, or the words and name of someone new. A driver or a client who comes this way is still taken as a visitor."
 example = { interaction_id = "call-2", phone = "+910000000099", language_name = "Hindi", employee_id = "1001" }
-gives = { status = "confirm", say = "Ramesh Yadav, सही है?", draft_id = "5f0c", next_draft_id = "" }
+gives = { status = "identified", say = "धन्यवाद Ramesh Yadav। सुपरवाइज़र इसे एक बार देख लेंगे।", draft_id = "", next_draft_id = "" }
 
 [[endpoint]]
 path = "/tools/pin"
@@ -116,7 +116,7 @@ group = "A call begins"
 name = "Check a PIN"
 does = "Checks a worker's PIN on another phone, if the site uses PINs. After a wrong one it asks again, and stops after a few."
 example = { interaction_id = "call-2", phone = "+910000000099", pin = "0000" }
-gives = { status = "identified", say = "बताइए, क्या लिखूँ?", draft_id = "", next_draft_id = "" }
+gives = { status = "identified", say = "पिन सही है। …", draft_id = "", next_draft_id = "" }
 
 [[endpoint]]
 path = "/tools/message"
@@ -124,7 +124,7 @@ group = "A call begins"
 name = "Keep a message"
 does = "Keeps the caller's words when the agent cannot tell who they are. A supervisor finds out later."
 example = { interaction_id = "call-2", phone = "+910000000099", summary = "गेट के पास पानी भरा है", summary_en = "Water near the gate" }
-gives = { status = "saved", say = "आपका संदेश रख लिया है।", draft_id = "", next_draft_id = "" }
+gives = { status = "saved", say = "ठीक है, सुपरवाइज़र के लिए लिख लिया। धन्यवाद। अपना ख़याल रखिए।", draft_id = "", next_draft_id = "" }
 
 [[endpoint]]
 path = "/tools/request"
@@ -226,7 +226,7 @@ group = "Yes, no and take back"
 name = "The yes or no"
 does = "Answers the question that is open: a danger, everything that was noted, or whether the caller speaks for someone else. Sent again, it gives the first answer again."
 example = { interaction_id = "call-1", phone = "+910000000001", draft_id = "9a41", answer = "yes" }
-gives = { status = "saved", say = "अलर्ट मैनेजर की स्क्रीन पर पहुँच गया।", draft_id = "9a41", next_draft_id = "" }
+gives = { status = "saved", say = "अलर्ट मैनेजर की स्क्रीन पर पहुँच गया। …", draft_id = "9a41", next_draft_id = "" }
 
 [[endpoint]]
 path = "/tools/alert-answer"
@@ -234,7 +234,7 @@ group = "Emergency calls"
 name = "Are you safe?"
 does = "What the worker answered on an emergency call. The app judges the words itself. Nobody counts as safe without a clear yes."
 example = { emergency_call_id = "e-17", language_name = "Hindi", words = "हाँ, मैं बाहर हूँ" }
-gives = { status = "saved", say = "ठीक है। सुरक्षित जगह पर रहिए।", draft_id = "", next_draft_id = "" }
+gives = { status = "saved", say = "दर्ज हो गया कि आप सुरक्षित हैं।", draft_id = "", next_draft_id = "" }
 errors = ["404"]
 
 [[endpoint]]

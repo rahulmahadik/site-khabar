@@ -8,7 +8,7 @@ Most of it runs again with every change: `uv run pytest tests/test_security.py t
 
 | Attack | What the test does | Result |
 | --- | --- | --- |
-| Pages without a sign in | Opens every address of the app | Closed, except the sign in, the health check, the visitors' page and the page of buyers' reviews |
+| Pages without a sign in | Opens every address of the app | Closed, except the sign in, the health check, a short answer for the phone app, the visitors' page and the page of buyers' reviews |
 | A guest or supervisor doing more than allowed | Tries the buttons and pages of the manager | Refused, and no money is shown to a guest |
 | Another site's records | A supervisor of one site opens and changes every address with the IDs of another site | Nothing shown, nothing changed |
 | Forged calls to the phone tools and webhooks | No secret, a wrong one, an old signature, a wrong proof | Refused |

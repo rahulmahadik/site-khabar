@@ -64,6 +64,8 @@ Open http://localhost:8000 and sign in with that password. If the port is taken,
 | `WORK_ROUND`, `WORK_ROUND_AT` | Telling workers their task by phone, and asking how far it is | Nobody is called about work unless the first is `on`. The second is `16:00` if left out. See [The work round](work-round.md) |
 | `OUTBOUND_TEST_NUMBERS` | Trying the calls safely | While it is filled in, no other number is ever called |
 | `MANAGER_PHONE` | Ringing the manager about a danger | With + and the country code. Needs calling to be set up |
+| `MANAGER_LANGUAGE` | The language of that call | `hi-IN`, which is Hindi, if left out. For another language a code such as `ta-IN` |
+| `MORNING_SUMMARY` | The summary of the day before on Today | On if left out. `off` saves what Sarvam takes for it |
 | `SITE_TIMEZONE` | The clock for days, times and greetings | A name such as `Asia/Kolkata`, which is used if this is empty. All sites share it |
 | `BACKUP_FOLDER` | A copy of the records each day | The last seven are kept. See [Back up](#back-up) |
 | `FETCH_MISSED_CALLS`, `VOICE_AGENTS_APP_ID` | Fetching calls that came while the app was off | Off unless the first is `on`. See [below](#calls-while-the-app-was-off) |
@@ -144,7 +146,7 @@ docker compose ps
 | --- | --- | --- |
 | Address on the machine | `http://127.0.0.1:8020` | `http://127.0.0.1:8030` |
 | Settings | Everything in `.env` | Only `DEMO_SARVAM_API_KEY` and the clock |
-| Ask Site Khabar | On with `COWORK_AGENT_ID` | Off |
+| Ask Site Khabar | On with `COWORK_AGENT_ID` | Off, because `compose.yaml` passes no agent to it |
 | Kept | Records, and a copy for each of the last seven days | Only what it spent today |
 | Most memory | 1 GB | 1.5 GB |
 

@@ -91,7 +91,7 @@ If the app does not know the number, it asks for an employee ID before anything 
 - **Yes has to be clear.** A plain yes or no is known by code, in every language. For other answers in the browser, the score for yes must be at least 0.9, or 0.8 for the question about a danger, and a lower one asks again. On the phone, the agent is told to pass on only a clear yes.
 - **A phone is proof, a name is not.** `app/identity.py` holds that rule, and `app/review.py` holds what waits.
 - **Times never touch pay.** Late, early and hours on site are worked out each time they are shown. Only the days and overtime a person confirmed or approved count for wages.
-- **Each day keeps its wage.** What a day earned is saved with the day.
+- **Each day keeps its wage.** What a day earned is saved with the day, and a raise does not change it. A day that is corrected later is worked out again at the wage of today.
 - **A model never holds up a report.** Nothing stays half written while a model is thinking, and what a caller confirmed is written before the next question.
 - **An alarm needs a yes or a person.** Without a clear answer a danger is neither dropped nor an alarm: it goes to the top of the console to be checked now.
 - **A call without its last yes** leaves what was noted under To check.

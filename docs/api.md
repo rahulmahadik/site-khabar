@@ -105,9 +105,9 @@ Answer:
 
 ```json
 {
-  "status": "confirm",
-  "say": "Ramesh Yadav, सही है?",
-  "draft_id": "5f0c",
+  "status": "identified",
+  "say": "धन्यवाद Ramesh Yadav। सुपरवाइज़र इसे एक बार देख लेंगे।",
+  "draft_id": "",
   "next_draft_id": ""
 }
 ```
@@ -141,7 +141,7 @@ Answer:
 ```json
 {
   "status": "identified",
-  "say": "बताइए, क्या लिखूँ?",
+  "say": "पिन सही है। …",
   "draft_id": "",
   "next_draft_id": ""
 }
@@ -180,7 +180,7 @@ Answer:
 ```json
 {
   "status": "saved",
-  "say": "आपका संदेश रख लिया है।",
+  "say": "ठीक है, सुपरवाइज़र के लिए लिख लिया। धन्यवाद। अपना ख़याल रखिए।",
   "draft_id": "",
   "next_draft_id": ""
 }
@@ -767,7 +767,7 @@ Answer:
 ```json
 {
   "status": "saved",
-  "say": "अलर्ट मैनेजर की स्क्रीन पर पहुँच गया।",
+  "say": "अलर्ट मैनेजर की स्क्रीन पर पहुँच गया। …",
   "draft_id": "9a41",
   "next_draft_id": ""
 }
@@ -804,7 +804,7 @@ Answer:
 ```json
 {
   "status": "saved",
-  "say": "ठीक है। सुरक्षित जगह पर रहिए।",
+  "say": "दर्ज हो गया कि आप सुरक्षित हैं।",
   "draft_id": "",
   "next_draft_id": ""
 }

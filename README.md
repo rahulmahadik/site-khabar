@@ -116,6 +116,8 @@ All of it works when you [try it live][demo], in the browser. On your own comput
 | **Help** in the menu, then **Is there enough cement?** | The answer, and under it where it looked |
 | **Talk as a buyer** on the start page, then **Ask for a 2 BHK** and **Yes** | It is read back, and one yes puts the enquiry under **Sales** |
 
+On your own computer, start the demo again to try the same row twice.
+
 On a phone, **Requests** and **Help** are under **More**.
 
 ## Phone app
