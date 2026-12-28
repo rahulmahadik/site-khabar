@@ -121,7 +121,7 @@ def test_the_goodbye_does_not_ask_for_an_answer(chrome, address, monkeypatch):  
 def test_two_taps_from_the_first_page_to_a_saved_record(page):
     page.goto("/")
     expect(page).to_have_title("Site Khabar, the voice AI agent for construction sites")
-    for choice in ("See it work", "Talk as a worker", "See the manager’s screen"):
+    for choice in ("See it work", "Watch the demo", "Talk as a worker", "Give out work", "Hear the news"):
         expect(page.get_by_role("link", name=choice).first).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     assert page.evaluate(SMALL) == []
@@ -197,21 +197,21 @@ def test_a_slow_opening_says_so_and_needs_no_second_press(chrome, address, size)
     page = context.new_page()
     page.goto("/")
     held = []
-    page.route("**/today", held.append)
+    page.route("**/work-round", held.append)
     page.evaluate("""() => {
-        const label = document.querySelector('.also a[href="/today"] [data-label]');
+        const label = document.querySelector('a.role[href="/work-round"] [data-label]');
         new MutationObserver(() => localStorage.setItem("said", (localStorage.getItem("said") ?? "") + label.textContent)).observe(label, { childList: true });
     }""")
-    page.locator('.also a[href="/today"]').click(no_wait_after=True)
+    page.locator('a.role[href="/work-round"]').click(no_wait_after=True)
     page.wait_for_timeout(900)
     held[0].continue_()
-    page.unroute("**/today")
-    expect(page).to_have_title(re.compile("Today, Site Khabar$"))
+    page.unroute("**/work-round")
+    expect(page).to_have_title(re.compile("Work round, Site Khabar$"))
     assert page.evaluate("localStorage.getItem('said')").startswith("Opening")
     page.go_back()
-    expect(page.get_by_role("link", name="See the manager’s screen")).to_be_visible()
+    expect(page.get_by_role("link", name="Give out work")).to_be_visible()
     page.get_by_role("link", name="Continue where you were").click()
-    expect(page).to_have_title(re.compile("Today, Site Khabar$"))
+    expect(page).to_have_title(re.compile("Work round, Site Khabar$"))
     context.close()
 
 

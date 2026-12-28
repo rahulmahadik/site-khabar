@@ -129,8 +129,8 @@ def test_the_first_page_needs_no_cookie_no_script_and_no_sign_in(demo):
     first = demo.get("/", follow_redirects=False)
     assert first.status_code == 200
     assert "<title>Site Khabar, the voice AI agent for construction sites</title>" in first.text
-    assert "No sign up. No microphone needed." in first.text
-    for path, words in (("/try", "Talk as a worker"), ("/today", "See the manager’s screen")):
+    assert "No sign-up, no microphone, under a minute." in first.text
+    for path, words in (("/try", "Talk as a worker"), ("/work-round", "Give out work"), ("/khabar", "Hear the news")):
         assert re.search(rf'<a [^>]*href="{path}"[^>]*>.*?{words}.*?</a>', unescape(first.text), re.DOTALL)
     assert "sign in" not in first.text.lower() and 'type="password"' not in first.text
     login = demo.get("/login", follow_redirects=False)

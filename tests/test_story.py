@@ -178,7 +178,7 @@ def test_nothing_is_saved_before_the_yes(demo):  # noqa: F811
     with Session(demo.app.state.engine) as session:
         assert session.exec(select(PlanLine).where(PlanLine.text == "Plaster the third floor")).one().spoken == "तीसरी मंज़िल पर प्लास्टर"
         assert session.exec(select(PlanLine).where(PlanLine.text == "Tie the steel for the stairs")).one().spoken == "সিঁড়ির রড বাঁধা"
-    assert "No phone rings." in demo.get(call).text
+    assert "No real calls are made." in demo.get(call).text
 
 
 @pytest.mark.parametrize("language", ["en", "hi"])

@@ -33,20 +33,16 @@
   </header>
   <div class="say">
     <h1>Say it once.
-The site
-reports back.</h1>
+The site reports back.</h1>
     <p class="slogan" lang="hi">एक बार बोल दो।<br>शाम को साइट की पूरी ख़बर।</p>
-    <p class="any"><span lang="hi">कोई भी फ़ोन चलेगा, कीपैड वाला भी।</span> <span lang="hi">न ऐप, न इंटरनेट।</span><small><span>Any phone will do, a keypad phone too.</span> <span>No app, no internet.</span></small></p>
-    <p class="short"><span>On a site, people say “later”.</span> <b>This voice AI agent gets it done today: it asks every worker, and tells the manager in the evening.</b></p>
+    <p class="short">The voice AI agent for construction sites.</p>
     <div class="go">
-      <a class="big" href="/work-round/story" data-opening="Opening">{{ icon("chevron-right") }}<span data-label>See it work</span></a>
+      <a class="big" href="/work-round/story" data-opening="Opening">{{ icon("chevron-right") }}<span data-label>See it work</span></a><a class="ghost" href="/watch">Watch the demo</a>
     </div>
     {% if request.app.state.last_page %}<div class="back"><a href="{{ request.app.state.last_page }}" data-opening="Opening"><span data-label>Continue where you were</span></a>{% if request.app.state.visitor %}<form method="post" action="/logout"><button>Start fresh</button></form>{% endif %}</div>
     {% elif request.query_params.get("cookies") == "off" %}<p class="note" role="status">Your copy was not found. Choose again to start a new one. If this comes back, allow cookies.</p>
-    {% else %}<p class="note" {% if request.state.copy_is_gone %}role="status"{% endif %}>{% if request.state.copy_is_gone %}Your earlier copy is gone. Press a button to start a new one.{% else %}<span>Tap through it in under a minute.</span> <span>No sign up. No microphone needed.</span> <span>You answer as the worker. No real calls are made.</span>{% endif %}</p>{% endif %}
-    <p class="does">The agent writes “done” only when the worker says so.</p>
-    <p class="also"><a href="/try" data-opening="Opening"><span data-label>Talk as a worker</span></a><a href="/today" data-opening="Opening"><span data-label>See the manager’s screen</span></a><a href="/watch">Watch the demo</a></p>
-    <p class="built"><a href="#how"><span>Built with Sarvam</span>{% for product, does in [("Voice Agents", "take calls"), ("Saaras", "hears"), ("Prism", "sorts"), ("Sarvam 105B", "writes"), ("Bulbul", "speaks")] %}<b>{{ product }} <small>{{ does }}</small></b>{% endfor %}<b>and 6 more</b></a></p>
+    {% elif request.state.copy_is_gone %}<p class="note" role="status">Your earlier copy is gone. Press a button to start a new one.</p>
+    {% else %}<p class="note one">No sign-up, no microphone, under a minute.</p>{% endif %}
   </div>
   <figure class="play round" data-play="[400, 3000, 3900, 5200, 6300, 7400]" data-again="14000">
     <figcaption class="only-read">The supervisor says the work once, each worker is told and asked in their own language, and in the evening their answers are the news of the site.</figcaption>
@@ -55,7 +51,7 @@ reports back.</h1>
       <p class="when">{{ icon("sun") }}<span>Morning, supervisor speaks</span></p>
       <p class="mine" data-at="1"><span lang="hi" data-words>{{ samples.WORK.words["hi-IN"] }}</span><small>{{ samples.WORK.words["en-IN"] }}</small></p>
       {% for id, code, task in [(1, "hi-IN", samples.WORK.task[0]), (4, "bn-IN", samples.WORK.task[1])] %}
-      <div class="told" data-at="2">{% include "_face.html" %}<p class="theirs"><span lang="{{ code | html_lang }}">{{ task.words[code] }}</span><small class="{{ "same" if code == "hi-IN" }}">{{ task.words["en-IN"] }}</small></p></div>{% endfor %}
+      <div class="told first-told" data-at="2">{% include "_face.html" %}<p class="theirs"><span lang="{{ code | html_lang }}">{{ task.words[code] }}</span><small class="{{ "same" if code == "hi-IN" }}">{{ task.words["en-IN"] }}</small></p></div>{% endfor %}
       <p class="when" data-at="3">{{ icon("clock") }}<span>Day, workers answer</span></p>
       {% for id, code, kind in [(4, "bn-IN", "done"), (1, "hi-IN", "half")] %}
       <div class="told" data-at="{{ 2 + loop.index }}">{% include "_face.html" %}<p class="yes"><span lang="{{ code | html_lang }}">{{ round_words.ready(code, kind).says }}</span><small class="{{ "same" if code == "hi-IN" }}">{{ round_words.ready(code, kind).english }}</small></p></div>{% endfor %}
@@ -66,6 +62,7 @@ reports back.</h1>
       <div class="row {{ ["good", "wait", "bad", "none"][loop.index0] }}" data-at="{{ at }}">{% include "_face.html" %}<p><b>{{ name }}</b><small>{{ state }}</small></p><i class="tick">{{ sign or icon("check") }}</i></div>{% endfor %}
     </div>
   </figure>
+  <p class="built"><a href="#how"><span>Built with Sarvam</span>{% for product, does in [("Voice Agents", "take calls"), ("Saaras", "hears"), ("Prism", "sorts"), ("Sarvam 105B", "writes"), ("Bulbul", "speaks")] %}<b>{{ product }} <small>{{ does }}</small></b>{% endfor %}<b>and 6 more</b></a></p>
 </section>
 {% include "_start_more.html" %}
 </main>

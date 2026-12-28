@@ -26,8 +26,8 @@ PRODUCTS = ["Voice Agents", "Saaras", "Prism", "Sarvam 105B", "Token Factory", "
 def test_a_reader_without_scripts_gets_every_part(demo):  # noqa: F811
     page = " ".join(unescape(demo.get("/").text).split())
     assert "such as internet technicians. It is built and shown for construction sites only." in page
-    for words in ("Say it once. The site reports back.", "Put off all day.", "On a site, work is not refused, it is put off",
-                  "The agent asks today, so nobody has to remember, write or chase.", "Speak the way you speak at home.",
+    for words in ("Say it once. The site reports back.", "Put off all day.", "On a site, people say “later”.", "The agent gets it done today.",
+                  "It asks every worker by itself.", "“Done” counts only when the worker says so.", "Any phone will do.", "10 Indian languages and English.", "Speak the way you speak at home.",
                   "The whole site in your pocket.", "How well it works", "Who are you on the site?", "All it can do", "A phone app for the worker and the manager", *PRODUCTS):
         assert words in page, words
     assert len(re.findall("<h1", page)) == 1
@@ -71,11 +71,38 @@ def test_the_first_screen_says_what_it_does_and_why_it_helps(chrome, address):  
     context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block", reduced_motion="reduce")
     page = context.new_page()
     page.goto("/")
-    for words in ("Say it once.", "कोई भी फ़ोन चलेगा, कीपैड वाला भी।", "See it work", "people say “later”", "gets it done today", "only when the worker says so", "You answer as the worker. No real calls are made."):
+    for words in ("Say it once.", "एक बार बोल दो।", "The voice AI agent for construction sites.", "See it work", "Watch the demo", "No sign-up, no microphone, under a minute.", "Morning, supervisor speaks"):
         box = page.get_by_text(words).first.bounding_box()
         assert box["y"] >= 0 and box["y"] + box["height"] <= 844, words
-    # One main button, everything else is a quiet link.
-    assert page.locator(".first .go a").count() == 1
+    # One main button, and the demo video as a quiet second one.
+    assert [link.get_attribute("href") for link in page.locator(".first .go a").all()] == ["/work-round/story", "/watch"]
+    context.close()
+
+
+@pytest.mark.parametrize("calm", ["reduce", "no-preference"])
+@pytest.mark.parametrize("language", ["en", "hi"])
+@pytest.mark.parametrize("size", [(1366, 768), (1440, 800), (1512, 725)])
+def test_the_first_screen_is_whole_at_once(chrome, address, size, language, calm):  # noqa: F811
+    """Nothing to scroll for, both screens are full from the first moment, and the next part shows its top."""
+    width, height = size
+    context = chrome.new_context(viewport={"width": width, "height": height}, base_url=address, service_workers="block", reduced_motion=calm)
+    context.add_cookies([{"name": "site_khabar_language", "value": language, "url": address}])
+    page = context.new_page()
+    page.goto("/")
+    page.evaluate("document.fonts.ready.then(() => true)")
+    parts = page.locator(".first :is(h1, .short, .go a, .note, .phone, .desk, .mine, .told:last-child, .row, .built a)").all()
+    boxes = [part.bounding_box() for part in parts]
+    assert len(boxes) == 14 and max(box["y"] + box["height"] for box in boxes) < height
+    assert page.evaluate("[...document.querySelectorAll('.first :is(.mine, .told, .row, .word)')].every((one) => getComputedStyle(one).opacity === '1')")
+    for screen, words in ((".phone", ".told:last-child"), (".desk", ".row:last-child")):
+        outer, last = page.locator(f".first {screen}").bounding_box(), page.locator(f".first {screen} {words}").bounding_box()
+        assert last["y"] + last["height"] <= outer["y"] + outer["height"], screen
+    # Both sides begin at about the same height, and the row of the three people is in sight.
+    assert abs(page.locator("h1").bounding_box()["y"] - page.locator(".first .phone").bounding_box()["y"]) < 40
+    title = page.locator("#roles-title").bounding_box()
+    assert title["y"] + title["height"] <= height
+    # The Sarvam products stand on one line.
+    assert page.locator(".built a").bounding_box()["height"] < 50
     context.close()
 
 
@@ -104,7 +131,7 @@ def test_the_three_roles_stand_side_by_side(chrome, address, width):  # noqa: F8
     boxes = [card.bounding_box() for card in page.locator("a.role").all()]
     assert len(boxes) == 3 and max(box["y"] for box in boxes) - min(box["y"] for box in boxes) < 1
     assert boxes[0]["x"] < boxes[1]["x"] < boxes[2]["x"] and boxes[2]["x"] + boxes[2]["width"] <= width
-    assert [card.get_attribute("href") for card in page.locator("a.role").all()] == ["/try", "/work-round", "/today"]
+    assert [card.get_attribute("href") for card in page.locator("a.role").all()] == ["/try", "/work-round", "/khabar"]
     context.close()
 
 
@@ -124,7 +151,7 @@ def test_the_app_can_be_downloaded(demo, language, words):  # noqa: F811
 def test_the_start_page_and_the_readme_lead_to_the_video(demo, language, name, live):  # noqa: F811
     demo.cookies.set("site_khabar_language", language)
     [link] = re.findall(r"^\[video\]: (\S+)", Path("README.md").read_text("utf-8"), re.M)
-    assert link.endswith(("/watch", "/docs/demo-video.mp4")) and f'<a href="/watch">{name}</a>' in demo.get("/").text
+    assert link.endswith(("/watch", "/docs/demo-video.mp4")) and f'<a class="ghost" href="/watch">{name}</a>' in demo.get("/").text
     page = unescape(demo.get("/watch").text)
     assert live in page and "एक बार बोल दो।" in page and "autoplay" not in page
 
