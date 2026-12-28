@@ -174,9 +174,11 @@ A worker may report for a coworker who has no phone. Set for_another_worker to t
 
 ## 6. Tools
 
-<img src="images/agent-tools.webp" alt="The tools of my agent in Sarvam Voice Agents, from Find Caller to Leave Message" width="484">
+From a real call: the caller says in Marathi "I worked the full day today. Two hours of overtime.", and the agent fills in the record.
 
-There are 18. They all share these settings:
+<img src="images/agent-call.webp" alt="From a real call in Sarvam Voice Agents: the sentence in Marathi, and below it record_attendance with day today, part full, overtime_hours 2" width="484">
+
+There are 18 tools. They all share these settings:
 
 | Setting | Value |
 | --- | --- |

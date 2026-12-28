@@ -1,4 +1,6 @@
+import tomllib
 from datetime import datetime
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, select
@@ -14,6 +16,7 @@ from app.templating import templates
 from app.waiting import to_call_back, waiting
 
 router = APIRouter(dependencies=[Depends(signed_in)])
+BEGINS = tomllib.loads((Path(__file__).parent / "words" / "film.toml").read_text("utf-8"))["begins"]
 
 
 def board(request: Request, session: Session, now: datetime) -> dict:
@@ -64,11 +67,11 @@ def console(request: Request, session: Db, now: Now):
 
 
 @router.get("/watch")
-def watch_the_demo(request: Request):
+def watch_the_demo(request: Request, at: str = ""):
     if not request.app.state.demo:
         raise HTTPException(404, "This is not the demo")
     del request.state.role
-    return templates.TemplateResponse(request, "watch.html")
+    return templates.TemplateResponse(request, "watch.html", {"begins": BEGINS.get(at)})
 
 
 @router.get("/board")

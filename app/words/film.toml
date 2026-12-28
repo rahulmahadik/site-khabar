@@ -1,0 +1,5 @@
+# Where each part of the day begins in the demo video, app/static/watch/film.mp4, in seconds. The README links to these.
+[begins]
+morning = 14.9
+day = 32.7
+evening = 152.8

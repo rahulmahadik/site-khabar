@@ -8,6 +8,7 @@ import pytest
 from playwright.sync_api import expect
 from sqlmodel import Session
 
+from app.console import BEGINS
 from app.front import ON_THE_CARDS
 from app.models import Call
 from app.samples import SAYINGS, to_say
@@ -189,6 +190,30 @@ def test_the_start_page_and_the_readme_lead_to_the_video(demo, language, name, l
     assert link.endswith(("/watch", "/docs/demo-video.mp4")) and f'<a class="ghost" href="/watch">{name}</a>' in demo.get("/").text
     page = unescape(demo.get("/watch").text)
     assert live in page and "एक बार बोल दो।" in page and "autoplay" not in page
+
+
+def seconds_of(film: bytes) -> float:
+    """The head of the file holds its length and the units of a second."""
+    at = film.index(b"mvhd") + 4
+    units, length = (int.from_bytes(film[at + there : at + there + 4]) for there in (12, 16))
+    return length / units
+
+
+def test_each_part_of_the_day_lies_inside_the_video(demo):  # noqa: F811
+    length = seconds_of((STATIC / "watch/film.mp4").read_bytes())
+    assert list(BEGINS) == ["morning", "day", "evening"] and 60 < length < 300
+    assert 0 < BEGINS["morning"] < BEGINS["day"] < BEGINS["evening"] < length - 10
+    for part, second in BEGINS.items():
+        page = demo.get(f"/watch?at={part}").text
+        assert re.search(rf'<video src="[^"#]+film\.mp4[^"#]*#t={second}" autoplay controls', page)
+        readme = Path("README.md").read_text("utf-8")
+        assert f"][{part}]" in readme and re.search(rf"^\[{part}\]: https://\S+/watch\?at={part}$", readme, re.MULTILINE)
+
+
+@pytest.mark.parametrize("at", ["", "?at=", "?at=night", "?at=%22%3E"])
+def test_without_a_known_part_the_video_waits_at_its_beginning(demo, at):  # noqa: F811
+    page = demo.get(f"/watch{at}").text
+    assert "autoplay" not in page and "#t=" not in page
 
 
 def test_the_video_can_be_loaded_in_parts(demo):  # noqa: F811

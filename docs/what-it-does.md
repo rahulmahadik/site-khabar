@@ -73,6 +73,6 @@ On a phone, **Requests** and **Help** are under **More**.
 ## How it was tested
 
 - **With real phone calls**, in Hindi and Marathi. I registered myself as a worker and called from my own phone. It knew me and greeted me in Marathi. It took a full day with 2 hours of overtime, and a loose railing on the third floor. It saved both after my yes, and the danger showed on the Today page with its English translation.
-- **More than 7,000 automated tests** run with every change.
+- **More than 7,100 automated tests** run with every change.
 - **The browser line in 10 Indian languages** against the real Sarvam service, with computer-made speech. [How well it works](how-well-it-works.md) has the counts.
 - **The browser pages** at phone and tablet screen sizes.

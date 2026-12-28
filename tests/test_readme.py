@@ -19,9 +19,9 @@ def part(heading: str) -> str:
 def test_there_are_as_many_tests_as_the_badge_says():
     found = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"], capture_output=True, text=True)
     at_least = int(re.search(r"!\[([\d,]+)\+ tests\]", README)[1].replace(",", ""))
-    # Rounded down, and not left far behind.
-    assert at_least <= int(re.search(r"(\d+) tests collected", found.stdout)[1]) < at_least + 500
-    assert f"/badge/Cases-{at_least:,}%2B-".replace(",", "%2C") in README
+    # Rounded down to the hundred.
+    assert at_least <= int(re.search(r"(\d+) tests collected", found.stdout)[1]) < at_least + 100
+    assert f"/badge/Tests-{at_least:,}%2B-".replace(",", "%2C") in README
     told = [number for guide in Path("docs").glob("*.md") for number in re.findall(r"([\d,]+) automated tests", guide.read_text("utf-8"))]
     assert len(told) >= 2 and {int(number.replace(",", "")) for number in told} == {at_least}
 
@@ -54,9 +54,9 @@ def test_the_readme_says_only_once_that_the_demo_site_is_made_up():
 
 
 def test_the_badges_stand_in_one_line_above_the_name():
-    top, _, rest = README.partition("\n# <img")
+    top, _, rest = README.partition("\n# [<img")
     [line] = [line for line in top.splitlines() if "img.shields.io" in line]
-    assert line.count("![") == 10 and "<br>" not in line and "img.shields.io" not in rest and rest.partition("\n")[0].endswith("Site Khabar")
+    assert line.count("![") == 9 and "<br>" not in line and "img.shields.io" not in rest and rest.partition("\n")[0].endswith("Site Khabar")
 
 
 def test_indian_languages_are_counted_with_a_number():
@@ -67,7 +67,6 @@ def test_indian_languages_are_counted_with_a_number():
 def test_the_badges_name_what_is_used():
     assert f"![Python {PROJECT['requires-python'].removeprefix('>=')}]" in README
     assert any(package.startswith("fastapi") for package in PROJECT["dependencies"])
-    assert "sqlite://" in Path("app/config.py").read_text("utf-8")
     assert "sdk: flutter" in Path("mobile/pubspec.yaml").read_text("utf-8") and Path("mobile/android").is_dir()
     assert Path("LICENSE").read_text("utf-8").startswith("MIT License")
     assert f"![{len(LANGUAGES)} languages]" in README
@@ -76,6 +75,12 @@ def test_the_badges_name_what_is_used():
 def test_each_of_the_sarvam_products_has_its_row():
     products = [line for line in part("Built with Sarvam").splitlines() if line.startswith("| ")][2:]
     assert f"Built with Sarvam AI, {len(products)} products" in README
+
+
+def test_every_picture_leads_somewhere():
+    """GitHub opens a picture without a link as the bare file."""
+    alone = re.sub(r"\[(?:!\[[^\]]*\]\([^)]*\)|(?:<picture>.*?</picture>|<img [^>]*>)[^\]]*)\](?:\([^)]*\)|\[\w+\])", "", README)
+    assert "![" not in alone and "<img" not in alone
 
 
 def test_the_app_can_be_downloaded_and_the_checksum_is_beside_it():

@@ -1,8 +1,8 @@
 <div align="center">
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) ![7,000+ tests](https://img.shields.io/badge/Cases-7%2C000%2B-1c7a45) ![Coverage 97%](https://img.shields.io/badge/Coverage-97%25-1c7a45) [![MIT license](https://img.shields.io/badge/MIT%20license-586679)](LICENSE) [![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Sarvam-11%20products-f5a300)](#built-with-sarvam) ![11 languages](https://img.shields.io/badge/11%20languages-f5a300) ![Python 3.15](https://img.shields.io/badge/Python%203.15-1d2a45) ![FastAPI](https://img.shields.io/badge/FastAPI-1d2a45) ![SQLite](https://img.shields.io/badge/SQLite-1d2a45) ![Flutter](https://img.shields.io/badge/Flutter-1d2a45)
+[![Build](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Build)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) [![7,100+ tests](https://img.shields.io/badge/Tests-7%2C100%2B-1c7a45)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) [![Coverage 97%](https://img.shields.io/badge/Coverage-97%25-1c7a45)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) [![MIT license](https://img.shields.io/badge/MIT%20license-586679)](LICENSE) [![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Sarvam-11%20products-f5a300)](#built-with-sarvam) [![11 languages](https://img.shields.io/badge/11%20languages-f5a300)](docs/sarvam.md#languages) [![Python 3.15](https://img.shields.io/badge/Python%203.15-1d2a45)](pyproject.toml) [![FastAPI](https://img.shields.io/badge/FastAPI-1d2a45)](docs/architecture.md) [![Flutter](https://img.shields.io/badge/Flutter-1d2a45)](mobile/README.md)
 
-# <img src="app/static/logo.svg" height="36" align="absmiddle" alt=""> Site Khabar
+# [<img src="app/static/logo.svg" height="36" align="absmiddle" alt="Site Khabar, the live demo">][demo] Site Khabar
 
 ## एक बार बोल दो।<br>शाम को साइट की पूरी ख़बर।
 
@@ -12,7 +12,7 @@ The voice AI agent for construction sites. Any phone will do, a keypad phone too
 
 **[Try it live][demo]** · **[Watch the demo][video]** · [Android app](#phone-app) · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Guides](#documentation)
 
-<picture><source media="(prefers-reduced-motion: reduce)" srcset="app/static/start/call-still.webp"><img src="app/static/start/call.webp" width="100%" alt="A worker presses the green key of a keypad phone, holds it to the ear and asks in Hindi for an advance of 2,000 rupees. The request appears in the manager’s app. The manager taps Approve, and the worker hears on the next call that it is approved."></picture>
+[<picture><source media="(prefers-reduced-motion: reduce)" srcset="app/static/start/call-still.webp"><img src="app/static/start/call.webp" width="100%" alt="A worker presses the green key of a keypad phone, holds it to the ear and asks in Hindi for an advance of 2,000 rupees. The request appears in the manager’s app. The manager taps Approve, and the worker hears on the next call that it is approved."></picture>][demo]
 
 </div>
 
@@ -32,9 +32,9 @@ Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-ha
 
 ## How a day works
 
-<img src="docs/images/one-day.webp" width="100%" alt="Morning: the supervisor says in one Hindi sentence that Ramesh plasters and Bikash ties steel. Day: Ramesh answers on a keypad phone that half is done and the cement ran out. Evening: the manager reads the news of today. Bikash is done, Ramesh has no cement, Venkat did not answer.">
+[<img src="docs/images/one-day.webp" width="100%" alt="Morning: the supervisor says in one Hindi sentence that Ramesh plasters and Bikash ties steel. Day: Ramesh answers on a keypad phone that half is done and the cement ran out. Evening: the manager reads the news of today. Bikash is done, Ramesh has no cement, Venkat did not answer.">][video]
 
-| <img src="docs/images/morning.svg" width="40" alt=""><br>Morning | <img src="docs/images/day.svg" width="40" alt=""><br>Day | <img src="docs/images/evening.svg" width="40" alt=""><br>Evening |
+| [<img src="docs/images/morning.svg" width="40" alt=""><br>Morning<br>▶ Listen][morning] | [<img src="docs/images/day.svg" width="40" alt=""><br>Day<br>▶ Listen][day] | [<img src="docs/images/evening.svg" width="40" alt=""><br>Evening<br>▶ Listen][evening] |
 | :---: | :---: | :---: |
 | The supervisor says once who does what | The agent asks each worker how far the work is | The news of the site is read aloud |
 
@@ -94,9 +94,9 @@ No sign-up and no microphone needed. [Try it live][demo]
 
 ## Demo
 
-[<img src="docs/images/demo-video.webp" width="100%" alt="Demo video, 2 minutes 59 seconds. Say it once, the site reports back. The day begins with: I will tell you later. In the evening everyone has answered">][video]
+[<img src="docs/images/demo-video.webp" width="100%" alt="Demo video, 3 minutes 20 seconds. Say it once, the site reports back. The day begins with: I will tell you later. In the evening everyone has answered">][video]
 
-**[Watch the demo][video]**, 2 min 59 s. In a hurry? [The same in 15 seconds][short]
+**[Watch the demo][video]**, 3 min 20 s. In a hurry? [The same in 15 seconds][short]
 
 **Workers can talk to it too**
 
@@ -126,7 +126,7 @@ Workers talk and see their requests and pay. The manager sees the day and answer
 
 | A worker talks | The manager answers | The start |
 | --- | --- | --- |
-| <img src="docs/images/app-talk.webp" alt="A worker says what they did, and three tickets show what was noted: full day, overtime and an advance" width="200"> | <img src="docs/images/app-answer.webp" alt="A request for leave with Approve, Refuse and Ask" width="200"> | <img src="docs/images/app-iphone.webp" alt="The first page of the app: I am a worker, I am the manager, and eleven languages" width="200"> |
+| [<img src="docs/images/app-talk.webp" alt="A worker says what they did, and three tickets show what was noted: full day, overtime and an advance" width="200">](docs/mobile.md) | [<img src="docs/images/app-answer.webp" alt="A request for leave with Approve, Refuse and Ask" width="200">](docs/mobile.md) | [<img src="docs/images/app-iphone.webp" alt="The first page of the app: I am a worker, I am the manager, and eleven languages" width="200">](docs/mobile.md) |
 
 **On Android**
 
@@ -156,7 +156,7 @@ Workers talk and see their requests and pay. The manager sees the day and answer
 
 ## How it works
 
-![The caller speaks to a Sarvam Voice Agent on the phone or to Saaras in the browser. Site Khabar checks, counts and saves after a clear yes, and asks Prism, Sarvam 105B and Bulbul. The manager sees it and answers.](docs/images/how-it-works.webp)
+[![The caller speaks to a Sarvam Voice Agent on the phone or to Saaras in the browser. Site Khabar checks, counts and saves after a clear yes, and asks Prism, Sarvam 105B and Bulbul. The manager sees it and answers.](docs/images/how-it-works.webp)](docs/architecture.md)
 
 [One request, step by step](docs/architecture.md#one-request-step-by-step)
 
@@ -213,6 +213,9 @@ My own test in 10 languages, computer voices and typed words, 25 and 26 December
 [MIT](LICENSE). Type: [Anek](https://github.com/EkType/Anek). Icons: [Lucide](https://lucide.dev). Their licenses are in `app/static` and `mobile/fonts`.
 
 [video]: https://sitekhabar.vitbhatti.com/watch
+[morning]: https://sitekhabar.vitbhatti.com/watch?at=morning
+[day]: https://sitekhabar.vitbhatti.com/watch?at=day
+[evening]: https://sitekhabar.vitbhatti.com/watch?at=evening
 [short]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@86f15eaf7c7dd5fb279680948b238bad721402fc/docs/demo-video-short.mp4
 [apk]: https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk
 [demo]: https://sitekhabar.vitbhatti.com
