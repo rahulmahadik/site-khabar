@@ -1,140 +1,158 @@
 WEBVTT
 
-00:00.150 --> 00:01.640
-How much of the work is done?
+00:00.100 --> 00:02.176
+Supervisor: How much of the work is done?
 
-00:01.640 --> 00:03.050
-I’ll tell you later.
+00:02.176 --> 00:03.586
+Ramesh: I’ll tell you later.
 
-00:03.050 --> 00:04.189
-I’ll look into it.
+00:03.586 --> 00:04.836
+Ganesh: I’ll look into it.
 
-00:04.189 --> 00:05.563
-In a little while.
+00:04.836 --> 00:06.226
+Bikash: In a little while.
 
-00:05.763 --> 00:07.268
-Today the agent asks.
+00:06.226 --> 00:07.701
+Narrator: Today the agent asks.
 
-00:07.268 --> 00:10.021
-By evening, everyone has answered.
+00:07.701 --> 00:10.496
+Narrator: By evening, everyone has answered.
 
-00:10.321 --> 00:13.610
-Say it once. The site reports back.
+00:10.796 --> 00:14.196
+Narrator: Say it once. The site reports back.
 
-00:14.660 --> 00:16.633
-Ramesh plasters the third floor,
+00:14.946 --> 00:17.411
+Supervisor: Ramesh plasters the third floor,
 
-00:16.633 --> 00:19.460
-and Bikash ties the steel for the stairs.
+00:17.411 --> 00:20.446
+Supervisor: and Bikash ties the steel for the stairs.
 
-00:19.460 --> 00:22.460
+00:20.446 --> 00:23.446
 One sentence, two tasks. One yes.
 
-00:22.460 --> 00:26.060
+00:23.446 --> 00:27.046
 It hears “Vikas”, and finds Bikash.
 
-00:26.160 --> 00:28.860
+00:27.846 --> 00:29.810
+Site Khabar: Tie the steel for the stairs.
+
+00:29.810 --> 00:32.710
 Everyone hears it in their own language.
 
-00:29.860 --> 00:32.379
-I need an advance of 2,000 rupees.
+00:33.710 --> 00:36.229
+Ganesh: I need an advance of 2,000 rupees.
 
-00:32.379 --> 00:36.539
-Ganesh, an advance of 2,000 rupees. Is everything right?
+00:36.229 --> 00:40.399
+Site Khabar: Ganesh, an advance of 2,000 rupees. Is everything right?
 
-00:36.539 --> 00:37.383
-Yes.
+00:40.399 --> 00:41.243
+Ganesh: Yes.
 
-00:37.383 --> 00:39.983
+00:41.243 --> 00:43.843
 The request reaches the manager.
 
-00:40.983 --> 00:43.623
-The railing on the fourth floor is shaking.
+00:44.843 --> 00:47.793
+Murugan: The railing on the fourth floor is shaking.
 
-00:43.623 --> 00:46.341
-Shall I send the alert to the manager now?
+00:47.793 --> 00:50.511
+Site Khabar: Shall I send the alert to the manager now?
 
-00:46.341 --> 00:47.100
-Yes.
+00:50.511 --> 00:51.270
+Murugan: Yes.
 
-00:47.100 --> 00:49.900
+00:51.870 --> 00:55.335
+Narrator: The phone line is a Sarvam Voice Agent.
+
+00:55.335 --> 01:00.022
+Narrator: It hears, asks, and calls our app for every step.
+
+01:00.022 --> 01:02.622
 The manager gets the alert at once.
 
-00:49.900 --> 00:52.100
+01:02.622 --> 01:05.832
+Manager: Stop work there. Repair the railing now.
+
+01:05.832 --> 01:08.032
 Repaired before lunch.
 
-00:53.100 --> 00:56.510
-The cement ran out. I need forty bags today.
+01:09.032 --> 01:12.462
+Ramesh: The cement ran out. I need forty bags today.
 
-00:56.510 --> 00:59.810
-One tap: the agent asks the suppliers.
+01:12.962 --> 01:16.212
+Manager: Ask the suppliers for forty bags.
 
-01:00.710 --> 01:07.070
-We need 40 bags of cement. Do you have it?
+01:18.012 --> 01:22.762
+Site Khabar: We need: cement, 40 bags, 28 December.
 
-01:07.070 --> 01:10.670
-380 rupees a bag, the day after tomorrow.
+01:22.762 --> 01:24.395
+Site Khabar: Do you have it?
 
-01:10.670 --> 01:14.540
-390 rupees a bag, here before this evening.
+01:24.395 --> 01:27.996
+Supplier 1: 380 rupees a bag, the day after tomorrow.
 
-01:14.540 --> 01:18.440
-No cement, no work. The fastest wins.
+01:27.996 --> 01:31.886
+Supplier 2: 390 rupees a bag, here before this evening.
 
-01:18.440 --> 01:22.040
-40 bags arrive. The delivery note matches the order.
+01:32.386 --> 01:35.976
+Manager: No cement, no work. We take the fastest.
 
-01:22.240 --> 01:26.828
-I want a 2 BHK, my budget is 65 lakh.
+01:37.176 --> 01:39.795
+Driver: Forty bags of cement. Where do I unload?
 
-01:26.828 --> 01:30.128
+01:39.795 --> 01:42.395
+The delivery note matches the order.
+
+01:42.595 --> 01:47.183
+Buyer: I want a 2 BHK, my budget is 65 lakh.
+
+01:47.183 --> 01:50.483
 A buyer calls. The enquiry is noted.
 
-01:30.228 --> 01:35.672
-Plaster the third floor: how much of it is done?
+01:50.583 --> 01:56.026
+Site Khabar: Your work today: plaster the third floor. How much of it is done?
 
-01:35.672 --> 01:38.342
-Only half is done, the cement came late.
+01:56.026 --> 01:58.697
+Ramesh: Only half is done, the cement came late.
 
-01:38.342 --> 01:40.205
-Yes, the work is done.
+01:58.697 --> 02:00.560
+Bikash: Yes, the work is done.
 
-01:40.205 --> 01:42.265
-Six masons and four helpers came.
+02:00.560 --> 02:02.989
+Supervisor: Six masons and four helpers came.
 
-01:42.265 --> 01:44.665
+02:02.989 --> 02:05.389
 The daily report is written.
 
-01:44.665 --> 01:49.025
-I worked the full day, and two hours of overtime.
+02:05.389 --> 02:09.849
+Bikash: I worked the full day, and two hours of overtime.
 
-01:49.125 --> 01:52.325
+02:09.849 --> 02:13.049
 Every worker sees their own pay.
 
-01:53.525 --> 01:57.275
-In the evening: the news of Neem Tower.
+02:14.249 --> 02:17.999
+Site Khabar: The news of Neem Tower, Monday, 28 December.
 
-01:57.275 --> 02:02.705
-Fixed: the railing on the fourth floor.
+02:17.999 --> 02:23.859
+Site Khabar: Fixed: the railing on the fourth floor.
 
-02:02.705 --> 02:06.005
+02:23.859 --> 02:27.159
 Tap a line: the worker’s own words.
 
-02:06.005 --> 02:09.118
-Ganesh Pawar asks for an advance.
+02:27.159 --> 02:30.272
+Site Khabar: Ganesh Pawar asks for an advance.
 
-02:09.118 --> 02:12.258
-Bikash Mondal says it is done.
+02:30.272 --> 02:36.297
+Site Khabar: Ramesh Yadav: half done, the cement came late.
 
-02:12.258 --> 02:18.283
-Ramesh Yadav: half done, the cement came late.
+02:36.697 --> 02:38.847
+Manager: Fine, the advance is approved.
 
-02:18.283 --> 02:21.283
+02:38.847 --> 02:42.147
 Approved. Ganesh hears it on the next call.
 
-02:30.033 --> 02:33.515
-Not later. Today.
+02:46.097 --> 02:49.777
+Narrator: Not later. Today.
 
-02:33.915 --> 02:37.203
-Say it once. The site reports back.
+02:54.577 --> 02:57.977
+Narrator: Say it once. The site reports back.
 
