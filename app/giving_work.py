@@ -22,8 +22,8 @@ from app.topics import Shape
 
 # As much as one task of the plan can hold.
 MAX_WORK = 200
-# One sound that people write in two ways, such as Suneeta and Sunita.
-SPELLINGS = (("ee", "i"), ("oo", "u"), ("aa", "a"), ("w", "v"))
+# One sound that people write in two ways, such as Suneeta and Sunita, or one name that two languages say in two ways, such as Vikas and Bikash.
+SPELLINGS = (("ee", "i"), ("oo", "u"), ("aa", "a"), ("w", "v"), ("b", "v"), ("sh", "s"))
 
 
 class GivenTask(Shape):

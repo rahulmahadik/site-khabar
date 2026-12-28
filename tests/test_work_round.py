@@ -406,6 +406,16 @@ def test_a_surname_that_nobody_said_does_not_choose_the_worker(work, name):
     assert "Ramesh Rao: पुट्टी लगाना" in page
 
 
+def test_a_name_is_found_as_another_language_says_it(work):
+    """The speech model writes the Hindi form of a Bengali name."""
+    said, given = "विकास पुट्टी लगाएगा", ("विकास", "Vikas", "", "पुट्टी लगाना", "Putty")
+    assert "Bikash Mondal: पुट्टी लगाना" in work.gives(said, given)
+    # With both of them here it could be either.
+    work.adds("Vikas Rao", 2032, "+15550102032", text=None)
+    page = work.gives(said, given)
+    assert kept(page)["pending"] == "" and round_words.line("hi-IN", "give_which", name="विकास") in page
+
+
 def test_the_number_of_a_room_is_no_worker(work):
     page = work.gives("कमरा 1002 में पुट्टी लगानी है", ("", "", "1002", "कमरा 1002 में पुट्टी", "Putty, room 1002"))
     assert round_words.line("hi-IN", "give_nobody") in page and kept(page)["pending"] == ""
