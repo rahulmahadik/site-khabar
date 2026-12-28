@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 from sqlmodel import Session, select
 
 from app import call_back, giving_work, rules, task_call
-from app.answers import REASONS
+from app.answers import REASONS, who_i_am
 from app.attendance import on_leave
 from app.audit import Who
 from app.auth import not_for_guests, signed_in, staff_only
@@ -34,7 +34,6 @@ from app.same_line import in_other_words
 from app.samples import SAYINGS
 from app.sarvam import Heard, Sarvam, SarvamUnavailable, hear_parts
 from app.site_words import plain_no, plain_yes
-from app.spoken_numbers import one_by_one
 from app.task_call import DONE, HALF, NOT_STARTED, STUCK, TO_CHECK, material_word
 from app.templating import templates
 from app.topics import in_order
@@ -51,7 +50,7 @@ STATES = {
 COUNTED = (DONE, HALF, STUCK, NOT_STARTED, NO_ANSWER)
 # The answers that the demo offers, with their labels.
 ANSWERS = [("Done", DONE), ("Half done, cement ran out", HALF), ("Stuck", STUCK), ("A danger", "danger"), ("Do not call me", "no_calls")]
-LABEL_IS_ENOUGH = ("My employee ID", "Yes", "No", "Thanks")
+LABEL_IS_ENOUGH = ("My employee ID", "Yes, it is me", "Yes", "No", "Thanks")
 NOT_SET_UP = "Calls for the work round are switched off."
 
 
@@ -330,8 +329,8 @@ def about_the_work(call: TaskCall, *kinds: str) -> list[tuple[str, str]]:
 
 
 def ready_answers(call: TaskCall, worker: Worker) -> list[tuple[str, str]]:
-    if call.step == "who":
-        return [("My employee ID", one_by_one(worker.number or "")), (SAYINGS["other_person"]["label"], SAYINGS["other_person"]["words"][call.language])]
+    if call.step in ("name", "who"):
+        return who_i_am(call, worker)
     if call.danger or call.step == "material":
         return [(SAYINGS[key]["label"], SAYINGS[key]["words"][call.language]) for key in ("yes", "no")]
     if call.step == "why":

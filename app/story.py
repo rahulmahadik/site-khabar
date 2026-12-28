@@ -127,7 +127,7 @@ def save(session: Db, sarvam: Voice, who: Who, now: Now, pending: Annotated[str,
 @router.get("/{line_id:int}")
 def day(request: Request, session: Db, sarvam: Voice, line_id: int, call: Played):
     page = the_call(request, session, sarvam, line_id, call) | {"back": f"{ADDRESS}/{line_id}/list", "again": False}
-    if call.step == "who":
+    if call.step in ("name", "who"):
         # The other ready answer is of somebody else who picks up, and ends the call.
         page["ready"] = page["ready"][:1]
     elif call.step == "asked" and not call.danger:

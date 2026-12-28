@@ -17,7 +17,7 @@ from app.pins import set_pin
 from app.same_line import in_other_words
 from app.samples import SAYINGS
 from tests.conftest import PIN
-from tests.test_work_round import ASHA, YES, demo, last, on_day, playing, plays, requests_of, work  # noqa: F401
+from tests.test_work_round import ASHA, YES, demo, last, on_day, playing, plays, requests_of, share_a_phone, work  # noqa: F401
 
 OWNERS = "कल करूँगा, पाइप अभी तक नहीं आया"
 
@@ -466,7 +466,7 @@ def test_every_sentence_of_the_call_has_its_meaning(tmp_path, monkeypatch, langu
         return round_words.ready(language, kind, goods)["says"]
 
     talks = [
-        ["1 0 0 3", no, tells("stuck"), yes], ["1 0 0 3", thanks], ["1 0 0 3", tells("done"), tells("done")], ["1 0 0 3", tells("danger"), yes], ["1 0 0 3", tells("danger"), no],
+        [SAYINGS["it_is_me"]["words"][language], no, tells("stuck"), yes], ["1 0 0 3", thanks], ["1 0 0 3", tells("done"), tells("done")], ["1 0 0 3", tells("danger"), yes], ["1 0 0 3", tells("danger"), no],
         ["1 0 0 3", tells("no_calls")], ["1 0 0 3", tells("stuck", "Material"), no], [SAYINGS["other_person"]["words"][language]], ["1 0 0 3", tells("half"), yes],
         ["1 0 0 3", tells("stuck", "Cement"), yes],
     ]
@@ -480,7 +480,7 @@ def test_every_sentence_of_the_call_has_its_meaning(tmp_path, monkeypatch, langu
             for page in pages:
                 bubbles, buttons = sentences(page)
                 assert bubbles and [text for has, text in bubbles if not has and not re.fullmatch(r"[\s\d]+", text)] == []
-                assert [label for label, meaning in buttons if not meaning and label not in ("My employee ID", "Yes", "No", "Thanks", "मेरी कर्मचारी आईडी", "हाँ", "नहीं", "धन्यवाद")] == []
+                assert [label for label, meaning in buttons if not meaning and label not in ("My employee ID", "Yes", "No", "Thanks", "मेरी कर्मचारी आईडी", "Yes, it is me", "हाँ, मैं ही हूँ", "हाँ", "नहीं", "धन्यवाद")] == []
 
 
 @pytest.mark.parametrize("reader", ["en", "hi"])
@@ -491,7 +491,7 @@ def test_the_question_for_the_pin_has_its_meaning(demo, reader):  # noqa: F811
         worker = session.exec(select(Worker).where(Worker.name == "Imran Ali")).one()
         set_pin(worker, PIN)
         session.get(Site, worker.site_id).worker_pins = True
-        session.commit()
+        share_a_phone(session, worker)
     demo.post(f"{path}/call")
     plays(demo, path, act="pick_up")
     asked = plays(demo, path, "1 0 0 3")

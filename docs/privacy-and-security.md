@@ -28,7 +28,7 @@ Workers trust the agent with their pay, their leave and what goes wrong on site.
 - What the manager asks under **Ask Site Khabar**, when it is switched on, and what the agent looks up to answer: counts of the day, open requests, open dangers in English, stock, supplier offers, counts of flat enquiries with the times of visits, and parts of these public guides. No names of buyers, no phone numbers, employee IDs, wages or sums of advances. Names on the worker list, names of buyers and long numbers are taken out of the question and of what people said. A name spelled in another way can stay in. A spoken question goes to Sarvam as a recording first, to be turned into text, so a name said aloud is heard there.
 - After each answer the app deletes that talk at Sarvam. If the deletion fails twice, the talk stays in your Sarvam account until you delete it there. The app itself keeps neither the question nor the answer.
 - The same facts go to your own Cowork chat, when `COWORK_KEY` is set. What is kept there is up to your Cowork workspace.
-- For a call back, when it is switched on: the worker's phone number, name and the name of the site, then the manager's answer once the worker has said their ID. The agent also hears the ID and the PIN. For a call of the [work round](work-round.md): the same, with the task instead of the answer.
+- For a call back, when it is switched on: the worker's phone number, name and the name of the site, then the manager's answer once it is clear that the worker is on the line. The agent also hears the ID and the PIN, if it asks for them. For a call of the [work round](work-round.md): the same, with the task instead of the answer.
 - The manager's reason or question, to be translated for the worker.
 - For emergency calls, when they are switched on: the phone numbers of approved workers who agreed to be called, the message, and what they answer.
 
@@ -65,7 +65,9 @@ A guest sees no wages, payments or advances. Call words, changes and the morning
 - If fetching missed calls is switched on, the app asks Sarvam for the calls from the times it was off, with their numbers and words. It is off by default. A PIN is taken out of these too, if the worker's ID was also said.
 - What a blocked caller says is not kept, and neither is the transcript. Only the time and the number of the call are kept, and a danger with its words.
 - Anything else that is said from another phone waits for a check and does not count until it is approved.
-- Wages, plans and answers are told only on the worker's own phone. When the agent calls a worker back, whoever picks up has to say the employee ID, and the PIN if the site uses PINs, before they hear a word about the request. If several workers share a phone, any of them can say another's ID and hear it.
+- Wages, plans and answers are told only on the worker's own phone. When the agent calls a worker, it depends on what the call is about.
+  - **Their work, material or tools**, on a number that belongs to this worker only: the agent asks if it speaks with them, and a clear yes is enough. So somebody else who has this phone in the hand and says yes would hear the task, or the answer about the material.
+  - **An advance, leave, pay or a complaint**, or a number that two workers share: whoever picks up has to say the employee ID, and the PIN if the site uses PINs, before they hear a word about it. If several workers share a phone, any of them can say another's ID and hear it.
 
 ## How the app protects itself
 

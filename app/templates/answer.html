@@ -20,7 +20,7 @@
       <span class="flex flex-wrap gap-2"><span class="tag {{ tone[kind[1]] }}">{{ kind[0] }}</span>{% if answer.status or not can_call %}<span class="tag {{ tone[status[1]] }}">{{ status[0] }}</span>{% endif %}</span>
     </div>
     {% if answer.words %}<p class="mt-2 break-words">{{ answer.words }}</p>{% endif %}
-    <p class="mt-4 text-sm text-muted">What the worker will hear, after telling their employee ID{% if worker.pin_hash and request.state.site.worker_pins %} and PIN{% endif %}</p>
+    <p class="mt-4 text-sm text-muted">{% if not needs_id %}What the worker will hear, after saying that it is them{% else %}What the worker will hear, after telling their employee ID{% if worker.pin_hash and request.state.site.worker_pins %} and PIN{% endif %}{% endif %}</p>
     <p class="mt-1 break-words" lang="{{ answer.language | html_lang }}">{{ line }}</p>
     {% if not_translated %}<p class="notice-warn mt-3">Your words could not be translated, so they are said as you wrote them.</p>{% endif %}
     {% if words %}<div class="mt-4 border-t border-line pt-4"><p class="text-sm text-muted">What the worker answered</p><div class="mt-1">{{ ui.words(words, "font-semibold") }}</div></div>{% endif %}

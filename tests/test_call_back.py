@@ -275,6 +275,16 @@ def test_somebody_else_hears_only_that_the_worker_should_call(desk, language):
     assert "2000" in desk.rings_the_line("own") and "2000" not in desk.rings_the_line("own again")
 
 
+@pytest.mark.parametrize(("topic", "is_enough"), [("material", True), ("tools", True), ("advance", False), ("leave", False), ("wish", False)])
+def test_a_yes_is_enough_only_for_material_and_tools(desk, topic, is_enough):
+    fields = {"leave": {"leave_from": date(2026, 12, 28), "leave_to": date(2026, 12, 29)}, "advance": {"amount_paise": 200_000}}
+    desk.asks(topic=topic, **fields.get(topic, {"item": "Pipe"})).decides("approved", WORDS)
+    assert ("after telling their employee ID" in desk.page) != is_enough
+    desk.presses()
+    assert desk.phones.calls[-1]["message"] == say("hi-IN", "back_name" if is_enough else "back_hello", site=SITE, name="Asha")
+    assert (WORDS in desk.says("हाँ, मैं ही हूँ")[1]) == is_enough
+
+
 @pytest.mark.parametrize("language", LANGUAGES)
 def test_a_wrong_id_tells_nothing(desk, language):
     desk.asks(language).decides("approved", WORDS)

@@ -15,12 +15,13 @@ from app import alerting, own_records, pins, records, round_words, rules
 from app.callers import is_approved
 from app.config import SITE_TIMEZONE
 from app.danger_talk import DANGER_QUESTIONS, is_danger, keep_heard, sounds_hurt
+from app.identity import with_phone
 from app.languages import NAMES, language_of, names_a_danger, say
 from app.models import Alert, Answer, Call, Emergency, EmergencyCall, Report, Review, Site, TaskCall, Turn, Worker
 from app.outbound import CallsNotSent, Outbound, TooManyCalls
 from app.passwords import is_password
 from app.sarvam import Sarvam, SarvamUnavailable
-from app.site_words import only_a_filler
+from app.site_words import is_me, only_a_filler, starts_with_no
 from app.spoken_numbers import digit_runs
 from app.topics import NEED_ANSWER
 
@@ -29,6 +30,9 @@ APPROVED, REFUSED, QUESTION = "approved", "refused", "question"
 CHECKED = ("attendance", "times", "transport", "cancel")
 STANDS_AS = {APPROVED: ("approved",), REFUSED: ("refused",), QUESTION: ("open",)}
 TOOLS_STAND_AS = {APPROVED: ("in_progress",), REFUSED: ("closed",), QUESTION: ("open", "in_progress")}
+
+# About these a clear yes is enough, as about the work. Money, leave and a wish are told only after the ID.
+FOR_A_YES = ("material", "tools")
 
 FIRST_HOUR, LAST_HOUR = 7, 21
 MOST_TRIES = 2
@@ -39,6 +43,8 @@ WAITS_AT_MOST = timedelta(days=1)
 # After this a talk without a result does not keep the phone line any more.
 LONGEST_TALK = timedelta(minutes=10)
 RINGING = ("sending", "calling")
+# Until it is clear who is on the line.
+PROVING = ("name", "who", "pin")
 NOBODY_RANG = ("", "not_sent", "over_limit", "too_old", "no_consent", "no_calls", "sample", "not_on_test_list")
 # Everything that rings a worker by itself shares one line and one limit for the day.
 CALLS = (Answer, TaskCall)
@@ -57,6 +63,8 @@ STATUS = {
 RESULTS = {"busy": "busy", "no_answer": "no_answer"}
 MOST_WORDS, LONGEST_ANSWER = 200, 1000
 SURE, LIKELY = 0.8, 0.5
+# "This is his wife" comes close to a name.
+A_NAME = 0.95
 BY_CALL_BACK = "call back"
 BY_AGENT = "Voice agent"
 
@@ -65,6 +73,16 @@ OTHER_PERSON = {
     "instructions": "A building site called a worker and asked for them by name. Does the person who picked up say that they are "
     "somebody else, that it is the wrong number, or that the worker is not there? It is false if they only give a number or a "
     "name, say yes, greet, or ask who is calling.",
+}
+IS_THEM = {
+    "type": "noul",
+    "instructions": "A building site called a worker and asked: am I speaking with this worker? Does the person who picked up clearly say "
+    "that they are this worker themselves? True for a yes, for it is me, for speaking, and if they give this name as their own. It is "
+    "false if they only greet, ask who is calling or what it is about, give another name, or speak of the worker as somebody else.",
+}
+WHO_SAYS = {
+    "is_them": IS_THEM, "other_person": OTHER_PERSON,
+    "other_name": {"type": "noul", "instructions": "A building site called a worker by name. Does the person who picked up give another name as their own?"},
 }
 AGAIN = {
     "type": "noul",
@@ -359,16 +377,24 @@ def ring_up(session: Session, call: Answer | TaskCall, name: int | str, outbound
 
 
 def start(session: Session, answer: Answer | TaskCall, now: datetime) -> None:
-    answer.status, answer.step, answer.misses, answer.not_before = "sending", "who", 0, None
+    answer.status, answer.step, answer.misses, answer.not_before = "sending", "name" if enough_with_a_yes(session, answer) else "who", 0, None
     answer.sent_at, answer.proof = now, secrets.token_urlsafe(24)
     answer.tries = [*answer.tries, {"at": now.isoformat(), "result": ""}]
     session.add(answer)
 
 
+def enough_with_a_yes(session: Session, call: Answer | TaskCall) -> bool:
+    """On a phone that belongs to this one worker the work is told after a clear yes. Otherwise the ID is asked for."""
+    if isinstance(call, Answer) and not (call.report_id and about(session, call).topic in FOR_A_YES):
+        return False
+    worker = session.get(Worker, call.worker_id)
+    return [one.id for one in with_phone(session, worker.phone) if one.left_on is None] == [worker.id]
+
+
 def greeting(session: Session, answer: Answer | TaskCall) -> str:
     """Who is calling and for whom. Nothing yet about what it is."""
     worker = session.get(Worker, answer.worker_id)
-    return say(answer.language, "back_hello", site=session.get(Site, worker.site_id).name, name=worker.name)
+    return say(answer.language, "back_name" if answer.step == "name" else "back_hello", site=session.get(Site, worker.site_id).name, name=worker.name)
 
 
 def end_try(call: Answer | TaskCall, result: str | None) -> str:
@@ -424,7 +450,7 @@ def hear(session: Session, sarvam: Sarvam, answer: Answer, said: str, now: datet
         if answer.step == "told":
             keep(session, answer, said)
         return "done", say(answer.language, "danger_to_check")
-    if answer.step in ("who", "pin"):
+    if answer.step in PROVING:
         if reply := hear_first(session, sarvam, answer, worker, said):
             return "done", reply
         return check_person(session, sarvam, answer, worker, said, now) or tell(session, answer, now)
@@ -439,7 +465,7 @@ def hear_first(session: Session, sarvam: Sarvam, call: Answer | TaskCall, worker
     """Whoever picked up can tell of a danger or want no more calls. Nothing if it is neither, and then the person is checked."""
     if round_words.is_no_calls(said):
         return end_all_calls(session, call, worker)
-    if len(said.split()) < 2 or only_digits(said):
+    if len(said.split()) < 2 or only_digits(said) or is_me(said):
         return end_all_calls(session, call, worker) if says_no_calls(said) else ""
     try:
         heard = sarvam.decide({"worker_said": said}, {**DANGER_QUESTIONS, "no_calls": NO_MORE_CALLS})
@@ -523,14 +549,52 @@ def check_person(
     session: Session, sarvam: Sarvam, call: Answer | TaskCall, worker: Worker, said: str, now: datetime
 ) -> tuple[str, str] | None:
     """What to say until it is clear who is on the line, and nothing once it is the worker."""
+    if call.step == "name":
+        return hear_name(session, sarvam, call, worker, said)
     return hear_pin(session, call, worker, said, now) if call.step == "pin" else hear_who(session, sarvam, call, worker, said, now)
+
+
+def hear_name(session: Session, sarvam: Sarvam, call: Answer | TaskCall, worker: Worker, said: str) -> tuple[str, str] | None:
+    """Their own phone and a clear yes. What is neither a yes nor a no is asked once more."""
+    if is_me(said):
+        return None
+    says = dict.fromkeys(WHO_SAYS, 0.0) if not said or only_digits(said) or only_a_filler(said) else who_says(sarvam, worker, said)
+    gives_the_id = bool(worker.number) and str(worker.number) in digit_runs(said)
+    is_them, is_other, says_no = says["is_them"] >= SURE or gives_the_id, says["other_person"] >= LIKELY, starts_with_no(said)
+    if is_them and not is_other and not says_no:
+        return None
+    if is_other and (is_them or says["other_name"] >= A_NAME) and not says_no:
+        # It can be another worker, or a name that was heard wrong.
+        call.step, call.misses = "who", 0
+        session.add(call)
+        session.commit()
+        return "ask", say(call.language, "back_who", name=worker.name)
+    if is_other or (says_no and says["is_them"] < SURE):
+        finish(session, call, "other_person")
+        return "done", until_later(session, call, worker)
+    return ask_again(session, call, worker, "back_name_again")
+
+
+def who_says(sarvam: Sarvam, worker: Worker, said: str) -> dict[str, float]:
+    try:
+        return sarvam.decide({"worker": worker.name, "worker_said": said}, WHO_SAYS)
+    except SarvamUnavailable:
+        return dict.fromkeys(WHO_SAYS, 0.0)
+
+
+def until_later(session: Session, call: Answer | TaskCall, worker: Worker) -> str:
+    """Nothing about what it was. It promises another call only for a task, before the night and to somebody who is not away."""
+    from app.attendance import on_leave
+
+    again = isinstance(call, TaskCall) and len(call.tries) < MOST_TRIES and not is_night(call.sent_at + CALL_AGAIN_AFTER) and worker.id not in on_leave(session, call.day)
+    return say(call.language, "back_later" if again else "back_other", name=worker.name)
 
 
 def hear_who(session: Session, sarvam: Sarvam, answer: Answer | TaskCall, worker: Worker, said: str, now: datetime) -> tuple[str, str] | None:
     """The name was said by the agent. The employee ID has to come from them."""
     if said and not only_digits(said) and is_someone_else(sarvam, said):
         finish(session, answer, "other_person")
-        return "done", say(answer.language, "back_other", name=worker.name)
+        return "done", until_later(session, answer, worker)
     if worker.number and str(worker.number) in digit_runs(said):
         if not pins.in_use(session, worker):
             return None
@@ -564,7 +628,7 @@ def ask_again(session: Session, answer: Answer | TaskCall, worker: Worker, line:
 
 def not_proven(session: Session, answer: Answer | TaskCall, worker: Worker) -> tuple[str, str]:
     finish(session, answer, "not_proven")
-    return "done", say(answer.language, "back_other", name=worker.name)
+    return "done", until_later(session, answer, worker)
 
 
 def tell(session: Session, answer: Answer, now: datetime) -> tuple[str, str]:

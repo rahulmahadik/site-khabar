@@ -18,7 +18,7 @@ SAYINGS = {saying["key"]: saying | {"words": saying["words"] | {"en-IN": saying[
 REPORT, ANNOUNCEMENT, CHALLAN = WORDS["report"], WORDS["announcement"], WORDS["challan"]
 # Work that a supervisor gives out in one sentence.
 WORK = WORDS["work"]
-REPLIES = ("yes", "no", "done", "identity", "safe", "need_help", "friend_hurt", "other_person", "thanks", "all_of_it")
+REPLIES = ("yes", "no", "done", "identity", "safe", "need_help", "friend_hurt", "it_is_me", "other_person", "thanks", "all_of_it")
 SUMS = ("sum_500", "sum_1000", "sum_2000")
 NEWS = [key for key, saying in SAYINGS.items() if key not in (*REPLIES, *SUMS) and "label" in saying]
 

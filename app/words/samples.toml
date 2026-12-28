@@ -400,6 +400,24 @@ gu-IN = "હા, પણ મારા મિત્રને વાગ્યું
 ml-IN = "അതെ, പക്ഷേ എന്റെ കൂട്ടുകാരന് പരിക്കുണ്ട്, രണ്ടാം നില"
 
 [[say]]
+key = "it_is_me"
+label = "Yes, it is me"
+finds = { is_them = 1.0 }
+english = "Yes, it is me"
+record = {}
+[say.words]
+hi-IN = "हाँ, मैं ही हूँ"
+bn-IN = "হ্যাঁ, আমিই বলছি"
+od-IN = "ହଁ, ମୁଁ ହିଁ କହୁଛି"
+mr-IN = "हो, मीच आहे"
+ta-IN = "ஆம், நான்தான் பேசுகிறேன்"
+te-IN = "అవును, నేనే మాట్లాడుతున్నాను"
+kn-IN = "ಹೌದು, ನಾನೇ ಮಾತನಾಡುತ್ತಿದ್ದೇನೆ"
+pa-IN = "ਹਾਂ, ਮੈਂ ਹੀ ਹਾਂ"
+gu-IN = "હા, હું જ બોલું છું"
+ml-IN = "അതെ, ഞാൻ തന്നെയാണ്"
+
+[[say]]
 key = "other_person"
 label = "Someone else picked up"
 finds = { other_person = 1.0 }

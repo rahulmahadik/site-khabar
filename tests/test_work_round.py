@@ -20,6 +20,8 @@ from app.old_records import remove_old
 from app.outbound import CallsNotSent, Outbound, TooManyCalls
 from app.pins import set_pin
 from app.samples import SAYINGS
+from app.sarvam import SarvamUnavailable
+from app.site_words import is_me
 from app.watch import look
 from tests.conftest import BEARER, FRIDAY, PASSWORD, PIN, SUPERVISOR, sign_in_as
 from tests.test_hindi import left_in_english, words_of_people
@@ -32,6 +34,12 @@ YES, NO = SAYINGS["yes"]["words"]["hi-IN"], SAYINGS["no"]["words"]["hi-IN"]
 
 def on_day(hour, minute=0, day=25):
     return datetime(2026, 12, day, hour, minute, tzinfo=SITE_TIMEZONE)
+
+
+def share_a_phone(session, worker):
+    """Somebody else of the site has the same number."""
+    session.add(Worker(name="Farid", number=2999, language=worker.language, phone=worker.phone, verified=True, site_id=worker.site_id))
+    session.commit()
 
 
 class Round:
@@ -499,9 +507,98 @@ def test_the_same_result_twice_changes_nothing(work, db):
 def test_somebody_else_picks_up(work):
     work.presses()
     status, line = work.says("वो यहाँ नहीं हैं", other_person=0.9)
-    assert status == "done" and SPOKEN not in line
+    assert (status, line) == ("done", say("hi-IN", "back_later", name="Asha"))
     work.ends()
     assert work.call().tries[0]["result"] == "other_person"
+    work.wait_until(on_day(16))
+    assert len(work.rung) == 2
+    # There is no third call, so none is promised.
+    assert work.says("नहीं") == ("done", say("hi-IN", "back_other", name="Asha"))
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_clear_yes_on_their_own_phone_is_enough(work, language):
+    asha = work.adds("Asha Rao", 2002, "+15550100007", language)
+    for words in (SAYINGS["it_is_me"]["words"][language], SAYINGS["yes"]["words"][language], "2002"):
+        for call in work.db.exec(select(TaskCall)).all():
+            work.db.delete(call)
+        work.db.commit()
+        work.presses(asha)
+        assert work.phones.calls[-1]["message"] == say(language, "back_name", site="Neem Tower", name="Asha Rao")
+        assert SPOKEN not in work.phones.calls[-1]["message"]
+        status, line = work.says(words, asha)
+        assert status == "ask" and SPOKEN in line, words
+        work.says("", asha)
+        work.ends("connected", asha)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_a_no_hears_no_word_about_the_work(work, language):
+    asha = work.adds("Asha Rao", 2002, "+15550100007", language)
+    work.presses(asha)
+    later = ("done", say(language, "back_later", name="Asha Rao"))
+    assert work.says(SAYINGS["other_person"]["words"][language], asha, other_person=0.95) == later
+    assert SPOKEN not in work.says(SAYINGS["it_is_me"]["words"][language], asha)[1] and not work.call(asha).told
+
+
+def test_what_is_no_clear_yes_is_asked_once_more(work):
+    work.presses()
+    assert work.says("हेलो, कौन बोल रहा है?") == ("ask", say("hi-IN", "back_name_again", name="Asha"))
+    assert work.says("हाँ?") == ("done", say("hi-IN", "back_later", name="Asha"))
+    assert work.call().status == "not_proven"
+
+
+def test_who_says_it_in_other_words_hears_the_task(work):
+    work.presses()
+    assert SPOKEN in work.says("जी बोलिए, आशा ही बोल रही है", is_them=0.93)[1]
+
+
+def test_a_no_with_the_digits_of_the_id_is_still_a_no(work):
+    work.presses()
+    assert work.says("नहीं, 2001 पर कॉल करो") == ("done", say("hi-IN", "back_later", name="Asha"))
+
+
+def test_the_brother_who_says_yes_hears_only_that_it_will_call_again(work):
+    work.presses()
+    assert work.says("हाँ, मैं उनका भाई हूँ", other_person=0.9) == ("done", say("hi-IN", "back_later", name="Asha"))
+
+
+def test_no_second_call_is_promised_late_in_the_evening(work):
+    work.at(on_day(20, 55))
+    work.presses()
+    assert work.says("नहीं") == ("done", say("hi-IN", "back_other", name="Asha"))
+
+
+@pytest.mark.parametrize(("said", "is_clear"), [
+    ("हाँ बोलिए", True), ("हाँ जी बोलो", True), ("हो बोला", True), ("ஆமா சொல்லுங்க", True), ("అవును చెప్పండి", True), ("yes yes, tell me", True), ("हाँ, सही है", True), ("speaking", True), ("मैं ही हूँ", True),
+    ("बोलिए", False), ("हाँ?", False), ("हाँ, कौन", False), ("नहीं", False), ("हाँ, मैं उनका भाई", False), ("yes, one minute", False), ("", False),
+    ("ठीक है", False), ("ठीक है बोलिए", False), ("जी", False), ("जी नहीं", False), ("ok", False), ("भेज दो", False), ("சரி", False), ("ਠੀਕ ਹੈ", False), ("हाँ नहीं", False),
+])
+def test_what_is_a_clear_yes(said, is_clear):
+    assert is_me(said) == is_clear
+
+
+def test_a_yes_with_another_name_needs_the_id(work):
+    work.presses()
+    who = say("hi-IN", "back_who", name="Asha")
+    assert work.says("हाँ, मैं सुरेश बोल रहा हूँ", is_them=0.4, other_person=0.8, other_name=0.97) == ("ask", who)
+    assert work.says("हाँ") == ("ask", who)
+    assert SPOKEN in work.says("2001")[1]
+
+
+def test_two_workers_with_one_phone_need_the_id(work, db):
+    share_a_phone(db, db.get(Worker, work.asha))
+    work.presses()
+    assert work.phones.calls[-1]["message"] == say("hi-IN", "back_hello", site="Neem Tower", name="Asha")
+    assert work.says("हाँ") == ("ask", say("hi-IN", "back_who", name="Asha"))
+    assert SPOKEN in work.proves()[1]
+
+
+def test_without_the_model_only_a_plain_yes_counts(work, monkeypatch):
+    work.presses()
+    monkeypatch.setattr(work.sarvam, "decide", refuses(SarvamUnavailable("away")))
+    assert work.says("हाँ, मैं उनका भाई हूँ")[0] == "ask"
+    assert SPOKEN in work.says("हाँ जी")[1]
 
 
 def test_a_pin_is_asked_for_and_a_wrong_one_hears_nothing(work, db, client):
@@ -509,7 +606,7 @@ def test_a_pin_is_asked_for_and_a_wrong_one_hears_nothing(work, db, client):
     site.worker_pins = True
     set_pin(db.get(Worker, work.asha), "4711")
     db.add(site)
-    db.commit()
+    share_a_phone(db, db.get(Worker, work.asha))
     work.presses()
     assert work.proves() == ("ask", say("hi-IN", "ask_pin"))
     assert SPOKEN not in work.says("1234")[1]

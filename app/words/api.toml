@@ -241,7 +241,7 @@ errors = ["404"]
 path = "/tools/call-back-answer"
 group = "Calling back"
 name = "What they said on a call back"
-does = "Everything the person says on a call that tells the manager's answer, or on a call of the work round. The app first checks the employee ID, and the PIN if the worker has one. Only then the answer or the task is in the reply to say."
+does = "Everything the person says on a call that tells the manager's answer, or on a call of the work round. The app first checks who is on the line: with a clear yes on the worker's own number, or with the employee ID, and the PIN if the worker has one. Only then the answer or the task is in the reply to say."
 example = { call_back_id = "17", language_name = "Hindi", words = "1001" }
 gives = { status = "done", say = "आपका 2000 रुपये का एडवांस मंज़ूर हो गया है।", draft_id = "", next_draft_id = "" }
 errors = ["404"]

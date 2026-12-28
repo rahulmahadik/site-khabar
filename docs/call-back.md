@@ -8,10 +8,11 @@ A worker asks for an advance, leave, material or a tool, or corrects something. 
 
 - It calls only after a person has pressed the button, and only this one worker. Approving or refusing alone calls nobody.
 - It says that it is the site's voice AI agent and for whom it calls. Nothing yet about money or leave.
-- The worker has to say their employee ID, and their PIN if the site uses PINs. The agent does not say the ID first.
+- About an advance, leave, pay or a complaint, the worker has to say their employee ID, and their PIN if the site uses PINs. The agent does not say the ID first.
+- About material or tools, on a number that belongs to one worker only, it asks "Am I speaking with Ramesh?" A clear yes is enough. If two workers share the number, or a yes comes with another name, it asks for the ID.
 - Then it tells the answer in one or two sentences, in the worker's language. The manager's own words are translated by Sarvam.
 - A question is asked, and the worker's answer goes back to the request in their own words, with a reading in the manager's language. The manager decides.
-- If someone else picks up, or the ID is wrong twice, it only says "please ask them to call the site line".
+- If someone else picks up, or it is still not clear who it is after asking twice, it says nothing about the request, only "please ask them to call the site line".
 - A danger that is said in such a call waits on **Today** for a person to confirm it.
 
 ## Whom it calls, and when
@@ -38,7 +39,7 @@ It uses the second voice agent and the settings of [Emergency calls](emergency-c
 **2. In its instructions**, change the line that starts "If emergency_call_id is empty" to "If emergency_call_id and call_back_id are both empty", and add at the end:
 
 ```text
-If call_back_id is filled in, this is not a safety call. The first message has only asked the person for their employee ID.
+If call_back_id is filled in, this is not a safety call. The first message has only asked if it is the right person, or for their employee ID.
 - After everything they say, call call_back_answer with their complete words. Never use alert_answer in this call.
 - Speak the text in say exactly as it is. If the status is ask, listen and call call_back_answer again. If the status is done or failed, say it and end the call.
 - Never say what the call is about yourself. Never say an employee ID or a PIN, and never help the person to guess one.

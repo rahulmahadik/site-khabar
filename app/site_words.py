@@ -65,6 +65,7 @@ def whole_answers(by_language: dict[str, list[str]]) -> set[str]:
 
 
 YES, NO, ALL, FILLER, TAKE_BACK = (whole_answers(SITE_WORDS[kind]) for kind in ("yes", "no", "all", "filler", "take_back"))
+IT_IS_ME, SURELY, GO_ON = (whole_answers(SITE_WORDS[kind]) for kind in ("it_is_me", "surely", "go_on"))
 NOT_WANTED, NO_NEED, EVERYTHING = (whole_answers(SITE_WORDS[kind]) for kind in ("not_wanted", "no_need", "everything"))
 BESIDE_BACK = {word for line in SITE_WORDS["beside_taking_back"].values() for word in line.split()}
 # In "okay, leave it" the okay can also mean that all is right. A "जी" is only polite.
@@ -101,6 +102,17 @@ def starts_with_yes(words: str) -> bool:
     if f"{first} {second}" in {*YES, "all right"}:
         return not takes_back(" ".join(rest))
     return first in YES and second not in NO and not takes_back(" ".join([second, *rest]))
+
+
+def is_me(words: str) -> bool:
+    """Nothing but a clear yes to "Am I speaking with ...?". Asked back, such as "yes?", it is none."""
+    said = [] if "?" in words else plain_words(words)
+    # Said twice it is the same yes.
+    while said and (size := next((size for size in (2, 1) if " ".join(said[:size]) in SURELY), 0)):
+        said = said[size:]
+        if " ".join(said) in {"", *GO_ON, *IT_IS_ME}:
+            return True
+    return " ".join(said) in IT_IS_ME
 
 
 def made_of(words: str, *kinds: set[str]) -> list[bool]:

@@ -332,7 +332,7 @@ def hear(session: Session, sarvam: Sarvam, call: TaskCall, said: str, now: datet
         session.add(call)
         session.commit()
         return "ask" if call.danger else "done", reply
-    if call.step in ("who", "pin"):
+    if call.step in call_back.PROVING:
         if names_a_danger(said):
             # Whoever picked up, a danger is never lost. A person at the site looks at it.
             call_back.keep_heard(session, turn_id(call, said), "", worker.phone, worker.id, call_back.without_pin(worker, said))

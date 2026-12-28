@@ -16,7 +16,7 @@ from app.models import PlanLine, Report, TaskCall, Worker
 from app.public_demo import COOKIE
 from app.records import raise_alert
 from app.same_line import in_other_words
-from app.samples import WithSamples
+from app.samples import SAYINGS, WithSamples
 from tests.test_demo import demo  # noqa: F401
 from tests.test_first_page import address, chrome  # noqa: F401
 from tests.test_phone_screens import CUT, SMALL
@@ -381,8 +381,8 @@ def test_a_new_visitor_gets_a_copy_of_their_own(site):  # noqa: F811
 def test_the_agent_can_be_understood_by_somebody_who_reads_only_english(demo):  # noqa: F811
     call = in_the_call(demo)
     page = unescape(demo.post(call, data={"act": "pick_up"}).text)
-    assert "I am calling for Ramesh Yadav. If that is you, tell me your employee ID." in page
-    page = unescape(demo.post(call, data={"words": "1001"}).text)
+    assert "Am I speaking with Ramesh Yadav?" in page
+    page = unescape(demo.post(call, data={"words": SAYINGS["it_is_me"]["words"]["hi-IN"]}).text)
     assert "Your work today: Plaster the third floor. How much of it is done?" in page
     demo.post("/language", data={"language": "hi"})
     assert "data-meaning" not in demo.get(call).text
@@ -397,8 +397,9 @@ def test_each_line_of_the_calls_is_known_again_in_every_language(spoken):
             continue
         said = round_words.line(spoken, key, **filled)
         assert in_other_words(said, spoken, ENGLISH, str) == round_words.line(ENGLISH, key, **filled), key
-    hello = ways(spoken, "back_hello")[0].format(site="Neem Tower", name="Asha Rao")
-    assert in_other_words(hello, spoken, ENGLISH, str) == ways(ENGLISH, "back_hello")[0].format(site="Neem Tower", name="Asha Rao")
+    for key in ("back_hello", "back_name", "back_name_again", "back_later"):
+        hello = ways(spoken, key)[0].format(site="Neem Tower", name="Asha Rao")
+        assert in_other_words(hello, spoken, ENGLISH, str) == ways(ENGLISH, key)[0].format(site="Neem Tower", name="Asha Rao")
     assert in_other_words("Something that was never written down", spoken, ENGLISH, str) == ""
 
 

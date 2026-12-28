@@ -12,7 +12,7 @@ from app.auth import manager_only, signed_in
 from app.callers import is_approved
 from app.deps import Db, Now, Phones, Voice
 from app.languages import ENGLISH
-from app.models import Answer, Report, Review, Worker
+from app.models import Answer, Report, Review, TaskCall, Worker
 from app.outbound import Outbound
 from app.pins import in_use
 from app.samples import SAYINGS
@@ -98,7 +98,7 @@ def standing(request: Request, session: Session, outbound: Outbound, now, record
         "answer": given, "kind": KINDS[given.kind], "can_call": free and not reason, "why_not": REASONS.get(reason, ""),
         "status": (label, colour), "tries": len(given.tries), "next_call": given.status in UNHEARD and not heard,
         "is_new": is_new, "night": free and not reason and call_back.is_night(now) and not request.app.state.demo,
-        "line": call_back.message(session, given, now),
+        "line": call_back.message(session, given, now), "needs_id": not call_back.enough_with_a_yes(session, given),
         "words": request.state.reader.read(given.said, spoken=given.language) if given.said else None,
         "not_translated": bool(given.words and not given.spoken),
     }
@@ -210,16 +210,23 @@ def played(request: Request, session: Db, answer_id: int) -> Answer:
     return given
 
 
+def who_i_am(call: TaskCall | Answer, worker: Worker) -> list[tuple[str, str]]:
+    """A yes on their own phone, or the ID, and somebody else who picks up."""
+    me, other = SAYINGS["it_is_me"], SAYINGS["other_person"]
+    first = (me["label"], me["words"][call.language]) if call.step == "name" else ("My employee ID", one_by_one(worker.number or ""))
+    return [first, (other["label"], other["words"][call.language])]
+
+
 @router.get("/{answer_id}/play")
 def play_page(request: Request, session: Db, sarvam: Voice, answer_id: int):
     given = played(request, session, answer_id)
     worker = session.get(Worker, given.worker_id)
     lines = [line for line in given.talk if line["who"] == "line"]
     talking = given.status in call_back.RINGING or given.step == "told"
-    ready = {"who": [("My employee ID", one_by_one(worker.number or ""))], "told": [], "pin": []}.get(given.step, [])
-    if given.step in ("who", "told"):
-        keys = ["other_person"] if given.step == "who" else ["yes", "no"] if given.kind == "question" else ["thanks"]
-        ready = ready + [(SAYINGS[key]["label"], SAYINGS[key]["words"][given.language]) for key in keys]
+    ready = who_i_am(given, worker) if given.step in ("name", "who") else []
+    if given.step == "told":
+        keys = ["yes", "no"] if given.kind == "question" else ["thanks"]
+        ready = [(SAYINGS[key]["label"], SAYINGS[key]["words"][given.language]) for key in keys]
     page = {
         "answer": given, "worker": worker, "ringing": given.status == "waiting", "talking": talking, "second": len(given.tries) == 1,
         "ready": ready if talking else [], "asks_pin": given.step == "pin", "back": address(call_back.about(session, given)),

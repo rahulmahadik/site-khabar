@@ -1,6 +1,6 @@
 <div align="center">
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) ![6,000+ tests](https://img.shields.io/badge/Cases-6%2C000%2B-1c7a45) ![Coverage 97%](https://img.shields.io/badge/Coverage-97%25-1c7a45) [![MIT license](https://img.shields.io/badge/MIT%20license-586679)](LICENSE) [![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Sarvam-11%20products-f5a300)](#built-with-sarvam) ![11 languages](https://img.shields.io/badge/11%20languages-f5a300) ![Python 3.15](https://img.shields.io/badge/Python%203.15-1d2a45) ![FastAPI](https://img.shields.io/badge/FastAPI-1d2a45) ![SQLite](https://img.shields.io/badge/SQLite-1d2a45) ![Flutter](https://img.shields.io/badge/Flutter-1d2a45)
+[![Tests](https://img.shields.io/github/actions/workflow/status/rahulmahadik/site-khabar/tests.yml?branch=main&label=Tests)](https://github.com/rahulmahadik/site-khabar/actions/workflows/tests.yml) ![6,500+ tests](https://img.shields.io/badge/Cases-6%2C500%2B-1c7a45) ![Coverage 97%](https://img.shields.io/badge/Coverage-97%25-1c7a45) [![MIT license](https://img.shields.io/badge/MIT%20license-586679)](LICENSE) [![Built with Sarvam AI, 11 products](https://img.shields.io/badge/Sarvam-11%20products-f5a300)](#built-with-sarvam) ![11 languages](https://img.shields.io/badge/11%20languages-f5a300) ![Python 3.15](https://img.shields.io/badge/Python%203.15-1d2a45) ![FastAPI](https://img.shields.io/badge/FastAPI-1d2a45) ![SQLite](https://img.shields.io/badge/SQLite-1d2a45) ![Flutter](https://img.shields.io/badge/Flutter-1d2a45)
 
 # <img src="app/static/logo.svg" height="36" align="absmiddle" alt=""> Site Khabar
 
@@ -33,7 +33,7 @@ Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-ha
 No sign-up and no microphone needed. [Open the live demo][demo]
 
 1. **Morning:** tap **Play the story**, then **Say it** and **Yes, save it**.
-2. **Day:** tap **Pick up**, show the ID, and tap how the work went. You play the worker. No phone rings.
+2. **Day:** tap **Pick up**, then **Yes, it is me**, and tap how the work went. You play the worker. No phone rings.
 3. **Evening:** tap **Hear the news of today**. Your own answer is in it, read aloud by Sarvam Bulbul.
 
 - Work counts as done only when the worker says it. The same round is built for phone calls, which each site switches on for itself. [How the calls work](docs/work-round.md)
