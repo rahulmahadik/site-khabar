@@ -22,7 +22,9 @@ GIVE = set(normalize("NFC", FOUND["give"]["words"]).split())
 BESIDE = GIVE | {word for words in FOUND["beside"].values() for word in normalize("NFC", words).split()}
 IS = {tuple(normalize("NFC", words).split()) for words in FOUND["is"].values()}
 # "0.5", "50-60", "50 60" and "50,60", but not "1,000" and "1,50,000".
-UNCLEAR = re.compile(r"\d\s*[-–—.:/]\s*\d|\d,?\s+\d|\d,(?!\d{3}(?!\d)|\d{2},)\d")
+UNCLEAR = re.compile(r"₹|\d\s*[-–—.:/]\s*\d|\d,?\s+\d|\d,(?!\d{3}(?!\d)|\d{2},)\d")
+STOPS = re.compile(r"[।.,;:!?…/]+")
+OF = {"की", "का", "के"}
 # "किलो" with an ending is still a kilo, and "किलोमीटर" is not.
 LONGEST_ENDING = 3
 BROUGHT = tuple(word for words in FOUND["brought"].values() for word in words.split())
@@ -86,22 +88,43 @@ def without_give(words: list[str]) -> list[str] | None:
     return kept
 
 
-def amount_asked_for(said: str) -> tuple[int, str, str] | None:
+def one_number(words: list[str]) -> int:
+    """Only shapes that mean one thing: "fifty", "two hundred", "two hundred fifty" and in English "fifty five".
+    "दो सौ तीन सौ" is from two to three hundred, "सौ पचास" fifty to a hundred, and "बीस एक" about twenty."""
+    values = [sum(numbers(word)) for word in words]
+    if len(values) == 1:
+        return values[0]
+    match values:
+        case [count, (100 | 1000) as times] if count < (10 if times == 100 else 100):
+            return count * times
+        case [count, 100, rest] if count < 10 and rest < 100:
+            return count * 100 + rest
+        case [100, rest] if words[0] == "hundred" and rest < 100:
+            return 100 + rest
+        case [tens, rest] if words[0].isascii() and 20 <= tens < 100 and tens % 10 == 0 and rest < 10:
+            return tens + rest
+    return 0
+
+
+def amount_asked_for(said: str, thing: frozenset[str] = frozenset()) -> tuple[int, str, str] | None:
     """In "yes, fifty bags" it is 50, "bags" and their own word for it. It takes one number right before the one unit,
-    and every other word has to be known too."""
-    words = without_give(plain_words(AND.sub(r"\1 ", normalize("NFC", said))))
-    if not words or "₹" in said or UNCLEAR.search(said):
+    and every other word has to be known too, such as the thing that was offered."""
+    if UNCLEAR.search(said):
         return None
+    text = re.sub(r"(?<=\d),(?=\d)", "", AND.sub(r"\1 ", normalize("NFC", said)))
+    words = without_give(plain_words(STOPS.sub(" | ", text))) or []
     words = [word for at, word in enumerate(words) if tuple(words[max(at - 1, 0) : at + 1]) not in IS]
-    is_number, units = [bool(numbers(word)) for word in words], [at for at, word in enumerate(words) if unit_of(word)]
-    if len(units) != 1 or any(not is_number[at] and at != units[0] and word not in BESIDE for at, word in enumerate(words)):
+    units = [at for at, word in enumerate(words) if unit_of(word)]
+    if len(units) != 1:
         return None
-    (at,), found = units, numbers(" ".join(words))
-    first = is_number.index(True) if found else at
-    # "सौ पचास" can also mean fifty to a hundred.
-    if len(found) != 1 or found == [1] or not all(is_number[first:at]) or first >= at or any(is_number[at:]) or at - first > 1 and words[first] in ("सौ", "शंभर"):
+    at = first = units[0]
+    while first and numbers(words[first - 1]):
+        first -= 1
+    others = {word for word in words[:first] + words[at + 1 :] if word != "|"}
+    amount = one_number(words[first:at])
+    if amount < 2 or others - BESIDE - thing or OF & set(words[at + 1 :]):
         return None
-    return found[0], unit_of(words[at]), words[at]
+    return amount, unit_of(words[at]), words[at]
 
 
 def things(words: str) -> set[str]:

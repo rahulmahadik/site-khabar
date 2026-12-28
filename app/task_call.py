@@ -590,7 +590,7 @@ def with_the_amount(offer: list[dict], said: str) -> list[dict]:
     (fields,) = offer
     offered = {thing(letters(word)) for word in plain_words(f"{fields['item']} {fields['spoken']}")} - {"", ANY}
     # Any other material is a word that is not known beside an amount.
-    asked = amount_asked_for(" ".join(word for word in said.split() if not {thing(letters(one)) for one in plain_words(word)} & offered))
+    asked = amount_asked_for(said, frozenset(word for word in plain_words(said) if thing(letters(word)) in offered))
     if not asked:
         return offer
     number, unit, own = asked

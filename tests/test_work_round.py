@@ -992,7 +992,8 @@ def test_an_amount_that_is_not_sure_stays_in_their_words(work, sarvam, said):
     assert not report.quantity and said.split(", ")[1] in report.summary
 
 
-@pytest.mark.parametrize("said, spoken", [("yes, fifty bags of cement", "cement, 50 bags"), ("हाँ, सीमेंट की पचास बोरी", "cement, 50 बोरी"), ("yes, fifty bags of sand", "cement"), ("50 cement 60 bags", "cement")])
+@pytest.mark.parametrize("said, spoken", [("yes, fifty bags of cement", "cement, 50 bags"), ("हाँ, सीमेंट की पचास बोरी", "cement, 50 बोरी"), ("yes, fifty bags of sand", "cement"), ("50 cement 60 bags", "cement"),
+    ("दो सौ cement पचास बोरी", "cement"), ("cement,दो सौ बोरी", "cement, 200 बोरी"), ("cement-two hundred bags", "cement, 200 bags"), ("cement,sand fifty bags", "cement"), ("cement/रेत पचास बोरी", "cement")])
 def test_the_thing_that_was_offered_may_be_named_beside_the_amount(said, spoken):
     offer = {"item": "Cement", "quantity": "", "spoken": "cement", "summary_en": ""}
     assert task_call.with_the_amount([offer], said)[0]["spoken"] == spoken
@@ -1011,12 +1012,15 @@ def test_the_thing_that_was_offered_may_be_named_beside_the_amount(said, spoken)
     ("हाँ, चार सौ रुपये बोरी", None), ("हाँ, ₹400 बोरी", None), ("हाँ, पाँच बोरी ही बची है", None), ("पचास बोरी कल आई थी", None), ("yes, only five bags left", None),
     ("हाँ, दो दिन में चाहिए", None), ("हाँ, पाँच बजे तक", None), ("हाँ, बारह एमएम वाला", None), ("हाँ, पचास किलोमीटर दूर", None), ("हाँ, पचास किलो मीटर दूर", None),
     ("ठीक है, पचास बोरी", (50, "bags", "बोरी")), ("हाँ, पचास बोरी है", None), ("হ্যাঁ ঠিক আছে, পঞ্চাশ বস্তা লাগবে", (50, "bags", "বস্তা")), ("હા, પચાસ થેલી જોઈએ છે", (50, "bags", "થેલી")), ("હા, પચાસ થેલી છે", None),
-    ("ஆமா, நூற்று ஐம்பது மூட்டை வேணும்", (150, "bags", "மூட்டை")), ("हाँ, पचास बोरी भिजवा दो", (50, "bags", "बोरी")), ("हाँ, 1,50,000 किलो", (150000, "kg", "किलो")),
+    ("ஆமா, நூற்று ஐம்பது மூட்டை வேணும்", None), ("हाँ, पचास बोरी भिजवा दो", (50, "bags", "बोरी")), ("हाँ, 1,50,000 किलो", (150000, "kg", "किलो")),
     ("हो, एकशे पन्नास गोणी", None), ("હા, એકસો પચાસ થેલી", None), ("అవును, నూట యాభై బస్తాలు", None), ("ହଁ, ଏକଶହ ପଚାଶ ବସ୍ତା", None), ("ಹೌದು, ಸಾವಿರದ ಐನೂರು ಚೀಲ", None), ("ஆமா, ஆயிரத்தி ஐநூறு மூட்டை", None),
     ("അതെ, ആയിരത്തി അഞ്ഞൂറ് ചാക്ക്", None), ("हाँ, डेढ सौ बोरी", None), ("हाँ, साढे तीन सौ बोरी", None), ("yes, a few hundred bags", None), ("yes, two lakh fifty bags", None),
     ("हाँ, 0.5 टन", None), ("yes, 0.25 tonnes", None), ("हाँ, 50,60 बोरी", None), ("yes, 200, 50 bags", None), ("हाँ, 100 50 बोरी", None), ("हाँ, 50 — 60 बोरी", None),
     ("हाँ, पचास बोरी आ गई", None), ("हाँ, पचास बोरी मिल गई", None), ("हाँ, पचास बोरी मत भेजना", None), ("yes, we have fifty bags", None), ("yes, fifty bags have come", None), ("yes, not fifty bags", None),
     ("yes, don't send fifty bags", None), ("हाँ, पचास किलो वाला", None), ("हाँ, ला दो बोरी", None), ("हाँ, भिजवा दो बोरी", None), ("हाँ, जल्दी दो बोरी", None), ("हाँ, पचास बोरी दो रुपये", None),
+    ("हाँ, दो सौ तीन सौ बोरी", None), ("yes, two hundred three hundred bags", None), ("yes, hundred two hundred bags", None), ("हाँ, हज़ार दो हज़ार बोरी", None), ("दो सौ, पचास बोरी", None), ("yes, twenty, five bags", None),
+    ("हाँ, दो सौ पचास बोरी", (250, "bags", "बोरी")), ("yes, twenty-five bags", (25, "bags", "bags")), ("हाँ, दस हज़ार किलो", (10000, "kg", "किलो")), ("हाँ, पचास किलो की चाहिए", None), ("हाँ, पचास किलो का सीमेंट", None),
+    ("हाँ, बीस एक बोरी", None), ("हाँ, पचास-एक बोरी", None), ("हाँ, पचास दो बोरी", None), ("ਹਾਂ, ਸੌ ਪੰਜਾਹ ਬੋਰੀ", None), ("હા, સો પચાસ થેલી", None), ("हाँ, हज़ार पाँच सौ बोरी", None), ("हाँ, पचास बोरी दो", (50, "bags", "बोरी")),
     ("ಹೌದು, ಎರಡೂವರೆ ಸಾವಿರ ಚೀಲ", None), ("हाँ", None),
 ])  # fmt: skip
 def test_an_amount_counts_only_right_before_its_unit(said, amount):
