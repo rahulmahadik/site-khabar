@@ -78,7 +78,7 @@
     <ul class="heard">{% for line in news.spoken %}<li><span lang="{{ reads }}" data-sound="/khabar/{{ day }}/{{ language }}/{{ line.key }}.mp3">{{ line.text }}</span>{% if line.part == "danger" %}<span role="alert" hidden data-unheard="/khabar/{{ day }}/{{ language }}/{{ news.unheard.key }}.mp3" lang="{{ reads }}">{{ news.unheard.text }}</span>{% endif %}</li>{% endfor %}</ul>
     <p role="alert" hidden id="no-sound">The news could not be read aloud just now. Load the page again, or read it here.</p>
     {% endif %}
-    {% if your_request %}<form method="post" action="{{ address }}/{{ line_id }}/approve"><input type="hidden" name="report" value="{{ to_approve.id }}">{{ next({"Cement": "Yes, approve the cement", "Sand": "Yes, approve the sand"}.get(to_approve.item, "Yes, approve it"), "check") }}</form>
+    {% if your_request %}<form method="post" action="{{ address }}/{{ line_id }}/approve"><input type="hidden" name="report" value="{{ to_approve.id }}"><input type="hidden" name="shown" value="{{ to_approve.draft_id }}">{{ next({"Cement": "Yes, approve the cement", "Sand": "Yes, approve the sand"}.get(to_approve.item, "Yes, approve it"), "check") }}</form>
     {% else %}<a class="{{ "next" if silent else "after" }}" href="/today">{{ icon("chevron-right") }}<span>Look around the whole app</span></a>{% endif %}
   </section>
   {% endif %}

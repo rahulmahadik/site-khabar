@@ -98,17 +98,15 @@ def give(request: Request, session: Db, now: Now, who: Who, given: Given):
         problems = {"worker_id": "Choose one from the list."}
     if problems:
         return show_gear(request, session, "out", 422, problems=problems, given=given)
+    asked = session.get(Report, form.report_id) if form.report_id else None
+    if asked and (asked.worker_id, asked.topic) == (worker.id, "tools"):
+        met = update(Report).where(Report.id == asked.id, Report.status.in_(("open", "in_progress")))
+        if not session.exec(met.values(status="closed", decided_at=now, decided_by=who)).rowcount:
+            raise HTTPException(409, "This request has been settled already. Nothing was handed out twice")
+        records.keep_the_others_open(session, asked.id)
     item = form.item[0].upper() + form.item[1:]
     session.add(GearIssue(worker_id=worker.id, item=item, count=form.count, given_on=now.date()))
     note(session, who, f"Gave {form.count} {item} to {worker.label}")
-    if form.report_id:
-        met = session.exec(
-            update(Report)
-            .where(Report.id == form.report_id, Report.worker_id == worker.id, Report.topic == "tools")
-            .values(status="closed", decided_at=now, decided_by=who)
-        )
-        if met.rowcount:
-            records.keep_the_others_open(session, form.report_id)
     session.commit()
     return RedirectResponse("/gear", 303)
 

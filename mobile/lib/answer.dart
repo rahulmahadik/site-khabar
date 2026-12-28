@@ -164,7 +164,7 @@ class _AnswerScreenState extends State<AnswerScreen> {
               Decide(
                 dictation: dictation,
                 busy: busy,
-                onDecide: (decision) => send(path, {'decision': decision, 'words': dictation.words.text.trim()}),
+                onDecide: (decision) => send(path, {'decision': decision, 'words': dictation.words.text.trim(), 'shown': widget.request['shown'] ?? ''}),
               ),
               const SizedBox(height: 10),
               Whole(child: Text(t('calls_nobody'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, color: onPaper))),

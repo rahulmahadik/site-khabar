@@ -15,7 +15,7 @@ from sqlmodel import Session, delete, select
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.deps import Db
-from app.models import Answer, Report, Review
+from app.models import Answer, Report, Review, SupplyAsk
 
 router = APIRouter(dependencies=[Depends(signed_in), Depends(staff_only)])
 
@@ -110,8 +110,11 @@ def undo(request: Request, session: Db, who: Who):
         raise HTTPException(409, "It is too late to undo this")
     new = [key for key in done.after if key not in done.before]
     reports = [number for table, number in new if table is Report]
+    decided = [number for table, number in done.before if table is Report]
+    # An order hangs on the yes that would be taken back.
+    ordered = session.exec(select(SupplyAsk.id).where(SupplyAsk.report_id.in_(decided), SupplyAsk.state.in_(("ordering", "ordered", "delivered")))).first()
     joined = session.exec(select(Report.id).where(Report.same_as.in_(reports))).first()
-    if joined or compared(by_key(session, done.after)) != compared(done.after):
+    if ordered or joined or compared(by_key(session, done.after)) != compared(done.after):
         raise HTTPException(409, "This has changed since, so it cannot be undone")
     del request.app.state.undo[request.cookies[COOKIE]]
     for key in new:

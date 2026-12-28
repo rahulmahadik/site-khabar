@@ -36,6 +36,7 @@
 
   {% if may_change %}
   <form method="post" action="{{ here }}" class="panel mt-5 flex flex-col gap-4 p-5">
+    <input type="hidden" name="shown" value="{{ record.draft_id }}">
     <label class="text-sm font-medium text-soft">{{ "Reason or question, in your own words" if is_open else "Change the answer. The worker has not heard it yet" }}
       <textarea name="words" maxlength="{{ most }}" rows="3" class="field"></textarea>
     </label>

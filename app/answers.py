@@ -6,7 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException, Re
 from fastapi.responses import RedirectResponse
 from sqlmodel import Session, or_, update
 
-from app import call_back, review, undo
+from app import call_back, requests, review, undo
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
 from app.callers import is_approved
@@ -123,7 +123,7 @@ def answer_page(request: Request, session: Db, outbound: Phones, now: Now, kind:
 
 
 def give(
-    request: Request, session: Session, sarvam: Sarvam, now, who: str, record: Report | Review, decision: Decision, words: str
+    request: Request, session: Session, sarvam: Sarvam, now, who: str, record: Report | Review, decision: Decision, words: str, shown: str = ""
 ) -> RedirectResponse:
     """The same for the page and for the app. It calls nobody."""
     words = " ".join(words.split())
@@ -133,6 +133,9 @@ def give(
         raise HTTPException(409, "The worker has heard the answer already, or it was settled")
     if decision == "question" and not is_open(record):
         raise HTTPException(409, "This has been answered already")
+    shown = shown or record.draft_id
+    if shown != record.draft_id:
+        raise HTTPException(409, requests.CHANGED)
     worker = session.get(Worker, record.worker_id)
     # Before anything is written, because the model takes a moment and every other call would have to wait.
     spoken = call_back.for_the_worker(sarvam, words, request.state.reader.language, worker.language)
@@ -146,7 +149,7 @@ def give(
     step.watch((Answer, call_back.of(record)))
     if decision != "question":
         step.watch((Report, or_(Report.id == record.id, Report.same_as == record.id)))
-        settle(session, record, decision, now, who)
+        settle(session, record, decision, now, who, shown)
     call_back.write(session, record, **written)
     done = {"approved": "Approved", "refused": "Refused", "question": "Asked"}[decision]
     what = f"{done} {worker.label}: {call_back.described(record)}"
@@ -155,11 +158,11 @@ def give(
     return undo.offer(request, step, what, address(record))
 
 
-def settle(session: Session, record: Report, decision: str, now, who: str) -> None:
-    """Only if nobody else was faster."""
+def settle(session: Session, record: Report, decision: str, now, who: str, shown: str) -> None:
+    """Only if nobody else was faster, and the worker has not said something new."""
     before = record.status
     status = call_back.TOOLS_STAND_AS[decision][0] if record.topic == "tools" else decision
-    changed = update(Report).where(Report.id == record.id, Report.status == before, Report.paid_at.is_(None))
+    changed = update(Report).where(Report.id == record.id, Report.status == before, Report.paid_at.is_(None), Report.draft_id == shown)
     if not session.exec(changed.values(status=status, decided_at=now, decided_by=who)).rowcount:
         raise HTTPException(409, "Somebody else has just changed this")
     if record.topic == "tools":
@@ -169,9 +172,9 @@ def settle(session: Session, record: Report, decision: str, now, who: str) -> No
 @router.post("/{kind}/{number:int}")
 def answer(
     request: Request, session: Db, sarvam: Voice, now: Now, who: Who, kind: Kind, number: int,
-    decision: Annotated[Decision, Form()], words: Words = "",
+    decision: Annotated[Decision, Form()], words: Words = "", shown: requests.Shown = "",
 ):
-    return give(request, session, sarvam, now, who, find(session, kind, number), decision, words)
+    return give(request, session, sarvam, now, who, find(session, kind, number), decision, words, shown)
 
 
 def ring(request: Request, session: Session, outbound: Outbound, now, who: str, record, background: BackgroundTasks) -> Answer:

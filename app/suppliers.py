@@ -13,6 +13,7 @@ from sqlmodel import Session, delete, select, update
 from app import call_back, rules, supplier_play, supplier_talk
 from app.audit import Who, note
 from app.auth import manager_only, signed_in
+from app.db import write_alone
 from app.deps import Db, Now, Voice
 from app.forms import ConsoleForm, Given, check
 from app.languages import ENGLISH, HINDI, NAMES, say_date
@@ -364,6 +365,10 @@ def ask_suppliers(request: Request, session: Db, sarvam: Voice, now: Now, who: W
         return RedirectResponse(f"/suppliers/ask/{report.id}", 303)
     # Before anything is written, because a model may take a moment.
     named = {one.id: in_their_language(session, sarvam, report, one) for one in chosen}
+    write_alone(session)
+    before = newest(session, report)
+    if report.status not in CAN_BE_ASKED or (before and before.state != "closed"):
+        return RedirectResponse(f"/suppliers/ask/{report.id}", 303)
     ask = SupplyAsk(report_id=report.id, item=report.item, quantity=report.quantity, needed_on=report.needed_on, asked_by=who, created_at=now, moved_at=now)
     session.add(ask)
     session.flush()
@@ -440,6 +445,14 @@ def settle(session: Session, call: SupplierCall, now: datetime) -> None:
         take_over(session, ask, call)
         if move(session, ask, "ordering", "asking", now, picked=None):
             note(session, call_back.BY_AGENT, f"Nothing ordered from {supplier.name}: {STATUS[call.status][0].lower()}")
+        return
+    report = session.get(Report, ask.report_id, populate_existing=True)
+    if report.status not in CAN_BE_ASKED or has_changed(ask, report):
+        # The manager or the worker was faster than the supplier.
+        call.status = "changed"
+        session.add(call)
+        if move(session, ask, "ordering", "closed", now):
+            note(session, call_back.BY_AGENT, f"Nothing ordered from {supplier.name}: the request has changed")
         return
     if move(session, ask, "ordering", "ordered", now):
         note(session, call_back.BY_AGENT, f"Ordered {what} from {supplier.name}")

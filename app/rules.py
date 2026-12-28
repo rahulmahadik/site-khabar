@@ -184,10 +184,13 @@ def month_totals(session: Session, today: date) -> dict[int, tuple[int, int]]:
     return totals | {worker_id: (0, -amount) for worker_id, amount in paid.items()}
 
 
-def price_unpriced_days(session: Session, worker: Worker) -> None:
+def price_unpriced_days(session: Session, worker: Worker, before: Worker) -> None:
     """Fills in pay for days reported before the worker had a wage. Other days keep their old rate."""
-    unpriced = select(Attendance).where(Attendance.worker_id == worker.id, Attendance.earned_paise == 0)
-    for row in session.exec(unpriced):
+    for row in session.exec(select(Attendance).where(Attendance.worker_id == worker.id)):
+        # Without a daily wage only the overtime of a day was counted.
+        only_overtime = not before.daily_wage_paise and row.earned_paise == day_pay(before, row.half_days, row.overtime_minutes)
+        if row.earned_paise and not only_overtime:
+            continue
         row.earned_paise = day_pay(worker, row.half_days, row.overtime_minutes)
         session.add(row)
 

@@ -19,6 +19,7 @@ from app.auth import not_for_guests, signed_in, staff_only
 from app.budget import LimitReached
 from app.callers import is_approved
 from app.config import SITE_TIMEZONE
+from app.db import write_alone
 from app.deps import Db, Now, Phones, Voice, follow_up
 from app.forms import read_parts
 from app.giving_work import MAX_WORK, Task
@@ -28,7 +29,7 @@ from app.missing import needed_for
 from app.models import PlanLine, Report, TaskCall, Worker
 from app.outbound import Outbound
 from app.pins import in_use
-from app.plan import lines_for, note_change, write_line
+from app.plan import in_their_language, lines_for, note_change, write_line
 from app.round_words import CEMENT, english_of, hindi_of, line, ready
 from app.same_line import in_other_words
 from app.samples import SAYINGS
@@ -196,13 +197,21 @@ Day = Annotated[date, Depends(not_past)]
 
 def save_tasks(session: Session, sarvam: Sarvam, who: str, day: date, pending: list[Pending]) -> None:
     """Exactly what was read back. If the plan has changed since then, nothing is saved."""
-    lines = lines_for(session, day)
-    here = {worker.id: worker for worker in session.exec(rules.working()).all()}
+
+    def as_read_back() -> tuple[dict, dict]:
+        lines, here = lines_for(session, day), {worker.id: worker for worker in session.exec(rules.working()).all()}
+        for one in pending:
+            # A second press finds what the first one has saved.
+            if one.worker not in here or (lines[one.worker].text if one.worker in lines else "") not in (one.old, one.english):
+                raise HTTPException(409, "The plan has changed since then. Say it once more")
+        return lines, here
+
+    here = as_read_back()[1]
+    spoken = {one.worker: in_their_language(sarvam, one.english, here[one.worker].language) for one in pending}
+    write_alone(session)
+    lines, here = as_read_back()
     for one in pending:
-        if one.worker not in here or one.old != (lines[one.worker].text if one.worker in lines else ""):
-            raise HTTPException(409, "The plan has changed since then. Say it once more")
-    for one in pending:
-        write_line(session, sarvam, here[one.worker], day, one.english, lines.get(one.worker))
+        write_line(session, here[one.worker], day, one.english, spoken[one.worker], lines.get(one.worker))
     note_change(session, who, day, len(pending))
     session.commit()
 

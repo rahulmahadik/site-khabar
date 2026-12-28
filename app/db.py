@@ -45,6 +45,13 @@ def all_or_nothing(engine):
         yield connection
 
 
+def write_alone(session) -> None:
+    """From here to the commit nobody else writes, and every record is read again as it stands now. For a step that looks
+    first and then writes. What was not saved before is dropped."""
+    session.rollback()
+    session.connection().exec_driver_sql("BEGIN IMMEDIATE")
+
+
 def match_columns(engine) -> None:
     """Brings a database made by an older version up to date and keeps its records, also what a newer version has added."""
     with all_or_nothing(engine) as connection:

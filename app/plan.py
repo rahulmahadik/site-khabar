@@ -12,6 +12,7 @@ from app.attendance import on_leave
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.call_back import with_the_same_numbers
+from app.db import write_alone
 from app.deps import Db, Now, Voice
 from app.forms import Given
 from app.models import PlanLine, Worker
@@ -34,12 +35,12 @@ def in_their_language(sarvam: Sarvam, text: str, language: str) -> str:
         return ""
 
 
-def write_line(session: Session, sarvam: Sarvam, worker: Worker, day: date, text: str, line: PlanLine | None) -> None:
+def write_line(session: Session, worker: Worker, day: date, text: str, spoken: str, line: PlanLine | None) -> None:
     """A new text is a new task, so it is open again."""
     if line is None or line.text != text:
         line = line or PlanLine(worker_id=worker.id, day=day, text=text)
         line.text, line.done_at, line.done_in_call = text, None, None
-    line.spoken = in_their_language(sarvam, text, worker.language)
+    line.spoken = spoken
     session.add(line)
 
 
@@ -68,7 +69,7 @@ def plan_page(request: Request, session: Db, now: Now, day: date | None = None):
 def save(session: Db, sarvam: Voice, now: Now, who: Who, given: Given, day: date | None = None):
     """Only lines that changed are translated again."""
     day = day or now.date()
-    lines, changed = lines_for(session, day), 0
+    lines, texts = lines_for(session, day), {}
     for worker in session.exec(rules.working()).all():
         field = f"work-{worker.id}"
         # A page opened before this worker was added says nothing about them.
@@ -78,13 +79,17 @@ def save(session: Db, sarvam: Voice, now: Now, who: Who, given: Given, day: date
         line = lines.get(worker.id)
         if text == (line.text if line else "") and not (line and not line.spoken):
             continue
-        changed += 1
-        if not text:
-            session.delete(line)
-            continue
-        write_line(session, sarvam, worker, day, text, line)
-    if changed:
-        note_change(session, who, day, changed)
+        texts[worker.id] = text, in_their_language(sarvam, text, worker.language) if text else ""
+    # The translation takes a moment, so the plan is read again before it is written.
+    write_alone(session)
+    lines = lines_for(session, day)
+    for number, (text, spoken) in texts.items():
+        if text:
+            write_line(session, session.get(Worker, number), day, text, spoken, lines.get(number))
+        elif number in lines:
+            session.delete(lines[number])
+    if texts:
+        note_change(session, who, day, len(texts))
     session.commit()
     return RedirectResponse(f"/plan?day={day}", 303)
 

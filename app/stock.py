@@ -14,6 +14,7 @@ from app import supplier_talk, suppliers
 from app.audit import Who, note
 from app.auth import signed_in, staff_only
 from app.budget import LimitReached
+from app.db import write_alone
 from app.deps import Db, Now, Voice, site_now
 from app.forms import ConsoleForm, Given, check
 from app.models import Challan, StockItem, StockUpdate
@@ -103,6 +104,7 @@ def stock_page(request: Request, session: Db):
 @router.post("/items", dependencies=[Depends(staff_only)])
 def add_item(request: Request, session: Db, who: Who, given: Given):
     form, problems = check(ItemForm, given)
+    write_alone(session)
     if form and find_item(session, form.name):
         problems = {"name": "This material is already in the list."}
     if problems:
@@ -119,6 +121,7 @@ def move(request: Request, session: Db, who: Who, item_id: int, given: Given):
     if item is None:
         raise HTTPException(404, "No such material")
     form, problems = check(MoveForm, given)
+    write_alone(session)
     left = next(level["left"] for level in levels(session) if level["item"].id == item_id)
     if form and form.kind == "used" and form.quantity > left:
         problems = {"quantity": "That is more than what is left."}
@@ -202,9 +205,10 @@ def challan_page(request: Request, session: Db, sarvam: Voice, challan: Found):
         except SarvamUnavailable:
             answer = None
         if answer:
-            challan.state = "ready" if answer.result.get("items") else "failed"
-            challan.read = tidy(answer.result, answer.annotations) if challan.state == "ready" else None
-            session.add(challan)
+            read = tidy(answer.result, answer.annotations) if answer.result.get("items") else None
+            # Another tab may have read and saved it in the meantime.
+            still = update(Challan).where(Challan.id == challan.id, Challan.state == "reading")
+            session.exec(still.values(state="ready" if read else "failed", read=read))
             session.commit()
     names = session.exec(select(StockItem.name).order_by(StockItem.name)).all()
     template = "_challan.html" if "HX-Request" in request.headers else "challan.html"
@@ -213,10 +217,8 @@ def challan_page(request: Request, session: Db, sarvam: Voice, challan: Found):
 
 @router.post("/challans/{challan_id}/cancel", dependencies=[Depends(staff_only)])
 def cancel(session: Db, challan: Found):
-    if challan.state != "saved":
-        challan.state = "cancelled"
-        session.add(challan)
-        session.commit()
+    session.exec(update(Challan).where(Challan.id == challan.id, Challan.state != "saved").values(state="cancelled"))
+    session.commit()
     return RedirectResponse("/stock", 303)
 
 
@@ -257,6 +259,7 @@ def save_challan(request: Request, session: Db, now: Now, who: Who, challan: Fou
     number = str(given.get("number", "")).strip()[:40]
     if not lines and not problems:
         problems["all"] = "There is nothing to add."
+    write_alone(session)
     units = {}
     for name, _quantity, unit in lines:
         item = find_item(session, name)

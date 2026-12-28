@@ -83,7 +83,7 @@ class _AskedScreenState extends State<AskedScreen> {
     final id = now.one['id'] as int;
     var trouble = '';
     try {
-      await widget.api.post('/api/requests/$id', {'decision': now.decision, 'words': now.words});
+      await widget.api.post('/api/requests/$id', {'decision': now.decision, 'words': now.words, 'shown': now.one['shown'] ?? ''});
       if (mounted) setState(() => sent = now);
     } on Refused catch (refused) {
       if (refused.status == 401 && mounted) return leave(context, t('sign_in_again'));

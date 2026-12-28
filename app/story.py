@@ -78,9 +78,10 @@ def the_two(session: Session) -> set[int]:
 
 
 def clear_the_morning(session: Session, now: Now) -> None:
-    """The story begins before the two have any work, also when it is played a second time. Saved together with their new work."""
+    """The story begins before the two have any work, also when it is played a second time."""
     for table in (TaskCall, PlanLine):
         session.exec(delete(table).where(table.worker_id.in_(the_two(session)), table.day == rules.site_day(now)))
+    session.commit()
 
 
 def answer_of_the_others(session: Session, now: Now, tasks: list[PlanLine]) -> None:
@@ -197,12 +198,12 @@ def is_approved(session: Session, task: PlanLine) -> bool:
 
 
 @router.post("/{line_id:int}/approve", dependencies=[Depends(manager_only)])
-def approve(request: Request, session: Db, now: Now, who: Who, line_id: int, report: Annotated[int, Form()]):
+def approve(request: Request, session: Db, now: Now, who: Who, line_id: int, report: Annotated[int, Form()], shown: requests.Shown = ""):
     """The yes of the manager, the same one as under Requests."""
     asked = session.get(Report, report)
     if asked is None or asked.worker_id != find(session, line_id).worker_id:
         raise HTTPException(404, "No such request")
-    requests.decide(request, session, now, who, report, "approved")
+    requests.decide(request, session, now, who, report, "approved", shown)
     return RedirectResponse(f"{ADDRESS}/{line_id}/evening", 303)
 
 

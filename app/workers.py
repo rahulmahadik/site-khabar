@@ -187,6 +187,7 @@ def save(request: Request, session: Session, who: str, given, worker: Worker | N
         return show_form(request, session, given, worker, problems)
     adding = worker is None
     worker = worker or Worker(name="", phone="")
+    before = Worker(name="", phone="", daily_wage_paise=worker.daily_wage_paise, overtime_hour_paise=worker.overtime_hour_paise)
     fill(worker, form)
     # A caller who registered by voice joins the site once someone has checked them.
     if worker.site_id is None and (adding or form.verified):
@@ -201,7 +202,7 @@ def save(request: Request, session: Session, who: str, given, worker: Worker | N
         problems = {"number": "Another worker on this site has this ID."}
         return show_form(request, session, given, None if adding else worker, problems)
     if not adding:
-        rules.price_unpriced_days(session, worker)
+        rules.price_unpriced_days(session, worker, before)
     note(session, who, f"{'Added' if adding else 'Edited'} worker {worker.label}")
     if form.pin or form.remove_pin:
         pins.set_pin(worker, form.pin)

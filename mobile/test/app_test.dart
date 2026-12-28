@@ -788,6 +788,7 @@ void main() {
 
   Map<String, dynamic> wish(int id, {String status = 'open', String question = '', int? amount, int? days}) => {
     'id': id,
+    'shown': 'mark-$id',
     'topic': days == null ? 'advance' : 'leave',
     'title': 'Advance',
     'status': status,
@@ -956,7 +957,7 @@ void main() {
       await tester.tap(find.text('Ask'));
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
-      expect(sent.single.$2, {'decision': 'question', 'words': 'For which day?'});
+      expect(sent.single.$2, {'decision': 'question', 'words': 'For which day?', 'shown': 'mark-1'});
     });
   });
 
