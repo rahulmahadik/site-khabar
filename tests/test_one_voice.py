@@ -1,9 +1,11 @@
 """The agent sounds like one person, a woman, in every language. Bengali, Odia, English and the southern languages say "I" the same way for everyone."""
 
 import re
+import tomllib
 
 import pytest
 
+from app.config import ROOT
 from app.languages import LANGUAGES, VOICES
 
 END = r"(?=[\s।.,?!]|$)"
@@ -29,6 +31,19 @@ def lines(words):
 def test_no_line_speaks_as_a_man(code):
     spoken = list(lines(LANGUAGES[code]["say"]))
     assert len(spoken) > 200
+    assert [(key, line) for key, line in spoken if re.search(AS_A_MAN[code], line)] == []
+
+
+@pytest.mark.parametrize("code", AS_A_MAN)
+def test_the_calling_agent_speaks_as_the_same_woman(code):
+    """The work round, the calls to suppliers and the news."""
+    words = {"round": tomllib.loads((ROOT / f"app/words/work_round/{code}.toml").read_text("utf-8")).get("say", {})}
+    for name in ("suppliers", "khabar"):
+        whole = tomllib.loads((ROOT / f"app/words/{name}.toml").read_text("utf-8"))
+        words |= {f"{name} {key}": part[code] for key, part in whole.items() if isinstance(part, dict) and code in part}
+        words |= {f"{name} own": whole[code]} if code in whole else {}
+    spoken = [(f"{part} {key}", line) for part, some in words.items() for key, line in lines(some if isinstance(some, dict) else {"": some})]
+    assert len(spoken) > 40
     assert [(key, line) for key, line in spoken if re.search(AS_A_MAN[code], line)] == []
 
 

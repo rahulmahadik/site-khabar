@@ -62,7 +62,7 @@ Insert the variable `@greeting` and nothing else. The app fills it with a hello 
 | Languages allowed | Hindi, Bengali, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu, English |
 | Switch language during call | On |
 | Auto-detected language switch | On |
-| Voice | Any voice that speaks these languages. With **Per-language voices** you can choose one for each |
+| Voice | The voice of a woman, because the agent speaks of itself as one: "सकती हूँ". With **Per-language voices** you can choose one for each language |
 | Model temperature | 0.1, the lowest step next to Compliant, because replies have to be spoken exactly. A new agent starts at 0.3 |
 | Let callers interrupt | On |
 | Nudge quiet callers | Twice, after 8 and after 10 seconds: "आवाज़ नहीं आई। फिर से बोलिए।" Generate the translations |
