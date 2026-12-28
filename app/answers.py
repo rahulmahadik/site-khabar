@@ -267,8 +267,3 @@ def play(
             call_back.record_result(session, given, "connected", now)
     return RedirectResponse(f"/answers/{given.id}/play", 303)
 
-
-def latest_for(session: Session, records: list) -> dict[int, Answer]:
-    """The newest answer for each request on a list."""
-    return {record.id: given for record in records if (given := call_back.newest(session, record))}
-

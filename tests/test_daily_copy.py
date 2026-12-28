@@ -59,5 +59,7 @@ def test_a_day_is_in_the_copy_of_the_next_day(client, copies, db):
     assert found == [0, 1] and "everything up to the day before" in Path("docs/setup.md").read_text("utf-8")
 
 
-def test_no_folder_means_no_copies(client):
+def test_no_folder_means_no_copies(client, tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
     keep_copy(client.app.state.engine, "", TODAY)
+    assert not list(tmp_path.glob("site-khabar-*")) and not (tmp_path / "copying.part").exists()

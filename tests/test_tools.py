@@ -118,7 +118,11 @@ def test_one_call_cannot_confirm_for_another(tool, db):
     for _ in range(2):
         other = tool("confirm", phone="+910000000002", interaction="2", draft_id=end["draft_id"], answer="yes")
         assert other["status"] == "not_saved" and rows(db, Report) == []
-    assert tool("confirm", draft_id=end["draft_id"], answer="yes")["status"] == "saved"
+    saved = tool("confirm", draft_id=end["draft_id"], answer="yes")
+    assert saved["status"] == "saved"
+    # Nor does the other call hear what was said to the first one.
+    late = tool("confirm", phone="+910000000002", interaction="2", draft_id=end["draft_id"], answer="yes")
+    assert late["status"] == "not_saved" and late["say"] != saved["say"]
 
 
 @pytest.mark.parametrize(

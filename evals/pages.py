@@ -40,7 +40,7 @@ def main() -> None:
         address = f"http://127.0.0.1:{server.servers[0].sockets[0].getsockname()[1]}"
         found = []
         with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(channel="chrome")
+            browser = playwright.chromium.launch(channel="chrome", args=["--disable-audio-output"])
             for first in (True, False):
                 visitor = browser.new_context()
                 page = visitor.new_page()

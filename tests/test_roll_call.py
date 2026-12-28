@@ -12,7 +12,7 @@ from app.demo import blank_settings
 from app.deps import site_now
 from app.languages import NAMES, say
 from app.main import create_app
-from app.models import EmergencyCall
+from app.models import EmergencyCall, Worker
 from app.roll_call import NEEDS_HELP, PLAY, SAFE, WORDS, at_second, judge
 from app.samples import SAYINGS, WithSamples
 from app.site_words import is_one_of
@@ -242,9 +242,16 @@ def test_a_danger_told_while_ringing_back_is_a_call_for_help(client, db, ringing
 
 
 def test_another_phone_is_not_asked(client, db, ringing):
+    """Not even with the ID of the worker who missed the call."""
     missed_the_call(client, db)
-    assert "alert" not in line(client, "caller", phone="+15550107777")["greeting"]
-    assert say("hi-IN", "alert_again") not in line(client, "identity", employee_id="1001")["say"]
+    asha = db.get(Worker, ringing.worker_id)
+    asha.number = 1077
+    db.commit()
+    asked = [say("hi-IN", "alert_on_site", alert="[hi-IN] Leave building B now"), say("hi-IN", "alert_again")]
+    heard = [line(client, "caller", phone="+15550107777")["greeting"], line(client, "identity", employee_id="1077")["say"]]
+    heard.append(line(client, "request", words="हाँ")["say"])
+    assert not [words for words in heard for question in asked if question in words]
+    assert not call_of(db, WHO).answer
 
 
 def test_after_the_alert_the_line_is_ordinary_again(client, db, alert, ringing):  # noqa: F811

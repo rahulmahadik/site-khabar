@@ -4,7 +4,7 @@ import re
 
 import pytest
 from sqlalchemy import text
-from sqlmodel import Session, select
+from sqlmodel import Session
 
 from app.body_limit import MOST_BYTES
 from app.models import (
@@ -18,7 +18,6 @@ from app.models import (
     Review,
     StockItem,
     Supervisor,
-    Visit,
     Worker,
 )
 from tests.conftest import BEARER, FRIDAY, SUPERVISOR, SUPERVISOR_HASH
@@ -183,18 +182,6 @@ def test_a_result_sent_again_counts_once(client, db, alert):  # noqa: F811
     assert client.post("/hooks/alert-call", json=body).status_code == 200
     assert client.post("/hooks/alert-call", json=body | {"status": "connected"}).status_code == 200
     assert call_of(db, "Asha").status == "no_answer"
-
-
-def test_visitors_words_and_yes_belong_to_their_own_call(client, engine):
-    """The yes of one caller never settles what another caller has open."""
-    first = {"interaction_id": "one", "phone": "+15550107071"}
-    client.post("/tools/request", json=first | {"words": "I brought ten bags of cement"}, headers=BEARER)
-    with Session(engine) as session:
-        before = len(session.exec(select(Visit)).all())
-    answer = client.post("/tools/confirm", json={"interaction_id": "two", "phone": "+15550107072", "draft_id": "x", "answer": "yes"}, headers=BEARER)
-    assert answer.json()["status"] != "saved"
-    with Session(engine) as session:
-        assert len(session.exec(select(Visit)).all()) == before
 
 
 @pytest.mark.parametrize(("content", "kind"), [

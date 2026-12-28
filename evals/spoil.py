@@ -95,7 +95,7 @@ def photos(challans: list[dict]) -> list[bytes]:
     from playwright.sync_api import sync_playwright
 
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome")
+        browser = playwright.chromium.launch(channel="chrome", args=["--disable-audio-output"])
         page = browser.new_page(viewport={"width": 1100, "height": 1100})
         taken = []
         for challan in challans:
