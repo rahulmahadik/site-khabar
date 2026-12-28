@@ -23,13 +23,13 @@ A_WORKER = "aditya_hi_conversational"
 
 
 class Timed(Sarvam):
-    took = 0.0
+    took, name = 0.0, ""
 
     def _call(self, name, method, *args, **arguments):
         wait_for_a_turn()
         began = time.monotonic()
         answer = super()._call(name, method, *args, **arguments)
-        self.took = time.monotonic() - began
+        self.took, self.name = time.monotonic() - began, name
         return answer
 
 
@@ -60,6 +60,8 @@ def morning(sarvam: Timed) -> list[str]:
     heard = sarvam.dictate((APP / "static/start/voice/supervisor.mp3").read_bytes(), "audio/mpeg")
     parts = [table("[heard]", {"text": heard.text, "seconds": round(sarvam.took, 1)})]
     work = giving_work.read(sarvam, heard.text, HINDI)
+    # The strip says that Sarvam 105B wrote it, so the model that steps in for it does not count.
+    assert sarvam.name == "chat" and len(work.tasks) == 2
     parts += [table("[wrote]", {"seconds": round(sarvam.took, 1)})]
     parts += [table("[[wrote.task]]", {"worker": one.worker_en, "task": one.task_en}) for one in work.tasks]
     bengali = WORK["task"][1]["words"]["bn-IN"]
@@ -78,7 +80,9 @@ def the_day(sarvam: Timed) -> list[str]:
         state = max(answers["state"], key=answers["state"].get)
         found |= {"state": state, "sure": percent(answers["state"][state]), "material": percent(answers["material"]), "danger": percent(answers["danger"])}
         found["seconds"] = round(sarvam.took, 1)
-        parts.append(table(f"[answer.{kind}]", found | {"english": sarvam.retell(heard.text, HINDI, ENGLISH)}))
+        english = sarvam.retell(heard.text, HINDI, ENGLISH)
+        assert state == kind and sarvam.name == "chat"
+        parts.append(table(f"[answer.{kind}]", found | {"english": english}))
     return parts
 
 

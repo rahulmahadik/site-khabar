@@ -3,36 +3,36 @@ day = 2026-12-28
 
 [heard]
 text = "रमेश तीसरी मंज़िल पर प्लास्टर करेगा और विकास सीढ़ियों का सरिया बांधेगा।"
-seconds = 0.8
+seconds = 1.0
 
 [wrote]
-seconds = 0.5
+seconds = 0.6
 
 [[wrote.task]]
 worker = "Ramesh"
-task = "plaster on third floor"
+task = "Plaster on third floor"
 
 [[wrote.task]]
 worker = "Vikas"
-task = "tying steel of stairs"
+task = "Bind steel of stairs"
 
 [told]
 text = "সিঁড়ির রড বাঁধা"
-seconds = 1.7
+seconds = 0.5
 
 [spoke]
 text = "आज आपका काम यह है: तीसरी मंज़िल पर प्लास्टर। काम कहाँ तक पहुँचा है?"
-seconds = 0.8
+seconds = 1.0
 
 [answer.done]
 heard = "हाँ जी, काम हो गया।"
-heard_seconds = 0.3
+heard_seconds = 0.5
 state = "done"
-sure = 95
+sure = 93
 material = 4
 danger = 3
-seconds = 0.1
-english = "Yes sir, the work is done."
+seconds = 0.2
+english = "Yes, the work is done."
 
 [answer.half]
 heard = "आधा ही हुआ है, cement खत्म हो गया।"
@@ -45,11 +45,11 @@ seconds = 0.1
 english = "It's only half done, the cement has run out."
 
 [answer.stuck]
-heard = "रेत खत्म हो गई है। काम रुका पड़ा है।"
-heard_seconds = 0.3
+heard = "रेत खत्म हो गई है, काम रुका पड़ा है।"
+heard_seconds = 0.4
 state = "stuck"
-sure = 96
-material = 98
+sure = 94
+material = 97
 danger = 3
 seconds = 0.1
-english = "The sand is finished. The work is stopped."
+english = "The sand is finished, the work is stopped."

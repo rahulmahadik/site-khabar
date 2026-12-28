@@ -53,7 +53,8 @@ HOW_IT_WENT = [label for label, kind in ANSWERS if kind in (DONE, HALF, STUCK)]
 
 def show(request: Request, step: int, page: dict, lines: list[dict]):
     """One step of the stage. `lines` are what works behind it."""
-    behind = {"lines": lines, "saved_on": "" if step == len(STEPS) else inside.DAY}
+    is_saved = step < len(STEPS) and any(one["who"] != inside.OWN for one in lines)
+    behind = {"lines": lines, "saved_on": inside.DAY if is_saved else ""}
     return templates.TemplateResponse(request, "day.html", page | {"step": step, "steps": STEPS, "address": ADDRESS, "behind": behind})
 
 

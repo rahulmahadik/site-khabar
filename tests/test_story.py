@@ -394,12 +394,15 @@ def test_the_strip_fills_with_the_saved_run_and_says_so(demo):  # noqa: F811
     def strip(page: str) -> str:
         return " ".join(unescape(re.sub("<[^>]+>", " ", re.search(r'<details class="inside">.*?</details>', page, re.S)[0])).split())
 
-    assert "It fills in when the supervisor speaks." in strip(demo.get(ADDRESS).text)
+    before = strip(demo.get(ADDRESS).text)
+    assert "It fills in when the supervisor speaks." in before and "run" not in before
     morning = strip(demo.get(ADDRESS, params={"said": "true"}).text)
     assert f"Saved run, {inside.DAY}" in morning and saved["heard"]["text"] in morning and "sounds like Vikas: Bikash Mondal" in morning
     call = in_the_call(demo)
     assert "Bengali" in strip(demo.get(call).text)
-    demo.post(call, data={"act": "pick_up"})
+    # A rule of the app is of this run, only what a model gave back is a saved one.
+    greeting = strip(demo.post(call, data={"act": "pick_up"}).text)
+    assert "This run" in greeting and "Saved run" not in greeting and "A made voice" not in greeting
     assert saved["spoke"]["text"] in strip(demo.post(call, data={"words": "1001"}).text)
     ended = strip(demo.post(call, data={"words": round_words.ready(HINDI, "half")["says"]}).text)
     half = saved["answer"]["half"]

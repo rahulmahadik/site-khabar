@@ -12,7 +12,7 @@ from app.languages import ENGLISH, HINDI
 from app.task_call import DONE, HALF, STUCK
 
 SAVED = tomllib.loads((Path(__file__).parent / "words" / "inside.toml").read_text("utf-8"))
-DAY = f"{SAVED['day']:%-d %b}"
+DAY = f"{SAVED['day']:%-d %B}"
 # What is done by rules and by no model.
 OWN = "Site Khabar"
 STATE = {DONE: "the work is done", HALF: "the work is half done", STUCK: "the work is stuck"}
@@ -36,13 +36,13 @@ def morning(sounds_like: str) -> list[dict]:
 
 def ringing(told: str) -> list[dict]:
     return [
-        step("Bulbul", f"spoke the task for {told} in Bengali, after {SAVED['told']['seconds']} seconds:", SAVED["told"]["text"], language="bn-IN"),
+        step("Bulbul", f"spoke the task for {told} in Bengali, in {SAVED['told']['seconds']} seconds:", SAVED["told"]["text"], language="bn-IN"),
         step(OWN, "decides who is called and when."),
     ]
 
 
 def asking() -> list[dict]:
-    return [step("Bulbul", f"spoke the question after {SAVED['spoke']['seconds']} seconds:", SAVED["spoke"]["text"], language=HINDI)]
+    return [step("Bulbul", f"spoke the question in {SAVED['spoke']['seconds']} seconds:", SAVED["spoke"]["text"], language=HINDI)]
 
 
 def answered(state: str) -> list[dict]:
@@ -55,12 +55,12 @@ def answered(state: str) -> list[dict]:
     ]
     if one["material"] >= SURE * 100:
         lines.append(step("Prism", f"is {one['material']} percent sure that material is missing."))
-    if one["sure"] < SURE * 100:
-        lines.append(step(OWN, f"wants {SURE:.0%}, sees the missing cement and notes half done.".replace("%", " percent")))
+    if state == HALF and one["sure"] < SURE * 100:
+        lines.append(step(OWN, f"needs {SURE * 100:.0f} percent to be sure. Cement is missing, so it notes half done."))
     return [*lines, step("Sarvam 105B", "wrote it in English:", one["english"])]
 
 
 def evening(lines: int, is_read: bool) -> list[dict]:
     """These are values of this run."""
-    news = [step(OWN, f"wrote these {lines} lines of news from the records. No model changes them.")]
+    news = [step(OWN, f"wrote the {lines} lines of today’s news from the records. No model changes them.")]
     return [*news, step("Bulbul", "speaks each line when you press the button.")] if is_read else news
