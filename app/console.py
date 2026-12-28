@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, select
 
 from app import alarms, hours, trends
@@ -61,6 +61,14 @@ def console(request: Request, session: Db, now: Now):
         del request.state.role
         return templates.TemplateResponse(request, "welcome.html")
     return templates.TemplateResponse(request, "console.html", board(request, session, now))
+
+
+@router.get("/watch")
+def watch_the_demo(request: Request):
+    if not request.app.state.demo:
+        raise HTTPException(404, "This is not the demo")
+    del request.state.role
+    return templates.TemplateResponse(request, "watch.html")
 
 
 @router.get("/board")

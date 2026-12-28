@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e1626">
+  <title>Watch the demo of Site Khabar</title>
+  <meta name="description" content="One day on a construction site: the work is said once, every worker is asked, and in the evening the manager hears the news.">
+  <link rel="icon" href="{{ asset('logo.svg') }}" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Watch the demo of Site Khabar">
+  <meta property="og:description" content="Say it once. The site reports back. The voice AI agent for construction sites.">
+  <meta property="og:image" content="{{ request.base_url }}{{ asset('watch/film.jpg')[1:] }}">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="{{ asset('start/latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <style>@font-face { font-family: Anek; src: url({{ asset('start/latin.woff2') }}) format("woff2"); font-weight: 100 800; font-display: swap; unicode-range: U+0000-02FF, U+2000-20CF, U+2100-22FF; }</style>
+  <link rel="stylesheet" href="{{ asset('start/start.css') }}">
+  <script src="{{ asset('theme.js') }}"></script>
+</head>
+<body>
+<main class="watch">
+  <header>
+    <a class="name" href="/" aria-label="Site Khabar, to the start page"><img src="{{ asset('logo.svg') }}" alt="" width="40" height="40"><b>Site Khabar</b></a>
+    {% with language_button = "language", language_label = "" %}{% include "_language.html" %}{% endwith %}
+  </header>
+  <h1 lang="hi">एक बार बोल दो। <span>शाम को साइट की पूरी ख़बर।</span></h1>
+  <video src="{{ asset('watch/film.mp4') }}" controls playsinline preload="metadata" width="1920" height="1080" poster="{{ asset('watch/film.jpg') }}" aria-label="The demo video, with English words in the picture">
+  </video>
+  <div class="go"><a class="big" href="/">{{ icon("chevron-right") }}<span>Try it live</span></a></div>
+  <p class="also"><a href="https://github.com/rahulmahadik/site-khabar" target="_blank" rel="noopener">The code on GitHub</a></p>
+</main>
+</body>
+</html>

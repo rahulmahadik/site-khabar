@@ -85,12 +85,22 @@ h1 { font-size: clamp(2.5rem, 5.5vw, 5.6rem); line-height: 1.02; font-weight: 80
 .say > p { margin-top: 1.3rem; max-width: 36rem; font-size: clamp(1.2rem, 1.85vw, 1.85rem); line-height: 1.35; font-weight: 600; color: #ffe0a3; text-wrap: balance; }
 .say > .does { margin-top: 1.1rem; font-size: clamp(1.15rem, 1.45vw, 1.45rem); }
 h1:lang(en) { white-space: pre; }
+@media (min-width: 821px) and (max-height: 60rem) { h1:lang(en) { font-size: clamp(2.5rem, 4.6vw, 4.6rem); } .say > p { margin-top: .9rem; } }
+@media (min-width: 821px) and (max-height: 40rem) { h1:lang(en) { font-size: min(4.6vw, 3.2rem); } }
+@media (max-width: 340px) { h1:lang(en) { font-size: 2rem; } }
 /* Hindi breaks only after the first sentence, so its size follows the longer second one. */
 h1:lang(hi) { font-size: clamp(1.9rem, 3.7vw, 4.6rem); line-height: 1.25; letter-spacing: 0; }
 @media (max-width: 820px) { h1:lang(hi) { font-size: clamp(1.4rem, 8vw, 3.4rem); } }
 /* Always two lines, also before its font is here. */
 .say > .slogan { margin-top: .9rem; overflow-x: clip; white-space: nowrap; font-size: min(6.4vw, clamp(1.45rem, 2.3vw, 2.3rem)); line-height: 1.3; font-weight: 800; color: #ffc64d; }
 [lang=hi] .say > .slogan { display: none; }
+.say > .any { margin-top: .8rem; font-size: clamp(1.12rem, 1.45vw, 1.45rem); font-weight: 700; color: #fff; }
+.any span { display: inline-block; }
+/* The same number of lines with letters of any width. */
+@media (max-width: 560px), (min-width: 821px) and (max-width: 1200px) { .any span { display: block; white-space: nowrap; } }
+@media (min-width: 1500px) { .say > .any { min-height: 3.6em; } }
+.any small { display: block; font-size: max(1rem, .82em); font-weight: 500; }
+[lang=hi] .any small { display: none; }
 .go a { white-space: nowrap; }
 .go { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 2rem; }
 .go a { display: flex; align-items: center; justify-content: center; gap: .7rem; min-height: 4.25rem; padding: 0 1.9rem; border-radius: 1.6rem; font-size: 1.35rem; font-weight: 800; text-decoration: none; transition: transform .15s, filter .15s; }
@@ -103,6 +113,7 @@ h1:lang(hi) { font-size: clamp(1.9rem, 3.7vw, 4.6rem); line-height: 1.25; letter
 .beside .lead + p { max-width: 30rem; margin-top: .9rem; font-size: 1.15rem; }
 .also { display: flex; flex-wrap: wrap; gap: .2rem 1.6rem; }
 .say > .also { margin-top: .5rem; font-size: 1.15rem; color: #fff; }
+@media (min-width: 821px) and (max-width: 1300px) { .say > .also { gap: .2rem 1rem; font-size: 1.05rem; } }
 .also a { display: inline-flex; align-items: center; min-height: 2.75rem; text-underline-offset: .3em; }
 
 /* The scenes: a phone, and a list or the manager's screen beside it */
@@ -205,6 +216,16 @@ h2 { font-size: clamp(2.1rem, 4.8vw, 4.6rem); line-height: 1.04; font-weight: 80
 .quote small { display: block; margin-top: .4rem; font-size: 1.15rem; font-weight: 500; }
 .then { margin: 0 1.4rem .9rem; font-size: 1.15rem; line-height: 1.3; font-weight: 700; }
 .try { margin: 0 1.1rem 1.2rem; padding: .85rem; border-radius: 1.2rem; background: var(--ink); color: #fff; font-size: 1.25rem; font-weight: 800; text-align: center; }
+
+/* Any phone, and the page with the demo video */
+.any-phone { background: #17504f; } .any-phone .beside { margin-bottom: 0; }
+.any-phone img { display: block; width: 100%; height: auto; border-radius: 1.6rem; }
+.any-phone dl { display: grid; gap: 1.1rem; margin-top: 1.8rem; max-width: 30rem; }
+.any-phone dt { display: flex; align-items: center; gap: .6rem; font-size: 1.25rem; font-weight: 800; color: var(--gold); } .any-phone dd { margin: .2rem 0 0; font-size: 1.15rem; }
+.watch { max-width: 72rem; margin: 0 auto; padding: 0 1.25rem 3rem; }
+.watch h1:lang(hi) { font-size: clamp(1.4rem, 7vw, 3rem); margin: .4rem 0 1.2rem; } .watch h1 span { display: inline-block; }
+.watch video { display: block; width: min(100%, 114svh); height: auto; aspect-ratio: 16 / 9; border-radius: 1.2rem; background: #000; }
+.watch .also { margin-top: 1rem; font-size: 1.15rem; }
 
 /* One call of a worker beside its heading */
 .beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 2rem; align-items: center; margin-bottom: 3rem; }

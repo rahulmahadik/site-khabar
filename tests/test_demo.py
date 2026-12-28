@@ -117,7 +117,7 @@ def test_a_real_site_has_no_demo_door(visitor):
         assert (answer.status_code, answer.headers["location"]) == (303, "/login"), path
     assert visitor.post("/try", data={"call_id": str(uuid4())}, follow_redirects=False).status_code == 303
     page = visitor.get("/login").text
-    assert "live demo" not in page and 'type="password"' in page
+    assert "<title>Site Khabar, the voice" not in page and 'type="password"' in page
 
 
 def test_the_signed_in_manager_of_a_real_site_has_no_demo_pages(client):
@@ -128,7 +128,7 @@ def test_the_signed_in_manager_of_a_real_site_has_no_demo_pages(client):
 def test_the_first_page_needs_no_cookie_no_script_and_no_sign_in(demo):
     first = demo.get("/", follow_redirects=False)
     assert first.status_code == 200
-    assert "<title>Site Khabar, live demo</title>" in first.text
+    assert "<title>Site Khabar, the voice AI agent for construction sites</title>" in first.text
     assert "No sign up. No microphone needed." in first.text
     for path, words in (("/try", "Talk as a worker"), ("/today", "See the manager’s screen")):
         assert re.search(rf'<a [^>]*href="{path}"[^>]*>.*?{words}.*?</a>', unescape(first.text), re.DOTALL)
@@ -143,7 +143,7 @@ def test_coming_back_shows_the_first_page(demo):
     # The demo never calls anyone, so this would only look like a fault.
     assert "Danger reports" in page and "Nobody has been called" not in page
     page = demo.get("/").text
-    assert "live demo" in page and "Continue where you were" in page
+    assert "voice AI agent for construction sites" in page and "Continue where you were" in page
 
 
 def test_coming_back_to_the_talk_keeps_the_worker(demo):

@@ -55,7 +55,7 @@ def test_the_phone_line_and_the_talk_in_the_browser_are_told_apart(demo):  # noq
 
 
 # Every place inside the app that the start page has ever led to, and the two of the story.
-LINKS = {"/try", "/today", "/reports/new", "/help#ask", "/ask-suppliers", "/sales", "/attendance", "/wages", "/issues", "/visitors", "/help", "/work-round", "/work-round/story", "/khabar",
+LINKS = {"/try", "/today", "/reports/new", "/help#ask", "/ask-suppliers", "/sales", "/attendance", "/wages", "/issues", "/visitors", "/help", "/work-round", "/work-round/story", "/khabar", "/watch",
          *(f"/try?say={key}" for key in ON_THE_CARDS)}
 
 
@@ -71,7 +71,7 @@ def test_the_first_screen_says_what_it_does_and_why_it_helps(chrome, address):  
     context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block", reduced_motion="reduce")
     page = context.new_page()
     page.goto("/")
-    for words in ("Say it once.", "See it work", "work gets put off", "asks every worker today", "only when the worker says so", "You answer as the worker. No real calls are made."):
+    for words in ("Say it once.", "कोई भी फ़ोन चलेगा, कीपैड वाला भी।", "See it work", "people say “later”", "gets it done today", "only when the worker says so", "You answer as the worker. No real calls are made."):
         box = page.get_by_text(words).first.bounding_box()
         assert box["y"] >= 0 and box["y"] + box["height"] <= 844, words
     # One main button, everything else is a quiet link.
@@ -120,11 +120,23 @@ def test_the_app_can_be_downloaded(demo, language, words):  # noqa: F811
     assert f'href="{releases}/download/site-khabar.apk"' in part and f'href="{releases}"' in part
 
 
-@pytest.mark.parametrize("language, name", [("en", "Demo video"), ("hi", "डेमो वीडियो")])
-def test_the_start_page_and_the_readme_show_the_same_video(demo, language, name):  # noqa: F811
+@pytest.mark.parametrize("language, name, live", [("en", "Watch the demo", "Try it live"), ("hi", "डेमो देखें", "ख़ुद आज़माएँ")])
+def test_the_start_page_and_the_readme_lead_to_the_video(demo, language, name, live):  # noqa: F811
     demo.cookies.set("site_khabar_language", language)
     [link] = re.findall(r"^\[video\]: (\S+)", Path("README.md").read_text("utf-8"), re.M)
-    assert re.search(rf'href="{re.escape(link)}"[^>]*>{name}</a>', unescape(demo.get("/").text))
+    assert link.endswith(("/watch", "/docs/demo-video.mp4")) and f'<a href="/watch">{name}</a>' in demo.get("/").text
+    page = unescape(demo.get("/watch").text)
+    assert live in page and "एक बार बोल दो।" in page and "autoplay" not in page
+
+
+def test_the_video_can_be_loaded_in_parts(demo):  # noqa: F811
+    page = demo.get("/watch").text
+    film, picture = re.search(r'<video src="([^"]+)"', page)[1], re.search('og:image" content="([^"]+)"', page)[1]
+    part = demo.get(film, headers={"Range": "bytes=0-99"})
+    assert (part.status_code, len(part.content), part.headers["content-type"]) == (206, 100, "video/mp4")
+    # What the player has to know first stands at the start of the file.
+    assert b"moov" in part.content and int(part.headers["content-range"].split("/")[1]) < 20_000_000
+    assert "max-age" in part.headers["cache-control"] and demo.get(picture).headers["content-type"] == "image/jpeg"
 
 
 @pytest.mark.parametrize("place, shown", [

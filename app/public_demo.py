@@ -365,7 +365,7 @@ class PublicDemo:
             return await visit.refuse("That is too big", "The demo takes a recording of up to 2 minutes or a photo of up to 3 MB.", 413)
         except TimeoutError:
             return await visit.refuse("That did not work", "The connection was too slow. Try again.", 408)
-        if visit.is_gone and path not in ("/", *APP_BEGINS):
+        if visit.is_gone and path not in ("/", "/watch", *APP_BEGINS):
             return await visit.to_the_start()
         if visit.needs_a_copy:
             if path.startswith("/voice/calls/"):

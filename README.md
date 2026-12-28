@@ -8,21 +8,31 @@
 
 **Say it once. The site reports back.**
 
-The voice AI agent for construction sites. Workers, supervisors, managers and suppliers just talk, in 10 Indian languages and English, on the phone, in the browser and in the app.
+The voice AI agent for construction sites. Any phone will do, a keypad phone too: no app, no internet, no reading. Workers and visitors just call and talk, in 10 Indian languages and English. Supervisors and managers talk in the browser or the app.
 
-**[Live demo][demo]** · **[Demo video][video]** · [Android app](#phone-app) · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Guides](#documentation)
+**[Try it live][demo]** · **[Watch the demo][video]** · [Android app](#phone-app) · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Guides](#documentation)
 
-<img src="docs/images/story.webp" width="100%" alt="Morning: the supervisor says in one Hindi sentence what Ramesh and Bikash do, and each is told in Hindi or Bengali. Day: Bikash says the work is done, Ramesh says half is done and the cement ran out. Evening: the news of today, with one done, one half done, one stuck and one without an answer.">
+<img src="app/static/start/any-phone.webp" width="100%" alt="On the left a worker with a keypad phone at the ear says in Hindi: I need an advance of 2,000 rupees. On the right the manager sees the same request in the app, with a button to approve it.">
 
 </div>
 
+## Any phone will do
+
+| From a keypad phone | In the app or the browser |
+| --- | --- |
+| Call the number of the site and talk | The same by voice, plus pictures and lists |
+| Attendance, overtime, leave, an advance, material, a danger, pay | The news of the day, read aloud |
+| Hear the manager's answer on the next call | One tap to approve |
+
 ## Why
 
-On a construction site work is not refused, it is **put off**: "I will tell you tomorrow", "I will write it down later", "I will call them in the evening". Site Khabar asks today, so nobody has to remember, write or chase.
+People say **"later"**, Site Khabar gets it done **today**. On a construction site work is not refused, it is **put off**: "I will tell you tomorrow", "I will write it down later", "I will call them in the evening". The agent asks today, so nobody has to remember, write or chase.
 
 Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track.
 
 ## How a day works
+
+<img src="docs/images/story.webp" width="100%" alt="Morning: the supervisor says in one Hindi sentence what Ramesh and Bikash do, and each is told in Hindi or Bengali. Day: Bikash says the work is done, Ramesh says half is done and the cement ran out. Evening: the news of today, with one done, one half done, one stuck and one without an answer.">
 
 | <img src="docs/images/morning.svg" width="40" alt=""><br>Morning | <img src="docs/images/day.svg" width="40" alt=""><br>Day | <img src="docs/images/evening.svg" width="40" alt=""><br>Evening |
 | :---: | :---: | :---: |
@@ -30,7 +40,7 @@ Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-ha
 
 ### Try it in a minute
 
-No sign-up and no microphone needed. [Open the live demo][demo]
+No sign-up and no microphone needed. [Try it live][demo]
 
 1. **Morning:** tap **See it work**, then **Say it** and **Yes, save it**.
 2. **Day:** tap **Pick up**, then **Yes, it is me**, and tap how the work went. You answer as the worker. No phone rings.
@@ -86,7 +96,7 @@ No sign-up and no microphone needed. [Open the live demo][demo]
 
 [<img src="docs/images/demo-video.webp" width="100%" alt="Demo video, 2 minutes 25 seconds. Say it once, the site reports back. Morning: the work, day: the answers, evening: the news">][video]
 
-**[Watch the demo video][video]**, 2 min 25 s. In a hurry? [The same in 15 seconds][short]
+**[Watch the demo][video]**, 2 min 25 s. In a hurry? [The same in 15 seconds][short]
 
 **Workers can talk to it too**
 
@@ -96,7 +106,7 @@ All voices are Sarvam Bulbul.
 
 ### More to try
 
-All of it works in the live demo, in the browser. On your own computer only the row with **Help** needs a key and [its agent](docs/helper.md#switch-it-on).
+All of it works when you [try it live][demo], in the browser. On your own computer only the row with **Help** needs a key and [its agent](docs/helper.md#switch-it-on).
 
 | Press | Look for |
 | --- | --- |

@@ -54,9 +54,9 @@ All of this works in the browser, and the phone line uses the same app.
 
 *A new danger, on whichever page is open. From the demo.*
 
-## Try it in the live demo
+## Try it live
 
-All of it works in the live demo, in the browser.
+All of it works when you [try it live](../README.md), in the browser.
 
 | Press | Look for |
 | --- | --- |

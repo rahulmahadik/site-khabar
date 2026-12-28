@@ -43,7 +43,8 @@ def test_every_page_of_an_installation_has_a_way_home(client):
 def test_every_page_of_the_demo_has_a_way_home(demo, language):  # noqa: F811
     demo.post("/language", data={"language": language})
     seen, missing = without_home(demo, {IS_HOME, AT_THE_DOOR})
-    assert seen >= 30 and missing == []
+    # The page with the video leads to the start page instead.
+    assert seen >= 30 and missing == ["/watch"] and '<a class="big" href="/">' in demo.get("/watch").text
     for path in ("/feedback/demo", "/reviews/demo", "/nothing-here"):
         assert HOME.search(demo.get(path, headers=A_BROWSER).text), path
 
@@ -70,7 +71,7 @@ def test_whoever_leaves_in_the_middle_is_asked_and_finds_it_again(talk):  # noqa
     expect(page.locator("#log")).to_be_visible()
     assert len(asked) == 1 and "not saved yet" in asked[0]
     home.tap()
-    expect(page).to_have_title("Site Khabar, live demo")
+    expect(page).to_have_title("Site Khabar, the voice AI agent for construction sites")
     # The next call of the same person hands over what the last one left open.
     page.goto("/try")
     page.goto("/review")
@@ -93,4 +94,4 @@ def test_after_the_call_home_is_one_tap_away(talk):  # noqa: F811
         expect(page.locator("#log [data-pending]")).to_have_count(0)
     expect(page.locator("#talk")).to_have_attribute("data-state", "ended")
     page.get_by_role("link", name="Home", exact=True).tap()
-    expect(page).to_have_title("Site Khabar, live demo")
+    expect(page).to_have_title("Site Khabar, the voice AI agent for construction sites")

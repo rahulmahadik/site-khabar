@@ -14,7 +14,7 @@ The app has no server built in. It asks on the first start: the manager types th
 
 | Server | What to do |
 | --- | --- |
-| The demo | Choose **I am the manager**, type the address of the live demo from the [main README](../README.md), leave the password empty and press **Sign in**. Then choose who to be |
+| The demo | Choose **I am the manager**, type the address under **Try it live** in the [main README](../README.md), leave the password empty and press **Sign in**. Then choose who to be |
 | Your own | Start it as in [Setup](../docs/setup.md), type its address and sign in with the manager's password |
 | Your own, on the same computer as the emulator | Type `http://10.0.2.2:8000`. Only a test build takes an address without HTTPS |
 

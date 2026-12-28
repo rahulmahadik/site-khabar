@@ -72,7 +72,7 @@ def test_each_part_has_its_own_ground_space_and_heading(start, theme, language):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), size
         assert page.evaluate(CUT_OFF) == [], size
         parts = page.evaluate(PARTS)
-        assert len(parts) == 9
+        assert len(parts) == 10
         for one in parts:
             where = f"{one['name']} at {size}"
             assert one["titles"] == 1 and one["readable"] >= 4.5, f"{where}: {one['readable']}"
