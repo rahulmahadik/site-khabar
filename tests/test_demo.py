@@ -128,7 +128,7 @@ def test_the_signed_in_manager_of_a_real_site_has_no_demo_pages(client):
 def test_the_first_page_needs_no_cookie_no_script_and_no_sign_in(demo):
     first = demo.get("/", follow_redirects=False)
     assert first.status_code == 200
-    assert "<title>Site Khabar, the voice AI agent for construction sites</title>" in first.text
+    assert "<title>Site Khabar, the multilingual voice AI agent for construction companies</title>" in first.text
     assert "No sign-up, no microphone, under a minute." in first.text
     for path, words in (("/try", "Talk as a worker"), ("/work-round", "Give out work"), ("/khabar", "Hear the news")):
         assert re.search(rf'<a [^>]*href="{path}"[^>]*>.*?{words}.*?</a>', unescape(first.text), re.DOTALL)
@@ -143,7 +143,7 @@ def test_coming_back_shows_the_first_page(demo):
     # The demo never calls anyone, so this would only look like a fault.
     assert "Danger reports" in page and "Nobody has been called" not in page
     page = demo.get("/").text
-    assert "voice AI agent for construction sites" in page and "Continue where you were" in page
+    assert "multilingual voice AI agent for construction companies" in page and "Continue where you were" in page
 
 
 def test_coming_back_to_the_talk_keeps_the_worker(demo):

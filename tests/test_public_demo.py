@@ -138,7 +138,7 @@ def no_cookies(site, address="203.0.113.1"):
 
 def test_a_reader_without_cookies_gets_every_page_at_once(site):
     ask = no_cookies(site)
-    for path, title in (("/", "Site Khabar, the voice AI agent for construction sites"), ("/today", "Today, "), ("/try", "Speak or type as a worker"), ("/wages", "Wages")):
+    for path, title in (("/", "Site Khabar, the multilingual voice AI agent for construction companies"), ("/today", "Today, "), ("/try", "Speak or type as a worker"), ("/wages", "Wages")):
         page = ask(path)
         assert page.status_code == 200 and f"<title>{title}" in page.text, path
         assert 'type="password"' not in page.text and "/login" not in page.text
@@ -149,7 +149,7 @@ def test_a_reader_without_cookies_gets_every_page_at_once(site):
 def test_only_a_choice_makes_a_copy(site):
     client = TestClient(site)
     client.cookies.set(COOKIE, "guessed", domain="testserver.local")
-    assert "voice AI agent for construction sites" in client.get("/").text
+    assert "multilingual voice AI agent for construction companies" in client.get("/").text
     client.get("/wages")
     client.post("/language", data={"language": "hi"})
     assert not site.copies
@@ -180,10 +180,10 @@ def test_a_copy_that_is_gone_leads_back_to_the_first_page(site):
     path = f"/voice/calls/{uuid4()}/turns"
     client.cookies.set("site_khabar_language", "en", domain="testserver.local")
     assert client.post(path, headers=HTMX).headers["hx-redirect"] == "/"
-    assert "voice AI agent for construction sites" in client.post(path).text
+    assert "multilingual voice AI agent for construction companies" in client.post(path).text
     client.cookies.set(COOKIE, "gone", domain="testserver.local")
     for path in ("/wages", "/workers/999", "/print/week"):
-        assert "voice AI agent for construction sites" in client.get(path).text, path
+        assert "multilingual voice AI agent for construction companies" in client.get(path).text, path
         client.cookies.set(COOKIE, "gone", domain="testserver.local")
     assert client.get("/live", headers=HTMX).headers["hx-redirect"] == "/"
     page = client.get("/").text
@@ -197,7 +197,7 @@ def test_who_comes_back_later_gets_a_new_copy_without_a_word(site, path):
     client = TestClient(site)
     client.cookies.set(COOKIE, "gone", domain="testserver.local")
     opened = client.get(path)
-    assert opened.status_code == 200 and "voice AI agent for construction sites" not in opened.text and not opened.history
+    assert opened.status_code == 200 and "multilingual voice AI agent for construction companies" not in opened.text and not opened.history
     assert len(site.copies) == 1
 
 
@@ -231,7 +231,7 @@ def test_starting_fresh_gives_a_fresh_copy_but_no_new_tries(site):
     client.post("/stock/items", data={"name": "Pink paint", "unit": "tins", "low_at": "1"})
     spend_all(site, client)
     page = client.post("/logout").text
-    assert "voice AI agent for construction sites" in page and "Continue where you were" not in page
+    assert "multilingual voice AI agent for construction companies" in page and "Continue where you were" not in page
     assert "Pink paint" not in client.get("/stock").text
     assert len(site.copies) == 1 and len(list(site.folder.glob("*.db"))) == 3
     assert "You have used your free tries" in client.get("/today").text
@@ -243,7 +243,7 @@ def test_the_main_address_is_always_the_start_page(site):
     for path in ("/today", "/wages?month=2026-12", "/stock", "/try"):
         client.get(path)
         page = client.get("/").text
-        assert "<title>Site Khabar, the voice AI agent for construction sites</title>" in page and "Start fresh" in page
+        assert "<title>Site Khabar, the multilingual voice AI agent for construction companies</title>" in page and "Start fresh" in page
         assert f'<a href="{path}" data-opening="Opening"' in page
     client.get("/wages/export.csv")
     client.get("/board", headers=HTMX)
@@ -288,15 +288,15 @@ def test_the_first_press_works_whichever_page_came_first(site, first):
 
 def test_a_link_to_a_record_that_is_not_here_leads_to_the_start_page(site):
     client = stranger(site)
-    assert "voice AI agent for construction sites" in client.get("/calls/of-another-copy").text
-    assert "voice AI agent for construction sites" in client.post("/stock/items/999", data={"kind": "used", "quantity": "1"}).text
-    assert "voice AI agent for construction sites" in client.get("/no-such-page", headers={"Accept": "text/html"}).text
+    assert "multilingual voice AI agent for construction companies" in client.get("/calls/of-another-copy").text
+    assert "multilingual voice AI agent for construction companies" in client.post("/stock/items/999", data={"kind": "used", "quantity": "1"}).text
+    assert "multilingual voice AI agent for construction companies" in client.get("/no-such-page", headers={"Accept": "text/html"}).text
 
 
 def test_an_address_changed_by_hand_leads_to_the_start_page(site):
     client, huge = stranger(site), 10**20 - 1
     for path in (f"/workers/{huge}", f"/wages/{huge}", f"/suppliers/ask/{huge}", f"/print/incident/{huge}", "/attendance?day=0001-01-01", "/print/week?day=0001-01-01"):
-        assert "voice AI agent for construction sites" in client.get(path, headers={"Accept": "text/html"}).text, path
+        assert "multilingual voice AI agent for construction companies" in client.get(path, headers={"Accept": "text/html"}).text, path
 
 
 def test_after_a_restart_an_open_page_leads_to_the_start_page(site, service, clock, tmp_path):
@@ -304,7 +304,7 @@ def test_after_a_restart_an_open_page_leads_to_the_start_page(site, service, clo
     (tmp_path / "again").mkdir()
     again = TestClient(PublicDemo(tmp_path / "again", tmp_path / "spent.json", service, clock), cookies=client.cookies)
     assert again.get("/live", headers=HTMX).headers["hx-redirect"] == "/"
-    assert "voice AI agent for construction sites" in again.get("/wages").text and "<title>Today" in again.get("/today").text
+    assert "multilingual voice AI agent for construction companies" in again.get("/wages").text and "<title>Today" in again.get("/today").text
 
 
 def test_the_made_up_weeks_are_made_again_each_day(site, monkeypatch):
@@ -327,7 +327,7 @@ def test_quiet_copies_are_deleted_and_an_open_page_is_not_use(site, clock):
     site.clean()
     assert list(site.copies) == [busy.cookies[COOKIE]]
     assert len(list(site.folder.glob("*.db"))) == 3
-    assert "voice AI agent for construction sites" in client.get("/").text
+    assert "multilingual voice AI agent for construction companies" in client.get("/").text
 
 
 def test_there_is_a_most_of_copies(site, clock, monkeypatch):
@@ -596,7 +596,7 @@ def test_a_full_copy_takes_no_more(site, monkeypatch):
     client = stranger(site)
     monkeypatch.setattr(public_demo, "MAX_RECORDS", 1)
     assert client.post("/stock/items", data={}).status_code == 413
-    assert "voice AI agent for construction sites" in client.post("/logout").text
+    assert "multilingual voice AI agent for construction companies" in client.post("/logout").text
 
 
 def test_search_engines_are_asked_not_to_list_it(site):

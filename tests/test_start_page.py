@@ -76,7 +76,7 @@ def test_the_first_screen_says_what_it_does_and_why_it_helps(chrome, address):  
     context = chrome.new_context(viewport={"width": 390, "height": 844}, base_url=address, service_workers="block", reduced_motion="reduce")
     page = context.new_page()
     page.goto("/")
-    for words in ("Say it once.", "एक बार बोल दो।", "The voice AI agent for construction sites.", "See it work", "Watch the demo", "No sign-up, no microphone, under a minute.", "Morning, supervisor speaks"):
+    for words in ("Say it once.", "एक बार बोल दो।", "The multilingual voice AI agent for construction companies.", "See it work", "Watch the demo", "No sign-up, no microphone, under a minute.", "Morning, supervisor speaks"):
         box = page.get_by_text(words).first.bounding_box()
         assert box["y"] >= 0 and box["y"] + box["height"] <= 844, words
     # One main button, and the demo video as a quiet second one.

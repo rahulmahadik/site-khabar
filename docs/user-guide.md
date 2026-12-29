@@ -1,6 +1,6 @@
 # User guide
 
-Site Khabar is a voice AI agent for construction sites. This guide is for the site manager, the supervisor and the worker. Every name, number and record in the pictures is sample data.
+Site Khabar is the multilingual voice AI agent for construction companies. This guide is for the site manager, the supervisor and the worker. Every name, number and record in the pictures is sample data.
 
 - [Site manager](#site-manager)
 - [Supervisor](#supervisor)

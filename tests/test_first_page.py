@@ -121,7 +121,7 @@ def test_the_goodbye_does_not_ask_for_an_answer(chrome, address, monkeypatch):  
 
 def test_two_taps_from_the_first_page_to_a_saved_record(page):
     page.goto("/")
-    expect(page).to_have_title("Site Khabar, the voice AI agent for construction sites")
+    expect(page).to_have_title("Site Khabar, the multilingual voice AI agent for construction companies")
     for choice in ("See it work", "Watch the demo", "Talk as a worker", "Give out work", "Hear the news"):
         expect(page.get_by_role("link", name=choice).first).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -237,11 +237,11 @@ def test_the_walkthrough_opens_only_when_asked_and_can_be_closed(page):
     expect(tour).to_contain_text("Step 1")
     home = page.get_by_role("link", name="Home", exact=True) if page.viewport_size["width"] < 768 else page.locator("main").get_by_role("link", name="Start page")
     home.click()
-    expect(page).to_have_title("Site Khabar, the voice AI agent for construction sites")
+    expect(page).to_have_title("Site Khabar, the multilingual voice AI agent for construction companies")
     # After the last step the tour is gone from the manager's page.
     page.goto("/print/week")
     tour.get_by_role("link", name="Start page").click()
-    expect(page).to_have_title("Site Khabar, the voice AI agent for construction sites")
+    expect(page).to_have_title("Site Khabar, the multilingual voice AI agent for construction companies")
     page.goto("/today")
     expect(tour).to_be_hidden()
 

@@ -8,7 +8,7 @@
 
 **Say it once. The site reports back.**
 
-The voice AI agent for construction sites. Any phone will do, a keypad phone too: no app, no internet, no reading. Workers and visitors just call and talk, in 10 Indian languages and English. Supervisors and managers talk in the browser or the app.
+The multilingual voice AI agent for construction companies, from the daily site work to flat sales. Workers and visitors need only a phone, a keypad phone will do: no app, no internet, no reading. They just call and talk, in 10 Indian languages and English. Supervisors and managers talk in the browser or the app.
 
 **[Try it live][demo]** · **[Watch the demo][video]** · [Android app](#phone-app) · [Quick start](#quick-start) · [Architecture](docs/architecture.md) · [Guides](#documentation)
 
@@ -26,7 +26,7 @@ The voice AI agent for construction sites. Any phone will do, a keypad phone too
 
 ## Why
 
-People say **"later"**, Site Khabar gets it done **today**. On a construction site work is not refused, it is **put off**: "I will tell you tomorrow", "I will write it down later", "I will call them in the evening". The agent asks today, so nobody has to remember, write or chase.
+People say **"later"**, Site Khabar gets it done **today**. On a construction site work is not refused, it is **put off**: "I will tell you tomorrow", "I will write it down later", "I will call them in the evening". The agent asks today, so nobody has to remember, write or chase. It is for construction companies and builders who run a project end to end.
 
 Built for the [Sarvam Year-End Hackathon 2026](https://www.sarvam.ai/year-end-hackathon), Stop Procrastinating track.
 
