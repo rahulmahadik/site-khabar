@@ -19,7 +19,7 @@ from app.phone_app import from_the_manager
 from app.pins import set_pin
 from app.samples import SAYINGS
 from app.watch import look
-from tests.conftest import BEARER, FRIDAY, PASSWORD, PIN, SUPERVISOR, sign_in_as
+from tests.conftest import BEARER, FRIDAY, PASSWORD, PIN, SUPERVISOR, sign_in_as, without_chance
 
 ASHA = "+15550100000"
 WORDS = "Come to the office on Monday"
@@ -309,7 +309,7 @@ def test_with_pins_on_the_pin_is_needed_too(desk, language):
     status, line = desk.says("4 7 2 9")
     assert status == "done" and "2000" in line
     assert desk.says("4 7 2 9") == (status, line) and desk.answer.said == ""
-    assert "4729" not in str(desk.answer.model_dump())
+    assert "4729" not in without_chance(desk.answer.model_dump_json(exclude={"proof"}))
 
 
 def test_a_wrong_pin_tells_nothing_and_counts(desk):

@@ -34,6 +34,11 @@ PIN = "246810"
 FRIDAY = datetime(2026, 12, 25, 18, 0, tzinfo=SITE_TIMEZONE)
 
 
+def without_chance(text) -> str:
+    """The text without clock times, ids and the marks of files. They can hold any few digits by chance, like a PIN or an amount."""
+    return re.sub(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|\b[0-9a-f]{32,}\b|\?v=\w+|(?<=:\d\d)\.\d{6}(?!\d)", "", str(text))
+
+
 def as_shape(record, shape):
     """Tests write one item as it is, and a request for money without saying that it is one."""
     if "items" in shape.model_fields and "items" not in record:

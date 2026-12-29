@@ -11,7 +11,7 @@ from app.call_log import SETTLED_AFTER, CallLog, fetch_missed
 from app.config import Settings
 from app.models import Alert, Attendance, CallEnd, Outage, Report, Review
 from app.tools import LONGEST_CALL
-from tests.conftest import FRIDAY, RAMESH
+from tests.conftest import FRIDAY, RAMESH, without_chance
 from tests.test_hooks import RESULT, deliver, sign
 from tests.test_numbers import pins_on  # noqa: F401
 
@@ -80,7 +80,7 @@ def test_a_pin_said_in_a_missed_call_is_hidden(pins_on, client, db):  # noqa: F8
     said = ("मेरी आईडी 1001 है", "My ID is 1001"), ("पिन 4729 है", "The PIN is 4729")
     ended(client, *said, phone="+15550107777")
     kept = [review.draft for review in rows(db, Review)] + [end.transcript for end in rows(db, CallEnd)]
-    assert "1001" in str(kept) and "4729" not in str(kept)
+    assert "1001" in str(kept) and "4729" not in without_chance(kept)
 
 
 def test_a_signature_is_known_with_and_without_its_prefix(client):

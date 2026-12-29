@@ -20,7 +20,7 @@ from app.models import (
     Supervisor,
     Worker,
 )
-from tests.conftest import BEARER, FRIDAY, SUPERVISOR, SUPERVISOR_HASH
+from tests.conftest import BEARER, FRIDAY, SUPERVISOR, SUPERVISOR_HASH, without_chance
 from tests.test_auth import every_route
 from tests.test_roll_call import alert, call_of, crew, press  # noqa: F401
 from tests.test_sites import MARK, PAGES, other  # noqa: F401
@@ -110,7 +110,7 @@ def test_script_in_any_words_is_only_text(client, engine):
             assert page.status_code == 200, path
             if "csv" in path:
                 continue
-            assert "<script>alert" not in page.text and "<img src=x" not in page.text and "1337" not in page.text, path
+            assert "<script>alert" not in page.text and "<img src=x" not in page.text and "1337" not in without_chance(page.text), path
             shown += "&lt;script&gt;" in page.text
     assert shown > 20
 

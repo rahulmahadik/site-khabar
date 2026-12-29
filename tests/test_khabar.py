@@ -38,7 +38,7 @@ from app.reading import Reader
 from app.round_words import ready
 from app.sites import work_in
 from app.task_call import Heard
-from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as
+from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as, without_chance
 from tests.test_hindi import left_in_english, words_of_people
 from tests.test_public_demo import clock, records, service, site, stranger  # noqa: F401
 from tests.test_reports import RECORD
@@ -499,7 +499,7 @@ def test_no_number_of_a_person_gets_into_any_line_or_source(client, quiet):
     quiet.add(DailyReport(id="r", day=TODAY, said=["बात"], record=RECORD | {"urgent_en": f"Ring {call}. {pin}"}, saved_at=FRIDAY))
     quiet.commit()
     page = client.get("/khabar").text
-    assert "5550100" not in page and "4821" not in page and page.count("••••") > 8
+    assert "5550100" not in page and "4821" not in without_chance(page) and page.count("••••") > 8
     assert not any("5550100" in text or "4821" in text for text in texts(quiet) + texts(quiet, HINDI))
 
 

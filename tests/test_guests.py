@@ -18,7 +18,7 @@ from app.models import (
     Worker,
 )
 from app.templating import CLOSED_TO_GUESTS
-from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as
+from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as, without_chance
 from tests.test_auth import every_route
 
 SECRET_WORDS = "Zebra"
@@ -72,8 +72,13 @@ def sign_in(client, password):
 
 
 def leaks(text: str) -> bool:
-    body = re.sub(r'value="[^"]*"|\?q=\w+', "", text)
+    body = re.sub(r'value="[^"]*"|\?q=\w+', "", without_chance(text))
     return bool(re.search(rf"₹|777|{SECRET_WORDS}", body))
+
+
+def test_a_clock_is_no_money():
+    assert not leaks('<time datetime="2026-12-29T03:07:24.777504+00:00">Just now</time><img src="/static/a.svg?v=6b777e02ac">')
+    assert all(map(leaks, ("₹1", "777", "77700 paise", '<b data-amount="777">', SECRET_WORDS)))
 
 
 def test_no_page_shows_money_to_a_guest(client, money):

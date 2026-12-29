@@ -16,7 +16,7 @@ from app.help import QUESTIONS
 from app.languages import LANGUAGES
 from app.models import Alert, Attendance, Change, Enquiry, Report, StockItem, StockUpdate, Worker
 from app.sarvam import AGENTS_AT, MOST_ROUNDS, Sarvam, SarvamUnavailable, within
-from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as
+from tests.conftest import FRIDAY, PIN, SUPERVISOR, sign_in_as, without_chance
 from tests.test_public_demo import HTMX, clock, records, service, site, spend_all, stranger  # noqa: F401
 
 TODAY = [("today_on_site", {})]
@@ -119,7 +119,7 @@ def test_a_question_and_an_answer_are_not_kept(question, db):
 
 def test_a_made_up_number_gets_one_more_try(question, sarvam):
     page = question("How many came?", "777 came.", "Nobody has told it yet.", looks=TODAY)
-    assert "777" not in page and "Nobody has told it yet." in page
+    assert "777" not in without_chance(page) and "Nobody has told it yet." in page
     assert len(sarvam.asked) == 2 and "777" in sarvam.asked[1]
 
 
@@ -142,7 +142,7 @@ def test_it_looks_before_it_answers(question, sarvam):
 
 def test_a_number_that_stays_made_up_is_not_shown(question, sarvam):
     page = question("How many came?", "777 came.", "It was 778.", looks=TODAY)
-    assert "777" not in page and "778" not in page and "not in the records" in page and "Today on site" in page
+    assert not re.search("777|778", without_chance(page)) and "not in the records" in page and "Today on site" in page
     assert sarvam.deleted == 1
 
 

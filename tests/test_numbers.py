@@ -1,6 +1,5 @@
 """Employee IDs and PINs said one digit at a time."""
 
-import re
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from datetime import timedelta
@@ -19,7 +18,7 @@ from app.models import Alert, Attendance, CallEnd, Change, Report, Review, Site,
 from app.passwords import hash_password
 from app.pins import left_out, told_with
 from app.spoken_numbers import digit_runs, spoken_id
-from tests.conftest import FRIDAY, OTHER_PHONE, person
+from tests.conftest import FRIDAY, OTHER_PHONE, person, without_chance
 from tests.test_hooks import RESULT, deliver, send
 from tests.test_worker_line import ADVANCE, FULL, TOOLS, rows
 
@@ -148,9 +147,8 @@ def test_the_pin_is_not_kept_anywhere(pins_on, stranger, db, client):
     assert "decide" not in stranger.sarvam.calls
     assert [turn.said for turn in rows(db, Turn)][-1] == "मेरा पिन है"
     kept = "\n".join(db.connection().connection.iterdump())
-    # An id, a time or the hash can hold the same digits by chance.
-    assert "4729" not in re.sub(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{32,}|\.\d{6}\b", "", kept)
-    assert "4729" not in client.get("/workers/1/edit").text
+    assert "4729" not in without_chance(kept)
+    assert "4729" not in without_chance(client.get("/workers/1/edit").text)
 
 
 def test_the_pin_is_not_kept_or_said_when_no_model_answers(pins_on, stranger, sarvam, db):
@@ -270,7 +268,7 @@ def test_a_pin_told_together_with_the_id_is_taken_out(pins_on, from_another_phon
     right = from_another_phone("pin", interaction=this_call, pin="4729")
     assert "4729" not in right["say"] and [turn.said for turn in rows(db, Turn)] == ["My ID is 1001 and my PIN is"]
     assert send(client, user_phone_number=OTHER_PHONE).status_code == 200
-    assert "4729" not in client.get("/review").text and "4729" not in client.get(f"/calls/{this_call}").text
+    assert "4729" not in without_chance(client.get("/review").text + client.get(f"/calls/{this_call}").text)
 
 
 def test_a_pin_that_comes_with_another_tool_is_checked_and_not_read_out(pins_on, from_another_phone, sarvam, db):
@@ -342,7 +340,7 @@ def test_a_pin_told_with_the_id_does_not_wait_with_the_words(pins_on, from_anoth
     from_another_phone("identity", interaction=this_call, employee_id="1001", words="मेरी आईडी 1001 है, पिन 4729 है, दो हेलमेट चाहिए")
     assert send(client, user_phone_number=OTHER_PHONE).status_code == 200
     [review] = rows(db, Review)
-    assert "दो हेलमेट चाहिए" in str(review.draft) and "4729" not in str(review.draft)
+    assert "दो हेलमेट चाहिए" in str(review.draft) and "4729" not in without_chance(review.draft)
 
 
 def test_a_pin_told_with_a_danger_is_left_out_of_the_alert(pins_on, from_another_phone, sarvam, db):

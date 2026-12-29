@@ -33,7 +33,7 @@ from app.models import (
 )
 from app.pins import set_pin
 from app.topics import SITE_WORDS
-from tests.conftest import FRIDAY, PASSWORD, PIN, SUPERVISOR, sign_in_as
+from tests.conftest import FRIDAY, PASSWORD, PIN, SUPERVISOR, sign_in_as, without_chance
 from tests.test_one_voice import AS_A_MAN
 from tests.test_sites import MARK, other  # noqa: F401
 
@@ -477,7 +477,7 @@ def test_days_and_requests_are_only_their_own(ramesh, db):
     assert [(day["day"], day["half_days"], day["overtime_minutes"]) for day in days["days"]] == [(today.isoformat(), 1, 90)]
     asked = ramesh.http.get("/api/me/requests").json()["requests"]
     assert {(one["topic"], one["status"]) for one in asked} == {("advance", "open"), ("leave", "in_check")}
-    assert "4000" not in str(asked)
+    assert "4000" not in without_chance(asked)
 
 
 def test_the_key_of_a_worker_opens_nothing_of_the_manager(ramesh):
