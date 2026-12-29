@@ -406,6 +406,29 @@ def test_a_question_waits_for_their_own_call_and_is_answered_there(desk, languag
     assert (desk.answer.status, desk.answer.said) == ("answered", said)
 
 
+@pytest.mark.parametrize("given", ["yes", "no"])
+def test_a_yes_or_no_that_the_agent_sends_on_its_own_answers_the_question(desk, given, tool):
+    desk.asks().decides("question", QUESTION)
+    desk.rings_the_line("own")
+    reply = tool("confirm", phone=ASHA, interaction="own", draft_id="", answer=given)
+    assert reply["status"] == "done" and say("hi-IN", "back_noted") in reply["say"]
+    assert (desk.answer.status, desk.answer.said) == ("answered", {"yes": "हाँ", "no": "नहीं"}[given])
+    assert desk.db.exec(select(Attendance)).all() == []
+
+
+@pytest.mark.parametrize("fails", [set(), {"decide"}])
+def test_a_danger_comes_before_the_question_of_the_manager(desk, fails, tool):
+    """Also when no model answers. The question then waits for the next call."""
+    desk.asks().decides("question", QUESTION)
+    desk.rings_the_line("own")
+    desk.sarvam.script, desk.sarvam.fail_on = {"safety": 0.95, "danger": 0.97, "now": {"now": 0.97}}, fails
+    reply = tool("request", phone=ASHA, interaction="own", words="आग लग गई है")
+    assert say("hi-IN", "back_noted") not in reply["say"] and desk.answer.said == ""
+    assert len(desk.db.exec(select(Alert)).all()) == 1
+    desk.sarvam.fail_on = set()
+    assert QUESTION in desk.rings_the_line("later")
+
+
 def test_the_same_result_twice_counts_once_and_a_wrong_key_never(desk):
     desk.asks().decides("approved")
     desk.presses()

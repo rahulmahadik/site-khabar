@@ -4,9 +4,11 @@ import json
 import re
 from datetime import timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import httpx
 import pytest
+from pydantic import SecretStr
 from sqlmodel import func, select
 
 from app import ask, budget, facts, make_agent
@@ -513,6 +515,45 @@ def test_the_id_goes_into_the_settings_file(tmp_path, before, after):
     file.write_text(before)
     make_agent.keep("a", file)
     assert file.read_text() == after
+
+
+@pytest.fixture
+def at_sarvam(monkeypatch, tmp_path):
+    """The command as someone runs it, with a stand-in for the server and a settings file of its own."""
+    seen, real, keep = [], httpx.Client, make_agent.keep
+
+    def run(status=200, key="test-key", known=""):
+        def server(request):
+            seen.append(request)
+            return httpx.Response(status, json={"id": "agent-7"} if status == 200 else {"error": "no such model"})
+
+        monkeypatch.setattr(make_agent, "Settings", lambda: SimpleNamespace(sarvam_api_key=SecretStr(key), cowork_agent_id=known))
+        monkeypatch.setattr(httpx, "Client", lambda **given: real(transport=httpx.MockTransport(server), **given))
+        monkeypatch.setattr(make_agent, "keep", lambda agent_id: keep(agent_id, tmp_path / ".env"))
+        make_agent.main()
+
+    run.seen, run.file = seen, tmp_path / ".env"
+    return run
+
+
+def test_the_command_makes_the_agent_and_keeps_its_id(at_sarvam, capsys):
+    at_sarvam()
+    assert at_sarvam.file.read_text() == "COWORK_AGENT_ID=agent-7\n" and "The agent is live" in capsys.readouterr().out
+    assert {request.headers["authorization"] for request in at_sarvam.seen} == {"Bearer test-key"}
+    made = json.loads(at_sarvam.seen[0].content)
+    assert made["name"] == make_agent.NAME and made["instructions"] == make_agent.INSTRUCTIONS.read_text("utf-8")
+
+
+def test_the_command_leaves_a_known_id_alone(at_sarvam):
+    at_sarvam(known="agent-7")
+    assert len(at_sarvam.seen) == 4 and not at_sarvam.file.exists()
+
+
+@pytest.mark.parametrize(("given", "says", "asked"), [({"key": ""}, "Set SARVAM_API_KEY", 0), ({"status": 422}, "Sarvam said 422.*no such model", 1)])
+def test_the_command_says_what_is_wrong_and_keeps_nothing(at_sarvam, given, says, asked):
+    with pytest.raises(SystemExit, match=says):
+        at_sarvam(**given)
+    assert len(at_sarvam.seen) == asked and not at_sarvam.file.exists()
 
 
 def test_the_instructions_name_only_pages_that_exist():

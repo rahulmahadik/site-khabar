@@ -581,3 +581,19 @@ def test_a_test_in_a_message_is_kept_and_a_no_is_not(line, db):
     assert call.use("message", summary="कल क्यूब टेस्ट की रिपोर्ट चाहिए, मैनेजर को बता दो")["status"] == "saved"
     other = line("en-IN")
     assert other.use("message", summary="no thanks")["status"] == "done"
+
+
+@pytest.mark.parametrize(("given", "next_line"), [("yes", "try_start"), ("no", "tour_more")])
+def test_the_agent_can_send_a_yes_or_no_to_the_offer_to_try_it(line, db, given, next_line):
+    call = line()
+    call.says("आप क्या कर सकते हो", **HELPS)
+    reply = call.use("confirm", draft_id="", answer=given)
+    assert reply["status"] == "ask" and reply["say"] in ways("hi-IN", next_line) + [call.line("tour_your_message"), call.line("more")]
+    assert (rows(db, Call)[0].guest["tour"] == "over") == (given == "no") and is_clean(db)
+
+
+def test_the_agent_can_send_a_yes_in_the_middle_of_the_practice(line, db):
+    call = in_practice(line())
+    before = len(call.replies)
+    reply = call.use("confirm", draft_id="", answer="yes")
+    assert reply["status"] in ("ask", "confirm") and len(call.replies) == before + 1 and is_clean(db)

@@ -614,7 +614,7 @@ def register(client, partner, sarvam):
     client.app.state.demo = True
 
     def say(*turns, by=1):
-        path = in_hindi(client, client.post(f"/sales/partners/{by}/talk", follow_redirects=False).headers["location"])
+        page = path = in_hindi(client, client.post(f"/sales/partners/{by}/talk", follow_redirects=False).headers["location"])
         for words, reads in turns:
             sarvam.records = [reads]
             page = client.post(f"{path}/turns", data={"turn_id": str(uuid4()), "words": words}).text
@@ -655,6 +655,31 @@ def test_a_registered_buyer_who_asks_again_stays_with_the_partner(register, talk
     talk(EVERYTHING, **ALL)
     talk("हाँ")
     assert [one.partner_id for one in rows(db, Enquiry)] == [1, 1]
+
+
+def test_a_real_number_that_a_partner_says_in_the_demo_is_not_kept(register, client, sarvam, db):
+    path = register()
+    sarvam.script = {"said": "ग्राहक मीना, 98000" + " 12345"}
+    page = client.post(f"{path}/turns", data={"turn_id": str(uuid4())}, files={"audio": ("speech", b"sound", "audio/webm")}).text
+    db.expire_all()
+    assert line("partner_sample") in page and rows(db, Enquiry) == [] and "extract" not in sarvam.calls
+    assert [one["text"] for one in rows(db, SalesTalk)[-1].talk][1:] == ["…", line("partner_sample")] and "98000" not in page
+
+
+def test_a_partner_talk_ends_after_too_many_turns(register, db):
+    names = ("Meena", "Mina")
+    page = register(*[(f"नहीं, नाम {names[turn % 2]} है", {"buyer_name": names[turn % 2]}) for turn in range(sales_talk.MOST_TURNS // 2)])
+    assert "data-ended" not in page
+    page = register(*[(f"नहीं, नाम {names[turn % 2]} है", {"buyer_name": names[turn % 2]}) for turn in range(sales_talk.MOST_TURNS // 2 + 1)])
+    assert "data-ended" in page and rows(db, Enquiry) == [] and rows(db, SalesTalk)[-1].noted == {}
+
+
+def test_without_a_model_the_partner_is_asked_again(register, sarvam, db):
+    sarvam.fail_on = {"extract"}
+    page = register(("ग्राहक का नाम मीना है", {}))
+    assert line("partner_who") in page and "data-ended" not in page
+    sarvam.fail_on = set()
+    assert "0 0 0 0 1 0 0 2 9 7" in register((BROUGHT, BUYER)) and rows(db, Enquiry) == []
 
 
 def test_what_is_missing_is_asked(register):

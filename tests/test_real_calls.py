@@ -262,6 +262,28 @@ def test_a_no_keeps_the_reports_for_the_owner_of_the_phone(tool, yes, db):
     assert [row.worker_id for row in rows(db, Attendance)] == [1]
 
 
+@pytest.mark.parametrize(("words", "answer", "status"), [
+    ("मैं उनकी तरफ़ से बोल रहा हूँ", {"yes": 0.9}, "done"), ("मैं तो अपना बता रहा था", {"no": 0.9}, "not_saved"), ("क्या बोला", {"unclear": 1.0}, "confirm"),
+])
+def test_whose_report_it_is_can_be_answered_in_any_words(tell, db, words, answer, status):
+    asked = tell("मेरी आईडी 1002 है")
+    assert asked["status"] == "confirm" and asked["say"] == say(HI, "ask_if_other", name="Ramesh Yadav", number="1 0 0 1", other="1 0 0 2")
+    reply = tell(words, answer=answer)
+    assert reply["status"] == status and rows(db, Attendance) == []
+    assert (say(HI, "yes_or_no") in reply["say"]) == (status == "confirm")
+    assert (say(HI, "for_other", other="1 0 0 2") in reply["say"]) == (status == "done")
+    assert rows(db, Call)[0].speaks_for == (2 if status == "done" else None)
+
+
+def test_without_a_clear_answer_the_report_stays_ones_own(tell, yes, db):
+    tell("मेरी आईडी 1002 है")
+    replies = [tell(words) for words in ("क्या बोला", "पता नहीं", "कुछ सुनाई नहीं दिया")]
+    assert [reply["status"] for reply in replies] == ["confirm", "confirm", "not_saved"]
+    tell("आज पूरा दिन काम किया", FULL, topic="attendance")
+    yes()
+    assert [(row.worker_id, row.reported_by) for row in rows(db, Attendance)] == [(1, None)]
+
+
 def test_the_id_can_also_come_in_their_own_words(tell):
     assert tell("मेरी आईडी 1002 है")["say"].endswith("हाँ या नहीं बोलिए।")
     assert tell("मेरी आईडी 1001 है", interaction="other")["status"] == "ask"
