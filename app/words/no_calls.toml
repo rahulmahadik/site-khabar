@@ -1,7 +1,6 @@
 # Short ways to say "do not call me". `core` is the sentence itself, and the words in `around` may stand anywhere in it.
-# Any other word, such as the name of a supplier, makes it a different sentence. The dot below a letter does not matter.
-# "Now" is not among them, because the caller may ring later. The sentence can stand after a comma or one of the words in `joins`,
-# if it says that it is about "me" and the rest only says what has not come.
+# Any other word makes it a different sentence, also "now", because the caller may ring later. The dot below a letter does not matter.
+# It can stand after a comma or one of the words in `joins`, if it is about "me" and the rest only says what has not come.
 [en-IN]
 joins = ["and", "but", "so"]
 core = ["do not call", "don't call", "dont call", "don’t call", "stop calling", "no more calls"]

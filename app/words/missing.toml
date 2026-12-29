@@ -74,7 +74,7 @@ kn-IN = ["ಖಾಲಿ"]
 pa-IN = ["ਮੁੱਕ"]
 gu-IN = ["ખલાસ"]
 
-# A supplier has none left. It is only looked for in their words, beside the material, so the words for "finished" count too.
+# A supplier has none left. This is only looked for in a supplier's words, so the words for "finished" count too.
 [sold_out]
 hi-IN = ["खत्म हो गय", "खत्म हो गई", "खत्म हो गए", "खत्म हो चुक", "खत्म है", "खत्म हुआ", "खतम हो गय", "खतम हो गई", "खतम हो गए", "खतम है", "बिक गय", "बिक गई", "नही बचा", "नही बची", "बचा नही है", "बची नही है", "खाली है", "khatam ho gaya", "khatam ho gayi", "khatam hai", "khatm ho gaya"]
 mr-IN = ["संपल"]
@@ -114,7 +114,6 @@ en-IN = ["not here", "t here", "not there", "t there", "not available", "t avail
 [before]
 en-IN = ["waiting for", "wait for", "there is no", "there are no", "there s no", "have no", "got no", "not have", "t have", "not got", "not get", "t got", "t get"]
 
-# It has come.
 [came]
 hi-IN = ["आ गय", "आ गई", "आ गए", "आ चुक", "मिल गय", "मिल गई", "मिल गए", "पहुँच गय", "पहुंच गय", "पहुँच गई", "पहुंच गई", "अब लग गय", "अब लग गई", "aa gaya", "aa gayi", "mil gaya"]
 mr-IN = ["आल आह", "आलाय", "आलीय", "आलय", "मिळाल", "पोहोचल", "पोचल"]

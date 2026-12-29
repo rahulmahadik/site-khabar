@@ -141,7 +141,6 @@ def move(request: Request, session: Db, now: Now, who: Who, report_id: int, stat
     report = session.get(Report, report_id)
     if report is None or report.topic not in TOPICS or report.status not in STATUSES:
         raise HTTPException(404, "No such issue")
-    # Back to the list that the person was in.
     back = f"/issues?topic={topic}&show={show}"
     if report.status != status:
         step = step_of(session, report_id)

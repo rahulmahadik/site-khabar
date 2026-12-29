@@ -57,7 +57,7 @@ def test_what_the_model_loses_comes_back_in_their_own_words(brings, tool, db, co
     assert reply["say"] == say(code, "confirm_visit_words", name=name, words=said, rating="")
     tool("confirm", phone=OTHER_PHONE, interaction="v", draft_id=reply["draft_id"], answer="yes")
     [visit] = rows(db, Visit)
-    # The English one was made from the short one, so it is made again when somebody reads it.
+    # The English was made from the short sentence, so it is emptied and made again when somebody reads it.
     assert said in visit.summary and visit.summary_en == ""
 
 

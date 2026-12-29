@@ -141,7 +141,7 @@ def test_a_request_that_is_far_too_big_is_refused(client):
         for _ in range(MOST_BYTES // 2**20 + 2):
             yield b"x" * 2**20
 
-    # Without a length, and before anyone has signed in or proved anything. Nothing of it is read as an answer.
+    # A body without a length, sent before anyone has signed in or proved anything.
     for path in ("/login", "/hooks/alert-call"):
         sent = client.post(path, content=endless(), headers={"Content-Type": "application/x-www-form-urlencoded"})
         assert sent.status_code == 400, path

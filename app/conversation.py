@@ -34,7 +34,7 @@ from app.who_is_talking import WhoIsTalking, without_digits
 __all__ = ["CallEnded", "Conversation", "LIKELY", "SURE", "TurnInProgress", "after_a_failure", "claim_turn", "greet", "one_by_one", "open_call", "start_call", "take_turn", "topic_questions"]
 
 STALE_TURN = timedelta(minutes=2)
-# One for each call that is hearing something now. It goes away with the last one who holds it.
+# One lock for each call that is hearing something now. It goes away with the last one who holds it.
 HEARING: WeakValueDictionary[str, RLock] = WeakValueDictionary()
 MAKING = Lock()
 # Seconds. The page gives up a little later.
@@ -77,8 +77,8 @@ def claim_turn(session: Session, call: Call, turn_id: str) -> Turn | None:
 
 @contextmanager
 def one_by_one(session: Session, call: Call):
-    """A call hears one sentence after the other, so that two at the same moment do not write over what the other one
-    noted. Whoever has waited too long is asked to say it again."""
+    """A call hears one sentence after the other, so that two at the same moment do not write over each other. Whoever has
+    waited too long is asked to say it again."""
     with MAKING:
         hearing = HEARING.setdefault(call.id, RLock())
     # Nothing may be half written while it waits.
@@ -374,7 +374,7 @@ class Conversation(Sorting, TakingOut, WhoIsTalking, Filling, DayReports, OwnQue
         answer = self.ask({"answer": WHOSE_QUESTION}, self.call.draft["read_back"])["answer"]
         if self.call.danger:
             return ""
-        # Nothing is saved by a yes to whose report it is, and what follows is still checked by a person.
+        # A likely yes is enough. It only says whose report it is, and what follows is still checked by a person.
         if answer["yes"] >= LIKELY:
             return self.save()
         if answer["no"] >= LIKELY:
@@ -405,7 +405,7 @@ class Conversation(Sorting, TakingOut, WhoIsTalking, Filling, DayReports, OwnQue
         if before == "pin" and only_digits:
             return self.danger_first(self.hear_pin())
         if before == "listening" and self.call.pin_was_right and only_digits and pins.told_with(self.turn.said, self.worker):
-            # The phone agent can send it twice.
+            # The phone agent can send the PIN twice.
             self.turn.said = "•" * pins.LENGTH
             return self.say("pin_right")
         if before == "pin" and names_a_danger(self.turn.said):

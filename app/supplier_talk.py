@@ -157,8 +157,8 @@ def rupees_said(given: float, said: str) -> int | None:
 
 
 def understood(shape: SupplierShape, said: str, today: date, step: str, known: dict) -> dict:
-    """What these words answer, by step. Someone may answer two questions in one breath, and what was asked decides what an
-    unclear word is about: once the price is known, a sum after the question about delivery is for the delivery."""
+    """What these words answer, by step. What was asked decides what an unclear word is about: once the price is known, a sum
+    after the question about delivery is for the delivery."""
     found = {}
     # "No" to what was read back, with a new sum, corrects that. It does not say that nothing is there.
     told = {known.get(one, {}).get("paise") for one in (PRICE, CHARGE)}
@@ -201,9 +201,9 @@ def only_a_few(said: str, asked: float, sums: tuple[float, ...] = ()) -> bool:
 
 
 def heard_now(call: SupplierCall, said: str, shape: SupplierShape | None, today: date, asked: float = 0) -> tuple[dict, bool]:
-    """What they answered, and whether it can also mean that nothing is left. That can come at every step, not only when the
-    stock is asked about. It counts if plain code hears it and the model does not see it differently. Else it is asked."""
-    # The words for goods need the reports, and those need the orders.
+    """What they answered, and whether it can also mean that nothing is left. That can come at every step, and it is asked if
+    plain code and the model do not agree."""
+    # Imported here, because these need the reports, and the reports need the orders.
     from app.missing import has_run_out, may_have_run_out
 
     found = understood(shape, said, today, call.step, call.heard) if shape else {}
@@ -233,16 +233,16 @@ def without_a_yes(shape: SupplierShape | None, said: str, may_be_gone: bool) -> 
 
 
 def without_a_made_up_no(shape: SupplierShape | None, said: str, tax: str) -> SupplierShape | None:
-    """"GST comes on top" refuses nothing, but the model now and then hears a no in it. Only if there is not one word beside
-    the tax. A "can't" has too many forms in eleven languages to look for it."""
+    """The model now and then hears a no in "GST comes on top". It is taken out only if every word is about the tax, because
+    "can't" has too many forms in eleven languages to look for it."""
     if shape and tax and "no" in (shape.has_it, shape.right) and all(names_only_a_tax(word) for word in plain_words(without_a_percent(said))):
         return shape.model_copy(update={"has_it": "not_said", "right": "not_said"})
     return shape
 
 
 def without_a_guess(call: SupplierCall, shape: SupplierShape | None, said: str, asked: float) -> SupplierShape | None:
-    """"No credit, pay first" does not say that nothing is there, but the model hears a no in it. While the first questions
-    are asked, "half the money first" is no part of the material and "20 today, the rest tomorrow" no price. It is asked."""
+    """The model hears a no in "no credit, pay first", a part of the material in "half the money first" and a price in
+    "20 today, the rest tomorrow". Such a guess is taken out, and the question is asked again."""
     from app.missing import has_run_out, may_have_run_out, names_an_end
 
     if not shape:
@@ -274,8 +274,8 @@ def without_credit(said: str) -> str:
 
 
 def tells_only_of_the_truck(said: str) -> bool:
-    """Every part of it is about the delivery and what it costs, or is a "no" alone. One other word, such as "now" in "not
-    now, delivery was free", or a second "no", and it may be about the goods."""
+    """Every part is about the delivery and its cost, or is a "no" alone. With another word, such as "now" in "not now,
+    delivery was free", or a second "no", it may be about the goods."""
     from app.report_lines import as_starts, letters
 
     starts, beside, free = (as_starts(WORDS["truck"][kind]) for kind in ("starts", "beside", "free"))
@@ -303,8 +303,8 @@ def names_only_a_tax(word: str) -> bool:
 
 
 def is_for_the_truck(shape: SupplierShape, said: str, step: str, price: dict) -> bool:
-    """Whether the sum that was read as the price is for the delivery. The price is what the manager decides by, so a sum
-    for the truck never takes its place, and a new price is never lost behind the question about the truck."""
+    """Whether the sum that was read as the price is for the delivery. The manager decides by the price, so the two are never
+    mixed up."""
     if not price or shape.charge == "free" or shape.charge_rupees not in (0, shape.price_rupees):
         return False
     if shape.charge == "extra":

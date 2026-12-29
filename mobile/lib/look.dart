@@ -75,7 +75,6 @@ ThemeData look() {
 
 const _button = TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.15, fontFamily: 'AnekLatin', fontFamilyFallback: _scripts);
 
-/// A new page comes up from the ground of the old one.
 class _RiseIn extends PageTransitionsBuilder {
   const _RiseIn();
 
@@ -111,7 +110,6 @@ class UnderTheClock extends StatelessWidget {
   );
 }
 
-/// One area of colour with big round corners.
 class Area extends StatelessWidget {
   const Area({super.key, required this.color, required this.child, this.onTap, this.padding = const EdgeInsets.all(22)});
   final Color color;
@@ -237,7 +235,7 @@ class Dock extends StatelessWidget {
       clipBehavior: Clip.none,
       alignment: Alignment.bottomCenter,
       children: [
-        // What is scrolled below the bar fades into the night, and nothing of it is seen behind the button.
+        // The page fades out below the bar, so nothing of it is seen behind the button.
         Positioned(
           left: -gap,
           right: -gap,

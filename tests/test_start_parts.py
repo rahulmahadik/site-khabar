@@ -27,7 +27,7 @@ PARTS = """() => {
   });
 }"""
 
-# A part cuts off what is wider than itself, so the page does not get wider. The drawings may stand out, and the pictures of the app are moved sideways.
+# A part cuts off what is wider than itself. Only the drawings may stand out, and the pictures of the app are moved sideways.
 CUT_OFF = """() => [...document.querySelectorAll("main > section *")]
   .filter((one) => one.checkVisibility() && !one.closest(".slide, .scene, .play, svg *") && one.getBoundingClientRect().width > 1)
   .filter((one) => { const box = one.getBoundingClientRect(); return box.right > innerWidth + 1 || box.left < -1; })

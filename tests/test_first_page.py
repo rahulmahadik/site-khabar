@@ -91,14 +91,13 @@ def test_a_ready_sentence_goes_out_while_the_microphone_listens(chrome, address)
     expect(talk).to_have_attribute("data-state", "ready")
     [only] = sent
     assert SAYINGS["advance"]["words"]["hi-IN"].encode() in only and b'filename="speech"' not in only
-    # The microphone is free again.
     page.get_by_role("button", name="Speak", exact=True).click()
     expect(talk).to_have_attribute("data-state", "listening")
     context.close()
 
 
 def test_the_goodbye_does_not_ask_for_an_answer(chrome, address, monkeypatch):  # noqa: F811
-    # Nothing from an earlier test, because only this sound has a length.
+    # Without stored replies from earlier tests, because only this sound has a length.
     monkeypatch.setattr(budget.Replies, "get", lambda *given: None)
     monkeypatch.setattr(LINE, "speak", lambda *given: [a_second_of_silence()])
     context = chrome.new_context(base_url=address, service_workers="block")
@@ -239,7 +238,7 @@ def test_the_walkthrough_opens_only_when_asked_and_can_be_closed(page):
     home = page.get_by_role("link", name="Home", exact=True) if page.viewport_size["width"] < 768 else page.locator("main").get_by_role("link", name="Start page")
     home.click()
     expect(page).to_have_title("Site Khabar, the voice AI agent for construction sites")
-    # Whoever has seen the last step finds the manager's page free again.
+    # After the last step the tour is gone from the manager's page.
     page.goto("/print/week")
     tour.get_by_role("link", name="Start page").click()
     expect(page).to_have_title("Site Khabar, the voice AI agent for construction sites")

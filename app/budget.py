@@ -47,7 +47,7 @@ class Budget:
             return
         is_first, self._day, self._spent = not self._day, today, {"everyone": 0.0}
         if is_first and (spent := self._spent_before(today)) is None:
-            # Nobody knows what was spent before, so nothing more is spent today. Written down, tomorrow starts well.
+            # Nobody knows what was spent before, so today counts as used up. The new file lets tomorrow start well.
             self._spent["everyone"] = FOR_A_DAY
             self._write_down(FOR_A_DAY)
         elif is_first:
@@ -83,7 +83,7 @@ class Budget:
     def _over(self, visitor: str, address: str, cost: float) -> str:
         if self.total + cost > (self._most or FOR_A_DAY):
             return "everyone"
-        # There may be room again by now.
+        # There may be room on the disk again by now.
         if not self._can_count and not self._write_down(self._spent["everyone"]):
             return "count"
         if self._spent.get(visitor, 0) + cost > FOR_A_VISITOR:

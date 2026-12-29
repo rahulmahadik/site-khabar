@@ -183,7 +183,6 @@ def describe_ride(ride: Ride) -> str:
 
 
 def newest_rides(session: Session, day: date) -> dict[tuple[int, str], Ride]:
-    """The last thing each worker said about each way."""
     rides = session.exec(select(Ride).where(Ride.day == day).order_by(Ride.id))
     return {(ride.worker_id, ride.way): ride for ride in rides}
 

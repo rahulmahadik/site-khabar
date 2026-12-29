@@ -109,8 +109,8 @@ def understand(sarvam: Sarvam, said: str, language: str) -> Heard:
     except SarvamUnavailable:
         return stored(one, said, has_danger_words, missing)
     state = next((state for state, chance in answers["state"].items() if chance >= SURE and state != "unclear"), "")
-    # "The sand is finished" is not the work.
-    # If no material is named, such as with a broken mixer, the model has to be sure. Plain code counts only where the model is not sure.
+    # "The sand is finished" does not say that the work is.
+    # If no material is named, such as with a broken mixer, the model has to be sure.
     goes_on = answers["state"][DONE] + answers["state"][HALF] >= LIKELY
     is_likely = answers["material"] >= (LIKELY if material_word(said)[0] else SURE) and not is_for_others(said)
     is_material = is_likely or (bool(missing[0]) and answers["material"] >= PERHAPS and not goes_on)
@@ -507,8 +507,8 @@ def hear_why(session, sarvam, call, worker, said, heard, now) -> tuple[str, str]
 
 
 def material_in(session, sarvam, call, worker, said, heard, now) -> tuple[list[dict], list[str], list[str]]:
-    """What a request for it would hold, worked out like any other request. Nothing is asked for twice, so then come the names of
-    what waits for an answer already, and of what was approved and has only not come yet."""
+    """What a request for it would hold. Nothing is asked for twice, so then come the names of what waits for an answer already,
+    and of what was approved and has not come yet."""
     # If the model names nothing, it is what plain code heard, and else just material.
     item, word = heard.missing if heard.missing[0] else material_word(said)
     if item in ("", ANY):
@@ -536,9 +536,9 @@ def material_in(session, sarvam, call, worker, said, heard, now) -> tuple[list[d
     for item in items:
         fields = talk.material(item)["fields"]
         if item.name_said.isascii() and call.language != ENGLISH:
-            # Without the whole sentence as its name.
+            # The name alone, and not the whole sentence.
             fields["spoken"] = rules.with_quantity(item.name_said, fields["quantity"])
-        # Without an amount, because the request can be for another one than they say now.
+        # Named without an amount, because the earlier request can be for another amount.
         name = fields["item"] if call.language == ENGLISH else item.name_said
         if any(is_same(fields["item"], one) for one in asked):
             if any(is_same(fields["item"], one) for one in needs_a_yes):

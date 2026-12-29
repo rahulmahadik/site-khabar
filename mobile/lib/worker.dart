@@ -24,7 +24,7 @@ class WorkerHome extends StatefulWidget {
   final Api api;
   final String name;
 
-  /// Then a small mark says so, because nobody hears a danger that is told here.
+  /// In the demo a small mark says so, because nobody hears a danger that is told here.
   final bool demo;
 
   @override

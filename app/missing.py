@@ -43,7 +43,7 @@ SOLD_OUT, STOCK_WORDS, NOT = phrases("sold_out"), one_by_one(WORDS["stock"].valu
 SMALL = set(one_by_one(WORDS["small"].values()))
 CONDITIONS = set(one_by_one(WORDS["if"].values()))
 FINISHED = {letters(one) for ones in WORDS["finished"].values() for one in ones}
-# "Paint" is the beginning of the painter in some languages.
+# In some languages the word for a painter begins with the word for paint.
 OF_GOODS = [start for starts in THINGS.values() for start in starts]
 PEOPLE = [start for starts in TRADES.values() for start in starts if not any(one.startswith(start) for one in OF_GOODS)]
 NOT_GOODS = one_by_one(WORDS["not_goods"].values()) + PEOPLE
@@ -231,7 +231,7 @@ def only_missing(part: str) -> bool:
 
 
 def says_no_calls(said: str) -> bool:
-    """Do not call me, as the whole answer or beside what has not come or that the work is done. Anything else, such as a time or an "if", leaves the calls on."""
+    """"Do not call me", alone or beside what has not come or is done. Anything else, such as a time or an "if", leaves the calls on."""
     if is_no_calls(said):
         return True
     if CONDITIONS & set(map(letters, plain_words(said))):

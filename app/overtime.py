@@ -69,7 +69,7 @@ def names_hours(words: str) -> bool:
 
 
 def about_overtime(words: str) -> list[str]:
-    """Only these parts of a sentence. In "I did overtime, the food did not come" the no is about the food."""
+    """The parts of a sentence that name overtime or hours. In "I did overtime, the food did not come" the no is about the food."""
     return [part for part in re.split(BREAK, words) if is_named(part) or names_hours(part)]
 
 

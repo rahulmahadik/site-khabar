@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/services.dart';
 
-/// The words of the worker side, in ten Indian languages and English. The server writes the file.
+/// The words of the worker side, in 10 Indian languages and English. The server writes the file.
 late final Map<String, dynamic> _all;
 String language = 'en-IN';
 

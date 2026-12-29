@@ -141,7 +141,7 @@ def same_place(new: dict, old: dict) -> bool:
 
 
 def one_source(new: str, old: str | None) -> str:
-    """Something that was told partly in one way and partly in another was still told in the browser."""
+    """What was told in two ways, such as by voice and typed, counts as told in the browser."""
     return new if old in (None, new) else "browser"
 
 
@@ -179,7 +179,7 @@ def is_about_a_note(call: Call) -> bool:
 
 
 def left_open(call: Call) -> list[dict]:
-    """Everything of a call that no yes was said to, also what a question was still open about."""
+    """Everything in a call that got no yes, also what a question was still open about."""
     draft, notes = call.draft, [*call.noted]
     # The line went dead before they could say it better. A word or two alone tells nobody anything.
     a_sentence = draft and draft["topic"] == "message" and len(set(" ".join(draft["said"]).split())) >= A_SENTENCE
@@ -241,8 +241,7 @@ def end_quiet_calls(session: Session, now: datetime, phone: str = "", but: str =
 
 
 class Notes:
-    """The part of a conversation that keeps the notes. It writes what it did in the four lists and puts one reply
-    together from them."""
+    """The part of a conversation that keeps the notes and puts one reply together from them."""
 
     def begin_notes(self) -> None:
         self.new, self.changed, self.gone, self.answers = [], [], [], []
@@ -330,7 +329,7 @@ class Notes:
 
     def day_worked(self, fields: dict) -> str:
         minutes = fields["overtime_minutes"]
-        # Next to what it was before, also that there was none.
+        # When a day is changed, "no overtime" is said too.
         extra = f", {say_overtime(self.call.language, minutes)}" if minutes or fields.get("old") or fields.get("taken_back") else ""
         part = self.say("full" if fields["half_days"] == 2 else "half")
         if fields["day"] == self.today.isoformat():
@@ -390,8 +389,8 @@ class Notes:
             self.new.append(note)
 
     def questions_about_notes(self) -> dict:
-        """Asked in the same request as the topics, so it takes no more time. What is noted is only in these questions,
-        and an old danger in it can not make other words sound like a new one."""
+        """Asked in the same request as the topics, to save time. The notes are only in these questions, so an old danger
+        does not make new words sound like one."""
         notes = self.call.noted
         if not notes:
             return {}
@@ -409,8 +408,8 @@ class Notes:
         return f"{LABELS.get(note['topic'], 'Message')}, {self.phrase(note)}"
 
     def turn_question(self) -> dict:
-        """What the words are, seen together with the last thing the agent said. That is only in this question, so that
-        its words can not make the answer sound like a topic."""
+        """What the words do, seen together with the last line of the agent. That line is only in this question, so that it
+        does not sound like a topic."""
         last = shorten(self.call.last_line, 400, placeholder="") or self.say("ask_topic")
         asked = f"The phone line has just said to the worker: \"{last}\" What do the words of the worker do?"
         return {"type": "choice", "instructions": asked, "criteria": TURN}
@@ -455,8 +454,8 @@ class Notes:
         return [notes[int(best) - 1]] if best.isdecimal() and which[best] >= LIKELY else notes[-1:]
 
     def to_change(self, answers: dict | None) -> dict | None:
-        """The note that a change is about. "2000 advance, no, 3000" never changes the day of work, also if nothing else
-        is noted. Then it is something new."""
+        """The note that a change is about, or nothing if it is something new. "2000 advance, no, 3000" never changes the
+        day of work."""
         chosen = self.meant(answers)[-1]
         named = {topic for topic in CHANGES if (answers or {}).get(topic, 0) >= LIKELY}
         named |= ONE_KIND if named & ONE_KIND else set()
@@ -557,7 +556,7 @@ class Notes:
     # Reading several things at once
 
     def read_together(self, waiting: list[dict]) -> dict[int, object]:
-        """With five things in one sentence the models are asked about all five at the same time."""
+        """Several things in one sentence are read at the same time, so the caller waits only once."""
         wanted = [item for item in waiting if item["topic"] in SHAPES and item["topic"] not in ("correction", "my_records")]
         if len(wanted) < 2 or self.sarvam is None or getattr(self.sarvam, "at_once", 1) < 2:
             return {}

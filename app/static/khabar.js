@@ -44,7 +44,7 @@
     try {
       for (const [at, line] of lines.entries()) {
         mark(line);
-        // The line after this one is made ready while this one is heard, and never asked for twice at once.
+        // The next line is fetched while this one is heard, and never twice at once.
         await next;
         if (mine !== round) return;
         const heard = play(line.dataset.sound);
@@ -57,7 +57,7 @@
         if (mine !== round) return;
         const unheard = failed && line.closest("li")?.querySelector("[data-unheard]");
         if (unheard) {
-          // A danger is never left out without a word: it is written beside it, and said if there is still a voice.
+          // A danger is never skipped silently: a note beside it says so, and is spoken if there is still a voice.
           unheard.hidden = false;
           failed = await play(unheard.dataset.unheard).then(() => false, () => true);
           if (mine !== round) return;

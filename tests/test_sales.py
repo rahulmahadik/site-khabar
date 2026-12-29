@@ -496,7 +496,7 @@ def test_a_yes_with_something_to_improve_is_read_back_again(after, db):
     ("words", "reads", "kept"),
     [
         ("जगह अच्छी है पर कमरे बहुत छोटे हैं", {"feels": "mixed", "problem": "कमरे बहुत छोटे हैं"}, "कमरे बहुत छोटे हैं"),
-        # A piece that is too short comes with its sentence.
+        # A piece that is too short is shown with its whole sentence.
         ("जगह अच्छी है। ऑफ़िस के बोर्ड पर पुराने दाम थे।", {"feels": "mixed", "problem": "पुराने दाम"}, "ऑफ़िस के बोर्ड पर पुराने दाम थे।"),
         # The model wrote something that was never said.
         ("कमरे छोटे हैं, पसंद नहीं आया", {"feels": "not_happy", "problem": "बहुत इंतज़ार करना पड़ा"}, "कमरे छोटे हैं, पसंद नहीं आया"),

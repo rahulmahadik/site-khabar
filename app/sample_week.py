@@ -87,7 +87,7 @@ VISITS = [
     (0, "hi-IN", "राजू ट्रांसपोर्ट", "Raju Transport", "delivery", 3, False, "रेत का ट्रक उतारा, गेट पर एक घंटा रुकना पड़ा", "Unloaded a truck of sand, had to wait an hour at the gate"),
 ]
 
-# What the words above are in Hindi, as the translation would have put it.
+# The words above in Hindi.
 IN_HINDI = {
     "ଦୁଇଟି ହେଲମେଟ୍ ଦରକାର": "दो हेलमेट चाहिए",
     "दुसऱ्या मजल्याची पाण्याची लाइन पूर्ण झाली": "दूसरी मंज़िल की पानी की लाइन पूरी हो गई",

@@ -158,7 +158,6 @@ class Part(NamedTuple):
 class News:
     opening: Line
     parts: list[Part]
-    # What is read aloud.
     spoken: list[Line]
     # Read aloud, and shown beside the line, only if the sound of a danger fails.
     unheard: Line
@@ -762,7 +761,6 @@ def why_silent(request: Request) -> str:
 
 
 def news_page(request: Request, session: Session, outbound: Phones, now: datetime, day: date) -> dict:
-    """The news of a day with everything that a page needs to show it and to read it aloud."""
     reader, demo = request.state.reader, request.app.state.demo
 
     def can_ask(worker: Worker, task: PlanLine) -> bool:

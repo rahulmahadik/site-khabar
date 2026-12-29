@@ -91,7 +91,6 @@ class Reader:
 
 
 async def translate_afterwards(*wanted) -> None:
-    """Runs when the page was sent."""
     await to_thread.run_sync(translate_missing, *wanted, limiter=own_threads)
 
 

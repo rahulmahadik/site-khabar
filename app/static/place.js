@@ -1,4 +1,4 @@
-// After something is saved, or the language is changed, the whole page comes again. It opens where the person was.
+// After saving or a change of language the whole page loads again. It opens where the person was.
 (() => {
   const SECONDS = 20;
   const line = () => innerHeight * 0.4;
@@ -6,7 +6,7 @@
   const topOf = (one) => one.getBoundingClientRect().top;
   const isShown = (one) => one.getClientRects().length > 0;
 
-  // The line that is read lies between two marks. Where they stand, also when everything has become longer or shorter.
+  // Where the two marks around the line that is read stand now.
   const between = (all, mark, next) => [mark < 0 ? -scrollY : topOf(all[mark]), next < 0 ? document.documentElement.scrollHeight - scrollY : topOf(all[next])];
 
   // A form that asked first and got a no is not sent.
@@ -40,7 +40,7 @@
   if (problem && location.pathname === place.action) return show(problem);
   // A page that is itself the answer, such as one with a new password, says it at the top.
   if (document.querySelector("main[data-answer]")) return;
-  // That an alert is on, or over, stands at the top.
+  // The page says at its top that an alert is on, or over.
   if (place.action.startsWith("/emergency/")) return;
   // In a played call the newest sentence is what changed.
   if (location.pathname === place.pathname && location.pathname.endsWith("/play")) return show([...document.querySelectorAll("[data-as-worker] .bubble")].at(-1));
@@ -58,7 +58,7 @@
     scrollTo({ top, behavior: "instant" });
   };
   goBack();
-  // Its length is only certain once everything is there. Whoever has touched the page by then is left alone.
+  // The length of the page is only certain once everything has loaded. Whoever has touched it by then is left alone.
   let isTheirs = false;
   for (const type of ["touchstart", "pointerdown", "wheel", "keydown"]) addEventListener(type, () => (isTheirs = true), { once: true, passive: true });
   addEventListener("load", () => document.fonts.ready.then(() => isTheirs || goBack()));

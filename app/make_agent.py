@@ -43,7 +43,7 @@ def make(client: httpx.Client, agent_id: str, instructions: str) -> str:
 
 
 def keep(agent_id: str, file: Path = ENV) -> None:
-    """Fills in the empty line for it, or adds one at the end. No other line is touched."""
+    """Writes the id into .env. No other line is touched."""
     text, line = file.read_text("utf-8") if file.exists() else "", f"{KEY}={agent_id}"
     if re.search(rf"^{KEY}=", text, re.MULTILINE):
         file.write_text(re.sub(rf"^{KEY}=.*$", line, text, flags=re.MULTILINE), "utf-8")

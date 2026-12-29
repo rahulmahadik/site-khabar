@@ -160,8 +160,7 @@ def is_asking(call: Call) -> bool:
 
 
 def last_line(session: Session, call: Call) -> tuple[str, str]:
-    """What the agent said last, and its number. The app sends the number with the next words, so it is known what the worker
-    had heard when they said them."""
+    """What the agent said last, and its number. The app sends it with the next words, to show what the worker had heard."""
     turn = session.exec(select(Turn).where(Turn.call_id == call.id, Turn.done).order_by(Turn.started_at.desc())).first()
     return (turn.id, turn.reply) if turn else (call.id, call.last_line)
 
@@ -267,14 +266,14 @@ def speak(
 
 
 def only_a_danger(session: Session, sarvam: Sarvam, call: Call, turn_id: str, recording: list, words: str, demo: bool) -> str:
-    """Everything else in late words can wait for the open question. A danger is on the console now, for a person to look at,
-    and so is a call for help while an emergency alert is on. Gives back the advice that belongs to it."""
+    """A danger in late words, or a call for help during an alert, goes to the console now. Everything else can wait for the
+    open question. Gives back the advice that belongs to it."""
     heard = Heard(words, call.language) if words else hear_parts(lambda sound, mime: sarvam.transcribe(sound, mime, call.language), recording)
     said = (samples.without_a_real_number(heard, True) if demo else heard).text
     if not said:
         return ""
     if call.roll_call:
-        # They never make anybody safe.
+        # Late words never make anybody safe.
         heard_as, floor = roll_call.judge(sarvam, said)
         if heard_as == roll_call.NEEDS_HELP:
             roll_call.keep(session, session.get(EmergencyCall, call.roll_call), said, heard_as, floor, call.id)

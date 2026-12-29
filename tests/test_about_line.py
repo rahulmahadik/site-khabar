@@ -71,7 +71,6 @@ def line(tool, sarvam):
 
 
 def is_clean(db, visits=0):
-    """Nothing for attendance, pay, requests, checks, visitors or Today, and no new worker."""
     db.expire_all()
     assert [rows(db, table) for table in (Attendance, Payment, Report, Review, Alert)] == [[]] * 5
     assert len(rows(db, Visit)) == visits and len(rows(db, Worker)) == 8
@@ -215,7 +214,7 @@ def test_the_site_is_told_in_the_words_of_the_manager_and_then_the_tour_goes_on(
 
 def test_never_the_same_line_twice_however_often_they_ask(line, db):
     call = line()
-    # Line itself refuses a reply that came before.
+    # The Line helper fails when a reply comes twice.
     said = [call.says(f"आप क्या कर सकते हो {word}", **HELPS)["say"] for word in ("भाई", "जी", "बताओ")]
     assert call.line("tour_more") in said[1] and call.line("visitor_can") in said[2]
     parts = [part for text in said for part in sentences(text)]
@@ -306,7 +305,7 @@ def test_no_tool_saves_a_practice(line, db, path, fields, about, ending):
         end = call.use("request", finished=True) if ending == "silence" else call.says("बस इतना ही")
         assert end["status"] == "done" and ways("hi-IN", "try_done")[0] in end["say"]
     assert is_clean(db)
-    # The call going quiet later makes no note for a person to check either.
+    # A call that goes quiet later leaves no note to check either.
     with Database(db.get_bind()) as later:
         end_quiet_calls(later, utc_now() + timedelta(days=1))
     [over] = rows(db, Call)
@@ -345,7 +344,7 @@ def test_a_danger_in_a_practice_counts_until_a_clear_no(line, db, path, told_bef
         return
     assert alert.id in [row.id for row in rows(db, Alert)] and all(row.state == "to_confirm" for row in rows(db, Alert))
     assert ending != "more" or alert.said.endswith(" / नहीं नहीं, सच में आग है, दूसरी मंज़िल पर भी")
-    # The practice is over with it. A yes now is about nothing that was practised.
+    # A real danger ends the practice. A yes after it saves nothing that was practised.
     [stands] = rows(db, Call)
     assert stands.guest["tour"] in ("", "over") and stands.guest["parts"] == {} and stands.draft is None
     assert call.line("noted") in reply["say"]

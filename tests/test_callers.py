@@ -194,7 +194,7 @@ def test_a_new_worker_named_by_someone_else_can_be_refused(client, ratan, db, na
     db.commit()
     assert client.post(f"/workers/{ratan}/refuse", follow_redirects=False).status_code == 303
     worker = db.get(Worker, ratan, populate_existing=True)
-    # Who told something that counts stays named.
+    # A person whose report counts stays on record with their name.
     assert worker.left_on == FRIDAY.date() if named == "reported_by" else worker is None
 
 

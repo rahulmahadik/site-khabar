@@ -1,5 +1,5 @@
-"""The sound of the news in the demo. The app speaks the news of the sample site once a day by itself and keeps it in files, so
-everybody hears it, also when the tries of the day are used up. It pays from a purse of its own, not from what visitors have."""
+"""The sound of the news in the demo. The app speaks it once a day by itself and keeps it in files, so everybody hears it.
+It pays from a purse of its own, not from what visitors have."""
 
 import asyncio
 import hashlib
@@ -53,7 +53,7 @@ class NewsSounds(Replies):
 
 
 class HouseSounds:
-    """The same sounds for the visitor that the app itself is. What it hears is written into files."""
+    """The same sounds for the app itself when it walks through the demo. What it hears is written into files."""
 
     def __init__(self, sounds: NewsSounds):
         self._sounds = sounds
@@ -94,8 +94,8 @@ async def start_fresh(visitor: httpx.AsyncClient, language: str) -> None:
 
 
 async def guided_days(visitor: httpx.AsyncClient, language: str = "en") -> AsyncIterator[str]:
-    """Taps through the guided day with every ready answer, each time as somebody new, and then as somebody who comes back:
-    twice without the yes in the evening, and twice with it. Gives the last page of each call so far, and each evening."""
+    """Taps through the guided day with every ready answer, each time as somebody new, and then as somebody who comes
+    back, with and without the yes in the evening. Gives every page that has something to hear."""
     async for page in every_answer(visitor, language, approves=True):
         yield page
     await start_fresh(visitor, language)
@@ -117,7 +117,7 @@ async def every_answer(visitor: httpx.AsyncClient, fresh: str, approves: bool) -
         for words in taps:
             page = await visitor.post(call, data={"words": words})
         yield page.text
-        # Who leaves here for the news hears other sums there.
+        # After this call the news has other sums.
         yield (await visitor.get("/khabar")).text
         if answers := READY.findall(page.text):
             waiting += [(*taps, unescape(words)) for words in answers]
@@ -130,8 +130,8 @@ async def every_answer(visitor: httpx.AsyncClient, fresh: str, approves: bool) -
 
 
 async def speak_the_news(demo, failed: Counter | None = None, every: float = EVERY) -> int:
-    """Asks for every line that a visitor of the news or the guided day can hear. Returns how many there are. The first line
-    that stays silent ends it, so nothing more is paid while Bulbul does not answer. One that has failed twice is passed over."""
+    """Speaks every line of the news and the guided day and returns how many there are. The first one that fails ends it, so
+    nothing more is paid while Bulbul does not answer. One that has failed twice is left out."""
     heard, failed = set(), Counter() if failed is None else failed
 
     async def hear(page: str) -> None:

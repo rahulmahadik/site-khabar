@@ -9,7 +9,7 @@ from tests.conftest import PASSWORD
 from tests.test_demo import demo  # noqa: F401
 from tests.test_phone_screens import chrome, open_at, site  # noqa: F401
 
-# Pages that once stood in one narrow column.
+# Pages that have to use the whole width.
 WIDE = ("/settings", "/reports", "/workers/1", "/workers/1/edit", "/workers/new", "/announcements", "/search?q=a", "/help", "/emergency")
 BRAND = re.compile(r'<a (?:class="name" )?href="([^"]+)"[^>]*aria-label="([^"]+)"')
 A_BROWSER = {"Accept": "text/html"}

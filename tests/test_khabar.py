@@ -355,7 +355,7 @@ def test_a_confirmed_danger_that_was_closed_in_issues_is_one_line(client, quiet)
     assert texts(quiet) == ["Danger, still open: A wire is open."]
     client.post(f"/issues/{quiet.exec(select(Report)).one().id}", data={"status": "closed"})
     assert texts(quiet) == ["A danger that is settled now: A wire is open."]
-    # Somebody else tells of it, and nobody has looked at that yet.
+    # A new report of the same danger, which nobody has looked at yet.
     quiet.add(Alert(turn_id="b", worker_id=2, phone="2", said="The wire is sparking", state="unconfirmed", same_as=alert.id, created_at=FRIDAY))
     quiet.commit()
     assert "settled" not in texts(quiet)[0] and "sparking" in texts(quiet)[0]
@@ -370,7 +370,7 @@ def test_a_danger_that_was_marked_as_handled_stays_in_the_news_of_its_day(client
         alarms.confirm(quiet, alert, FRIDAY, "Asha")
     quiet.commit()
     client.post(f"/issues/alerts/{alert.id}", data={"decision": "handled"})
-    # A confirmed one has an issue, and that one is still open.
+    # A confirmed danger has an issue, and that one is still open.
     assert texts(quiet) == ["A danger that is settled now: A wire is open." if state == "unconfirmed" else "Danger since 25 December, handled, repair still open: A wire is open."]
 
 
@@ -397,7 +397,7 @@ def test_a_pin_is_covered_wherever_it_stands_in_the_sentence():
     said = ["4821 is my PIN", "My PIN number is now 4821", "मेरा पिन कोड अब से है 4821", "मेरा पिन ४८२१ है", "My PIN? It is 4821.", "My PIN no. is 48 21", "The pin: 482 193", "4821. This is my PIN."]
     assert [text for text in said if not covers(text, "4821", "४८२१", "48 21", "193")] == []
     assert covers("My PIN is four eight two one", "eight") and covers("मेरा पिन चार आठ दो एक है", "आठ") and covers("PIN four double eight one", "eight")
-    # The question of the agent has the word for it in each of the eleven languages.
+    # The agent's question has the word for PIN in each language.
     for code, language in LANGUAGES.items():
         assert covers(f"{language['say']['pin_right'].strip(' .।')} 4821", "4821"), code
     assert covers("My number is nine eight seven six five four three two one zero", "seven")
@@ -426,7 +426,7 @@ def test_what_is_counted_paid_or_a_date_stays_readable(text):
 
 
 SPACED = " ".join(HALVES)
-# They begin like a date.
+# Parts of a phone number that begin like a date.
 PAIRS = "90", "10", "10", "00", "00"
 
 
@@ -672,7 +672,6 @@ def test_it_looks_back_two_weeks_for_tasks_and_says_so(client, quiet):
 
 
 def test_the_days_are_those_of_the_site(quiet):
-    # Shortly before and after midnight on the site.
     late, early = datetime(2026, 12, 23, 23, 50, tzinfo=SITE_TIMEZONE), datetime(2026, 12, 24, 0, 10, tzinfo=SITE_TIMEZONE)
     told(quiet, "advance", 2, at=late)
     told(quiet, "advance", 3, at=early)
@@ -1025,7 +1024,7 @@ def test_the_money_limit_of_the_demo(site, service):  # noqa: F811
     assert "data-read-news" in second.get("/khabar").text
     second.post("/language", data={"language": "hi"})
     page = second.get("/khabar").text
-    # What nobody has heard yet stays silent, and the page says so only if somebody asks for it.
+    # News that nobody has heard yet stays silent, and the page says why only when somebody asks for it.
     assert "data-read-news" in page and "मुफ़्त" not in page and "मुफ़्त" in second.get("/today").text
     assert second.get(sounds(page)[1]).status_code == 429 and service.calls.count("speak") == spoken
 

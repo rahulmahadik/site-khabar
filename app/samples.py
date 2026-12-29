@@ -1,4 +1,4 @@
-"""Ready sentences for the demo. The models are asked as for any other words. What is stored here only helps out when they cannot answer."""
+"""Ready sentences for the demo. The models are asked first, and the answers stored here only help out when they cannot answer."""
 
 import tomllib
 from contextlib import nullcontext
@@ -191,7 +191,7 @@ class WithSamples:
     def extract(self, instructions: str, said: str, shape, **more):
         stored = self._filled(said, shape)
         if stored is not None and "tasks" in shape.model_fields:
-            # The words of each worker belong to this very reading, so it is taken as it is.
+            # The words of each worker are part of the stored answer, so it is taken whole.
             note_answer(STORED)
             return stored
         if stored is None:

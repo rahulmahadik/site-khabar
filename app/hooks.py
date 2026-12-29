@@ -74,8 +74,8 @@ def spoke_for(session: Session, call: Call, lines: list[SpokenLine]) -> list[Wor
 
 
 def without_pin(lines: list[SpokenLine], workers: list[Worker]) -> list[SpokenLine]:
-    """The transcript of a call from another phone can hold the worker's PIN, which is never kept. It can also stand right
-    behind the ID, or be said in two parts. All other words stay, since they can tell of a danger."""
+    """The transcript of a call from another phone can hold the worker's PIN, which is never kept, also when it stands right behind
+    the ID or is said in two parts. All other words stay, since they can tell of a danger."""
     if not workers:
         return lines
     # Each digit with the line it was said in.

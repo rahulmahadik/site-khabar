@@ -59,7 +59,7 @@ class Worker(SQLModel, table=True):
     stated_site: str = ""
     verified: bool = False
     agreed_to_calls: bool = False
-    # They asked for no more calls. Safety alerts are something else. Only a person ends it, after asking them.
+    # They asked for no more calls. Safety alerts still ring. Only a person ends it, after asking them.
     no_calls: bool = False
     left_on: date | None = None
     daily_wage_paise: int = 0
@@ -74,7 +74,7 @@ class Worker(SQLModel, table=True):
 
 
 class AppPhone(SQLModel, table=True):
-    """A phone with the app on it. Of the code and of the key of the phone only a hash is kept."""
+    """A phone with the app on it. Only a hash of its code and of its key is kept."""
 
     id: int | None = Field(default=None, primary_key=True)
     worker_id: int = Field(foreign_key="worker.id", index=True)
@@ -131,8 +131,8 @@ class Attendance(SQLModel, table=True):
     half_days: int
     overtime_minutes: int = 0
     earned_paise: int = 0
-    # The part of it that is overtime of a worker without a daily wage. While it is all of it, the day itself is still to
-    # be priced. Not known for days saved before this was kept.
+    # The part of earned_paise that is overtime of a worker without a daily wage. If it is all of it, the day still has
+    # to be priced. Empty for older days.
     overtime_alone_paise: int | None = None
     source: str = "browser"
     call_id: str | None = Field(default=None, index=True)
@@ -187,7 +187,7 @@ class Payment(SQLModel, table=True):
 class Report(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
     draft_id: str = Field(unique=True)
-    # Nobody on the list, if someone from outside reported it. Then the site is kept here.
+    # Empty if someone from outside reported it. Then site_id says which site.
     worker_id: int | None = Field(default=None, foreign_key="worker.id", index=True)
     from_outside: str = ""
     site_id: int | None = Field(default=None, foreign_key="site.id")
@@ -250,7 +250,7 @@ class Alert(SQLModel, table=True):
     # The other worker, if the caller spoke for someone else.
     about_id: int | None = Field(default=None, foreign_key="worker.id")
     said: str
-    # Its life is in alarms.py. A danger told by someone who is not an approved worker waits as "to_confirm".
+    # The states are in alarms.py. A danger told by someone who is not an approved worker waits as "to_confirm".
     state: str = "live"
     # Someone is hurt or trapped, or there is a fire.
     hurt: bool = False
@@ -669,7 +669,7 @@ class SalesTalk(SQLModel, table=True):
     phone: str
     # enquiry, review or partner.
     kind: str = "enquiry"
-    # The enquiry of the buyer who tells about the visit, or the partner who registers one. No foreign key, because an enquiry already points to its talk.
+    # The enquiry for a review, or the partner. No foreign key, because an enquiry already points to its talk.
     about: int | None = Field(default=None, index=True)
     # browser or phone.
     line: str = "browser"

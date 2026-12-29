@@ -385,7 +385,7 @@ def test_whoever_wants_no_calls_is_not_called(demo):  # noqa: F811
 
 
 def test_a_second_yes_at_the_same_moment_is_no_error(demo, monkeypatch):  # noqa: F811
-    """It takes away the call of the first one just before that is read again."""
+    """It deletes the call of the first yes just before that one reads it again."""
     kept, press, taps = pending(demo.get(ADDRESS, params={"said": "true"}).text), story.task_call.press, []
 
     def pressed(session, *more):
@@ -433,7 +433,7 @@ def test_the_strip_fills_with_the_saved_run_and_says_so(demo):  # noqa: F811
     assert f"Saved run, {inside.DAY}" in morning and saved["heard"]["text"] in morning and "sounds like Vikas: Bikash Mondal" in morning
     call = in_the_call(demo)
     assert "Bengali" in strip(demo.get(call).text)
-    # A rule of the app is of this run, only what a model gave back is a saved one.
+    # The app's own rules ran now. Only what a model gave back comes from a saved run.
     greeting = strip(demo.post(call, data={"act": "pick_up"}).text)
     assert "This run" in greeting and "Saved run" not in greeting and "A made voice" not in greeting
     assert saved["spoke"]["text"] in strip(demo.post(call, data={"words": "1001"}).text)
@@ -564,7 +564,7 @@ def test_the_news_is_spoken_again_after_a_failure_and_for_new_weeks(site, monkey
 
 
 def test_the_app_finishes_the_line_it_speaks_before_it_stops(site, service, monkeypatch):  # noqa: F811
-    """Else its records are closed while a thread still reads them, and Python itself falls over."""
+    """Otherwise the records close while a thread still reads them, and Python crashes."""
     steps, speaks, close = [], service.speak, Session.close
 
     def slowly(*given):

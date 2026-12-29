@@ -127,7 +127,7 @@ def play(case: dict, meter: Meter, key: str) -> dict:
         }
 
 
-# The old way to ask again named every topic there is. It counts as wrong wherever it is said.
+# A line that names every topic there is. It counts as wrong wherever it is said.
 MENUS = {code: line for code, line in json.loads((HERE / "talk_menus.json").read_text("utf-8")).items()}
 
 

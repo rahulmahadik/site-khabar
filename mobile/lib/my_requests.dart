@@ -173,7 +173,6 @@ class _Asked extends StatelessWidget {
   }
 }
 
-/// Sent, seen, answered.
 class _Way extends StatelessWidget {
   const _Way(this.done);
   final int done;

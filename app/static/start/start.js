@@ -102,11 +102,11 @@ const once = (part, name, options) => new IntersectionObserver(([entry], watch) 
   watch.disconnect();
 }, options).observe(part);
 once(document.querySelector("[data-wall]"), "seen", { threshold: .35 });
-// These letters can make their part higher. That happens while it is still below, or what is read would move.
+// The letters of the languages can make their part higher. They load while it is still below, or what is read would move.
 const tongues = document.querySelector(".tongues");
 addEventListener("scroll", () => tongues.classList.add("near"), { once: true });
 
-// With Back the page opens where it was left. That place is only right once these letters are there again.
+// With Back the page opens where it was left. That place is only right once the letters of the languages have loaded again.
 addEventListener("pagehide", () => history.replaceState({ ...history.state, y: scrollY }, ""));
 if (performance.getEntriesByType("navigation")[0]?.type === "back_forward" && history.state?.y > 0) {
   let isTheirs = false;

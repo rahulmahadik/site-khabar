@@ -329,7 +329,7 @@ Played = Annotated[TaskCall, Depends(played)]
 
 
 def about_the_work(call: TaskCall, *kinds: str) -> list[tuple[str, str]]:
-    """What is missing in them fits the task."""
+    """The ready answers of these kinds. The material that is missing in them fits the task."""
     goods = needed_for(call.text)
     return [
         (label if goods == CEMENT or kind != HALF else STATES[HALF][0], ready(call.language, kind, goods)["says"]) for label, kind in ANSWERS if kind in kinds

@@ -185,7 +185,7 @@ def month_totals(session: Session, today: date) -> dict[int, tuple[int, int]]:
 
 
 def priced(worker: Worker, half_days: int, overtime_minutes: int) -> dict:
-    """What is written beside a day about its pay."""
+    """The pay that is saved with a day."""
     pay = day_pay(worker, half_days, overtime_minutes)
     return {"earned_paise": pay, "overtime_alone_paise": 0 if worker.daily_wage_paise else pay}
 

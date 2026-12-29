@@ -92,7 +92,7 @@ class Sorting:
     """The part of a conversation that finds out what was said, and asks once about what is not clear."""
 
     def take_up(self, sentences: list[str]) -> None:
-        """What they told before the line knew them was only waiting for that."""
+        """Takes up what they told before the line knew who they are."""
         earlier, before = " ".join(sentences), " ".join(words for words in sentences if words != self.turn.said)
         said, self.turn.said = self.turn.said, earlier
         try:
@@ -106,7 +106,7 @@ class Sorting:
             found = [topic for topic in self.topics_in(answers) if topic not in passed]
             if found or self.trouble:
                 self.take_parts(found, answers["for_other"] >= LIKELY, sure=[topic for topic in found if answers[topic] >= SURE])
-                # Next to the report stands who they are, and that is known now.
+                # The part that only says who they are needs no question, because that is known now.
                 self.call.waiting = [item for item in self.call.waiting if item["topic"] not in (parts_of.NOT_CLEAR, *passed)]
             if self.call.waiting or self.turn.alerted:
                 return
@@ -196,7 +196,7 @@ class Sorting:
             else:
                 self.take_out(gone)
             if "wish" in topics:
-                # The manager would hear it after all, as something that went wrong.
+                # Else the manager would still hear it, as something that went wrong.
                 self.trouble = ""
             if not (others or self.trouble):
                 return self.say("not_told") if only_wishes else self.tell()
@@ -218,7 +218,7 @@ class Sorting:
         does = "" if does == "changes" else does
         else_told = any(answers[topic] >= MAYBE for topic in TOPICS if topic != "safety")
         if self.no_danger == "safe" and answers["now"]["safe"] >= LIKELY and not (does or else_told or self.trouble or self.is_all(answers)):
-            # "There is no danger, all is well" is good to hear, and nothing to note. What may be a request or a complaint is never dropped.
+            # "There is no danger, all is well" is nothing to note. What may be a request or a complaint is never dropped.
             self.answers.append(f"{self.okay()},")
             return self.tell().rstrip(",")
         self.take_found(answers)
@@ -254,8 +254,8 @@ class Sorting:
         return self.ask_what_it_is([self.turn.said])
 
     def ask_what_it_is(self, words: list[str], question: str = "unclear") -> str:
-        """One short question about what was heard. The second time the line offers to pass the words on. It never
-        asks a third time: then the manager gets the words as they were said."""
+        """Asks what was heard. The second time it offers to pass the words on, and the third time the manager gets them as
+        they were said."""
         self.refused = "unclear"
         heard = shorten(", ".join(word.strip(" .।,?!") for word in words), 120, placeholder="")
         asked = self.once(question, said=heard)

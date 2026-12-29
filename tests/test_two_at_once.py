@@ -1,5 +1,4 @@
-"""Two people, or two tabs of one person, act at the same moment. What the second one does is run while a model is still
-thinking for the first one."""
+"""Two people, or two tabs of one person, act at the same moment. The second one acts while a model still thinks for the first."""
 
 import json
 import re
@@ -243,7 +242,7 @@ def test_first_daily_wage_counts_also_after_a_new_overtime_rate(client, db):
 
 @pytest.mark.parametrize(("paise", "alone", "then"), [(10_000, None, 80_000), (80_000, 10_000, 80_000)])
 def test_day_of_an_older_version_is_priced_once(client, db, paise, alone, then):
-    """It did not write down what was overtime alone, and it may have priced the day meanwhile."""
+    """An older version did not store the pay for overtime alone, and may have priced the day already."""
     client.post("/workers", data=NEW | {"daily_wage": "0", "overtime_hour": "100"})
     asha = find(db, "Asha")
     client.post(f"/attendance/{asha.id}", data={"half_days": "2", "overtime_minutes": "60"})

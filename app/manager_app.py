@@ -38,7 +38,7 @@ from app.waiting import waiting
 
 
 def translate_later(request: Request, background: BackgroundTasks) -> None:
-    """Runs after the answer. The next look at the screen then has the words in the reader's language."""
+    """The next look at the screen has the words in the reader's language."""
     state, reader = request.app.state, request.state.reader
     background.add_task(translate_afterwards, state.engine, state.sarvam, state.tried, reader.missing, reader.language)
 

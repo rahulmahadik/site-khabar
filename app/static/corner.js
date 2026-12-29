@@ -1,4 +1,4 @@
-// The round buttons at the lower right. The one back to the top shows after one screen, and never beside a button to speak, to send or to take something back.
+// The round buttons at the lower right. They give way to a button to speak, send or take something back.
 (() => {
   const up = document.querySelector("[data-to-top]");
   if (!up) return;
@@ -10,7 +10,7 @@
   const people = document.querySelector("[data-people]");
   const show = () => {
     const isTalking = anyInSight("[data-mic], [data-record], [data-send], [data-in-a-call]");
-    // The same three choices are on the screen already, or a button that needs this place is.
+    // Hidden while the same choices, or a button that needs this place, are in sight.
     if (people) people.hidden = isTalking || anyInSight(".roles ul, .first .go, .save-bar");
     up.hidden = scrollY <= innerHeight || isTalking;
     up.parentElement.toggleAttribute("data-lifted", anyInSight(".save-bar"));

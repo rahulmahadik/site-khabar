@@ -1,4 +1,4 @@
-// Shows the message with id "<element id>-problem" while that element's requests fail. Without an id, the place of the answer counts.
+// Shows the message with id "<element id>-problem" while that element's requests fail. Without an id, the id of the place of the answer counts.
 (() => {
   const toggle = (event, failed) => {
     const problem = document.getElementById(`${event.detail.elt.id || event.detail.target?.id}-problem`);
@@ -126,7 +126,6 @@ document.querySelector("aside nav [aria-current]")?.scrollIntoView({ block: "nea
   }
 })();
 
-// A choice that stays the same in this browser.
 for (const field of document.querySelectorAll("[data-keep]")) {
   const kept = localStorage.getItem(field.dataset.keep);
   if ([...field.options].some((option) => option.value === kept)) field.value = kept;

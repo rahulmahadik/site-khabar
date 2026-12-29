@@ -65,8 +65,7 @@ enum DayPart {
   };
 }
 
-/// The construction site of the demo video, drawn live: the sky, clouds that drift, a crane that turns, the frame of the house
-/// and, close by, the worker with the phone.
+/// The construction site of the demo video, drawn live, with the worker and the phone close by.
 class SiteScene extends StatefulWidget {
   const SiteScene({super.key, required this.part, this.horizon = .7, this.worker = 0, this.workerAt = .74, this.houseAt = -.34, this.rise = 1});
   final DayPart part;
@@ -407,7 +406,6 @@ class SceneHead extends StatelessWidget {
   }
 }
 
-/// A round button that floats on the picture.
 class RoundButton extends StatelessWidget {
   const RoundButton({super.key, required this.icon, required this.label, required this.onTap});
   final IconData icon;

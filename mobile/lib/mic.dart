@@ -7,8 +7,7 @@ import 'look.dart';
 
 enum MicState { ready, listening, talking, waiting }
 
-/// The button that is alive. It breathes while it waits, shows the real loudness while somebody speaks, and moves in slow
-/// waves while the agent speaks.
+/// Breathes while it waits, shows the real loudness while somebody speaks, and moves in slow waves while the agent speaks.
 class LivingMic extends StatefulWidget {
   const LivingMic({super.key, required this.state, required this.loudness, required this.label, required this.onTap, this.size = 128});
   final MicState state;

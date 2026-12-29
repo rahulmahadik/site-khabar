@@ -49,7 +49,7 @@ def left_out(words: str, pin: str, *numbers: int | None) -> str:
 
 
 def not_repeated(words: str, worker: Worker) -> str:
-    """The words without anything that could be a PIN, right or wrong, so that nobody can find out with it which one is right."""
+    """The words without anything that could be a PIN, so that nobody can find out which one is right."""
     for run in digit_runs(words):
         if len(run.removeprefix(str(worker.number))) == LENGTH:
             words = without_number(words, run)

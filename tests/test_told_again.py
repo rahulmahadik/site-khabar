@@ -1,5 +1,4 @@
-"""A sample call: a day of work, an advance that is put right while it is still being said, everything told once more,
-and the end in two pieces."""
+"""A sample call: an advance that is put right while it is being said, everything told once more, and an end in two pieces."""
 
 import pytest
 

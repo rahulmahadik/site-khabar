@@ -487,7 +487,7 @@ def says_no_calls(said: str) -> bool:
 
 
 def wants_no_calls(sarvam: Sarvam, said: str) -> bool:
-    """If that is the whole answer, it always counts. Beside other words the model decides, and plain code while it cannot be reached."""
+    """A wish that is the whole answer always counts. Beside other words the model decides, or plain code if it cannot be reached."""
     if round_words.is_no_calls(said):
         return True
     if len(said.split()) < 2 or only_digits(said):
@@ -511,7 +511,6 @@ def no_more_calls(session: Session, worker: Worker) -> None:
 
 
 def end_all_calls(session: Session, call: Answer | TaskCall, worker: Worker) -> str:
-    """The wish is kept, and this talk ends."""
     no_more_calls(session, worker)
     call.step = "over"
     if call.status in RINGING:

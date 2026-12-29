@@ -52,8 +52,8 @@ def has_just_saved(call: Call) -> bool:
 
 
 def as_it_stood(call: Call, last: Turn | None, words: str) -> dict:
-    """How the call stood before this sentence began. If these words are only more of the last ones, that is before the
-    last ones, so one sentence is never two reports."""
+    """How the call stood before this sentence began. If these words only go on with the last ones, that
+    is before those, so one sentence is never two reports."""
     before = call.before or {}
     goes_on = last is not None and before.get("turn") == last.id and utc_now() - last.started_at < STILL_SPEAKING and not has_just_saved(call)
     if goes_on and (has_grown(last.said, words) or is_the_rest_of(call, last, words)):

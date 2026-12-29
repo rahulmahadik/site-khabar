@@ -18,7 +18,7 @@ def with_colons(text: str, other: str) -> str:
 
 def lost_a_number(spoken: str, words: str) -> bool:
     """Whether the translation leaves out a number in digits or tells of another floor. It can also write them in words."""
-    # The daily report belongs to the pages, which ask this module, so it cannot be loaded first.
+    # Imported here, because the daily report needs the pages, and those need this module.
     from app.report_lines import FLOORS, floors_in, letters, named, numbers_said
 
     def floors(text: str) -> set[float]:
@@ -36,7 +36,7 @@ def lost_a_number(spoken: str, words: str) -> bool:
 
 def in_their_language(sarvam: Sarvam, words: str, source: str, target: str) -> str:
     """Nothing if it cannot be translated or a number is not the same any more. It is asked only once, because nobody may wait."""
-    # The calls back ask the alerts, which ask this module.
+    # Imported here, because the calls back need the alerts, and those need this module.
     from app.call_back import with_the_same_numbers
 
     if source == target:

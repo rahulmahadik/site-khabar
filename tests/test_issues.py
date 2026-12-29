@@ -68,7 +68,7 @@ def test_a_handled_danger_reads_the_same_everywhere_until_it_is_closed(client, r
     found = {path: client.get(path).text for path in pages}
     assert all(open_repair in page and "रेलिंग टूटी है" in page for page in found.values())
     assert close in found["/"] and close in found["/khabar"]
-    # On the list and under how danger reports ended.
+    # Once on the list, and once under how danger reports ended.
     assert found["/issues"].count("Handled, repair still open") == 2
     client.post(f"/issues/{issue.id}", data={"status": "in_progress"})
     assert open_repair in client.get("/issues?show=in_progress").text and open_repair in client.get("/khabar").text

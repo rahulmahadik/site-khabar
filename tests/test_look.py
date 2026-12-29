@@ -42,7 +42,7 @@ def visit(chrome, address):  # noqa: F811
 
 def tell(page, key):
     page.goto("/try?language=hi-IN")
-    # The dangers that were there before are known to this browser then.
+    # After this the browser knows the dangers that were there before.
     expect(page.locator("#live [data-dangers]")).to_have_count(1)
     page.locator(f'[data-say="{SAYINGS[key]["words"]["hi-IN"]}"]').click()
     expect(page.locator("#log [data-did]")).to_have_count(1)
@@ -89,7 +89,7 @@ def test_a_new_danger_has_its_own_place_and_covers_nothing(visit, size, language
     under = page.locator("body > div > header" if size == PHONE else "#main").bounding_box()
     assert box["y"] == 0 and box["y"] + box["height"] <= under["y"] and box["height"] <= (60 if size == PHONE else 100)
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    # It stays in sight while the page moves under it, and a part that is jumped to begins below it.
+    # The strip stays in sight while the page scrolls, and a part that is jumped to begins below it.
     page.evaluate("scrollTo(0, 400)")
     assert strip.bounding_box()["y"] == 0
     page.goto("/settings#visitor-info")

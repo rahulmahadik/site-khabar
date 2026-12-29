@@ -194,7 +194,7 @@ def test_a_question_is_asked_and_the_answer_comes_back_to_the_request(desk, lang
     desk.ends("connected")
     assert (desk.answer.status, desk.answer.said) == ("answered", said)
     assert said in desk.page and said in unescape(desk.client.get("/requests").text)
-    # Nothing is decided from it.
+    # The worker's answer decides nothing.
     assert desk.db.get(Report, desk.report).status == "open"
     assert QUESTION not in desk.rings_the_line("after")
 
@@ -267,7 +267,7 @@ def test_somebody_else_hears_only_that_the_worker_should_call(desk, language):
     desk.presses()
     other = SAYINGS["other_person"]["words"][language]
     assert desk.says(other, other_person=0.95) == ("done", say(language, "back_other", name="Asha"))
-    # Also if they go on and guess.
+    # Also when they guess an ID.
     assert desk.says("2001") == ("done", say(language, "back_other", name="Asha"))
     desk.ends("connected")
     desk.wait(30)

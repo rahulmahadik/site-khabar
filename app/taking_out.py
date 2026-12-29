@@ -53,7 +53,7 @@ class TakingOut:
         return [*(f" {word}" for word in plain(said).split() if len(word) >= A_NAME), *gear, *goods]
 
     def names(self) -> dict[str, list[str]]:
-        """Beside a day with overtime, "those two extra hours" are the overtime."""
+        """What each note can be called. Beside a day with overtime, "those two extra hours" are the overtime."""
         things = {note["id"]: self.names_of(note) for note in self.call.noted if note["topic"] in ("tools", "material")}
         attendance = self.day_noted()
         hours = EXTRA_HOURS if attendance and attendance["fields"]["overtime_minutes"] and overtime.names_hours(self.turn.said) else []

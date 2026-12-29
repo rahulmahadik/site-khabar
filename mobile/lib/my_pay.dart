@@ -311,7 +311,7 @@ class _Days extends StatelessWidget {
   );
 }
 
-/// One bar for each day with more hours, as tall as they were many.
+/// One bar for each day with overtime, as tall as its hours.
 class _Overtime extends StatelessWidget {
   const _Overtime(this.days, this.all);
   final List<Map<String, dynamic>> days;

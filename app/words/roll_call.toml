@@ -31,8 +31,8 @@ en-IN = ["no", "no no", "help", "help me", "help help", "i need help", "no i nee
 [cries]
 words = ["मदद", "बचाओ", "फँस", "फंस", "मदत", "वाचवा", "अडक", "সাহায্য", "বাঁচা", "আটকে", "ସାହାଯ୍ୟ", "ବଞ୍ଚା", "ଫସି", "உதவி", "காப்பாற்று", "சிக்கி", "సహాయం", "కాపాడ", "చిక్కు", "ಸಹಾಯ", "ಕಾಪಾಡ", "ಸಿಕ್ಕಿ", "ਮਦਦ", "ਬਚਾਓ", "ਫਸ", "મદદ", "બચાવો", "ફસા", "സഹായ", "രക്ഷിക്ക", "കുടുങ്ങി", "help", "stuck", "trapped"]
 
-# What the demo plays instead of calling anyone. The first number is when the phone rings, in seconds after the start, the second when
-# the call is over. A second pair is the second try. Ramesh is left to the visitor and never picks up by himself.
+# What the demo plays instead of calling anyone: when the phone rings and when the call is over, in seconds after the start.
+# A second pair is the second try. Ramesh is left to the visitor.
 [[play]]
 language = "hi-IN"
 calls = [[2, 14], [28, 42]]

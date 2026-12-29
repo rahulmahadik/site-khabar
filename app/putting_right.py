@@ -61,7 +61,6 @@ EVERY_ONE = {word for line in EVERYTHING for word in spelled(line).split()}
 ALL_OF_IT = EVERY_ONE - set("it of them kuch कुछ কিছু ਕੁਝ જ ଯାକ".split())
 # What stands beside "cancel" when nothing else is told: please, do, it.
 BESIDE_TAKING_OUT = {spelled(word) for word in (*IN_AN_ANSWER, *(word for words in WORDS["beside_taking_out"].values() for word in words.split()))}
-# Each word of "take it out" by itself, and the words that keep something.
 # The words that take out or keep, up to the end of the word.
 TAKING = re.compile("|".join(f"{'[^ ]*' if word[0] != ' ' else ''}{re.escape(word)}[^ ]*" for word in sorted([*TAKE_OUT, *DO_NOT_WRITE, *LET_IT_STAY, *KEEP], key=len, reverse=True)))
 # "Cancel" and the word that turns it around stand next to each other, or with one word between them.

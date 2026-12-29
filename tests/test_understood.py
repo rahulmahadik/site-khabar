@@ -222,7 +222,7 @@ def test_a_person_decides_about_a_danger_that_was_taken_back(client, tell, db, d
     tell("नहीं")
     client.post(f"/issues/alerts/{rows(db, Alert)[0].id}", data={"decision": decision})
     assert rows(db, Alert)[0].state == state and len(rows(db, Report)) == (decision == "real")
-    # A press on a page from before the "no" changes nothing, and nothing is written down about it.
+    # A press on an outdated page changes nothing and is not written down.
     assert bool(rows(db, Change)) is (decision != "handled")
     assert (TAKEN_BACK in client.get("/").text) is (state == "taken_back")
 

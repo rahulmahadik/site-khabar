@@ -84,7 +84,6 @@ class Earlier:
         return rules.NotAllowed("already_saved", f"{about}. {self.say('already_saved')}")
 
     def aloud(self, record: records.Record) -> str:
-        """A saved record, in the caller's language."""
         if isinstance(record, Attendance):
             return self.say(
                 "about_attendance",

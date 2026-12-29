@@ -50,10 +50,9 @@ String? fieldOf(http.Request sent, String name) => RegExp('name="$name"[^]*?\r\n
 class Site {
   bool reached = true, ended = false;
 
-  /// The connection breaks again right after the hello.
   bool isLostAfterHello = false;
 
-  /// One that does not number its lines yet.
+  /// A site of an older version, which does not number its lines.
   bool isOlder = false;
   int calls = 0;
   String line = '', question = '';

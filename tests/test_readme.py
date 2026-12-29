@@ -38,7 +38,7 @@ def test_every_limit_stands_only_once():
 
 def test_the_guides_tell_how_it_works_and_keep_no_list_of_what_is_missing():
     heading = re.compile(r"^#+ .*\b(limits?|cannot|does not|do not|not yet|wrong|missing|comes next)\b", re.IGNORECASE | re.MULTILINE)
-    # That one is a step of the setup.
+    # That heading is a step of the setup.
     pages = [Path("README.md"), *Path("docs").glob("*.md")]
     assert [match.string[match.start():].split("\n")[0] for page in pages for match in heading.finditer(page.read_text("utf-8"))] == ["### When the app does not answer"]
 

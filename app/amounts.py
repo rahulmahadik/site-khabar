@@ -28,7 +28,7 @@ OF = {"की", "का", "के"}
 # "किलो" with an ending is still a kilo, and "किलोमीटर" is not.
 LONGEST_ENDING = 3
 BROUGHT = tuple(word for words in FOUND["brought"].values() for word in words.split())
-# From here on it is a phone number.
+# A number with this many digits is a phone number.
 TOO_LONG = 7
 # "One hundred and fifty" is one number, "one hundred and two hundred" are two.
 AND = re.compile(r"\b(hundred|thousand) and (?!\w+ (?:hundred|thousand)\b)", re.IGNORECASE)

@@ -39,7 +39,7 @@ class Health:
         return in_a_row >= STOP_AFTER and self._clock() - at < REST_SECONDS
 
     def trouble(self) -> str:
-        """What the console should say is not working. With the backup, only the main model is."""
+        """What the console should say is not working. While the backup answers, that is only the main model."""
         now = self._clock()
         recent = {name: times for name, (times, at) in self._failures.items() if now - at < OLD_AFTER_SECONDS}
         if PHONE in recent:

@@ -98,7 +98,7 @@ class DayReports:
         return rules.Missing("ask_part") if day in (self.today, self.shift_day) else rules.Missing("ask_part_on", day=say_date(self.call.language, day))
 
     def was_not_said(self, part: str, day: date) -> bool:
-        """Whoever came late or left early was there too, but nobody has told how much of the day it was. That changes pay, so it has to be said."""
+        """Whoever came late or left early has not told how much of the day they worked. That changes pay, so it has to be said."""
         words = " / ".join(self.own_words())
         if has(plain(words), FULL if part == "full" else HALF):
             return False

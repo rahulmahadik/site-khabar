@@ -66,7 +66,7 @@ def as_result(item: dict) -> CallResult:
 
 
 def fetch_missed(engine, call_log: CallLog, health: Health, now: datetime) -> None:
-    """Looks around each time the app was out, until every call from then must be over."""
+    """Fetches the calls of each time the app was out, and looks again until every call from then must be over."""
     if not call_log.ready:
         return
     with Session(engine) as session:

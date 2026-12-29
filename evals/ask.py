@@ -70,7 +70,7 @@ def seconds_of(sound: bytes) -> float:
 
 
 ONE_AT_A_TIME, LAST = threading.Lock(), [0.0]
-# The demo that people try uses the same key.
+# Seconds between two requests, because the demo that people try uses the same key.
 EVERY = 1.0
 
 

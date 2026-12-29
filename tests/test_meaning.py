@@ -94,7 +94,7 @@ def test_own_words_have_no_meaning_and_what_repeats_them_neither(one_site):  # n
     (ENGLISH, "“{}”. Shall I send the alert to the manager now?"), (HINDI, "“{}”। अभी मैनेजर को अलर्ट भेज दूँ?"),
 ])
 def test_nobody_says_yes_to_a_danger_without_knowing_the_question(one_site, reads, asks):  # noqa: F811
-    """The words of the visitor are their own, so they stand as they were said. What the agent asks about them is known."""
+    """The visitor's own words get no meaning below them, but the agent's question about them does."""
     one_site.post("/language", data={"language": reads[:2]})
     one_site.app.state.sarvam.script |= {"danger": 0.97, "safety": 0.95}
     call, words = Talk(one_site, "ta-IN"), "இரண்டாவது மாடியில் நெருப்பு; கதவு பூட்டி இருக்கிறது"

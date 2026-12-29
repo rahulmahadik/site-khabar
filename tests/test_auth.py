@@ -143,7 +143,7 @@ def test_every_route_is_closed_to_strangers(visitor):
         response = visitor.request(method, url, follow_redirects=False)
         checked += 1
         if path.startswith(("/tools", "/hooks")):
-            # A result of our own call is checked by its proof, so an empty one is only misread.
+            # These two check the proof inside the body, so an empty body is only misread.
             assert response.status_code == (422 if path in ("/hooks/alert-call", "/hooks/call-back") else 401), (method, path)
         elif path == "/cowork/mcp":
             assert response.status_code == 404, (method, path)

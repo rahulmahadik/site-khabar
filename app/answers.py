@@ -27,7 +27,7 @@ Kind = Literal["report", "review"]
 Decision = Literal["approved", "refused", "question"]
 Words = Annotated[str, Form(max_length=call_back.MOST_WORDS)]
 KINDS = {"approved": ("Approved", "good"), "refused": ("Refused", "off"), "question": ("Question", "wait")}
-# Then nobody is called again, and the worker hears it when they call.
+# After these nobody is called again, and the worker hears the answer when they call.
 UNHEARD = ("hung_up", "busy", "no_answer", "failed", "other_person", "not_proven", "over_limit", "too_old", "no_consent", "no_calls", "not_on_test_list")
 REASONS = {
     "no_consent": "This worker has not agreed to calls. Tick it on their page once they agree.",
@@ -214,7 +214,7 @@ def played(request: Request, session: Db, answer_id: int) -> Answer:
 
 
 def who_i_am(call: TaskCall | Answer, worker: Worker) -> list[tuple[str, str]]:
-    """A yes on their own phone, or the ID, and somebody else who picks up."""
+    """What the visitor can say: a yes or the ID, or that somebody else picked up."""
     me, other = SAYINGS["it_is_me"], SAYINGS["other_person"]
     first = (me["label"], me["words"][call.language]) if call.step == "name" else ("My employee ID", one_by_one(worker.number or ""))
     return [first, (other["label"], other["words"][call.language])]

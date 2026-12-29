@@ -288,7 +288,7 @@ def test_todays_work_and_cancelling(tell, yes, db):
 def test_a_cancellation_that_waits_for_a_check_says_what_it_is(tell, tool, yes, db):
     yes(tell("दो हज़ार एडवांस चाहिए", ADVANCE, topic="advance", interaction="1"), interaction="1")
     tell("एडवांस रद्द करो", {"what": "advance"}, topic="cancel", interaction="2")
-    # The next call takes the one before it as over.
+    # A new call ends the one before it.
     tool("caller", interaction="3")
     told = tell("आज मैंने क्या बताया?", {"what": "everything", "day": "today"}, topic="my_records", interaction="3")
     assert [review.topic for review in rows(db, Review)] == ["cancel"]

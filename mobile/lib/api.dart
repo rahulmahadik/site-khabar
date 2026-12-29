@@ -18,7 +18,7 @@ class Refused implements Exception {
 /// Nobody knows if it arrived.
 class NotReached implements Exception {}
 
-/// Reads the code of the page "Add a phone". Only a server with https is taken, except while I test.
+/// Reads the code of the page "Add a phone". Only a server with https is taken, except in a debug build.
 ({String server, String code})? readCode(String scanned) {
   final link = Uri.tryParse(scanned);
   if (link == null || link.scheme != 'sitekhabar' || link.host != 'add') return null;
@@ -95,7 +95,7 @@ class Api {
     }
     if (answer.statusCode == 200 && body is Map<String, dynamic>) return body;
     final reason = body is Map && body['detail'] is String ? body['detail'] as String : '';
-    // A gateway in front of the server says that the server itself was not reached. It gives no reason of ours.
+    // An error without a reason of ours comes from a gateway: the server itself was not reached.
     if ((answer.statusCode >= 502 && reason.isEmpty) || answer.statusCode == 200) throw NotReached();
     throw Refused(answer.statusCode, reason.isEmpty ? 'The server did not answer as expected' : reason);
   }

@@ -44,7 +44,7 @@ SMALL = """() => [...document.querySelectorAll("a, button, summary, select, text
   .filter(([box]) => box.width > 1 && (box.height < 43.5 || box.width < (box.height < 56 ? 40 : 32)))
   .map(([box, e]) => `${Math.round(box.width)}x${Math.round(box.height)} ${e.name || e.textContent.trim().slice(0, 30)}`)"""
 
-# Words past the edge of the screen, also where a box hides them and nothing scrolls. The head of a table is only for screen readers here.
+# Words cut off at the edge of the screen or by a box that does not scroll. Table heads are only for screen readers here.
 CUT = """() => [...document.querySelectorAll("main *")]
   .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || e.matches("input:not([type=hidden]), button"))
   .filter((e) => e.checkVisibility({ visibilityProperty: true }) && !e.closest("thead, .sr-only"))
@@ -403,7 +403,7 @@ def test_every_step_with_the_suppliers_fits_and_can_be_tapped(open_at, site, mon
     page.click("[name=made_up]")
     page.locator("#challan #order").wait_for()
     look("challan")
-    # The same challan is not taken twice, and this site has more than one test.
+    # The same challan is not taken twice, and several tests use this site.
     page.fill("#challan [name=number]", f"DC-{width}")
     page.click("#challan form button >> nth=0")
     page.wait_for_url("**/stock")

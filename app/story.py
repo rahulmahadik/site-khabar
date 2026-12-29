@@ -1,6 +1,6 @@
-"""The guided day of the start page, a stage of its own: the supervisor gives out work, one worker answers, and the evening brings the news.
+"""The guided day of the start page: the supervisor gives out work, one worker answers, and the evening brings the news.
 
-Everything it does is what the work round does. Only the visitor of the demo sees it, in their own copy of the sample site.
+It uses the work round. Only the visitor of the demo sees it, in their own copy of the sample site.
 """
 
 from typing import Annotated, Literal
@@ -52,7 +52,7 @@ HOW_IT_WENT = [label for label, kind in ANSWERS if kind in (DONE, HALF, STUCK)]
 
 
 def show(request: Request, step: int, page: dict, lines: list[dict]):
-    """One step of the stage. `lines` are what works behind it."""
+    """`lines` name what works behind this step."""
     is_saved = step < len(STEPS) and any(one["who"] != inside.OWN for one in lines)
     behind = {"lines": lines, "saved_on": inside.DAY if is_saved else ""}
     return templates.TemplateResponse(request, "day.html", page | {"step": step, "steps": STEPS, "address": ADDRESS, "behind": behind})

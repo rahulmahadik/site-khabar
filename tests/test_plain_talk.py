@@ -31,7 +31,7 @@ def last_call(db):
 
 
 def test_a_real_call_from_the_first_word_to_the_last(tool, tell, yes, client, db):
-    """It asked for a raise and heard its pay again, and a no was answered with a list of topics."""
+    """A wish for more pay is not answered with the pay again, and a no ends the call without a list of topics."""
     speaks(db, MR)
     tool("caller")
     helped = tell("काय काय करू शकतो आपण?", help=0.95)["say"]
@@ -113,7 +113,7 @@ HALF = FULL | {"part": "half"}
 
 
 def test_what_went_wrong_is_noted_when_the_sentence_was_taken_for_one_thing_only(tell, db):
-    """The day of work was noted and the unpaid money beside it was passed over."""
+    """Unpaid money that is told beside a day of work is not passed over."""
     told = tell(OVERTIME, HALF, UNPAID, topic="attendance", trouble=0.9)
     assert told["status"] == "done" and "ओवरटाइम का पैसा नहीं मिला" in told["say"]
     assert [note["topic"] for note in last_call(db).noted] == ["attendance", "wish"]
@@ -128,7 +128,7 @@ def test_what_went_wrong_is_never_answered_without_a_note(tell, db, more):
 
 
 def test_a_complaint_that_was_only_answered_is_still_kept(tell, db):
-    """"My money was stolen" was taken for an advance from before, and only the sum of the pay was told."""
+    """The model can take "my money was stolen" for an old advance and only tell the sum of the pay."""
     old = {"wants_money_now": False, "amount_rupees": 0, "summary": "पैसा", "summary_en": "money"}
     tell("मेरे पैसे चोरी हो गए कमरे से", old, topic="advance", trouble=0.97)
     assert [note["said"] for note in last_call(db).noted] == [["मेरे पैसे चोरी हो गए कमरे से"]]

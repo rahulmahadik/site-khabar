@@ -223,7 +223,7 @@ def test_a_press_that_comes_late_never_answers_another_question(ramesh, db):
 
 
 def test_a_yes_from_before_the_question_saves_nothing(ramesh, db):
-    """Both were said without internet. The worker had heard only the greeting."""
+    """The words and the yes were both said offline, when the worker had heard only the greeting."""
     greeting = ramesh.begin()["line"]
     ramesh.say("आज पूरा दिन काम किया", FULL_DAY, attendance=0.95, heard=greeting)
     asked = ramesh.say("बस, इतना ही", heard=db.exec(select(Turn.id)).one())
@@ -232,7 +232,7 @@ def test_a_yes_from_before_the_question_saves_nothing(ramesh, db):
     assert late["late"] and late["question"] == "all" and (late["reply"], late["line"]) == (asked["reply"], asked["line"])
     pressed = ramesh.send(answer="yes", to="all", heard=greeting).json()
     assert pressed["late"] and pressed["question"] == "all" and db.exec(select(Attendance)).all() == []
-    # The same word after the question has been heard.
+    # The same yes counts once the question has been heard.
     assert ramesh.say("हाँ", heard=late["line"], **YES)["ended"]
     assert len(db.exec(select(Attendance)).all()) == 1
 
@@ -273,7 +273,7 @@ def test_late_words_do_not_answer_a_question_about_a_detail_or_of_the_manager(cl
 
 
 def test_a_yes_from_before_the_roll_call_makes_nobody_safe(ramesh, db):
-    """It was said in the talk before. This one begins with "are you safe?"."""
+    """The yes belongs to the talk before. The new one begins with "are you safe?"."""
     before = ramesh.begin()["line"]
     alert = Emergency(site_id=1, text="Fire on floor 2", texts={"hi-IN": "दूसरी मंज़िल पर आग"}, state="calling", started_at=FRIDAY)
     db.add(alert)
@@ -316,7 +316,7 @@ def test_a_danger_that_waited_is_asked_about_as_soon_as_it_can_be(ramesh, db):
     asked, turn = ramesh.say("बस, इतना ही"), str(uuid4())
     danger = {"safety": 0.95, "danger": 0.95, "turn_id": turn, "heard": greeting}
     ramesh.say("रेलिंग ढीली है", **danger)
-    # The call ends with the answer, so the app sends the danger once more in a new one.
+    # The yes ended the call, so the app sends the danger again in a new one.
     assert ramesh.say("हाँ", heard=asked["line"], **YES)["ended"]
     assert ramesh.send(turn, heard=greeting).status_code == 409
     ramesh.begin()
@@ -337,7 +337,7 @@ def test_a_late_call_for_help_is_on_the_list_of_the_roll_call(ramesh, db):
     db.add(EmergencyCall(emergency_id=alert.id, worker_id=1, language="hi-IN", status="no_answer"))
     db.commit()
     begun, asked = ramesh.begin(), db.exec(select(EmergencyCall)).one()
-    # Being safe never counts from before the question, and changes nothing.
+    # Words from before the question never count as safe.
     ramesh.say("मैं सुरक्षित हूँ", safe={"safe": 0.97}, heard=before)
     db.refresh(asked)
     assert (asked.answer, asked.said, asked.unclear) == ("", "", 0)
@@ -372,7 +372,7 @@ def test_new_words_wait_while_the_words_before_them_are_still_answered(ramesh, s
 
 
 def test_an_older_answer_never_stands_beside_a_newer_question(ramesh, db):
-    """The answer got lost on the way, and something else was said before the same words were sent again."""
+    """The first answer got lost, and something else was said before the same words were sent again."""
     first, greeting = str(uuid4()), ramesh.begin()["line"]
     heard = ramesh.say("रेलिंग टूटी है", safety=0.95, danger=0.95, turn_id=first, heard=greeting)
     ramesh.send(answer="yes", to="danger", heard=heard["line"])

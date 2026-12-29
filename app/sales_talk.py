@@ -266,7 +266,7 @@ def answer(session: Session, project: SalesProject, talk: SalesTalk, said: str, 
     has_no_time = (talk.noted.get(DAY) or {}).get("at") is None
     is_put_right = talk.step == RIGHT or starts_with_no(said) or has_no_time
     if shape and is_put_right and DAY not in found and talk.noted.get(DAY) and (at := time_said(shape)) is not None:
-        # The time for the day that was told before, or another one, such as "no, at six in the evening".
+        # A time alone, such as "no, at six in the evening", keeps the day.
         found[DAY] = talk.noted[DAY] | {"at": at}
     campaigns = session.exec(select(Campaign).order_by(Campaign.id)).all()
     kinds = advertised(said)

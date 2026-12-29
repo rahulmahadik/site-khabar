@@ -114,7 +114,7 @@ def has_namesake(session: Session, worker: Worker, name: str) -> bool:
 
 
 def told_by(worker: Worker):
-    """Also from a phone that is not theirs."""
+    """The dangers this worker told, also from a phone that is not theirs."""
     return or_(Alert.worker_id == worker.id, Alert.claimed_by == worker.id)
 
 

@@ -5,7 +5,7 @@
   const MAX_SECONDS = 120;
   const QUIET_CHECKS = 3;
   const BITS_A_SECOND = 48000;
-  // The loudest moment has to reach this, 45 decibels below full. From silence a yes could be heard.
+  // The loudest moment has to reach this, 45 decibels below full. From silence the model could make up a yes.
   const SOFTEST = 10 ** (-45 / 20);
   let recording = null;
   let player = null;
@@ -13,7 +13,7 @@
   let sentAgain = false;
   let sentWords = "";
   let heard = null;
-  // Fetched while the agent works, so they can still be played when it does not.
+  // Sounds that say that something went wrong. They are fetched early, so they can be played when the agent does not answer.
   const ready = new Map();
 
   const form = () => document.getElementById("talk");
@@ -277,7 +277,7 @@
   for (const change of ["resize", "scroll"]) inSight?.addEventListener(change, fit);
   fit();
 
-  // Whoever leaves in the middle of a talk is asked once, so nothing they said is lost without a word.
+  // Whoever leaves in the middle of a talk is asked once, so nothing they said is lost by mistake.
   const isUnfinished = () => {
     const talk = form();
     if (!talk || talk.dataset.state === "ended") return false;
@@ -303,7 +303,7 @@
     const reply = lastReply();
     if (reply !== heard) stopWaiting();
     if (!reply) {
-      // Another part of the page was new, and the answer is still on its way.
+      // Another part of the page was swapped, and the answer is still on its way.
       if (event.detail.target !== log) return;
       part("mic").disabled = false;
       return status("ready");
@@ -311,7 +311,7 @@
     // The page can report one reply twice, because the record beside it is swapped too.
     if (reply === heard) return;
     heard = reply;
-    // The work is given. Now it is about the workers who got it.
+    // Once the work is given, the page moves to the workers who got it.
     if ("saved" in reply.dataset) requestAnimationFrame(() => document.getElementById("saved")?.scrollIntoView({ behavior: "instant" }));
     const ended = "ended" in reply.dataset;
     const clips = JSON.parse(reply.dataset.clips);

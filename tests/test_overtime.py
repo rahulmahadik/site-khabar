@@ -239,7 +239,7 @@ def test_the_answer_of_the_manager_settles_it(mark, call, db, client, decision):
     db.expire_all()
     [(half_days, minutes, pay)] = register(db)
     assert (half_days, minutes) == ((2, 120) if decision == "approved" else (2, 0)) and (pay > 100) == (decision == "approved")
-    # A day that was approved is not changed by the next call either.
+    # The next call does not change an approved day either.
     phone = call()
     phone.speak("4 घंटे ओवरटाइम किया", overtime(4), topic="attendance")
     phone.yes()

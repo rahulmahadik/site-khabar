@@ -38,7 +38,7 @@ def test_words_typed_in_english_letters_are_read_in_their_own(sarvam, typed, let
 
 
 @pytest.mark.parametrize(("typed", "letters"), [
-    # Another number, or half of it missing.
+    # The number is different, or half of the sentence is missing.
     ("mujhe 200 rupaye advance chahiye", "मुझे 2000 रुपये एडवांस चाहिए"),
     ("mujhe kal chhutti chahiye aur ek naya helmet bhi chahiye", "मुझे कल छुट्टी चाहिए"),
     ("mujhe kal chhutti chahiye", "I need leave tomorrow"),
@@ -134,7 +134,7 @@ def test_yesterday_and_today_are_told_apart(words, yesterday, today):
     ("en-IN", "I did not come yesterday, today I worked half a day"),
 ])
 def test_two_days_in_one_sentence_are_two_records(call, db, language, words):
-    """Also if the model that splits makes one part of them, and takes the wrong day for one."""
+    """Even when the model makes one part of them and takes the wrong day for one."""
     phone = call()
     phone.speak(words, {**WHOLE_DAY, "part": "absent"}, {**HALF, "day": "yesterday"}, topic="attendance", two_days=0.95, parts=[("attendance", words)], language=language)
     phone.yes(language=language)
@@ -238,7 +238,7 @@ def test_a_number_in_the_task_is_no_id_beside_a_name(work):  # noqa: F811
     assert [one["worker"] for one in json.loads(kept(page)["pending"])] == [1]
 
 
-# What a second look at the repairs found
+# More mixed and unclear sentences
 
 
 @pytest.mark.parametrize(("time", "words"), [

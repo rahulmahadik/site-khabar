@@ -1,6 +1,6 @@
 """The console in Hindi. A finished English page is put into Hindi just before it is sent.
 
-What is marked data-as-is is left alone, such as a poster in several languages, and so are the words of a person, which say their language. Only text people read is changed, never the value of a form field, so nothing that is saved changes.
+What is marked data-as-is stays as it is, and so do the words of a person, which say their language. The value of a form field never changes, so nothing that is saved changes.
 """
 
 import re

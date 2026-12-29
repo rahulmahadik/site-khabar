@@ -27,7 +27,7 @@ from app.site_words import (
 from app.spoken_numbers import digit_runs, one_by_one, spoken_id
 from app.topics import IN_WORDS, TOPICS, IdentityShape, instructions
 
-# "For Suresh Kumar" and no longer.
+# The most words in a short answer such as "for Suresh Kumar".
 A_NAME = 4
 
 CANCEL_QUESTION = {
@@ -287,7 +287,6 @@ class WhoIsTalking:
         return self.read_back("ask_if_other", other=one_by_one(other.number), **whose)
 
     def speak_for(self) -> str:
-        """The next report is for the other worker."""
         other = self.session.get(Worker, self.call.draft["fields"]["worker_id"])
         self.call.speaks_for = None if self.call.waiting else other.id
         self.call.waiting = [item if item["topic"] == "cancel" else item | {"about": other.id} for item in self.call.waiting]

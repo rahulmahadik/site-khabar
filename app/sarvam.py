@@ -47,7 +47,7 @@ ANSWERED: ContextVar[set[str] | None] = ContextVar("answered", default=None)
 
 @contextmanager
 def noticed():
-    """Collects what of Sarvam gives an answer in here, so a page can say it."""
+    """Collects which models answer in this block, so a page can name them."""
     names: set[str] = set()
     before = ANSWERED.set(names)
     try:
@@ -63,7 +63,7 @@ def note_answer(name: str) -> None:
 
 @contextmanager
 def within(seconds: float):
-    """Everything asked of Sarvam in here has to fit into this time together."""
+    """All requests to Sarvam in this block share this time."""
     before = ANSWER_BY.set(time.monotonic() + seconds)
     try:
         yield
@@ -401,7 +401,6 @@ class Sarvam:
         return self._start_reading("challan", content, kind, CHALLAN_FIELDS)
 
     def read_paper(self, content: bytes, kind: str) -> str:
-        """The same for a paper of a buyer."""
         return self._start_reading("paper", content, kind, PAPER_FIELDS)
 
     def _start_reading(self, name: str, content: bytes, kind: str, fields: dict) -> str:

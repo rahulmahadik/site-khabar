@@ -1,8 +1,7 @@
 """What a call in the demo says, for a visitor who does not read the language of the worker they play.
 
-Every line of the agent is written in all languages, so a reply is taken apart into its lines and put together again
-from the same lines in the other language. What fills a line is a date, a number, a time or a ready sentence. If any
-part is not known for certain, there is no meaning at all. Nothing is translated and no model is asked.
+Every line of the agent is written in all languages, so a reply is put together again from the same lines in the other
+language. If any part is not known for certain, there is no meaning at all. Nothing is translated and no model is asked.
 """
 
 import re
@@ -77,8 +76,8 @@ def line_in(language: str, spoken: str, key: str, at: int) -> str:
 
 
 class Meaning:
-    """The replies of one call in the language of the visitor. `known` holds words of the site that are saved in both, and
-    `quoted` what the caller said in their own words, which stands as it was said where nothing better is known."""
+    """The replies of one call in the language of the visitor. `known` holds words of the site that are saved in both
+    languages, and `quoted` the caller's own words about a danger."""
 
     def __init__(self, spoken: str, wanted: str, name: str = "", known: dict[str, str] | None = None, quoted: dict[str, str] | None = None):
         self.spoken, self.wanted, self.name = spoken, wanted, name
@@ -152,7 +151,7 @@ class Meaning:
         return "; ".join(things) if all(things) else self.quoted.get(plain(value))
 
     def choices(self, value: str) -> str | None:
-        """"The day or the overtime"."""
+        """Such as "the day or the overtime"."""
         keys = {say(self.spoken, key): key for names in SHORT_NAMES.values() for key in names}
         named = [keys.get(name) for name in value.split(say(self.spoken, "or"))]
         return say(self.wanted, "or").join(say(self.wanted, key) for key in named) if all(named) else None
@@ -189,7 +188,7 @@ class Meaning:
         return self.with_more(text)
 
     def with_more(self, text: str) -> str | None:
-        """A note with its overtime, how many or for which day behind it, or the day before it."""
+        """A note with more beside it: the overtime, how many, or the day."""
         first, _, last = text.rpartition(", ")
         behind = last if last.isdecimal() else self.slot("overtime", last) or self.slot("day", last)
         if first and behind and (thing := self.thing(first)):

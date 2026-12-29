@@ -1,4 +1,4 @@
-"""Places that the coverage run showed as not tested, and that decide what is saved."""
+"""Small places in the code that decide what is saved."""
 
 import threading
 

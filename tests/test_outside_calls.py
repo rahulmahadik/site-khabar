@@ -105,7 +105,7 @@ def test_the_cement_driver(line, db, code, ending):
     assert first["say"] == call.line("visit_ask_name")
     second = call.says(words["named"], visit(name=words["name"], about="not_said"), visitor=0.1)
     assert second["say"] == call.line("visit_ask_words")
-    # The name was told before, so it is not asked again, and neither is a mark.
+    # The name was told before, so it is not asked again. No rating is asked either.
     third = call.says(words["brought"], visit(words["bags"]), visitor=0.95)
     assert third["status"] == "confirm" and words["name"] in third["say"] and words["bags"].lower() in third["say"].lower()
     assert call.line("visit_ask_rating") not in third["say"]
@@ -383,7 +383,7 @@ def test_someone_looking_for_work_is_a_visitor(line, client, db):
 
 
 def test_the_agent_can_send_a_driver_to_the_wrong_tool(line, db):
-    """With the words the app tells a driver from a new worker, whatever tool they come with."""
+    """The app tells a driver from a new worker by their words, whatever tool the agent picks."""
     call = line()
     told = call.use("identity", visit("सीमेंट लाया"), {"visitor": 0.95}, words="मैं नया हूँ, ड्राइवर हूँ, सीमेंट लाया", name="सोनू")
     assert told["status"] == "confirm" and "सोनू" in told["say"] and len(rows(db, Worker)) == 8
@@ -481,7 +481,7 @@ def test_every_part_can_be_asked_for():
     assert set(visitor_info.FIELDS) <= set(visitor_info.WANTS["criteria"])
     assert visitor_info.wanted(0.9, {"nothing": 0.9, "place": 0.4}) == []
     assert visitor_info.wanted(0.9, {"place": 0.5, "hours": 0.4, "work": 0.1}) == ["place", "hours"]
-    # A choice always picks something, also when nobody asked.
+    # The model always picks something, even when nobody asked.
     assert visitor_info.wanted(0.2, {"place": 0.9}) == []
 
 

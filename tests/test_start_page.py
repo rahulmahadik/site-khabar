@@ -302,7 +302,7 @@ def test_the_first_screen_is_light(chrome, address):  # noqa: F811
     sizes = []
     page.on("requestfinished", lambda one: sizes.append(one.sizes()["responseBodySize"]))
     page.goto("/", wait_until="networkidle")
-    # The test server does not press the page itself, so this is more than a visitor loads.
+    # The test server does not compress the page, so this is more than a visitor loads.
     assert sum(sizes) < 300_000, sum(sizes)
     assert page.locator("video[src], video source[src]").count() == 0
     context.close()

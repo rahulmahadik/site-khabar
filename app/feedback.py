@@ -103,8 +103,8 @@ def send(
     given = {"name": name, "about": about, "words": words, "rating": rating}
     if not name or not words:
         return show(request, site, language, 422, given=given, problem="missing")
-    # Programs that fill in every field also fill in the one people do not see. A stranger to the demo has no copy to keep it in.
-    # Without a last page it is the copy that everyone sees. It is also shown when no other is left, and keeps nothing.
+    # Programs also fill in the field that people do not see. A stranger to the demo has no copy of their own to keep it in,
+    # and a copy without a last page is shown to everyone, so it keeps nothing.
     is_kept = not website and request.app.state.last_page is not None and not is_outside(request, session, now)
     if is_kept and session.exec(select(Visit.id).where(Visit.draft_id == str(draft))).first() is None:
         address = request.client.host if request.client else ""

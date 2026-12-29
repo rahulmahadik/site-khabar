@@ -31,7 +31,7 @@ ITEMS = [(item["name"], item["said"].split(), item["heard"].split()) for item in
 LONGER_LEAVE = [word for words in SITE_WORDS["longer_leave"].values() for word in words.split()]
 # A shorter one is an answer such as ok, and says nothing about the language.
 A_SENTENCE = 3
-# Two spellings of one word, as the same sound is written differently a moment later.
+# From this likeness on, two spellings count as the same word.
 ALIKE = 0.75
 
 
@@ -135,8 +135,8 @@ def made_of(words: str, *kinds: set[str]) -> list[bool]:
 
 
 def wants_to_try(words: str) -> tuple[str, str]:
-    """Such as "demo", "I just want to try it" or "what is this?", and nothing else beside it: try or what, and the
-    language to go on in. "Try" is English in every script."""
+    """Such as "demo" or "what is this?", and nothing else beside it: try or what, and the language to go on in.
+    "Try" is English in every script."""
     said, wish, languages = plain_words(words), "", set()
     while said:
         starts = [" ".join(said[:size]) for size in range(min(len(said), LONGEST_TRY), 0, -1)]
@@ -298,8 +298,8 @@ def numbers_in(words: str) -> set[int]:
 
 
 def count_said(words: str, understood: float, noted: float = 0) -> float:
-    """The count in the new words. In "not two, three helmets" a model can take the two, or a 1 that nobody said, so
-    the one number that is not noted yet counts. A larger one, such as three hundred, is left to the model."""
+    """The count in the new words. In "not two, three helmets" a model can take the two, so the one number
+    that is not noted yet counts. Numbers above 9 are left to the model."""
     if understood > 9 or (understood != noted and understood in numbers_in(words)):
         return understood
     others = numbers_in(words) - {int(noted), 0}
@@ -316,8 +316,8 @@ def is_only_a_number(words: str) -> bool:
 
 
 def has_grown(before: str, now: str) -> bool:
-    """The phone line passes on a sentence while it is still being said, and then again with more of it. Every word of
-    the first one has to be in the second, in the same order, from the start. Only a small word may be gone."""
+    """The phone line sends a sentence while it is still being said, and then again with more of it. The first words have
+    to come again in the same order, and only a small word may be gone."""
     old, new = plain_words(before), plain_words(now)
     if len(old) < A_SENTENCE or len(new) < len(old) or old == new:
         return False

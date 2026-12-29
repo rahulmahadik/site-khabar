@@ -1177,7 +1177,7 @@ def test_do_not_call_me_after_the_goodbye(work, db):
 
 
 def test_do_not_call_me_stops_what_waits(work, client, db):
-    """They say it in a call back, and the call about the task is not made any more."""
+    """They say it in a call back, and the waiting call about the task is not made."""
     work.phones.calls_back = True
     report = Report(draft_id="r", worker_id=work.asha, topic="advance", routed_to="manager", said="x", amount_paise=200_000)
     db.add(report)

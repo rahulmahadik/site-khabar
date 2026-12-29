@@ -61,6 +61,6 @@ def answered(state: str) -> list[dict]:
 
 
 def evening(lines: int, is_read: bool) -> list[dict]:
-    """These are values of this run."""
+    """These are values of this run, not of the saved one."""
     news = [step(OWN, f"wrote the {lines} lines of today’s news from the records. No model changes them.")]
     return [*news, step("Bulbul", "speaks each line when you press the button.")] if is_read else news

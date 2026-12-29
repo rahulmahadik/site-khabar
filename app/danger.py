@@ -71,7 +71,7 @@ def put_in_english(engine, sarvam: Sarvam, tried: dict) -> None:
 
 
 def has_rung_for(session: Session, alert: Alert) -> bool:
-    """Two workers told of the same danger, and the manager was called about it already."""
+    """Whether the manager was already called about the same danger, told by another worker."""
     same = or_(Alert.same_as == alert.id, Alert.id == alert.same_as)
     return session.exec(select(Alert.id).where(same, Alert.called_at.is_not(None))).first() is not None
 

@@ -96,7 +96,7 @@ def test_the_whole_way(demo, need, three, ask, db):
     for shown in ("₹390 each", "₹500", "₹20,000", "26 Dec", "₹19,000", "Answered, with a condition", "No answer", "390 rupees a bag, but send an advance", "Pick nobody"):
         assert shown in page, shown
     assert (page.count("Pick this one"), page.count("Pick anyway")) == (1, 1)
-    # Needed on the 26th. One brings it that day, the other a day later, and that stands on the card and in the box before the order.
+    # Needed on the 26th, and one of the two brings it a day later. The card and the box before the order both say so.
     cards = {name: page.split(f'aria-label="{name}"')[1].split("</article>")[0] for name in ("Sample Traders", "Sample Cement Depot")}
     assert ["Later than needed" in one for one in cards.values()] == [False, True]
     boxes = [demo.get(f"/suppliers/ask/{need.id}?pick={one.id}").text.split('id="confirm"')[1].split("</section>")[0] for one in (first, second)]
@@ -430,7 +430,6 @@ def test_what_a_tax_means_for_the_price(said, kind):
 
 
 def order_after(demo, play, db, *answers):
-    """The order call has begun."""
     for said, more in answers:
         call = play(said, **more)
     demo.post(f"/suppliers/asks/{call.ask_id}/order", data={"call_id": call.id})

@@ -26,7 +26,7 @@ class _FirstScreenState extends State<FirstScreen> {
 
   void open(Widget screen) => busy ? null : Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
 
-  /// The app that comes with the address of the demo opens a demo worker at once, one who speaks the chosen language if there is one.
+  /// An app built with the address of the demo opens a demo worker at once, if possible one who speaks the chosen language.
   /// Every other app reads the code of the manager.
   Future<void> beWorker() async {
     if (busy) return;

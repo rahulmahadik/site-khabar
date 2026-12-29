@@ -54,7 +54,7 @@ MAX_COPIES, FROM_ONE_ADDRESS = 150, 60
 IDLE_SECONDS = 2 * 60 * 60
 # A copy left alone this long may make room for someone new.
 SPARE_AFTER = 10 * 60
-# And this long for someone on the same network, when that network has all the places it gets and nobody has the copy open.
+# And this long for someone on the same network, if that network has no places left and the copy is not open.
 SPARE_FOR_THEIR_OWN = 2 * 60
 # An open page asks for news every five seconds, or once a minute when it is behind another one.
 STILL_OPEN = 90
@@ -319,7 +319,7 @@ class PublicDemo:
             self.copies.pop(visitor).remove()
 
     def has_room(self, address: str) -> bool:
-        """A network that has all its places, or comes when all are taken, gives up the one of its own that was left alone longest."""
+        """A network with no place left gives up the copy of its own that was left alone longest."""
         if len(self.copies) >= MAX_COPIES:
             self.clean(SPARE_AFTER)
         own = [visitor for visitor, theirs in self.copies.items() if theirs.address == address]

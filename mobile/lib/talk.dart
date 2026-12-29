@@ -44,8 +44,8 @@ class Unsent {
 
   bool get isPress => fields.containsKey('answer');
 
-  /// A press is only worth something for the question it was given to. An older site cannot tell what the worker had heard,
-  /// so there the same is true for all words.
+  /// A press only answers the question it was given to. An older site cannot tell what the worker had heard, so there this is
+  /// true for all words.
   bool get onlyNow => isPress || heard == null;
 
   Map<String, String> get form => {'turn_id': id, 'waited': '${DateTime.now().difference(saidAt).inSeconds}', 'heard': ?heard, ...fields};
@@ -78,8 +78,7 @@ class Talk extends ChangeNotifier {
   Unsent get next => waiting.firstWhere(answersNow, orElse: () => waiting.first);
 
   /// No Yes and No while something waits, or a press meant for that could answer the question. Only a danger and "are you
-  /// safe?" go first: then what waits is out of sight until they are answered. If the answer itself did not arrive, it is
-  /// sent again.
+  /// safe?" go first, unless their own answer is what waits.
   bool get canAnswer => question.isNotEmpty && (waiting.isEmpty || (const {'danger', 'safe'}.contains(question) && !waiting.any(answersNow)));
 
   MicState get mic => busy
@@ -319,7 +318,7 @@ class TalkScreen extends StatelessWidget {
                           if (corner != null) Positioned(top: 0, right: -4, child: corner!),
                         ],
                       ),
-                      // What the agent said about a danger, such as whom to call, stays in sight above the message.
+                      // What the agent said about a danger, such as whom to call, stays in sight.
                       if (now != null && talk.danger && talk.problem.isNotEmpty) _Reply(now['reply'] as String, danger: true, short: true),
                       if (talk.problem.isNotEmpty) Message(talk.problem),
                       if (talk.waiting.isNotEmpty && !talk.canAnswer && !talk.busy && !talk.listening) ...[

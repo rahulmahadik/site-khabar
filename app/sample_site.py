@@ -67,7 +67,7 @@ RAMESH, IMRAN, GANESH, MURUGAN, VENKAT, SHIVANNA, GURPREET, DINESH = 1, 3, 8, 9,
 # Days ago: who joined later, who was away for a while, who left, and when a wage went up.
 JOINED, AWAY, LEFT, RISE = {MURUGAN: 40}, {VENKAT: range(27, 34)}, {DINESH: 12}, 18
 OLD_WAGE = 85_000
-# Known from the pages of the last week, so the day has to fit: worker, days ago, how they worked.
+# Days that the last week already tells about: worker, days ago, how they worked.
 FIXED = {(1, 2): "f", (3, 2): "f", (1, 1): "o", (2, 1): "f", (3, 1): "h", (4, 1): "f", (6, 1): "f", (7, 1): "f", (SHIVANNA, 1): "-", (3, 6): "f", (3, 5): "f", (6, 10): "f"}
 # Who has told about today already, and who does so in the evening. Ramesh and Bikash are left for the visitor to try.
 TOLD_TODAY, IN_THE_EVENING = {2: "f", IMRAN: "f", MURUGAN: "f", 13: "f"}, {6: "o", GANESH: "f", VENKAT: "h"}
@@ -101,7 +101,7 @@ class Weeks:
         return self.today - timedelta(days=ago)
 
     def at(self, ago: int, hour: int, minute: int = 0) -> datetime:
-        """What would still be to come today is put into the last part of the day so far, in the same order."""
+        """A time later than now is moved into the last part of the day so far, in the same order."""
         moment = datetime.combine(self.day(ago), time(hour, minute), SITE_TIMEZONE)
         if moment < self.now:
             return moment
@@ -158,7 +158,7 @@ class Weeks:
         )
 
     def add_attendance(self) -> None:
-        """Every day but those that are told in a call later on."""
+        """All days except those that a played call tells."""
         before_the_rise = Worker(name="", phone="", daily_wage_paise=OLD_WAGE, overtime_hour_paise=self.workers[GANESH].overtime_hour_paise)
         for ago in range(DAYS - 1, -1, -1):
             for who, worker in self.workers.items():
@@ -183,7 +183,7 @@ class Weeks:
         """Some workers also tell when they came and left, and how the vehicle was."""
         chance = Random(f"hours {who} {self.day(ago)}")
         day, known = self.day(ago), {(worker, days) for worker, days, *_ in TIMES}
-        # On the days that are played later nobody else has times here, so these two always tell theirs.
+        # These two are left out of the played calls, so they always tell their times here.
         tells = chance.random() < 0.4 or (ago < PLAYED_DAYS and who in CANNOT_BE_PLAYED)
         if tells and (who, ago) not in known:
             came = 8 * 60 + chance.choice([-15, -10, -5, -5, 0, 0, 5, 20])
@@ -268,7 +268,7 @@ class Weeks:
             self.session.add(report)
 
     def add_dangers(self) -> None:
-        """Dangers that did not stay an alarm. All of them are settled, so the first page stays calm."""
+        """These dangers are all settled, so the first page stays calm."""
         for number, given in enumerate(WORDS["danger"]):
             who, ago = self.workers.get(given.get("worker")), given["ago"]
             words = self.words_of(given)
@@ -403,7 +403,6 @@ class Weeks:
             self.session.add(review)
 
     def add_old_notice(self) -> None:
-        """A safety meeting two weeks ago. Nearly everyone heard it."""
         text = ANNOUNCEMENT[HINDI]
         languages = {worker.language for worker in self.workers.values()}
         notice = Notice(
@@ -474,7 +473,6 @@ class Weeks:
         return record
 
     def add_stock(self) -> None:
-        """One material is used up, and one came with a challan that was read from a photo."""
         for name, unit, low_at, received, used, ago in [("Binding wire", "kg", 10, 50, 50, 33), ("PVC pipes", "pieces", 10, 80, 35, 27)]:
             item = StockItem(name=name, unit=unit, low_at=low_at * 1000)
             self.session.add(item)
@@ -496,7 +494,6 @@ class Weeks:
         self.session.add(Challan(id="waiting", job_id="sample", state="ready", read=waiting, created_at=self.at(1, 16)))
 
     def add_gear(self) -> None:
-        """Nearly everyone has a helmet and shoes. One belt came back and one helmet broke."""
         have = {"Helmet": (4, 5, 7, 8, 9, 10, 11, 12, 13), "Safety shoes": (2, 3, 5, 6, 8, 9, 10, 11, 12)}
         for item, people in have.items():
             self.session.add_all(GearIssue(worker_id=who, item=item, given_on=self.day(JOINED.get(who, 35))) for who in people)
@@ -600,7 +597,6 @@ class Weeks:
         ended = began + lasts
         for number in range(len(keys)):
             session.get(Turn, f"{call.id}-{number}").started_at = began + timedelta(seconds=12 + 13 * number)
-        # The worker hangs up.
         call.state, call.last_at = "ended", ended
         session.add(CallEnd(call_id=call.id, seconds=(ended - began).seconds, ended_at=ended))
         session.exec(update(Attendance).where(Attendance.call_id == call.id).values(updated_at=ended))
@@ -644,7 +640,6 @@ class Weeks:
         return "। ".join(lines) + "।"
 
     def add_other_site(self) -> None:
-        """A second, smaller site with its own people and records."""
         given, session = WORDS["other_site"], self.session
         site = Site(name=given["name"], pay_day=7, starts_at=8 * 60, ends_at=17 * 60)
         session.add(site)

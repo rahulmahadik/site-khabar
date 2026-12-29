@@ -76,7 +76,7 @@ def test_the_start_page_does_not_move_under_the_finger(phone, language):
 
 @pytest.mark.parametrize("part", [2, 4, 5, 6, 7])
 def test_the_start_page_stays_at_its_part_when_the_language_changes(phone, part):
-    # On every other page the browser gets the small program for when there is no internet, and that stands in between from then on.
+    # Every other page installs the service worker, which stands between the browser and the app from then on.
     phone.goto("/today")
     phone.evaluate("navigator.serviceWorker?.ready.then(() => true)")
     phone.goto("/")
@@ -287,7 +287,7 @@ def test_a_form_that_is_not_accepted_shows_why(phone):
 
 
 def test_a_link_opens_a_page_at_its_top(browser, address):  # noqa: F811
-    # With a service worker, WebKit without a screen now and then opens a link at the place of the page before. That is not ours.
+    # Headless WebKit with a service worker sometimes opens a link at the place of the page before, so it is blocked here.
     context = browser.new_context(base_url=address, viewport={"width": 393, "height": 660}, service_workers="block")
     page = context.new_page()
     page.goto("/today")
@@ -346,7 +346,7 @@ def test_a_place_that_was_kept_is_not_used_for_a_later_visit(phone):
     phone.goto("/")
     form = phone.locator("form[action^='/sales/talk']")
     form.evaluate("(one) => scrollTo(0, one.getBoundingClientRect().top + scrollY - 300)")
-    # The next page may be one without this script, so nothing there throws the place away.
+    # The next page may not have this script, so nothing there removes the stored place.
     phone.route("**/place.js*", lambda one: one.abort())
     with phone.expect_navigation():
         form.locator("button").click()

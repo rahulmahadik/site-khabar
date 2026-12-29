@@ -57,7 +57,7 @@ def leave_open_unanswered(session: Session, now: datetime) -> None:
 
 
 def was_false(session: Session, alert: Alert, now: datetime, who: str) -> None:
-    """Closed as a false alarm. It stays in the log and is counted, and its safety report no longer stands as an issue."""
+    """It stays in the log and is counted, but its safety report no longer stands as an issue."""
     alert.state, alert.moved_at, alert.handled_at, alert.decided_by = FALSE, now, now, who
     session.add(alert)
     for report in reports_of(session, [alert]):
@@ -123,8 +123,8 @@ def open_dangers(session: Session) -> list[list[Alert]]:
 
 
 def taken_back(session: Session, now: datetime) -> list[Alert]:
-    """A wire is still open when a frightened worker says no. Nobody is alarmed, but the manager sees it until a person has
-    decided, or for a day. If the worker told of the same danger again in the call, that one counts."""
+    """The danger can still be there when a frightened worker says no, so the manager sees it until a person has decided, or for a
+    day. If the worker told of it again in the call, that one counts."""
     lately = (Alert.state == TAKEN_BACK, Alert.moved_at > now - LOOK_WITHIN)
     found = session.exec(select(Alert).where(*lately).order_by(Alert.id.desc())).all()
     calls = [alert.call_id for alert in found if alert.call_id]
@@ -145,8 +145,8 @@ def counted(alerts: list[Alert]) -> dict[str, int]:
 
 
 def repair_still_open(session: Session) -> set[int]:
-    """The safety reports of dangers that a person has marked as handled, until somebody closes them. If one who told of
-    the same danger is not handled yet, or somebody told of it again since, neither is the danger."""
+    """The safety reports of handled dangers that nobody has closed yet. Not if somebody told of the same danger again since, or
+    another report of it is not handled."""
     handled = {report_id_of(alert): alert.handled_at for alert in session.exec(select(Alert).where(Alert.state == LIVE, Alert.handled_at.is_not(None)))}
     still_open = session.exec(select(Report).where(Report.status.in_(("open", "in_progress")))).all()
     since = {report.id: handled[report.draft_id] for report in still_open if report.danger and report.draft_id in handled}

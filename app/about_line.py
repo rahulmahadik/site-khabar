@@ -120,7 +120,7 @@ READ_NOW = (
 ENGLISH_PLEASE = re.compile(r"\b(speak|talk|say it|in) english\b|\benglish,? please", re.IGNORECASE)
 HELD_BEFORE = "Noted before, only so that you know what they speak about: {held}. "
 ALSO_TOLD = 0.3
-# "हाँ भई, अब ठीक है, यही लिखो" and nothing told beside it.
+# The most words of a bare yes, such as "हाँ भई, अब ठीक है, यही लिखो".
 A_SHORT_YES = 9
 PRACTICE = "practice"
 
@@ -139,7 +139,6 @@ EMPTY = PracticeShape(
     leave_first_day="not_said", leave_first_date=0, leave_first_month=0, leave_last_day="not_said", leave_last_date=0, leave_last_month=0,
     leave_number_of_days=0, others=[],
 ).model_dump()
-# The fields of each thing.
 FIELDS = {
     "day_worked": ("worked", "worked_on"), "overtime": ("overtime_hours", "overtime_minutes"), "advance": ("advance_rupees",),
     "leave": tuple(name for name in EMPTY if "leave" in name), "other": ("others",),
@@ -147,7 +146,7 @@ FIELDS = {
 
 
 def merged(parts: dict, new: dict) -> dict:
-    """What holds after the new words. Only what they speak about changes."""
+    """Only what the new words speak about changes."""
     told = {
         "day_worked": new["worked"] != "not_said", "overtime": bool(new["overtime_hours"] or new["overtime_minutes"]),
         "advance": bool(new["advance_rupees"]), "leave": new["wants_leave"], "other": bool(new["others"]),
@@ -388,7 +387,7 @@ class Tour:
             return self.help_to_practise()
         self.take_words(said, gone, reading)
         if self.phrases() == parts and not new_language:
-            # It says so already, or nothing was made out. Their own words about it are nothing to note.
+            # Nothing new to note: it is noted already, or nothing was made out.
             if asks and not (before := before or self.once("try_app")):
                 # Asked twice, it is answered twice, and then they hear all of it once more.
                 return f"{self.say('try_app')} {asked or self.go_on_practising()}"
@@ -398,7 +397,7 @@ class Tour:
         return f"{before} {self.go_on_practising()}".strip()
 
     def ask_for_the_next(self, asked: str) -> str:
-        """After an answer: what was open before."""
+        """After an answer, back to what was open before."""
         if asked:
             return self.say("yes_or_no")
         return self.go_on_practising() if self.phrases() else self.help_to_practise()
@@ -417,7 +416,7 @@ class Tour:
         return self.go_on_practising() if given == "yes" else self.practise_again()
 
     def help_who_is_silent(self) -> str:
-        """The ways to begin, one example that they can say, or what they have told so far. After that the call ends as always."""
+        """The ways to begin, one example that they can say, or what they have told so far."""
         if self.has_not_begun and (told := self.tell_how_to_begin()):
             return told
         if not self.practises or (self.call.draft or {}).get("topic") == PRACTICE:
@@ -433,8 +432,7 @@ class Tour:
         return told
 
     def start_reading(self, said: str) -> Callable[[], PracticeShape]:
-        """What was noted and the new words are read together, so that a change, or something they take back in their own way,
-        is not one more note. That takes a moment, so it begins while the words are still sorted."""
+        """The notes and the new words are read together, so that a change is not one more note. It begins early, because it takes a moment."""
         asked = READ_NOW.format(language=self.language_name(), before=held_before(self.guest["parts"]))
         read = partial(self.sarvam.extract, asked, said, PracticeShape)
         if getattr(self.sarvam, "at_once", 1) < 2:
@@ -457,7 +455,7 @@ class Tour:
         if parts["wants_leave"] and parts["leave_last_day"] == "not_said" and not (parts["leave_number_of_days"] or names_more_than_a_day(said)):
             parts |= {"leave_number_of_days": 1}
         if parts["wants_leave"] and not self.phrases(parts).get("leave"):
-            # A leave without a day.
+            # A leave without a day is kept only in their own words.
             parts |= {"others": [*parts["others"], said], "wants_leave": False}
         self.keep_parts(parts, words, gone)
 
@@ -490,7 +488,7 @@ class Tour:
         return {kind: text for kind, text in found.items() if text}
 
     def taken_out(self, said: str, kinds: list[str]) -> set[str]:
-        """What they take out by its name, of what they have told. Plain code knows that, like in a real call."""
+        """What they take out by its name, of what they have told."""
         parts, gone = self.phrases(), what_goes(said)[0]
         gone |= {"overtime"} if last_told(said) == NO_MORE else set()
         if not gone and takes_out(plain(said)) and not numbers_in(said):
@@ -575,7 +573,7 @@ class Tour:
 
     def danger_is_real(self) -> str:
         self.stop_tour()
-        # A no is the end now.
+        # After "Is there anything else?" a no ends the call.
         self.remember(tour="over")
         self.settled = "ask"
         # The site has the danger. Who tells only that is not asked for a name or an ID.

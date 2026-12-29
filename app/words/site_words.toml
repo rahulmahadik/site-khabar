@@ -223,7 +223,6 @@ gu-IN = ["કરીશ", "કરશું", "કરવાનો", "કરવા�
 ml-IN = ["ചെയ്യും", "ചെയ്യാം", "ചെയ്യാൻ", "ചെയ്യാന്", "ചെയ്യണം", "ചെയ്യുന്നു"]
 en-IN = [" will ", " ll ", " going to ", " gonna ", " shall ", " have to do ", " have to work ", " need to do ", " need to work ", " planning ", " karunga ", " karoonga ", " karungi ", " karenge ", " karna hai ", " karnar ", " am doing ", " m doing ", " am working ", " m working ", " want to do ", " want to work ", " like to do ", " plan to "]
 
-# Work that was done.
 [is_done]
 hi-IN = [" किया", " किए", " किये", " की है", " की थी", " कर लिया", " कर ली ", " कर चुक", " कर दिया", " हुआ", " हो गया", " हो चुक", " लगाया", " रुका ", " था ", " थे ", " पड़ा ", " मारा ", " करके आ"]
 mr-IN = [" केला", " केलं", " केले", " केली", " झाला", " झालं", " झाले", " थांबलो", " थांबले", " होता ", " होतं ", " मारला", " लागला", " लागलं"]
@@ -455,7 +454,7 @@ gu-IN = ["આ શું છે", "આ શું"]
 ml-IN = ["ഇത് എന്താണ്", "ഇതെന്താണ്", "ഇത് എന്താ"]
 en-IN = ["what is this", "what s this", "whats this", "what is it", "what is site khabar", "what is this number", "what is this line", "what does this do"]
 
-# What may stand beside both.
+# What may stand beside the words of [just_try] and [what_is_this].
 [beside_trying]
 hi-IN = "मैं मुझे मुझको हम हमें बस सिर्फ़ सिर्फ केवल एक बार ज़रा जरा थोड़ा सा कर करना करने करके करो रहा रही रहे हूँ हूं हैं है था थी चाहता चाहती चाहते चाहिए देखना देखूँ देखें देखने देख देखता के की का को से ही भी तो यह ये इसे इसको नमस्ते हेलो हैलो जी हाँ हां ठीक दिखाओ दिखाइए बोल main mujhe bas sirf ek baar karna kar karo raha rahi hoon hai chahta chahti dekhna ke ki ka ko se liye namaste ji haan dikhao अच्छा अरे मैंने बोला कहा बोल बोलिए बोलना"
 mr-IN = "मी मला आम्ही आम्हाला फक्त एकदा जरा थोडे थोडं करत करतो करते करायचे करायचं करायची करून आहे आहोत बघत बघतो बघते बघायचे बघायचं पाहायचे पाहतो चा ची चे साठी नमस्कार हॅलो हो हे हा ही मधून कडून"

@@ -4,7 +4,7 @@
   const alarm = document.getElementById("alarm");
   const title = document.title;
 
-  // What refreshes by itself never moves what somebody reads. Safari does not see to that.
+  // A refresh never moves what somebody reads. Safari does not take care of that by itself.
   let movesUntil = 0;
   // Where this script itself has put the page.
   let putAt = null;
@@ -24,8 +24,7 @@
   const lines = () => [...document.querySelectorAll("main :is(h1, h2, h3, p, a, li, tr, label, dt)")];
   const same = (one) => lines().filter((other) => other.tagName === one.tagName && other.textContent === one.textContent);
 
-  // Remembers the lines in sight, and gives back what puts them where they were. Most of them decide, because a single one can have
-  // a new place in its list, and the page must not run after it.
+  // Returns what puts the lines in sight back where they were. The middle move counts, because a single line can have a new place in its list.
   function keepPlace(isScrolling = isMoving()) {
     if (scrollY < 1 || isScrolling) return () => {};
     const root = document.documentElement;
@@ -99,7 +98,7 @@
     alarm.querySelectorAll("[data-seen]").forEach((button) =>
       button.addEventListener("click", () => {
         localStorage.setItem(key, JSON.stringify([...seen, danger.dataset.key]));
-        // This finger only tapped.
+        // A tap is not scrolling, so the page keeps its place.
         const putBack = keepPlace(false);
         alarm.replaceChildren();
         putBack();
@@ -111,7 +110,7 @@
 
   // A part of the page that refreshes itself keeps what is open, chosen and focused in it.
   const last = new WeakMap();
-  // Since when an answer has waited for the finger. Nobody waits for the news longer than this, whatever the finger does.
+  // Since when an answer waits for the finger to rest. After the longest wait it is shown anyway.
   const waits = new WeakMap();
   const LONGEST_WAIT = 8000;
   const parts = (panel) => [...panel.querySelectorAll("a, button, summary, select")];
@@ -123,7 +122,7 @@
     const answer = event.detail.xhr.responseText;
     const choosing = [...panel.querySelectorAll("select, input:not([type=hidden])")].some((field) => field.value || field === document.activeElement);
     if (choosing || last.get(panel) === answer) return (event.detail.shouldSwap = false);
-    // In an alert whoever needs help comes first in the list. It is shown at once, and the page follows nobody who is safe now.
+    // In an alert whoever needs help comes first in the list, so it is shown at once and the page does not keep its place.
     const isAlert = panel.id === "emergency";
     // Elsewhere a finger on the page, or a page that still rolls, comes first. The next answer is a few seconds away.
     if (!isAlert && isMoving()) {

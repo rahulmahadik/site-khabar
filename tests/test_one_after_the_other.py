@@ -48,7 +48,6 @@ def send(call, client):
 
 @pytest.fixture
 def tell(client):
-    """One tool of the phone agent."""
     def use(given):
         path, body = given
         return client.post(f"/tools/{path}", json={"interaction_id": "1", "phone": RAMESH, **body}, headers=BEARER).json()

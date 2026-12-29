@@ -123,7 +123,7 @@ def test_without_any_word_from_the_phone_line_it_is_left_to_the_manager_after_a_
     "कल रेलिंग टूटी थी, अब ठीक हो गई", "कोई ख़तरा नहीं है", "ख़तरा हो तो किसको बताना है?", "मज़ाक कर रहा था, कुछ नहीं हुआ",
 ])
 def test_a_story_a_joke_or_a_question_is_no_danger(tell, phones, db, words):
-    """The model scores these low. No word of them may start anything by itself while it can be reached."""
+    """The model scores these low, and no single word may start an alarm while the model can be reached."""
     tell(words, danger=0.1, asks=0.9)
     assert rows(db, Alert) == [] and phones.calls == []
 

@@ -186,8 +186,8 @@ class DangerTalk:
         return self.no_clear_answer()
 
     def add_to_danger(self, words: str, hurt: bool) -> None:
-        """More about the danger, such as "he is not getting up", or a second one while the first is asked about. All of
-        it is in what the manager reads, and one answer settles it."""
+        """More about the danger, such as "he is not getting up", or a second danger. The manager reads all of it, and one answer
+        settles it."""
         alert = self.asked_alert
         alert.hurt = alert.hurt or hurt
         if not parts_of.is_within(words, alert.said):

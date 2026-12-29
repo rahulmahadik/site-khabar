@@ -9,7 +9,7 @@ from tests.test_phone_talk import LOW, UPRIGHT, WIDE, talk  # noqa: F401
 
 NAMES = {"en": ("Worker", "Supervisor", "Manager"), "hi": ("मज़दूर", "सुपरवाइज़र", "मैनेजर")}
 PLACES = ("/try", "/work-round", "/today")
-# What it must never lie on.
+# What the round button must never lie on.
 UNDER = """() => {
   const round = document.querySelector("[data-people] summary").getBoundingClientRect();
   return [...document.querySelectorAll("body > nav, #alarm, [data-to-top], [data-offer], .save-bar")].filter((one) => one.checkVisibility())
@@ -25,7 +25,7 @@ def test_it_is_closed_and_opens_three_choices_at_every_size(talk, path, language
     page.goto(path)
     page.evaluate("(theme) => (document.documentElement.dataset.theme = theme)", theme)
     people = page.locator("[data-people]")
-    # The table of the workers itself is wider than the smallest phone with letters twice as large.
+    # With letters twice as large the table of the workers is wider than the smallest phone.
     for letters in ("100%", "130%", "200%") if path == "/" else ("100%", "130%"):
         page.evaluate("(size) => (document.documentElement.style.fontSize = size)", letters)
         for width, height in UPRIGHT + LOW + WIDE:
@@ -35,7 +35,7 @@ def test_it_is_closed_and_opens_three_choices_at_every_size(talk, path, language
             page.wait_for_timeout(60)
             assert path != "/" or page.evaluate("document.documentElement.scrollWidth <= innerWidth"), size
             if not people.is_visible():
-                # Only where the start page shows the same choices anyway.
+                # Hidden only where the start page shows the same choices.
                 assert path == "/" and page.evaluate("[...document.querySelectorAll('.roles ul, .first .go')].some((one) => { const box = one.getBoundingClientRect(); return box.bottom > 0 && box.top < innerHeight; })"), size
                 continue
             assert people.get_attribute("open") is None, size
@@ -85,7 +85,7 @@ def test_it_stands_beside_no_microphone_no_played_call_and_no_field_in_use(talk)
         if path == "/help" and not page.locator("[data-mic], [data-record], [data-send]").count():
             continue
         expect(people.locator("summary")).to_be_hidden()
-    # On a page with a microphone it comes when that one is out of sight.
+    # The button comes only when the microphone is out of sight.
     page.goto("/work-round")
     page.locator("[data-mic]").scroll_into_view_if_needed()
     expect(people).to_be_hidden()

@@ -114,8 +114,8 @@ class Filling:
         elif topic in SHAPES and shape is None:
             shape = two_days.of_day(self.sarvam.extract(instructions(topic, self.language_name()) + two_days.only(day, in_order(said)), in_order(said), SHAPES[topic]), day)
         if topic == "wish" and not self.trouble and not shape.summary_en.strip() and ((self.heard or {}).get("wish", 0) < LIKELY or self.asked_what_it_was):
-            # Only one of two models took it for a wish, or anything sounds like one after "shall I tell the manager?".
-            # A sure one goes on in their own words.
+            # Anything sounds like a wish after "shall I tell the manager?", or only one of two models took it for one. A sure wish
+            # goes on in their own words.
             self.clear()
             self.call.waiting = [*self.call.waiting, {"topic": parts_of.NOT_CLEAR, "said": " / ".join(said), "danger": False, "about": None}]
             return ""
