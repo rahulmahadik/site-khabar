@@ -418,7 +418,7 @@ def changed(topic: str, before: dict, new: dict) -> dict:
         one_day = all(new[f"first_{part}"] == new[f"last_{part}"] for part in ("day", "date", "month"))
         if before["number_of_days"] and (one_day or new["last_day"] == "not_said"):
             after |= {key: before[key] for key in CHANGES[topic][1][1]}
-        elif first == last and new["last_day"] == "not_said":
+        elif first == last and first[0] != "not_said" and new["last_day"] == "not_said":
             after |= {f"last_{part}": new[f"first_{part}"] for part in ("day", "date", "month")}
     for key in ("summary", "summary_en"):
         if key in before and after != before:

@@ -2,6 +2,7 @@
 any time. One yes at the end saves what counts."""
 
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from contextvars import copy_context
 from datetime import datetime, timedelta
 from textwrap import shorten
@@ -11,7 +12,7 @@ from sqlmodel import Session, and_, or_, select
 
 from app import alarms, records, rules, two_days, visits
 from app import parts as parts_of
-from app.languages import ENGLISH, say_date, say_overtime, ways
+from app.languages import ENGLISH, language_of, say_date, say_overtime, ways
 from app.models import Call, Report, Review, Turn, Worker, utc_now
 from app.own_records import as_record
 from app.putting_right import only_wrong
@@ -63,6 +64,8 @@ MOST_AT_ONCE = 4
 # After one of these the caller can no longer know what is noted.
 NOT_CLEAR = ("what_to_change", "which_to_change", "take_out_it", "ask_leave_out", "unclear", "pass_on", "left_out", "say_again", "not_heard")
 ONE_KIND = {"material", "tools"}
+# These are read out in the caller's own words.
+TOLD_IN_WORDS = ("safety", "tools", "work_update", "wish", "correction")
 COUNTS = {"tools": "count", "material": "quantity", "attendance": "overtime_hours"}
 
 REPLY_QUESTION = {
@@ -247,6 +250,8 @@ class Notes:
         self.new, self.changed, self.gone, self.answers = [], [], [], []
         # Things that were told once more and are the same as before.
         self.same = []
+        # What the notes in the caller's own words mean, for a visitor of the demo who does not read their language.
+        self.in_english = {}
         self.separate = self.saved = self.told_again = self.asks_already = self.asked_what_it_was = False
 
     # What is said
@@ -316,6 +321,7 @@ class Notes:
             text = shorten(fields["summary"], 120, placeholder="").strip(" .।,")
             if fields.get("finished_plan_id"):
                 text = f"{text}; {self.say('task_done')}"
+        self.keep_the_english(topic, fields, text)
         if topic in IN_WORDS and self.call.language == ENGLISH:
             text = inside_a_sentence(to_you(text))
         if (fields.get("replaces") or (topic == "attendance" and fields.get("old"))) and topic not in ("cancel", "correction"):
@@ -326,6 +332,33 @@ class Notes:
             whose = self.say("about_other", name=other.name, number=one_by_one(other.number or "")).rstrip(" ।.")
             text = f"{whose}: {text}"
         return text
+
+    def keep_the_english(self, topic: str, fields: dict, text: str) -> None:
+        """The record has it already, so nothing is translated."""
+        if not self.demo or topic not in (*TOLD_IN_WORDS, "material"):
+            return
+        # That the task of the day is done has a line of its own.
+        said, english = text.removesuffix(f"; {self.say('task_done')}"), fields.get("summary_en", "")
+        if topic == "material":
+            said, english = fields["spoken"], rules.with_quantity(fields["item"], fields["quantity"])
+        if language_of(english) != ENGLISH:
+            # Now and then the model copies the words instead.
+            english = fields.get("item", "")
+        if english := english.strip(" .।"):
+            self.in_english[said] = inside_a_sentence(to_you(english))
+
+    def with_english(self, item: dict) -> dict:
+        """Now and then the model gives no English. The demo needs it for its visitors, so there the words are translated once."""
+        fields, language = item["fields"], self.call.language
+        if not self.demo or self.sarvam is None or language == ENGLISH or item["topic"] not in TOLD_IN_WORDS:
+            return item
+        if (english := fields.get("summary_en", "").strip()) and language_of(english) == ENGLISH:
+            return item
+        with suppress(SarvamUnavailable):
+            told = self.sarvam.retell(fields["summary"], language, ENGLISH).strip()
+            if told and language_of(told) == ENGLISH:
+                return item | {"fields": fields | {"summary_en": told}}
+        return item
 
     def day_worked(self, fields: dict) -> str:
         minutes = fields["overtime_minutes"]
@@ -353,10 +386,12 @@ class Notes:
             self.keep_one(item)
 
     def keep_one(self, item: dict) -> None:
-        item = {"source": self.source} | item
+        item = self.with_english({"source": self.source} | item)
         if self.separate:
             item = item | {"beside": True}
-        old = next((note for note in self.call.noted if not self.separate and same_place(item, note)), None)
+        # A leave that was asked about while it changed is still in the notes, and has another day now.
+        old = next((note for note in self.call.noted if note["id"] == item["id"] and item["topic"] == "leave"), None)
+        old = old or next((note for note in self.call.noted if not self.separate and same_place(item, note)), None)
         old = old or self.told_in_other_words(item)
         if old is None:
             self.call.noted = [*self.call.noted, item]
@@ -474,14 +509,14 @@ class Notes:
             self.call.noted = [other for other in self.call.noted if other["id"] != note["id"]]
             self.gone.append(note)
 
-    def change(self, chosen: dict, tells_more: bool = False) -> str:
+    def change(self, chosen: dict, tells_more: bool = False, shape=None) -> str:
         """Only the new words are read, and they change only what they name. What is different is told."""
         before = self.call.noted
         family = [note["id"] for note in before if note["of"] == chosen["of"] and note["id"] != chosen["id"]]
         self.call.noted = [note for note in before if note["id"] != chosen["id"]]
         self.separate = chosen.get("beside", False)
         self.source = one_source(self.source, chosen.get("source"))
-        shape, is_same = self.changed_shape(chosen)
+        shape, is_same = (shape, True) if shape else self.changed_shape(chosen)
         self.only_new_words = shape is not None
         told, misses = self.call.told, self.call.misses
         asked = self.fill(chosen["topic"], [*chosen["said"], self.turn.said], chosen["id"], chosen["danger"], chosen["about"], shape)

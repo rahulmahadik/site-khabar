@@ -15,7 +15,7 @@ from sqlmodel import Session, select
 from app.danger_talk import words_asked
 from app.hindi import PHRASES
 from app.languages import ENGLISH, HINDI, LANGUAGES, language_of, say, say_date, say_overtime, say_time, ways
-from app.models import Alert, Answer, Call, Emergency, Notice, PlanLine, Translation, Worker
+from app.models import Alert, Answer, Call, Emergency, Notice, PlanLine, Translation, Turn, Worker
 from app.own_records import as_sentence
 from app.samples import READY, plain
 from app.site_words import inside_a_sentence, to_you
@@ -229,6 +229,12 @@ def kept_in_both(session: Session, worker: Worker | None, spoken: str, wanted: s
     return known
 
 
+def noted_in(session: Session, call: Call) -> dict[str, str]:
+    """The notes of this call in English, as they stand in the records."""
+    records = session.exec(select(Turn.record).where(Turn.call_id == call.id, Turn.done)).all()
+    return {plain(said): english for record in records for said, english in ((record or {}).get("meant") or {}).items()}
+
+
 def dangers_of(session: Session, call: Call, wanted: str) -> dict[str, str]:
     """Nobody shall say yes to a danger without knowing what is asked. The words are those of the caller."""
     quoted = {}
@@ -261,7 +267,8 @@ def meaning_in(request: Request, session: Session, call: Call) -> Callable[[str,
 
     def in_the_call(spoken: str) -> Meaning:
         if spoken not in found:
-            found[spoken] = Meaning(spoken, wanted, worker.name if worker else "", kept_in_both(session, worker, spoken, wanted), dangers_of(session, call, wanted))
+            known = (noted_in(session, call) if wanted == ENGLISH else {}) | kept_in_both(session, worker, spoken, wanted)
+            found[spoken] = Meaning(spoken, wanted, worker.name if worker else "", known, dangers_of(session, call, wanted))
         return found[spoken]
 
     return meaning

@@ -4,6 +4,7 @@ from textwrap import shorten
 
 from app import identity, overtime, two_days
 from app import parts as parts_of
+from app.leave_answers import DAYS_QUESTION, leave_of_both, names_a_day, read_answer, refuses_a_day, without_its_end
 from app.models import new_id
 from app.noting import LIKELY, SURE, is_about_a_note
 from app.putting_right import only_wrong
@@ -19,7 +20,7 @@ from app.site_words import (
     takes_back,
 )
 from app.spoken_numbers import digit_runs, spoken_id
-from app.topics import IN_WORDS, TOPICS
+from app.topics import IN_WORDS, TOPICS, LeaveShape
 from app.who_is_talking import CANCEL_QUESTION
 
 MAYBE, UNLIKELY = 0.4, 0.25
@@ -66,6 +67,11 @@ NEEDS_QUESTION = {
     "type": "noul",
     "instructions": "Does the worker need something for themselves here, such as a new helmet, gloves, a tool or material? It is false if they only "
     "tell that a part of the building, a machine or a crane is loose, broken or open.",
+}
+WHY_QUESTION = {
+    "type": "noul",
+    "instructions": "The worker asks for leave. Do the words '{words}' only tell why they cannot come? It is false if these words ask for a thing or for money, "
+    "or tell of the work or of something that is wrong at the site.",
 }
 MORE_QUESTION = {
     "type": "noul",
@@ -143,7 +149,10 @@ class Sorting:
             return self.once("go_ahead") or (self.sum_up() if self.call.noted else self.say("ask_topic"))
         if plain_no(self.turn.said) and not offer and not (self.call.noted and takes_back(self.turn.said)):
             return self.sum_up()
+        leave = self.leave_just_told()
         questions = self.topic_questions() | self.questions_about_notes() | ({"more": MORE_QUESTION} if offer else {})
+        if leave:
+            questions["leave_days"] = DAYS_QUESTION | {"instructions": DAYS_QUESTION["instructions"].format(leave=self.phrase(leave))}
         answers = self.ask_or_guess(questions, offer)
         if answers is None:
             # Splitting names the topics too, and it has a backup model.
@@ -157,6 +166,8 @@ class Sorting:
         put_right = self.put_right(answers)
         if put_right is not None:
             return put_right
+        if leave and self.only_tells_its_days(answers) and (more := self.hear_its_days(leave, answers)):
+            return more
         short = self.hear_short_answer(answers)
         if short:
             return short
@@ -165,6 +176,31 @@ class Sorting:
             self.call.waiting = [*self.call.waiting, {"topic": "help", "said": self.turn.said, "danger": False, "about": None}]
             return self.go_through()
         return self.hear_among_notes(answers, self.change_asked_for(answers))
+
+    def leave_just_told(self) -> dict | None:
+        """The own leave that the last answer has read out. With two leaves in the notes it is not clear which one is meant."""
+        leaves = [note for note in self.call.noted if note["topic"] == "leave"]
+        is_clear = len(leaves) == 1 and leaves[0]["about"] is None and leaves[0].get("read") and self.phrase(leaves[0]) in self.call.last_line
+        return leaves[0] if is_clear else None
+
+    def only_tells_its_days(self, answers: dict) -> bool:
+        """Yesterday and tomorrow are one word, so a day of work beside it counts for nothing. Everything else that was said must not get lost."""
+        if answers["leave_days"] < LIKELY or answers["for_other"] >= LIKELY or self.turn.alerted or self.call.danger or self.trouble:
+            return False
+        return answers["does"].get("removes", 0) < LIKELY and not {*self.topics_in(answers)} - {"leave", "attendance", "correction"}
+
+    def hear_its_days(self, leave: dict, answers: dict) -> str:
+        """"Only tomorrow" or "till Friday" after a leave that is noted. Nothing, if no day is found in the words."""
+        days = read_answer(self.sarvam, self.turn.said)
+        noted, names_the_first = leave["read"], days["first_day"] != "not_said"
+        another_day = names_the_first and any(days[key] != noted[key] for key in ("first_day", "first_date", "first_month"))
+        if not names_a_day(days) or (another_day and answers["does"].get("changes", 0) < LIKELY and not refuses_a_day(days)):
+            return ""
+        if not (names_the_first or self.belongs_to(noted, noted["summary"], LeaveShape(**days), self.turn.said)):
+            return ""
+        self.told_again = True
+        asked = self.change(leave, shape=leave_of_both(without_its_end(noted, days), days))
+        return self.tell(asked) if asked else self.go_through()
 
     def hear_short_answer(self, answers: dict) -> str:
         """Words that only answer what the agent has just said, or hold the talk. Nothing in them is a report."""
@@ -344,11 +380,14 @@ class Sorting:
         rest.sort(key=lambda part: part.topic != "cancel")
         # Something that was not understood is only worth a question next to something that was.
         unclear = [part for part in parts if part.topic == parts_of.NOT_CLEAR] if rest or asked or dangers else []
+        is_why = not (dangers or asked or any(part.topic != "leave" for part in rest)) and self.is_the_reason(unclear)
         if self.trouble and not dangers and not any(part.topic in READ_BY_A_PERSON for part in rest):
             # What went wrong got no place of its own, so the manager reads the whole sentence.
             rest.append(parts_of.PartShape(words=self.turn.said, topic="wish", for_other=False))
             heard, unclear = [*heard, "wish"], []
         new = [{"topic": part.topic, "said": part.words, "danger": False, "about": None} for part in [*rest, *unclear]]
+        if is_why:
+            new = [item | {"topic": "leave", "why": True} if item["topic"] == parts_of.NOT_CLEAR else item for item in new]
         # "His day, and I need an advance": the coworker's is the part that does not say "I".
         one_is_theirs = for_other and not all(is_about_me(part.words) for part in rest)
         for item, part in zip(new, rest, strict=False):
@@ -360,6 +399,11 @@ class Sorting:
         if any(item["about"] == "ask" for item in new) and not self.call.speaks_for:
             self.is_told_whose([self.turn.said])
         return heard
+
+    def is_the_reason(self, unclear: list) -> bool:
+        """"The child has to go to the doctor" next to a leave is why they need it. It goes with the leave and is not asked about."""
+        words = ", ".join(part.words for part in unclear)
+        return bool(words) and self.asked_of(self.turn.said, {"why": WHY_QUESTION | {"instructions": WHY_QUESTION["instructions"].format(words=words)}}).get("why", 0) >= LIKELY
 
     def one_for_each_day(self, items: list[dict]) -> list[dict]:
         """"Yesterday I did not come, today half a day" is two reports, also if a model made one of it."""
@@ -428,7 +472,7 @@ class Sorting:
         """Notes everything that was told, in one breath, and stops only at something that has to be asked."""
         if self.call.danger:
             return ""
-        shapes = self.read_together(self.call.waiting)
+        shapes = self.leaves_in_one(self.read_together(self.call.waiting))
         while self.call.waiting:
             unclear = [item["said"].strip(" .।") for item in self.call.waiting if item["topic"] == parts_of.NOT_CLEAR]
             if len(unclear) == len(self.call.waiting):
@@ -503,7 +547,7 @@ class Sorting:
             return self.go_through()
         if others:
             self.take_new_things([draft["topic"], *others], answers, (draft["topic"],), draft | {"read_back": ""})
-        asked = self.fill(draft["topic"], [*draft["said"], self.turn.said], draft["id"], draft["danger"], draft["about"], day=draft.get("day", ""))
+        asked = self.fill(draft["topic"], [*draft["said"], self.turn.said], draft["id"], draft["danger"], draft["about"], self.read_answer(draft), draft.get("day", ""))
         return self.tell(asked) if asked else self.go_through()
 
     def hear_what_it_was(self, answers: dict, kind: str) -> str:

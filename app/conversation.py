@@ -120,7 +120,10 @@ def take_turn(
             turn.said = heard.text
             # Nothing may be half written while a model is thinking, or every other call has to wait.
             with session.no_autoflush:
-                turn.reply = call.last_line = Conversation(session, sarvam, call, turn, now, told_how(call, typed), demo).reply()
+                talk = Conversation(session, sarvam, call, turn, now, told_how(call, typed), demo)
+                turn.reply = call.last_line = talk.reply()
+                if talk.in_english:
+                    turn.record = (turn.record or {}) | {"meant": talk.in_english}
             turn.done, call.last_at = True, utc_now()
             session.add_all([call, turn])
             session.commit()

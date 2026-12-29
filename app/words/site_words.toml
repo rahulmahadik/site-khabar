@@ -414,9 +414,9 @@ en-IN = ["hmm", "hm", "mm", "uh", "um", "umm", "er"]
 
 # In a request for leave: from a day on, or for some days. Without any of these, one named day is one day.
 [longer_leave]
-hi-IN = "से दिन दिनों हफ़्ता हफ्ता हफ़्ते हफ्ते महीना महीने तक"
-mr-IN = "पासून दिवस आठवडा आठवडे महिना महिने पर्यंत"
-bn-IN = "থেকে দিন দিনের সপ্তাহ মাস পর্যন্ত"
+hi-IN = "से दिन दिनों हफ़्ता हफ्ता हफ़्ते हफ्ते महीना महीने तक se tak din dino dinon hafta hafte mahina mahine"
+mr-IN = "पासून दिवस आठवडा आठवडे महिना महिने पर्यंत pasun paasun divas aathavda paryant"
+bn-IN = "থেকে দিন দিনের সপ্তাহ মাস পর্যন্ত theke porjonto"
 od-IN = "ରୁ ଠାରୁ ଦିନ ସପ୍ତାହ ମାସ ପର୍ଯ୍ୟନ୍ତ"
 ta-IN = "இருந்து லிருந்து முதல் நாள் நாட்கள் வாரம் மாதம் வரை"
 te-IN = "నుంచి నుండి రోజు రోజులు వారం నెల వరకు"

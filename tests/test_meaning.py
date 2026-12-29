@@ -197,3 +197,30 @@ def test_a_card_of_the_start_page_shows_the_meaning_and_only_the_line_is_spoken(
     expect(page.locator("#log [data-meaning]").nth(1)).to_have_text("I need an advance of 2,000 rupees for medicine")
     answer = page.locator("#log [data-clips]").last
     assert answer.locator("> span").count() == 2 and answer.get_attribute("lang") == "hi"
+
+
+
+
+@pytest.mark.parametrize("things, said, meant", [
+    ([("advance", "पाँच हज़ार एडवांस चाहिए", {"amount_rupees": 5000, "wants_money_now": True, "summary": "एडवांस चाहिए", "summary_en": "Needs an advance"}),
+      ("tools", "दस्ताने फट गए हैं", {"items": [{"item": "Gloves", "name_said": "दस्ताने", "count": 0, "summary": "दस्ताने फट गए हैं", "summary_en": "My gloves are torn"}]})],
+     "दस्ताने फट गए हैं", "an advance of 5000 rupees; your gloves are torn"),
+    ([("material", "दस बोरी सीमेंट चाहिए", {"items": [{"material": "Cement", "name_said": "सीमेंट", "quantity": 10, "unit": "bags", "unit_said": "बोरी", "needed_day": "not_said", "summary": "सीमेंट चाहिए", "summary_en": "Needs cement"}]})],
+     "सीमेंट, 10 बोरी", "Cement, 10 bags"),
+    ([("wish", "खाना ठीक नहीं है", {"title_en": "Bad food", "summary_en": "The food is bad", "read_back": "आप कहते हैं कि खाना ठीक नहीं है"})],
+     "खाना ठीक नहीं है", "the food is bad"),
+    # The model found nothing in the words, or copied them.
+    ([("tools", "दस्ताने फट गए हैं", {"items": []})], "दस्ताने फट गए हैं", "[en-IN] torn gloves"),
+    ([("wish", "खाना ठीक नहीं है", {"title_en": "", "summary_en": "खाना ठीक नहीं है", "read_back": "खाना ठीक नहीं है"})], "खाना ठीक नहीं है", "[en-IN] torn gloves"),
+])
+def test_what_is_noted_in_own_words_has_its_english_below(one_site, things, said, meant):  # noqa: F811
+    sarvam = one_site.app.state.sarvam
+    sarvam.retell = lambda said, source, target: f"[{target}] torn gloves"
+    sarvam.script |= {topic: 0.95 for topic, _words, _record in things} | {"parts": [(topic, words) for topic, words, _record in things]}
+    sarvam.records.extend(record for _topic, _words, record in things)
+    call = Talk(one_site, HINDI)
+    answer = call.say(" और ".join(words for _topic, words, _record in things))[1]
+    assert said in answer[0] and meant in answer[1]
+    # It is still there when the talk goes on.
+    call.say("done")
+    assert all(same for own, same in bubbles(call.page) if own not in (words for _topic, words, _record in things) and "और" not in own)
