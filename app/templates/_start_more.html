@@ -133,14 +133,22 @@
 </section>
 
 <section class="last" aria-labelledby="last">
-  <h2 id="last">Try it now.</h2>
-  <div class="go"><a class="big" href="/work-round/day" data-opening="Opening">{{ icon("chevron-right") }}<span data-label>See it work</span></a><a class="quiet" href="/try" data-opening="Opening">{{ icon("mic") }}<span data-label>Talk as a worker</span></a></div>
+  <div class="close">
+    <div>
+      <h2 id="last"><span lang="en">Not later. Today.</span> <span lang="hi">बाद में नहीं। आज।</span></h2>
+      <p class="now">Try it now.</p>
+      <div class="go"><a class="big" href="/work-round/day" data-opening="Opening">{{ icon("chevron-right") }}<span data-label>See it work</span></a><a class="quiet" href="/try" data-opening="Opening">{{ icon("mic") }}<span data-label>Talk as a worker</span></a></div>
+    </div>
+    <ul class="done">
+      {% for file, name, hindi, result in [("ganesh", "Ganesh", "गणेश", "Advance approved"), ("murugan", "Murugan", "मुरुगन", "Railing repaired"), ("ramesh", "Ramesh", "रमेश", "Cement is here"),
+        ("bikash", "Bikash", "बिकाश", "Progress reported"), ("kavitha", "Kavitha", "कविता", "Visit booked")] %}
+      <li class="{{ file }}"><p>{{ icon("check") }}<span>{{ result }}</span></p><img src="{{ asset("start/people/" ~ file ~ "-done.svg") }}" alt="" width="570" height="640" loading="lazy"><b><span lang="en">{{ name }}</span><span lang="hi">{{ hindi }}</span></b></li>{% endfor %}
+    </ul>
+  </div>
   <ul class="notes">
     <li>Nobody is called from this demo.</li>
-    <li>The same agent could serve other teams in the field, such as internet technicians. It is built and shown for construction sites only.</li>
-    {% if request.app.state.visitor %}<li><span>Your own demo site, only for you, cleared after two hours without use.</span> <span>Neem Tower is a made-up site.</span></li>
-    <li>The real phone number is in the hackathon entry, for the judges.</li>{% endif %}
+    {% if request.app.state.visitor %}<li><span>Your own demo site, cleared after two hours without use.</span> <span>Neem Tower is made up.</span></li>
+    {% endif %}
   </ul>
-  <p class="links"><a href="https://github.com/rahulmahadik/site-khabar" target="_blank" rel="noopener">The code on GitHub</a></p>
   {% include "_footer.html" %}
 </section>

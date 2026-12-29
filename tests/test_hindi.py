@@ -16,7 +16,7 @@ from tests.test_demo import demo  # noqa: F401
 from tests.test_sites import PAGES
 
 # Names of files, settings and the hackathon stay as they are.
-KEPT = r"Ctrl|Cmd|Mac|Enter|CSV|GitHub|Sarvam key|PDF|MB|PIN|[A-Z]+(_[A-Z]+)+|\.env|Voice Agents|Sarvam Year-End Hackathon|English|[A-Z]{1,2}"
+KEPT = r"Ctrl|Cmd|Mac|Enter|CSV|GitHub|Sarvam key|PDF|MB|PIN|[A-Z]+(_[A-Z]+)+|\.env|Voice Agents|Sarvam Year-End Hackathon|LinkedIn|Rahul Mahadik|English|[A-Z]{1,2}"
 MORE = ["/settings", "/workers/1", "/workers/1/edit", "/workers/new", "/wages/1", "/print/incident/1", "/reports/new", "/announcements/new", "/settings/supervisors", "/suppliers", "/sales/project", "/sales/talk"]
 
 

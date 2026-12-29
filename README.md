@@ -220,3 +220,9 @@ My own test in 10 languages, computer voices and typed words, 25 and 26 December
 [short]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@d4f9e8e26df036a3327df4af12c1229c26a21084/docs/demo-video-short.mp4
 [apk]: https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk
 [demo]: https://sitekhabar.vitbhatti.com
+
+<div align="center">
+
+<sub>Built for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) · Made by Rahul Mahadik</sub> [<img src="https://img.shields.io/badge/LinkedIn-1d2a45" height="20" align="absmiddle" alt="LinkedIn">](https://www.linkedin.com/in/rahulmahadik)
+
+</div>

@@ -11,7 +11,7 @@
   const show = () => {
     const isTalking = anyInSight("[data-mic], [data-record], [data-send], [data-in-a-call]");
     // Hidden while the same choices, or a button that needs this place, are in sight.
-    if (people) people.hidden = isTalking || anyInSight(".roles ul, .first .go, .save-bar");
+    if (people) people.hidden = isTalking || anyInSight(".roles ul, .first .go, .last .go, .save-bar");
     up.hidden = scrollY <= innerHeight || isTalking;
     up.parentElement.toggleAttribute("data-lifted", anyInSight(".save-bar"));
   };

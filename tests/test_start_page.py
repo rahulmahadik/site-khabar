@@ -2,6 +2,7 @@
 
 import re
 from html import unescape
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -26,7 +27,10 @@ PRODUCTS = ["Voice Agents", "Saaras", "Prism", "Sarvam 105B", "Token Factory", "
 
 def test_a_reader_without_scripts_gets_every_part(demo):  # noqa: F811
     page = " ".join(unescape(demo.get("/").text).split())
-    assert "such as internet technicians. It is built and shown for construction sites only." in page
+    end = page.partition('<section class="last"')[2]
+    for words in ("Not later. Today.", "बाद में नहीं। आज।", "Try it now.", "Advance approved", "Railing repaired", "Cement is here", "Progress reported", "Visit booked",
+                  "Nobody is called from this demo.", "Made by", 'href="https://www.linkedin.com/in/rahulmahadik" target="_blank" rel="noopener"', 'href="https://github.com/rahulmahadik/site-khabar"'):
+        assert end.count(words) == 1, words
     for words in ("Say it once. The site reports back.", "Put off all day.", "On a site, people say “later”.", "The agent gets it done today.",
                   "It asks every worker by itself.", "“Done” counts only when the worker says so.", "Any phone will do.", "10 Indian languages and English.", "Speak the way you speak at home.",
                   "The whole site in your pocket.", "How well it works", "Who are you on the site?", "All it can do", "A phone app for the worker and the manager", *PRODUCTS):
@@ -323,6 +327,8 @@ def test_nothing_sticks_out_and_nothing_moves_when_asked(chrome, address, width,
     beside = "[...document.querySelectorAll('.numbers b small')]"
     too_long = "e => e.getClientRects().length > 1 || e.getBoundingClientRect().right > e.closest('li').getBoundingClientRect().right"
     assert page.evaluate(f"{beside}.length") == 4 and page.evaluate(f"{beside}.filter({too_long}).map(e => e.textContent)") == []
+    row = page.locator(".links a").evaluate_all("all => all.map(a => a.getBoundingClientRect()).map(b => [b.left, b.right, b.top, b.height])")
+    assert len(row) >= 8 and all(height >= 44 for *_, height in row) and all(b[0] - a[1] >= 16 for a, b in pairwise(row) if a[2] == b[2])
     assert page.evaluate("document.getAnimations().filter(one => one.playState === 'running').length") == 0
     expect(page.locator(".stamp")).to_have_css("opacity", "1")
     if width >= 1024:

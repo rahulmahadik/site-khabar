@@ -476,6 +476,34 @@
   box-shadow: 0 0 0 0.3rem var(--color-accent-soft);
 }
 
+.made {
+  @apply flex flex-wrap items-center justify-center gap-x-2 gap-y-1;
+  @media print {
+    display: none;
+  }
+  & i {
+    @apply not-italic;
+  }
+  & span:has(.badge) {
+    @apply flex flex-wrap justify-center gap-2;
+  }
+  & .badge {
+    @apply inline-flex min-h-6 items-center rounded-full border border-current px-2.5 font-semibold no-underline hover:underline;
+  }
+  @media (width < 48rem) {
+    & i {
+      display: none;
+    }
+  }
+}
+
+/* Beside the round buttons on a low screen. */
+@media (width >= 48rem) {
+  body:has(.corner [data-people]) footer {
+    padding-inline: 5.5rem;
+  }
+}
+
 /* On a phone the small words are larger. */
 @media (width < 48rem) {
   /* The last line of a page ends above the round buttons. */

@@ -53,10 +53,11 @@ def test_the_readme_says_only_once_that_the_demo_site_is_made_up():
     assert not re.search(r"sample|building site", README, re.IGNORECASE)
 
 
-def test_the_badges_stand_in_one_line_above_the_name():
+def test_the_badges_stand_in_one_line_above_the_name_and_one_at_the_very_end():
     top, _, rest = README.partition("\n# [<img")
     [line] = [line for line in top.splitlines() if "img.shields.io" in line]
-    assert line.count("![") == 9 and "<br>" not in line and "img.shields.io" not in rest and rest.partition("\n")[0].endswith("Site Khabar")
+    assert line.count("![") == 9 and "<br>" not in line and rest.partition("\n")[0].endswith("Site Khabar")
+    assert rest.count("img.shields.io") == 1 and "img.shields.io/badge/LinkedIn" in rest.rstrip().splitlines()[-3]
 
 
 def test_indian_languages_are_counted_with_a_number():

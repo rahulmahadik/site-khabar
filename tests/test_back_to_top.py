@@ -65,8 +65,12 @@ def test_the_end_of_a_page_stays_clear_of_it(talk):  # noqa: F811
             if page.evaluate("scrollY <= innerHeight"):
                 continue
             expect(up).to_be_visible()
-            last, button = page.locator("footer a").bounding_box(), up.bounding_box()
-            assert last["y"] + last["height"] <= button["y"] or last["x"] + last["width"] <= button["x"], (path, size)
+            button = up.bounding_box()
+            for link in page.locator("footer a").all():
+                last = link.bounding_box()
+                assert last["y"] + last["height"] <= button["y"] or last["x"] + last["width"] <= button["x"], (path, size)
+    page.emulate_media(media="print")
+    expect(page.locator("footer")).to_be_hidden()
 
 
 def test_it_makes_room_for_a_talk_a_microphone_a_field_and_the_undo_message(talk):  # noqa: F811
