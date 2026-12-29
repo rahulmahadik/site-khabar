@@ -212,11 +212,11 @@ My own test in 10 languages, computer voices and typed words, 25 and 26 December
 
 [MIT](LICENSE). Type: [Anek](https://github.com/EkType/Anek). Icons: [Lucide](https://lucide.dev). Their licenses are in `app/static` and `mobile/fonts`.
 
-[video]: https://sitekhabar.vitbhatti.com/watch
+[video]: https://youtu.be/BN44aJD37GM
 [api]: https://sitekhabar.vitbhatti.com/api-docs
-[morning]: https://sitekhabar.vitbhatti.com/watch?at=morning
-[day]: https://sitekhabar.vitbhatti.com/watch?at=day
-[evening]: https://sitekhabar.vitbhatti.com/watch?at=evening
+[morning]: https://youtu.be/BN44aJD37GM?t=14
+[day]: https://youtu.be/BN44aJD37GM?t=32
+[evening]: https://youtu.be/BN44aJD37GM?t=152
 [short]: https://cdn.jsdelivr.net/gh/rahulmahadik/site-khabar@d4f9e8e26df036a3327df4af12c1229c26a21084/docs/demo-video-short.mp4
 [apk]: https://github.com/rahulmahadik/site-khabar/releases/latest/download/site-khabar.apk
 [demo]: https://sitekhabar.vitbhatti.com

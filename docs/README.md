@@ -2,6 +2,7 @@
 
 | Guide | For |
 | --- | --- |
+| [Demo video](https://youtu.be/BN44aJD37GM) | One day on a site, 3 min 20 s |
 | [What it does](what-it-does.md) | Everything that works today |
 | [User guide](user-guide.md) | The manager, the supervisor and the worker, also in Hindi |
 | [Setup](setup.md) | Running it yourself, and changing the words |

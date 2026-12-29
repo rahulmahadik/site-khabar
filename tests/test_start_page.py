@@ -187,13 +187,18 @@ def test_the_app_can_be_downloaded(demo, language, words):  # noqa: F811
     assert f'href="{releases}/download/site-khabar.apk"' in part and f'href="{releases}"' in part
 
 
-@pytest.mark.parametrize("language, name, live", [("en", "Watch the demo", "Try it live"), ("hi", "डेमो देखें", "ख़ुद आज़माएँ")])
-def test_the_start_page_and_the_readme_lead_to_the_video(demo, language, name, live):  # noqa: F811
+YOUTUBE = "https://youtu.be/BN44aJD37GM"
+
+
+@pytest.mark.parametrize("language, name, live, also", [("en", "Watch the demo", "Try it live", "Also on YouTube"), ("hi", "डेमो देखें", "ख़ुद आज़माएँ", "यूट्यूब पर भी")])
+def test_the_start_page_and_the_readme_lead_to_the_video(demo, language, name, live, also):  # noqa: F811
     demo.cookies.set("site_khabar_language", language)
     [link] = re.findall(r"^\[video\]: (\S+)", Path("README.md").read_text("utf-8"), re.M)
-    assert link.endswith(("/watch", "/docs/demo-video.mp4")) and f'<a class="ghost" href="/watch">{name}</a>' in demo.get("/").text
+    assert link == YOUTUBE and f'<a class="ghost" href="/watch">{name}</a>' in demo.get("/").text
     page = unescape(demo.get("/watch").text)
     assert live in page and "एक बार बोल दो।" in page and "autoplay" not in page
+    # Only a link: the player of YouTube would bring its cookies to every visitor.
+    assert f'<a href="{YOUTUBE}" target="_blank" rel="noopener">{also}</a>' in page and "<iframe" not in page
 
 
 def seconds_of(film: bytes) -> float:
@@ -211,7 +216,7 @@ def test_each_part_of_the_day_lies_inside_the_video(demo):  # noqa: F811
         page = demo.get(f"/watch?at={part}").text
         assert re.search(rf'<video src="[^"#]+film\.mp4[^"#]*#t={second}" autoplay controls', page)
         readme = Path("README.md").read_text("utf-8")
-        assert f"][{part}]" in readme and re.search(rf"^\[{part}\]: https://\S+/watch\?at={part}$", readme, re.MULTILINE)
+        assert f"][{part}]" in readme and f"\n[{part}]: {YOUTUBE}?t={int(second)}\n" in readme
 
 
 @pytest.mark.parametrize("at", ["", "?at=", "?at=night", "?at=%22%3E"])
