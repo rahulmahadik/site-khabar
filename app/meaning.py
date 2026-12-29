@@ -26,11 +26,11 @@ DAYS = {"day", "start", "end"}
 THINGS = {"about", "list", "old", "new", "item", "said", "summary", "work", "words", "alert"}
 NAMES = {"who", "name"}
 CHOICES = {"thing", "things"}
-KNOWN_SLOTS = NUMBERS | DAYS | THINGS | NAMES | CHOICES | {"part", "overtime", "pay_day"}
+KNOWN_SLOTS = NUMBERS | DAYS | THINGS | NAMES | CHOICES | {"part", "overtime", "pay_day", "notice"}
 # What a note is called inside a line.
 ABOUT = ("about_today", "about_attendance", "about_advance", "about_leave", "about_leave_day", "about_wages", "about_message", "about_cancel", "in_place_of", "task_done")
 # These end with what fills them, and are whole sentences all the same.
-OPEN_ENDED = ("back_question", "wages", "wages_unknown")
+OPEN_ENDED = ("back_question", "wages", "wages_unknown", "person_known")
 
 
 @lru_cache
@@ -113,6 +113,9 @@ class Meaning:
             if text[:end].endswith((".", "।")) and (thing := self.begins(text[: end - 1])):
                 if (rest := self.sentences_of(text[end:].strip(), tried)) is not None:
                     yield f"{as_sentence(thing)}. {rest}".strip()
+        # What was read back to a visitor is kept as a whole.
+        if whole := self.known.get(plain(text)):
+            yield whole
 
     def begins(self, text: str) -> str | None:
         """English writes the first letter large where a note begins a sentence."""
@@ -145,7 +148,7 @@ class Meaning:
         if slot == "overtime":
             minutes = spoken_overtime(self.spoken).get(value)
             return None if minutes is None else say_overtime(self.wanted, minutes)
-        if slot == "pay_day":
+        if slot in ("pay_day", "notice"):
             return self.sentences_of(value.strip(), {})
         things = [self.thing(one) for one in value.split("; ")]
         return "; ".join(things) if all(things) else self.quoted.get(plain(value))
@@ -160,7 +163,7 @@ class Meaning:
         if not value.strip():
             return "" if slot == "who" else None
         if slot == "name":
-            return value if value == self.name else None
+            return value if value == self.name else self.known.get(plain(value))
         # The space before the name is gone where the name begins the reply.
         is_them = self.name and value.strip() == say(self.spoken, "to_name", name=self.name).strip()
         there = say(self.wanted, "to_name", name=self.name)
@@ -235,6 +238,11 @@ def noted_in(session: Session, call: Call) -> dict[str, str]:
     return {plain(said): english for record in records for said, english in ((record or {}).get("meant") or {}).items()}
 
 
+def name_of_the_visitor(call: Call) -> dict[str, str]:
+    guest = call.guest or {}
+    return {plain(guest["name"]): guest["name_en"]} if guest.get("name") and guest.get("name_en") else {}
+
+
 def dangers_of(session: Session, call: Call, wanted: str) -> dict[str, str]:
     """Nobody shall say yes to a danger without knowing what is asked. The words are those of the caller."""
     quoted = {}
@@ -267,7 +275,7 @@ def meaning_in(request: Request, session: Session, call: Call) -> Callable[[str,
 
     def in_the_call(spoken: str) -> Meaning:
         if spoken not in found:
-            known = (noted_in(session, call) if wanted == ENGLISH else {}) | kept_in_both(session, worker, spoken, wanted)
+            known = (noted_in(session, call) | name_of_the_visitor(call) if wanted == ENGLISH else {}) | kept_in_both(session, worker, spoken, wanted)
             found[spoken] = Meaning(spoken, wanted, worker.name if worker else "", known, dangers_of(session, call, wanted))
         return found[spoken]
 

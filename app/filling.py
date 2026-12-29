@@ -8,7 +8,7 @@ from app import overtime, records, rules, two_days
 from app import parts as parts_of
 from app.amounts import amounts, has_a_half, numbers
 from app.earlier import in_place_of
-from app.leave_answers import ONE_LEAVE_QUESTION, leave_of_both, names_a_day, read_answer
+from app.leave_answers import ONE_LEAVE_QUESTION, leave_of_both, names_a_day, read_answer, without_its_end
 from app.models import PlanLine, Report, Review
 from app.noting import LIKELY, SURE, UNCLEAR_TWICE, one_source, without_wording
 from app.repeats import same_problem, text_of
@@ -289,7 +289,7 @@ class Filling:
         answer = read_answer(self.sarvam, said)
         if not names_a_day(answer):
             answer = one_day(self.sarvam.extract(instructions("leave", self.language_name()), said, LeaveShape), said).model_dump()
-        return leave_of_both(draft["read"], answer)
+        return leave_of_both(without_its_end(draft["read"], answer), answer)
 
     def fill_leave(self, shape) -> None:
         said = self.call.draft["said"]

@@ -14,6 +14,7 @@ from app.languages import ENGLISH, HINDI, LANGUAGES, say, say_date, ways
 from app.meaning import Meaning
 from app.models import Report
 from app.samples import ANNOUNCEMENT, NEWS, SAYINGS, plain
+from tests.conftest import person
 from tests.test_demo import demo  # noqa: F401
 from tests.test_phone_talk import address, chrome, talk  # noqa: F401
 from tests.test_roll_call import demo as one_site  # noqa: F401
@@ -224,3 +225,57 @@ def test_what_is_noted_in_own_words_has_its_english_below(one_site, things, said
     # It is still there when the talk goes on.
     call.say("done")
     assert all(same for own, same in bubbles(call.page) if own not in (words for _topic, words, _record in things) and "और" not in own)
+
+
+CEMENT = {"name": "राजू", "name_en": "Raju", "site": "", "about": "delivery", "rating": 0, "summary": "सीमेंट की बोरी लाया", "summary_en": "Brought bags of cement",
+          "read_back": "आप सीमेंट की बोरी लेकर आए हैं"}
+
+
+def as_a_visitor(demo, record, *said):  # noqa: F811
+    """Unknown number on the page of the line. Returns every answer of the agent with what stands below it."""
+    sarvam = demo.app.state.sarvam
+
+    real = sarvam.extract
+
+    def read(instructions, words, shape, *more):
+        sarvam.records[:] = [record] if shape.__name__ in ("VisitShape", "IdentityShape") else []
+        return real(instructions, words, shape, *more)
+
+    sarvam.extract = read
+    page = demo.post("/voice/calls", data={"caller": "unknown"}).text
+    at, answers = re.search(r"/voice/calls/[\w-]+/turns", page)[0], bubbles(page)
+    for words, script in said:
+        sarvam.script.clear()
+        sarvam.script.update(script)
+        answers.append(bubbles(demo.post(at, data={"turn_id": str(uuid4()), "words": words}).text)[-1])
+    return answers
+
+
+@pytest.mark.parametrize("change, meant", [
+    ({}, "Raju, you said: Brought bags of cement. Is that right?"),
+    ({"rating": 4}, "Raju, you said: Brought bags of cement. 4 out of five. Is that right?"),
+    ({"read_back": ""}, "Raju, you said: Brought bags of cement. Is that right?"),
+    # The model gave no English, so the words are translated once.
+    ({"summary_en": ""}, "Raju, you said: Bags of cement. Is that right?"),
+    ({"name": "", "name_en": ""}, "You said: Brought bags of cement. Is that right?"),
+])
+def test_what_a_visitor_said_is_read_back_with_its_english_below(one_site, change, meant):  # noqa: F811
+    one_site.app.state.sarvam.retell = lambda said, source, target: "Bags of cement."
+    told = [("मैं राजू, सीमेंट की बोरी लाया हूँ", {"visitor": 0.95})]
+    if not (CEMENT | change)["name"]:
+        told.append(("पता नहीं", {"visitor": 0.1}))
+    answers = as_a_visitor(one_site, CEMENT | change, *told, ("हाँ", {}))
+    assert any(own.endswith("सही है?") and same == meant for own, same in answers), answers
+    assert all(same for own, same in answers), answers
+
+
+def test_the_name_of_a_caller_on_no_list_is_known(one_site):  # noqa: F811
+    answers = as_a_visitor(one_site, person("राजू", name_en="Raju"), ("मेरा नाम राजू है", {}))
+    assert all(same for own, same in answers), answers
+    assert "Raju" in answers[-1][1], answers
+
+
+def test_nothing_is_translated_for_a_visitor_of_a_real_site(call, sarvam):
+    sarvam.retell = lambda *given: pytest.fail("translated")
+    phone = call("unknown")
+    phone.speak("सीमेंट की बोरी लाया", CEMENT | {"summary_en": ""}, visitor=0.9)

@@ -5,11 +5,11 @@ from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlmodel import Session, or_, select
 
-from app import records, rules
+from app import records, rules, visits
 from app.auth import not_for_guests, signed_in
 from app.callers import is_blocked
 from app.deps import Db
-from app.models import Attendance, Call, CallEnd, DayTimes, EmergencyCall, Report, Ride, Turn, Worker
+from app.models import Attendance, Call, CallEnd, DayTimes, EmergencyCall, Report, Ride, Turn, Visit, Worker
 from app.reading import Reader, Words
 from app.templating import templates
 from app.topics import LABELS, NEED_ANSWER
@@ -50,6 +50,7 @@ def saved_records(session: Session, reader: Reader, call_id: str, language: str)
     times = session.exec(select(DayTimes).where(told)).all()
     rides = session.exec(select(Ride).where(Ride.call_id == call_id).order_by(Ride.id)).all()
     answers = session.exec(select(EmergencyCall).where(EmergencyCall.rang_back == call_id)).all()
+    told_outside = session.exec(select(Visit).where(Visit.call_id == call_id).order_by(Visit.id)).all()
     return [
         *((ROLL_CALL[row.answer], "", reader.read(row.said, spoken=language)) for row in answers),
         *(("Attendance", records.describe(row).capitalize(), None) for row in attendance),
@@ -63,6 +64,7 @@ def saved_records(session: Session, reader: Reader, call_id: str, language: str)
             )
             for report in reports
         ),
+        *((visits.ABOUT[visit.about], visit.name_en or visit.name, reader.read(visit.summary, visit.summary_en, visit.language)) for visit in told_outside),
     ]
 
 

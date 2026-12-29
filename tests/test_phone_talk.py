@@ -222,3 +222,14 @@ def test_a_danger_above_the_talk_covers_nothing(talk):
         page.wait_for_timeout(80)
         assert page.evaluate(WRONG) == [], size
         assert share(page) > 0.3
+
+
+@pytest.mark.parametrize("size", [(1280, 720), (390, 844)])
+def test_the_page_stays_still_when_the_last_caller_is_picked(talk, size):
+    page = talk(size, path="/voice")
+    begin = page.get_by_role("button", name="Start call")
+    before = begin.bounding_box()["y"]
+    page.locator("#caller label:has([value=unknown])").click()
+    expect(page.locator("#caller [value=unknown]")).to_be_checked()
+    page.wait_for_timeout(200)
+    assert begin.bounding_box()["y"] == before and page.evaluate("scrollY") == 0 and page.problems == []

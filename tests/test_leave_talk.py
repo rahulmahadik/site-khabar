@@ -6,6 +6,7 @@ from sqlmodel import select
 from app.languages import LANGUAGES, ways
 from app.leave_answers import LeaveAnswer, as_leave, leave_of_both, refuses_a_day
 from app.models import Call, Report
+from app.taking_out import is_unwanted
 from app.topics import LeaveShape
 from tests.conftest import person
 
@@ -94,7 +95,7 @@ MONDAY_AND_WEDNESDAY = ("सोमवार को छुट्टी", {"first_
 def test_a_change_of_one_leave_leaves_the_other(told):
     told(", ".join(said for said, _shape in MONDAY_AND_WEDNESDAY), *(shape for _said, shape in MONDAY_AND_WEDNESDAY), parts=[("leave", said) for said, _shape in MONDAY_AND_WEDNESDAY])
     both = [("12-28", "12-28"), ("12-30", "12-30")]
-    answer, noted = told("पहली वाली बदल दो", EMPTY, EMPTY, does={"changes": 0.95}, which={"1": 0.95})
+    answer, noted = told("पहली वाली बदल दो", EMPTY, answered("change the first one"), EMPTY, does={"changes": 0.95}, which={"1": 0.95})
     assert noted == both and ways(HI, "what_to_change")[0] in answer
 
 
@@ -365,3 +366,149 @@ def test_the_day_in_a_reason_is_no_leave(tell, reads, db, first):
 ])
 def test_a_no_that_refuses_a_day(leave, refused):
     assert refuses_a_day(leave) is refused
+
+
+NOT_ONE_BUT_TWO = "छुट्टी एक दिन नहीं, दो दिन कर दो"
+HOW_LONG = ways(HI, "ask_leave_length")[0]
+
+
+@pytest.fixture
+def with_an_advance(tell, reads, db):
+    """A leave of one day, then an advance, and then something about the leave."""
+    reads(LeaveShape=lambda said: EMPTY | ({"first_day": "tomorrow", "summary": DAY} if DAY in said else {}),
+          LeaveAnswer=lambda said: answered("leave one day not, two days do", number_of_days=2) if "दो दिन" in said else answered("leave"),
+          AdvanceShape={"amount_rupees": 2000, "wants_money_now": True, "summary": "एडवांस चाहिए", "summary_en": "Needs an advance"})
+    tell(DAY, leave=0.95)
+    tell("दो हज़ार एडवांस चाहिए", advance=0.95)
+
+    def use(words, **script):
+        return tell(words, **({"leave": 0.95, "one_leave": 0.9} | script))["say"], leaves(db)
+
+    return use
+
+
+CHANGES_THE_LEAVE = {"does": {"changes": 0.75}, "which": {"1": 0.92}}
+
+
+def test_two_days_instead_of_one_is_noted_at_once_also_after_an_advance(with_an_advance):
+    answer, noted = with_an_advance(NOT_ONE_BUT_TWO, **CHANGES_THE_LEAVE)
+    assert noted == [("12-26", "12-27")] and not any(line in answer for line in (*QUESTIONS, *ways(HI, "what_to_change")))
+
+
+@pytest.mark.parametrize("words", ["छुट्टी बदल दो", "छुट्टी"])
+def test_a_change_of_the_leave_without_days_asks_how_many(with_an_advance, words):
+    if words == "छुट्टी":
+        with_an_advance("कुछ ग़लत है")
+        answer, noted = with_an_advance(words)
+    else:
+        answer, noted = with_an_advance(words, **CHANGES_THE_LEAVE)
+    assert answer.endswith(HOW_LONG) and noted == [("12-26", "12-26")]
+    assert with_an_advance("दो दिन")[1] == [("12-26", "12-27")]
+
+
+@pytest.mark.parametrize("words, noted", [
+    *((words, []) for words in ("हटा दो", "छुट्टी हटा दो", "छुट्टी नहीं चाहिए", "मुझे छुट्टी नहीं चाहिए", "leave cancel", "नहीं, मुझे नहीं चाहिए", "मला नको", "எனக்கு வேண்டாம்", "ನನಗೆ ಬೇಡ")),
+    *((words, [("12-26", "12-26")]) for words in ("रहने दो", "छुट्टी रहने दो", "छुट्टी मत हटाओ", "leave it", "नहीं", "और छुट्टी नहीं चाहिए", "एक दिन हटा दो",
+                                                 "नहीं, मुझे छुट्टी चाहिए", "नहीं मुझे छुट्टी चाहिए", "नहीं, चाहिए मुझे", "nahi, mujhe chutti chahiye", "ਨਹੀਂ, ਛੁੱਟੀ ਚਾਹੀਦੀ")),
+    *((words, [("12-26", "12-27")]) for words in ("दो दिन रहने दो", "दो दिन रखो")),
+])
+def test_how_many_days_can_be_answered_without_a_number(with_an_advance, words, noted):
+    """What is said is what is noted: the leave goes, or it stays as it was."""
+    with_an_advance("छुट्टी बदल दो", **CHANGES_THE_LEAVE)
+    answer, found = with_an_advance(words, **({"cancel": 0.95} if words == "leave cancel" else {}))
+    assert found == noted and "दर्ज नहीं" not in answer
+
+
+def test_a_change_that_does_not_name_the_leave_is_not_taken_for_it(tell, reads, db):
+    """The leave is only the last thing that was noted."""
+    reads(LeaveShape=lambda said: EMPTY | ({"first_day": "tomorrow", "summary": DAY} if DAY in said else {}), LeaveAnswer=answered("change it"),
+          AdvanceShape={"amount_rupees": 2000, "wants_money_now": True, "summary": "एडवांस चाहिए", "summary_en": "Needs an advance"})
+    tell("दो हज़ार एडवांस चाहिए", advance=0.95)
+    tell(DAY, leave=0.95)
+    answer = tell("कुछ बदल दो", does={"changes": 0.75})["say"]
+    assert "क्या बदलूँ" in answer and HOW_LONG not in answer and leaves(db) == [("12-26", "12-26")]
+
+
+def test_an_answer_that_nobody_understands_leaves_the_leave_and_says_so(with_an_advance):
+    with_an_advance("छुट्टी बदल दो", **CHANGES_THE_LEAVE)
+    answer, noted = with_an_advance("घर पर थोड़ा सा काम है")
+    assert noted == [("12-26", "12-26")] and "26 दिसंबर" in answer
+
+
+def test_another_day_moves_the_leave_and_makes_it_no_longer(told):
+    told(DAY, TOMORROW)
+    told("छुट्टी बदल दो", EMPTY, answered("change the leave"), EMPTY, **CHANGES_THE_LEAVE)
+    assert told("सोमवार को", answered("on Monday", only_day="monday"))[1] == [("12-28", "12-28")]
+
+
+def test_an_unclear_cancel_asks_before_the_leave_goes(with_an_advance):
+    with_an_advance("छुट्टी बदल दो", **CHANGES_THE_LEAVE)
+    answer, noted = with_an_advance("मेरी पुरानी रिक्वेस्ट कैंसल कर दो", cancel=0.95, leave=0.1)
+    assert noted == [("12-26", "12-26")] and "दर्ज नहीं" not in answer and "हटा दूँ" in answer
+    assert with_an_advance("हाँ")[1] == []
+
+
+@pytest.mark.parametrize("words, noted", [
+    *((words, [("12-26", "12-26")]) for words in ("नहीं, चाहिए", "ਨਹੀਂ, ਚਾਹੀਦੀ", "नहीं, मुझे चाहिए", "नहीं हटाओ", "रहने दो", "let it be", "नहीं")),
+    *((words, []) for words in ("नहीं चाहिए", "नहीं, नहीं चाहिए", "हाँ, हटा दो", "हटा दो", "take it out")),
+])
+def test_the_answer_to_shall_i_take_out_the_leave(with_an_advance, words, noted):
+    with_an_advance("छुट्टी बदल दो", **CHANGES_THE_LEAVE)
+    assert "हटा दूँ" in with_an_advance("मेरी पुरानी रिक्वेस्ट कैंसल कर दो", cancel=0.95, leave=0.1)[0]
+    answer, found = with_an_advance(words)
+    assert found == noted and not any(line in answer for line in QUESTIONS)
+
+
+def test_to_cancel_a_named_thing_leaves_the_leave(with_an_advance):
+    with_an_advance("छुट्टी बदल दो", **CHANGES_THE_LEAVE)
+    answer, noted = with_an_advance("कल वाला हेलमेट कैंसल कर दो", cancel=0.95, leave=0.1)
+    assert noted == [("12-26", "12-26")] and "दर्ज नहीं" not in answer
+
+
+@pytest.mark.parametrize("words, goes", [
+    *((words, True) for words in (
+        "नहीं, नहीं चाहिए", "नहीं, मुझे नहीं चाहिए", "नहीं, मुझे छुट्टी नहीं चाहिए", "सॉरी, नहीं चाहिए", "no, I do not want it", "no, take it out", "না, চাই না", "ਨਹੀਂ, ਮੈਨੂੰ ਨਹੀਂ ਚਾਹੀਦੀ",
+        "मला नको", "मला रजा नको", "எனக்கு வேண்டாம்", "எனக்கு விடுப்பு வேண்டாம்", "నాకు వద్దు", "నాకు సెలవు వద్దు", "ನನಗೆ ಬೇಡ", "ನನಗೆ ರಜೆ ಬೇಡ", "എനിക്ക് വേണ്ട", "എനിക്ക് അവധി വേണ്ട",
+    )),
+    *((words, False) for words in ("नहीं। चाहिए मुझे", "नहीं, चाहिए", "ਨਹੀਂ। ਚਾਹੀਦੀ ਮੈਨੂੰ", "नहीं चाहिए, सोमवार को करो", "एक दिन नहीं चाहिए",
+                                    "नहीं हटाओ", "छुट्टी नहीं हटाओ", "ना हटाओ", "नहीं हटा दीजिए", "हटाओ नहीं", "ના કાઢી નાખો", "ਨਾ ਹਟਾ ਦਿਓ", "मत हटाओ")),
+    *((words, True) for words in ("नहीं, हटाओ", "नहीं नहीं चाहिए", "नहीं चाहिए नहीं चाहिए", "छुट्टी नहीं चाहिए नहीं")),
+])
+def test_only_a_leave_that_is_not_wanted_goes(words, goes):
+    assert is_unwanted(words) is goes
+
+
+def test_a_day_alone_after_until_which_day_is_the_last_one(told):
+    told("कल से छुट्टी चाहिए", {"first_day": "tomorrow"})
+    assert told("एक दिन", answered("one day", number_of_days=1))[1] == [("12-26", "12-26")]
+    answer, _noted = told("छुट्टी बदल दो", EMPTY, answered("change the leave"), EMPTY, **CHANGES_THE_LEAVE)
+    assert answer.endswith(ways(HI, "ask_leave_length")[1])
+    assert told("बुधवार", answered("Wednesday", only_day="wednesday"))[1] == [("12-26", "12-30")]
+
+
+def test_from_another_day_on_asks_until_when(told):
+    told(DAY, TOMORROW)
+    told("छुट्टी बदल दो", EMPTY, answered("change the leave"), EMPTY, **CHANGES_THE_LEAVE)
+    assert told("सोमवार से", answered("from Monday", from_day="monday"))[0].endswith(ways(HI, "ask_leave_length")[1])
+    assert told("दो दिन", OF_TWO_DAYS)[1] == [("12-28", "12-29")]
+
+
+def test_a_question_about_an_old_advance_beside_the_days_asks_for_no_money(tell, reads, db):
+    days, money = "दो दिन", "मेरा दो हज़ार एडवांस कब कटेगा"
+    reads(LeaveShape=lambda said: EMPTY | ({"first_day": "tomorrow", "summary": DAY} if DAY in said else {}),
+          LeaveAnswer=lambda said: OF_TWO_DAYS if days in said else answered("change the leave"),
+          AdvanceShape={"amount_rupees": 2000, "wants_money_now": False, "summary": money, "summary_en": "When is the advance cut"})
+    tell(DAY, leave=0.95)
+    tell("छुट्टी बदल दो", leave=0.95, **CHANGES_THE_LEAVE)
+    tell(f"{days}, {money}", leave=0.95, advance=0.95, parts=[("leave", days), ("advance", money)])
+    call = db.exec(select(Call).order_by(Call.created_at.desc())).first()
+    assert leaves(db) == [("12-26", "12-27")] and "advance" not in {note["topic"] for note in call.noted}
+
+
+def test_a_bare_sum_is_no_number_of_days(tell, reads, db):
+    reads(LeaveShape=lambda said: EMPTY | ({"first_day": "tomorrow", "summary": DAY} if DAY in said else {}), LeaveAnswer=answered("no, 45", number_of_days=45),
+          AdvanceShape={"amount_rupees": 2000, "wants_money_now": True, "summary": "एडवांस चाहिए", "summary_en": "Needs an advance"})
+    tell("दो हज़ार एडवांस चाहिए", advance=0.95)
+    tell(DAY, leave=0.95)
+    answer = tell("नहीं, 45", does={"changes": 0.9})["say"]
+    assert leaves(db) == [("12-26", "12-26")] and HOW_LONG not in answer

@@ -307,7 +307,12 @@ class FromOutside(Tour):
         if told and name:
             words = words[:1].lower() + words[1:]
         text = self.say("confirm_visit" if told else "confirm_visit_words", name=name, words=words, rating=mark).removeprefix(", ")
-        return self.ask_yes_or_no(text[:1].upper() + text[1:])
+        text = text[:1].upper() + text[1:]
+        if self.demo and self.sarvam and self.call.language != ENGLISH and (english := self.english_of(fields["summary"], fields["summary_en"])):
+            mark = f" {say(ENGLISH, 'visit_rating', rating=rating)}" if rating else ""
+            line = say(ENGLISH, "confirm_visit_words", name=fields["name_en"] or name, words=english.strip(" ."), rating=mark).removeprefix(", ")
+            self.in_english[text] = line[:1].upper() + line[1:]
+        return self.ask_yes_or_no(text)
 
     def ask_yes_or_no(self, text: str) -> str:
         self.call.draft = {**self.call.draft, "read_back": text, "language": self.call.language}

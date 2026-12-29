@@ -1,8 +1,11 @@
 """A worker takes out one part of what is noted, or only says that something is wrong. The named part goes and the rest
 stays. In doubt the line asks, each time in other words."""
 
+import re
+
 from app import overtime
 from app.amounts import numbers
+from app.languages import ways
 from app.noting import is_about_a_note
 from app.putting_right import (
     BETWEEN,
@@ -23,7 +26,7 @@ from app.putting_right import (
     things_in,
     what_goes,
 )
-from app.site_words import plain_no, plain_words, plain_yes, refuses, starts_with_no, starts_with_yes
+from app.site_words import ME, NO, NOT_WANTED, made_of, plain_no, plain_words, plain_yes, refuses, starts_with_no, starts_with_yes
 from app.sorting import as_waiting
 from app.topics import SHORT_NAMES, AttendanceShape, short_names
 
@@ -31,12 +34,41 @@ from app.topics import SHORT_NAMES, AttendanceShape, short_names
 A_NAME = 4
 MOST_NAMED = 4
 A_FEW = 3
+# After "how many days of leave do you need?" these words alone are clear.
+DO_NOT_WANT = {"नको", "வேண்டாம்", "వద్దు", "ಬೇಡ", "വേണ്ട", "nako", "vendam", "vaddu", "beda", "venda"}
 # What is asked if the thing shall stay after all.
 DETAIL = {"overtime": "bad_overtime", "advance": "ask_amount", "leave": "ask_leave_start"}
 
 
 def tells_a_number(words: str) -> bool:
     return any(overtime.is_number(word) for word in plain(words).split()) or bool(numbers(words))
+
+
+def without_the_leave(told: str) -> str:
+    """"I do not want leave" is "I do not want it" here. In "no, I want leave" the no stands in front, and nothing is left out."""
+    words = told.split()
+    while words and (words[0] in ME or has(f" {words[0]} ", THINGS["leave"])):
+        words.pop(0)
+    while words and (words[-1] in ME or has(f" {words[-1]} ", THINGS["leave"])):
+        words.pop()
+    return " ".join(words)
+
+
+def is_not_to_go(told: str) -> bool:
+    """"Do not remove it" has the word for removing in it too. In "no, not wanted" the no is there twice."""
+    words = told.split()
+    pairs = ((words[0], words[1:]), (words[-1], words[:-1])) if len(words) > 1 and told not in NOT_WANTED else ()
+    return any(no in NO and " ".join(rest) in NOT_WANTED and not NO & {*rest} for no, rest in pairs)
+
+
+def is_unwanted(said: str) -> bool:
+    """"No, I do not want it", and nothing else beside it. "No, I want it" has the same words, and only the comma tells them apart."""
+    parts = [plain(part) for part in re.split(r"[,.;!?।]", said) if part.strip()]
+    wanted_not = [
+        part for part in parts
+        if not (lets_it_stay(part) or is_not_to_go(without_the_leave(part))) and (made_of(part, NOT_WANTED)[0] or made_of(without_the_leave(part), NOT_WANTED | DO_NOT_WANT)[0])
+    ]
+    return bool(wanted_not) and all(part in wanted_not or only_takes_out(part) or plain_no(part) for part in parts)
 
 
 class TakingOut:
@@ -160,7 +192,7 @@ class TakingOut:
             return self.ask_the_detail(note, "ask_part")
         if thing == "overtime" and not note["fields"]["overtime_minutes"]:
             return self.ask_the_detail(note, "bad_overtime")
-        return self.offer_to_take_out(thing, note)
+        return self.ask_how_long(note) if thing == "leave" and note.get("read") else self.offer_to_take_out(thing, note)
 
     def says_the_day(self) -> bool:
         """The short name that the question offered. In another place "the day" could be any day."""
@@ -174,6 +206,36 @@ class TakingOut:
         }
         self.call.state = "clarifying"
         return question
+
+    def ask_how_long(self, note: dict) -> str:
+        """The leave stays as it is noted until the answer is known. Its first day needs no second word."""
+        question = self.ask_the_detail(note, "ask_leave_length")
+        # A day alone answers "until which day?" with the last one, and "how many days?" with another day.
+        until = {"last_day": "not_said", "last_date": 0, "last_month": 0, "number_of_days": 0} if question == ways(self.call.language, "ask_leave_length")[-1] else {}
+        self.call.draft = self.call.draft | {"read": note["read"] | until}
+        return question
+
+    def leave_in_question(self) -> dict | None:
+        """The leave that is noted and that the open question is about."""
+        draft = self.call.draft
+        return next((note for note in self.call.noted if draft["topic"] == "leave" and note["id"] == draft["id"]), None)
+
+    def hear_if_the_leave_goes(self) -> str:
+        """"Take it out" or "let it be" as the answer to how many days the noted leave has."""
+        noted, told = self.leave_in_question(), plain(self.turn.said)
+        rest = without_the_leave(told)
+        # "Let it be two days" is neither of them.
+        names_nothing = only_takes_out(rest)
+        goes = is_unwanted(self.turn.said) or (names_nothing and takes_out(told))
+        stays = not goes and (refuses(rest) or (names_nothing and (lets_it_stay(told) or has(told, KEEP))))
+        if noted is None or not (goes or stays):
+            return ""
+        self.clear()
+        if goes:
+            self.take_out([noted])
+        else:
+            self.changed = [noted]
+        return self.go_through()
 
     def offer_to_take_out(self, thing: str, note: dict) -> str:
         """The question that a yes or a no can answer, when the detail itself was not understood."""
@@ -196,13 +258,14 @@ class TakingOut:
             # "Yes, I did two hours."
             return ""
         if only_a_no or lets_it_stay(told) or has(told, KEEP):
-            if noted and not only_a_no:
+            if noted and (thing == "leave" or not only_a_no):
                 self.clear()
                 self.changed = [noted]
                 return self.go_through()
             return self.ask_the_detail(draft, DETAIL[thing])
         there_was_none = last == overtime.NO_MORE or (thing == "overtime" and len(told.split()) <= A_FEW and overtime.says_none(said))
-        if not (plain_yes(said) or refuses(said) or takes_out(told) or there_was_none):
+        is_refused = is_unwanted(said) if thing == "leave" else refuses(said)
+        if not (plain_yes(said) or is_refused or takes_out(told) or there_was_none):
             return ""
         self.told_again = True
         if thing != "overtime":

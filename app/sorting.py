@@ -7,7 +7,7 @@ from app import parts as parts_of
 from app.leave_answers import DAYS_QUESTION, leave_of_both, names_a_day, read_answer, refuses_a_day, without_its_end
 from app.models import new_id
 from app.noting import LIKELY, SURE, is_about_a_note
-from app.putting_right import only_wrong
+from app.putting_right import only_wrong, plain, things_in
 from app.site_words import (
     A_SENTENCE,
     is_about_me,
@@ -514,6 +514,8 @@ class Sorting:
                 self.note_words(draft["said"], draft["about"])
             self.clear()
             return self.sum_up()
+        if text := self.hear_if_the_leave_goes():
+            return text
         if not is_unclear and refuses(self.turn.said):
             return self.drop_it()
         if is_unclear and (plain_no(self.turn.said) or plain_yes(self.turn.said)):
@@ -533,7 +535,19 @@ class Sorting:
         # An answer to "what shall I cancel?" or "what was wrong?" names a topic without being about it.
         others = [] if draft["topic"] in ("cancel", "correction") else self.told_beside(answers, [draft["topic"]])
         if answers["cancel"] >= SURE and not (draft["topic"] == "attendance" and overtime.last_told(self.turn.said) == overtime.NO_MORE):
+            leave, named = self.leave_in_question(), things_in(plain(self.turn.said))
+            if leave and not (named or others):
+                # "Cancel my old request" can be about something else.
+                return self.offer_to_take_out("leave", leave)
             self.clear()
+            if leave:
+                # It was noted before the question, so to cancel it is to take it out.
+                if "leave" in named:
+                    self.take_out([leave])
+                else:
+                    self.changed = [leave]
+                self.take_new_things(others, answers, ("leave", "cancel"))
+                return self.go_through()
             self.refused = "dropped"
             if others:
                 self.take_new_things(others, answers, (draft["topic"], "cancel"))
@@ -547,7 +561,10 @@ class Sorting:
             return self.go_through()
         if others:
             self.take_new_things([draft["topic"], *others], answers, (draft["topic"],), draft | {"read_back": ""})
+        # A leave that was noted before is said again, also if the answer changes nothing. This holds for nothing else that was told.
+        self.told_again = self.leave_in_question() is not None
         asked = self.fill(draft["topic"], [*draft["said"], self.turn.said], draft["id"], draft["danger"], draft["about"], self.read_answer(draft), draft.get("day", ""))
+        self.told_again = False
         return self.tell(asked) if asked else self.go_through()
 
     def hear_what_it_was(self, answers: dict, kind: str) -> str:

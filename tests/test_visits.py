@@ -271,3 +271,14 @@ def test_old_closed_visits_are_removed(client, visit, db):
 def test_every_language_reads_it_back_with_a_yes_or_no_question(code):
     text = say(code, "confirm_visit", name="A", words="B", rating=f" {say(code, 'visit_rating', rating=4)}")
     assert "A" in text and "B" in text and "4" in text
+
+
+def test_a_visit_is_among_what_was_saved_from_the_call(call, client, db):
+    phone = call("unknown")
+    phone.speak("रेत का ट्रक पहुँचाया", SAND, visitor=0.9)
+    page = client.get(f"/calls/{rows(db, Call)[0].id}").text
+    assert "Brought a truck of sand" not in page.split("Saved from this call")[1]
+    last = phone.yes()
+    for page in (last, client.get(f"/calls/{rows(db, Call)[0].id}").text):
+        saved = page.split("Saved from this call")[1]
+        assert "Nothing yet." not in saved and all(words in saved for words in ("Delivery", "Raju Transport", "Brought a truck of sand"))

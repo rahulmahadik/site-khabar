@@ -13,9 +13,10 @@ from sqlmodel import Session, and_, or_, select
 from app import alarms, records, rules, two_days, visits
 from app import parts as parts_of
 from app.languages import ENGLISH, language_of, say_date, say_overtime, ways
+from app.leave_answers import names_a_day, read_answer
 from app.models import Call, Report, Review, Turn, Worker, utc_now
 from app.own_records import as_record
-from app.putting_right import only_wrong
+from app.putting_right import only_wrong, plain, things_in
 from app.repeats import same_problem
 from app.sarvam import SarvamUnavailable
 from app.site_words import (
@@ -349,16 +350,21 @@ class Notes:
 
     def with_english(self, item: dict) -> dict:
         """Now and then the model gives no English. The demo needs it for its visitors, so there the words are translated once."""
-        fields, language = item["fields"], self.call.language
-        if not self.demo or self.sarvam is None or language == ENGLISH or item["topic"] not in TOLD_IN_WORDS:
+        fields = item["fields"]
+        if not self.demo or self.sarvam is None or self.call.language == ENGLISH or item["topic"] not in TOLD_IN_WORDS:
             return item
-        if (english := fields.get("summary_en", "").strip()) and language_of(english) == ENGLISH:
-            return item
+        english = self.english_of(fields["summary"], fields.get("summary_en", ""))
+        return item | {"fields": fields | {"summary_en": english}} if english else item
+
+    def english_of(self, said: str, known: str) -> str:
+        """What the model gave already, or one translation. Nothing if neither is in English."""
+        if known.strip() and language_of(known) == ENGLISH:
+            return known
         with suppress(SarvamUnavailable):
-            told = self.sarvam.retell(fields["summary"], language, ENGLISH).strip()
+            told = self.sarvam.retell(said, self.call.language, ENGLISH).strip()
             if told and language_of(told) == ENGLISH:
-                return item | {"fields": fields | {"summary_en": told}}
-        return item
+                return told
+        return ""
 
     def day_worked(self, fields: dict) -> str:
         minutes = fields["overtime_minutes"]
@@ -541,6 +547,9 @@ class Notes:
             self.changed.append(chosen)
         if self.new or self.changed or self.answers or tells_more:
             return ""
+        is_the_only_one = chosen["topic"] == "leave" and chosen.get("read") and sum(note["topic"] == "leave" for note in before) == 1
+        if is_the_only_one and (len(before) == 1 or "leave" in things_in(plain(self.turn.said))):
+            return self.ask_how_long(chosen)
         question = self.ask_what_to_change()
         if question:
             self.wait_for_the_yes(question, asks_what=True)
@@ -556,6 +565,11 @@ class Notes:
             return None, False
         asked = (NEW_AMOUNT if topic == "advance" else instructions(topic, self.language_name())) + ONLY_THE_NEW
         new = self.sarvam.extract(asked, self.turn.said, CHANGES[topic][0]).model_dump()
+        if topic == "leave" and not names_a_day(new) and not is_only_a_number(self.turn.said):
+            # "Not one day, make it two" is too short for the form of a whole request.
+            days = read_answer(self.sarvam, self.turn.said)
+            if days["number_of_days"] not in (0, before["number_of_days"]):
+                new |= {key: days[key] for key in ("number_of_days", "summary", "summary_en")}
         key = COUNTS.get(topic)
         if key and (topic != "attendance" or new["overtime_said"]):
             count = count_said(self.turn.said, new[key], before[key])
